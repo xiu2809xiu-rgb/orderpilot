@@ -1,4 +1,4 @@
-/* The section list of the Settings page: a column of links beside the card,
+/* The section list of the Settings page: a card of links beside the content,
    and on a phone one row of pills that scrolls inside its own box. The
    current link is marked as the side panel marks its current entry. */
 .sx-nav {
@@ -76,19 +76,21 @@
 }
 @media (pointer: fine) {
   .sx-link {
-    min-height: 2.25rem;
+    min-height: 2.5rem;
   }
 }
 @media (min-width: 48rem) {
   .sx-nav {
-    position: sticky;
-    top: 1rem;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 1rem;
     overflow: visible;
-    padding: 0;
+    padding: 0.75rem;
     margin: 0;
     align-self: start;
+    border: var(--dx-card-border);
+    border-radius: var(--radius-card);
+    background-color: var(--dx-card-bg);
+    box-shadow: var(--dx-card-shadow);
   }
   .sx-group {
     flex-direction: column;
@@ -96,18 +98,27 @@
   }
   .sx-group-label {
     display: block;
-    margin-bottom: 0.25rem;
-    padding-inline: 0.875rem;
+    padding: 0.25rem 0.75rem;
     color: var(--muted-foreground);
     font-size: var(--type-12);
     line-height: 1rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
   .sx-link {
     display: flex;
     width: 100%;
+    padding-inline: 0.75rem;
+    font-size: var(--type-16);
+    line-height: 1.5rem;
+  }
+}
+/* The list stays in sight beside a long section. On a low window it would be
+   taller than the window and hide its own last entries, so there it scrolls
+   away with the page. */
+@media (min-width: 48rem) and (min-height: 44rem) {
+  .sx-nav {
+    position: sticky;
+    top: 1.5rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

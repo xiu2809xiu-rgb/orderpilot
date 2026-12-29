@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { useToastStore } from "@/components/common/toast";
+import { anyFormDirty } from "@/lib/dirty-forms";
 import {
   getWorkflowsOrderFlowMockHandler,
   getWorkflowsOrderFlowResponseMock,
@@ -114,9 +115,12 @@ describe("the PI on an order's steps page (#251, point 6)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Say why");
     expect(sent).toBeNull();
 
+    expect(anyFormDirty()).toBe(false);
     fireEvent.change(screen.getByLabelText("Why it is reversed"), {
       target: { value: "Customer's PO number missing" },
     });
+    // Nothing takes the reason away without a question.
+    expect(anyFormDirty()).toBe(true);
     fireEvent.click(
       screen.getByRole("button", { name: "Reverse and send issue 3" }),
     );
@@ -127,6 +131,7 @@ describe("the PI on an order's steps page (#251, point 6)", () => {
       );
     });
     expect(sent).toEqual({ reason: "Customer's PO number missing" });
+    expect(anyFormDirty()).toBe(false);
   });
 
   it("offers no reissue to a role that cannot edit orders", async () => {

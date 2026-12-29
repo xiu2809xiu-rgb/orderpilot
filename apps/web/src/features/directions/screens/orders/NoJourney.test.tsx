@@ -44,10 +44,26 @@ describe("NoJourney", () => {
       session: sessionFor("SUPPORT"),
     });
     show(HELD, true);
-    expect(screen.getByRole("link", { name: "See its steps" })).toHaveAttribute(
-      "href",
-      `/workflows/orders/${HELD.orderNo}`,
-    );
+    const link = screen.getByRole("link", { name: "See its steps" });
+    expect(link).toHaveAttribute("href", `/workflows/orders/${HELD.orderNo}`);
+    // It stands in a sentence, where its colour alone does not mark it.
+    expect(link).toHaveClass("underline");
+  });
+
+  it.each([
+    ["draft", "The steps start once this order is submitted."],
+    [
+      "void",
+      "This order was dropped before it was submitted, so it has no steps.",
+    ],
+  ] as const)("says why a %s order has none", (captureState, words) => {
+    useSessionStore.setState({
+      status: "active",
+      session: sessionFor("SUPPORT"),
+    });
+    show({ ...HELD, captureState, workflowStatus: null });
+    expect(screen.getByText(words)).toBeVisible();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("keeps the words for an order no team holds", () => {

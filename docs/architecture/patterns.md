@@ -18,15 +18,11 @@ The named patterns used in the code, where each one lives, and why it earns its 
 | Hash chain                  | `audit/domain/audit-chain.ts`, `audit/audit.service.ts`                            | Each audit event covers the one before it, so tampering shows                                                             | P-9   |
 | Abstract class as a port    | `storage/object-storage.ts`, `storage/s3-object-storage.ts`                        | Services use put, get, head and delete; MinIO or AWS S3 sits behind it                                                    | P-9   |
 | Seeder                      | `database/seed/seeders.ts`                                                         | Each seed step is idempotent; later stories add theirs to one list                                                        | P-9   |
-| Unit of work                | `database/database.ts`                                                             | A business change and its audit event commit or roll back together                                                        | P-9   |
-| Hash chain                  | `audit/domain/audit-chain.ts`, `audit/audit.service.ts`                            | Each audit event covers the one before it, so tampering shows                                                             | P-9   |
-| Abstract class as a port    | `storage/object-storage.ts`, `storage/s3-object-storage.ts`                        | Services use put, get, head and delete; MinIO or AWS S3 sits behind it                                                    | P-9   |
-| Seeder                      | `database/seed/seeders.ts`                                                         | Each seed step is idempotent; later stories add theirs to one list                                                        | P-9   |
 | Controlled component        | `components/common/data-table/DataTable.tsx`                                       | The table holds no paging, sort or filter state: the page owns it and the server answers                                  | P-12  |
 | Render prop (slot)          | `DataTable` `filterSlot`                                                           | An area adds its own filter control without the table knowing it                                                          | P-12  |
 | Lazy loading                | `data-table/export/excel.ts`, the gallery route                                    | A large library or a demo page loads only when asked for, so the entry stays small                                        | P-12  |
 | Barrel (one public entry)   | `components/common/index.ts`                                                       | Areas import every common component from one place                                                                        | P-12  |
-| Transactional outbox        | planned                                                                            | Events leave the system only if the business transaction commits                                                          | P-15  |
+| Transactional outbox        | `events/event-publisher.ts`, `events/outbox.repository.ts` (see its section)       | Events leave the system only if the business transaction commits                                                          | P-15  |
 | Gateway                     | `ai/llm-gateway.ts` (see the AI gateway section)                                   | One interface over the mock, OpenAI-compatible and Bedrock providers                                                      | P-17  |
 | Fake service (a mock)       | `services/mock-business-central`, `docker/mock/Dockerfile`                         | A stand-in for an outside system on its wire format (ADR 0101)                                                            |
 | Domain state machine        | `modules/drafts/domain/draft-lifecycle.ts`                                         | The moves of a draft and its two final states as a class, repeated by the database (ADR 0104)                             |
@@ -58,6 +54,9 @@ The named patterns used in the code, where each one lives, and why it earns its 
 | Decorator                   | `connectors/caching-connector.ts` (`CachingConnector`)                             | How long is a policy, kept out of the adapter: it wraps any connector and keeps only card lists                           | P-20  |
 | Single flight               | `connectors/caching-connector.ts` (`flight`)                                       | Callers that arrive while a read runs share it and nothing outlives it, so stock is never old                             | P-20  |
 | Environment mirror          | `connectors/status/connector-status.service.ts`                                    | A row that mirrors what a check found and never leads the environment, seen through a narrow probe                        | P-20  |
+| Capability token            | `connectors/writes/domain/approved-write.ts` (`ApprovedWrite`)                     | A grant only the gate can issue, so the adapter refuses a look-alike and an edited command                                | P-20  |
+| Gate                        | `connectors/writes/approval-gate.ts` (`ApprovalGate`)                              | One place spends an approval, in one conditional update, and issues the grant                                             | P-20  |
+| Result type for outcomes    | `connectors/writes/write-types.ts` (`WriteReport`)                                 | Done, rejected, partial, unknown or not-sent: an exception cannot say what changed                                        | P-20  |
 | Domain class                | `master-data/domain/stock-position.ts`                                             | Available stock and "short" are one tested rule; short is read from the order                                             | P-35  |
 | Derived data                | `synthetic-data/src/purchase-orders.ts`                                            | Purchase orders come from approved SPRs and stock figures, so the numbers always agree                                    | P-35  |
 | Keyed child streams         | `synthetic-data/src/random.ts` (`SeededRandom.child`, `hashUnit`)                  | New data draws from its own stream or a pure hash, so it never moves a live order's number, state or age                  | P-86  |
@@ -70,6 +69,8 @@ The named patterns used in the code, where each one lives, and why it earns its 
 | Settings row                | `components/parts/SettingRow.tsx`                                                  | A label, one plain line and a control in one shape, so every settings card reads alike                                    | #349  |
 | Registry (keys)             | `app/shell/shortcutRegistry.ts`                                                    | The handlers, the Help panel and Settings read one list of keys, so what is shown is what works                           | #349  |
 | Shared store                | `app/shell/panelCollapsedStore.ts`, `app/shell/useSignOut.tsx`                     | The bar and Settings change the side panel and sign out through one store and one hook, so they agree                     | #349  |
+| Mutual exclusion            | `apps/web/src/lib/api/one-tab.ts` (`oneTabAtATime`)                                | A refresh token works once, so on https one tab of a browser renews at a time, and the next one sees that it was done     | #706  |
+| Registry (kept lists)       | `apps/web/src/lib/keptLists.ts` (`onForgetKeptLists`)                              | A change of role empties lists it does not know, so the first bundle need not load them                                   | #706  |
 | Release pointer, rollback   | `infra/deploy/deploy.sh`                                                           | The previous tag is started again on a failure; not blue-green                                                            | P-24  |
 
 ## Layers
@@ -202,7 +203,7 @@ A service that changes something on behalf of a user takes the `AuthContext` and
 | Rule in the table    | `ApprovalUserSetup` CHECKs in its migration        | A row from any other route cannot break the rules `ApprovalSetupService.save` checks            | F-3   |
 | Duties as data       | `SEGREGATED_DUTIES` in `segregation-of-duties.ts`  | The pairs kept apart are one table, so Spectra's answer changes a row, not the rule             | F-4   |
 | Unprintable value    | `domain/bank-details.ts`                           | Full numbers sit in private fields and every way of printing them is redacted                   | F-5   |
-| Narrow interface     | `BankDetailHoldService`                            | Areas 1 and 2 get three calls; verifying and clearing stay area 4's own routes                  | F-5   |
+| Narrow interface     | `BankDetailHoldService`                            | Areas 1 and 2 get a few calls; verifying and clearing stay area 4's own routes                  | F-5   |
 
 ## Monitoring: telemetry, errors and the clickstream
 
@@ -225,7 +226,7 @@ A service that changes something on behalf of a user takes the `AuthContext` and
 | Read-only viewer          | `apps/api/src/modules/audit`                                  | A controller with only `GET` routes over P-9's repository, so nothing can write an event through it                                                        | F-2   |
 | Validated filters         | `auditEventQuerySchema` in `packages/shared/src/audit-viewer` | One zod schema validates the list's filters for the API and types them for the web app                                                                     | F-2   |
 | Feed a common component   | `EntityOperationLog`, `toOperationRows`                       | One hook and one mapper turn the audit list into P-12's `OperationLog`, so any page can add it                                                             | F-2   |
-| Registry                  | `lib/actions/registry.ts`                                     | A feature declares an action in one call; the palette and each role's quick actions read the same list                                                     | P-40  |
+| Registry                  | `lib/actions/registry.ts`                                     | A feature declares an action in one call; the palette lists those the session may run                                                                      | P-40  |
 | Observer (store)          | `toast.ts`, `primaryAction.ts`                                | Any code reports a result or declares a page's main action; the shell's `Toaster` and the N key react                                                      | P-40  |
 | Declarative route handle  | `lib/records.ts`, `handle.record` on record routes            | A route says in one line that it is a record; the tab strip, the crumbs and `RecordLink` all read it                                                       | P-43  |
 | Display list              | `Canvas` in `packages/synthetic-documents`                    | A layout records what to draw once, and a text writer and a scan writer each turn it into a PDF; a field's box comes from the same measurement as its text | P-52  |
@@ -238,7 +239,6 @@ A service that changes something on behalf of a user takes the `AuthContext` and
 | Strategy by profile       | `eval/field-profile.ts` (`profileOf`)                         | The scorer takes a type's keys, lines and match-critical keys as a profile, with the PO's as the default, so a PO scores as before                         | #632  |
 | Catalogue with a prefix   | `eval/typed-fields-catalogue.ts`                              | The 24 typed-field cases have their own loader and ids start `typed-fields/`; the PO and type figures cannot see them                                      | #632  |
 | Overlay over a read model | `workflows/mock/mock-decision-overlay.ts`                     | A mock keeps what people did in memory, so a task leaves and Undo works, until the state machine replaces it                                               | P-33  |
-| Declarative tile          | `FeatureCue` in `features/define.ts`, `cuesFor` in `nav.ts`   | A tile names its route and its API list with the same filters, so its count is that list's total                                                           | P-33  |
 | Lookup table              | `checks/domain/mock-sales-flow.ts`                            | One named table maps the sample states onto the nine sales steps, so the steps add up to the open orders                                                   | P-33  |
 | Memento (draft store)     | `lib/draft-store.ts`, `components/form/useDraft.ts`           | A form's unsaved state is saved and restored outside it, keyed by viewer and record, versioned and aged, with masked fields left out                       | P-46  |
 | Adapter (server errors)   | `components/form/serverErrors.ts`                             | One function turns the API's error envelope into field errors and a form-level error, so no form reads `details` itself                                    | P-46  |
@@ -311,9 +311,42 @@ The first screen (the sign-in page or a role's home page) waits for the entry ch
 | Pattern                        | Where                                                  | Why                                                                                                                                                              |
 | ------------------------------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A menu built from a menu       | `apps/web/src/app/shell/panelMenu.ts`                  | The panel's four groups are made from the role's own menu, and Orders and the order tracker become one row, so the panel never offers what a role cannot open    |
-| A page change keyed by path    | `app/shell/PageRegion.tsx`, `app/shell/pageKey.ts`     | The page region runs its view transition only when the pathname changes, so a filter, a tab, a sort or the side peek in the query string never animates the page |
+| A page change keyed by path    | `app/shell/PageRegion.tsx`, `app/shell/pageKey.ts`     | The page region runs its view transition only when the pathname changes, so a filter, a tab or a sort in the query string and an open panel leave the page still |
 | A transition that stands aside | `lib/themeSwitch.ts`, `app/shell/useThemeSwitching.ts` | A theme change owns the view transition for its length, and a page change inside it swaps at once, so neither ends the other early                               |
 | One skin for many controls     | `components/ui/controlSkin.ts`                         | Input, Textarea and SelectTrigger take one rest, hover, focus, read-only, disabled and invalid look from one constant                                            |
+
+## Orders: an order's panel and the Filters panel (#726)
+
+The decision is recorded in [ADR 0116](../adr/0116-an-orders-side-panel-leads-with-its-problem-and-the-list-keeps-one-filters-button.md). The paths are under `apps/web/src`, and those that start with `order` are in `features/directions/screens`.
+
+| Pattern                        | Where                                                               | Why                                                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One frame for a side panel     | `components/common/SideSheet.tsx`                                   | The gap, the corners, the way in and out and the keyboard's place are in one part, so an order's panel and the Filters panel cannot drift apart                           |
+| A rule without a screen        | `orders/peek/peekLead.ts`                                           | What the panel says first is worked out from the row by one function with no React in it, so every state of an order is a unit test and the panel only draws the answer   |
+| The last value while it leaves | `orders/peek/OrderPeek.tsx`, `components/common/useLeavingChips.ts` | The panel and a pill keep what they last said until they are gone, so nothing turns empty while a person watches it leave                                                 |
+| One reader of the record       | `order/recordPosition.ts`                                           | Which of the nine steps an order entered here is at is read from the workflow's record in one place, and a step the page does not know gives no answer instead of a guess |
+
+## The pages of customers, vendors and items (#727)
+
+The decision is recorded in [ADR 0117](../adr/0117-a-record-page-leads-with-what-needs-a-look-in-three-layers.md).
+
+| Pattern                             | Where                                                                        | Why                                                                                                                       |
+| ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| A rule without a screen             | `features/master-data/customerLead.ts`, `vendorLead.ts`, `itemLead.ts` (web) | What a record's page says first is worked out by a function with no React in it, so every case of it is a unit test       |
+| One judge of lateness               | `checks/domain/mock-samples.ts`, `master-data/domain/lateness.ts` (API)      | An order's lateness comes from the tracker's functions and a delivery's from one of its own, so two pages cannot disagree |
+| An order until somebody chooses one | `components/common/data-table/useUrlQuery.ts` (`apiParams`)                  | A list asks for its own order only while the address has no sort, so the viewer's choice always wins                      |
+
+## Every dropdown is ours (#728)
+
+The decision is recorded in [ADR 0118](../adr/0118-every-dropdown-is-one-of-our-own-two-menus.md). The paths are under `apps/web`.
+
+| Pattern                           | Where                                            | Why                                                                                                                                                                 |
+| --------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One skin for every menu           | `src/components/ui/menuSkin.ts`                  | The card, the gap it keeps to the window's edge and the height of a row stand in one file, so a dropdown, a menu of actions and a list to search cannot drift apart |
+| A name for the empty value        | `src/components/common/SelectMenu.tsx` (`EMPTY`) | Radix reads an empty value as no choice at all, so "All brands" goes in under a name that no option has and comes out as the empty value again                      |
+| The widest choice sizes the field | `src/components/common/select-menu.css`          | All the choices stand unseen in the place of the chosen one, so what is beside a field stays where it is when another choice is made                                |
+| The page knows what was used last | `src/lib/pointing.ts`                            | To a browser, a focus that a script moves after a press can look like the keyboard's. A mark on the page says that a pointer was used last, and no line is drawn    |
+| A rule where the code is typed    | `eslint.config.js` (`noNativeDropdown`)          | The browser's dropdown is refused in the editor, with the name of the part to use instead                                                                           |
 
 ## Spark's orb: one GPU program for the page (#326)
 
@@ -407,7 +440,7 @@ The decision is recorded in [ADR 0069](../adr/0069-profile-pictures-a-person-app
 | A bounded body reader                                  | `apps/api/src/common/read-bounded-body.ts`, `discard-rest.ts`       | The size limit holds for chunked and lying bodies, and the reader runs after the guards, so a refused caller costs nothing        |
 | An owner-row lock for one person's state               | `profile-picture.repository.ts`                                     | Upload, withdraw and every decision take turns on one person, and two reviewers at once give one decision and one 409             |
 | An ask-first method on a gateway                       | `LlmGateway.mayReceive` in `apps/api/src/modules/ai/llm-gateway.ts` | A feature learns whether the data rule allows a call without writing an audit row, and nothing is sent when it does not           |
-| A deadline race around a call that cannot be cancelled | `domain/deadline.ts`                                                | A slow check never holds an upload for more than five seconds, and its late answer is thrown away                                 |
+| A deadline race around a call that cannot be cancelled | `apps/api/src/common/deadline.ts`                                   | A slow check never holds an upload for more than five seconds, and its late answer is thrown away                                 |
 | Delete after commit, with a sweep                      | `picture-store.ts`                                                  | A rollback never destroys a live picture, and a failed delete is retried and audited                                              |
 | A one-in-flight guard kept in Redis                    | `picture-upload-guard.ts`                                           | A second upload of one person is refused before any AI call or storage write, and a Redis outage lets the upload go on            |
 
@@ -436,7 +469,7 @@ The decision is recorded in [ADR 0076](../adr/0076-reading-the-text-of-a-stored-
 | A domain class that turns text items into rows and segments                              | `domain/text-layer-indexer.ts`                                                  | The layout rules are tested on their own, with no PDF and no process                                                                                                                                  |
 | Flag and keep, never drop                                                                | `domain/hidden-text.ts`                                                         | A value nobody can see must never look certain, and a later step must tell "not there" from "there and hidden"                                                                                        |
 | A conditional update takes a run, and the job id carries the run number                  | `document.repository.ts` (`claimRun`, `endRun`), `domain/document-lifecycle.ts` | BullMQ ignores an add whose id still exists, and a job of an older run or a second delivery finds the row has moved and does nothing                                                                  |
-| A sweep for a job that was lost, a read that was lost and an object that was not deleted | `document-sweep.service.ts`                                                     | There is no outbox until P-15: a crash between a commit and an add, or during a read, would strand a row                                                                                              |
+| A sweep for a job that was lost, a read that was lost and an object that was not deleted | `document-sweep.service.ts`                                                     | The job is added after the commit: a crash between the two, or during a read, would strand a row                                                                                                      |
 
 ## Drawing a stored PDF (#490)
 
@@ -688,6 +721,74 @@ The decision is recorded in [ADR 0099](../adr/0099-an-order-from-a-confirmed-po.
 | Link table, plain ids           | `orders/order-attachment.repository.ts`                                                 | An attachment links two ids with no relation into documents; a unique index makes one document one link, and a void deletes them            |
 | Two requests, one audited step  | `orders/order-attachment.service.ts`, `useAttachFile.ts`                                | The upload keeps its rules; the attach only links, under the document's lock then the order's; a stored file is never uploaded twice        |
 | Name for the owner only         | `order-attachment.service.ts`, `attachmentModel.ts`                                     | The server gives the id and name to the uploader only, and the web draws a link only for them                                               |
+
+## The filing record of a document (P-92)
+
+The decision is recorded in [ADR 0109](../adr/0109-a-filing-record-for-every-document.md). The code is under `apps/api/src/modules/documents/`.
+
+| Pattern                                | Where                                                                     | Why                                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read model with one writer             | `document-filing.service.ts`, `document-filing.repository.ts`             | A table made to be searched is rebuilt from the field rows in the transaction of each change, by one class, and never trusted on its own      |
+| Pure record class, private constructor | `domain/document-filing-record.ts`                                        | `DocumentFilingRecord.of(facts)` holds every rule (type, keys, dates, amounts, parts) with no Nest and no Prisma, so a test computes it fresh |
+| Join the open transaction              | `Database.client` in `document-filing.repository.ts`                      | The service passes no transaction: a rollback of the change takes its filing with it                                                          |
+| Write only when different              | `DocumentFilingRepository.save`                                           | A rebuild changes no row that is already right, so `updatedAt` means the facts changed and the refile script is safe to run again             |
+| Drift test from scratch                | `test/support/document-filing-drift.ts`, `documents-filing-drift.test.ts` | Facts are read through the repositories, not the writer's loader, and each flow also states literal values                                    |
+| Trigram index declared in the schema   | `DocumentFiling` and `DocumentFilingPart` in `ai.prisma`                  | `ops: raw("gin_trgm_ops")` keeps the index in Prisma's own model, so `migrate dev` never drops it                                             |
+
+## Who a proforma invoice asks to be paid (#633)
+
+The decision is recorded in [ADR 0113](../adr/0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md). The code is under `apps/api/src/modules/documents/`, `apps/api/src/modules/governance/` and `apps/web/src/features/directions/screens/upload/`.
+
+| Pattern                             | Where                                                       | Why                                                                                                              |
+| ----------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| A decision of its own, not a field  | `document-payee.service.ts`, `DocumentPayee` in `ai.prisma` | A field's value is stored, shown, filed and handed on, and a bank detail may be none of those                    |
+| Unprintable value                   | `PaymentBox` in `domain/payee/payment-box.ts`               | The numbers found on a page are in a private field, so no log, error or JSON of the object shows one             |
+| Both readings, never a guess        | `domain/payee/printed-numbers.ts`                           | A number that could end in two places is given twice, so the answer is "several" and a person types it           |
+| Three answers instead of two        | `domain/payee/payment-box-scan.ts`                          | "None" and "cannot tell" are not the same: a detail that may be printed is `unclear`, and a person answers       |
+| One schema for sealed details       | `governance/domain/sealed-bank-details.ts`                  | Every table that keeps bank details writes and reads them through a shape that has no place for a number         |
+| Decide now, report in the confirm   | `DocumentPayeeService.reportConfirmed`                      | A decision can be changed and a hold cannot, and no vendor's PI is confirmed without its hold                    |
+| One runner for review decisions     | `document-review-runner.ts`                                 | The lock, the refusal after the rollback and its audit row are written once, for fields, lines, types and payees |
+| A list that must be complete        | `domain/document-sensitivity.ts`                            | A new readable type does not compile until somebody says how sensitive its page is                               |
+| Codes on the way, words on the page | `payeeForm.ts` (`wordedRefusal`)                            | The server names what is wrong with a detail by a code, so it never repeats the number                           |
+
+## Domain events (#30)
+
+The decision is recorded in [ADR 0111](../adr/0111-domain-events-leave-through-an-outbox.md), and how to use it in [domain-events.md](domain-events.md). The code is under `apps/api/src/events/`.
+
+| Pattern                    | Where                                                                      | Why                                                                                                                   |
+| -------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Transactional outbox       | `event-publisher.ts`, `outbox.repository.ts`                               | An event is a row in the transaction of its change, so neither exists without the other                               |
+| Observer with a registry   | `event-handlers.ts`                                                        | A module registers its handler, and the publisher knows none of them                                                  |
+| Idempotent consumer        | `event-delivery.service.ts` (`hand`), `EventDelivery`                      | The note "this handler has this event" commits with the handler's own writes, so a repeat does nothing                |
+| Claim by a due time        | `outbox.repository.ts` (`claimNext`)                                       | A run takes an event by moving its next try a minute on: no transaction stays open, and a run that dies gives it back |
+| After-commit hook          | `database/database.ts` (`afterCommit`)                                     | Work that must not happen for a change that rolls back, such as adding a job, waits for the commit                    |
+| Content enricher           | `event-types.ts` (`EventCompleter`), `orders/confirmed-lines.completer.ts` | What only a slow system knows is added once, after the commit and before the first handler                            |
+| A wake-up that may be lost | `event-wake-up.ts`, `event-delivery.job.ts`                                | The queue says only "look", and the outbox says what is due, so losing Redis delays an event and loses none           |
+
+## Live updates (#30)
+
+The decisions are in [ADR 0111](../adr/0111-domain-events-leave-through-an-outbox.md), step 2. What a new table or page has to add is in [live-updates.md](live-updates.md). The code is under `apps/api/src/live/` and `apps/web/src/lib/live/`.
+
+| Pattern                     | Where                                                                             | Why                                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Change capture in one place | `database/prisma.service.ts` (`noteWrites`), `database/database.ts` (`onWritten`) | The database layer says which tables a commit wrote, so no module can forget to tell the open pages                             |
+| Exhaustive map              | `live/live-tables.ts` (`LISTS_OF_TABLE`)                                          | A new table does not compile until somebody says which lists read it, and the HTTP tests hold that against the SQL              |
+| Publish and subscribe       | `live/live-channel.ts`                                                            | Every process with open pages hears of a change that another one stored. Nothing is kept: a page that opens asks for everything |
+| Invalidate, do not push     | `live/live-streams.ts`, `packages/shared/src/live.ts`                             | The stream names lists and never a value, so the routes stay the one place that checks the role and masks                       |
+| Hold and tell               | `lib/live/live-refresher.ts`, `lib/live/held-changes.ts`                          | A page about one record never takes a new version unseen, so the server can still refuse a decision about an old one            |
+| One rule by address         | `lib/live/live-queries.ts` (`whenChanged`)                                        | What a page does with a change follows from the address it reads, and a query can say otherwise in its `meta`                   |
+| Token bucket                | `lib/live/live-refresher.ts` (`ROUNDS_AT_ONCE`)                                   | A few changes show at once, and a stream of them no more often than every ten seconds                                           |
+
+## The worker (#30)
+
+The decisions are in [ADR 0111](../adr/0111-domain-events-leave-through-an-outbox.md), step 3. How to write a job is in [domain-events.md](domain-events.md#do-slow-work-in-a-job).
+
+| Pattern                                     | Where                                                      | Why                                                                                                                                                                    |
+| ------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Template method                             | `queue/queue-consumer.ts` (`QueueConsumer`)                | The connection, the sweep, the check of a job's data and the end are written once. A job says what to do and what its log may quote                                    |
+| Competing consumers                         | the five jobs that extend `QueueConsumer`                  | A job goes to one of the processes that work through its queue, so the worker, the API under `pnpm dev` and an older image after a roll-back need no word between them |
+| Role of a process, given by its entry point | `config/running-process.ts`, `main.ts`, `worker/worker.ts` | What must not happen everywhere asks one class, and does not guess from a server that is there or not                                                                  |
+| Heartbeat                                   | `worker/heartbeat.ts`, `worker/healthcheck.ts`             | A process with no port says that it is well with the age of a file, and only while Redis answers it                                                                    |
 
 ## Masked answers in the tracker (#291)
 

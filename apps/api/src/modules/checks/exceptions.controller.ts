@@ -20,7 +20,8 @@ export class ExceptionsController {
   @Get()
   @RequirePermission("exceptions.read")
   @ApiOperation({
-    summary: "The exceptions queue, newest first, a page at a time. Mock data",
+    summary:
+      "The exceptions queue, newest first, a page at a time. Every row is a sample until a check runs on a stored order",
   })
   @openApiQuery(exceptionQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(exceptionQueueSchema) })
@@ -34,7 +35,8 @@ export class ExceptionsController {
         page: page.page,
         pageSize: page.pageSize,
         total: page.total,
-        mock: true as const,
+        samples: page.samples,
+        mock: query.source !== "stored",
       },
     };
   }

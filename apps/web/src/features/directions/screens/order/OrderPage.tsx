@@ -174,7 +174,6 @@ export function OrderPage({ orderNo }: { orderNo: string }) {
       <div className="dx-grid dx-page">
         <OrderJourneySection
           journey={journey}
-          late={late}
           refused={trackerRefused}
           entry={found ?? null}
           tone={tone}

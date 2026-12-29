@@ -9,7 +9,8 @@
 #   backup.sh restore <file>   see docs/deploy.md; it only prints the command
 set -euo pipefail
 
-cd /opt/orderpilot
+# The tests set another folder; on the server it is always this one.
+cd "${APP_DIR:-/opt/orderpilot}"
 COMPOSE=(docker compose --env-file .env -f docker-compose.prod.yml --profile tools)
 
 if [ "${1:-}" = "restore" ]; then
@@ -18,8 +19,9 @@ if [ "${1:-}" = "restore" ]; then
 fi
 
 # Read one name, not the whole file: a URL holds & and ?, which a shell would
-# take for syntax if the file were sourced.
-BACKUP_S3_BUCKET=$(grep -E '^BACKUP_S3_BUCKET=' .env | head -n1 | cut -d= -f2-)
+# take for syntax if the file were sourced. With no such line grep answers 1, and
+# the script would end there without a word instead of naming what is missing.
+BACKUP_S3_BUCKET=$({ grep -E '^BACKUP_S3_BUCKET=' .env || [ "$?" -eq 1 ]; } | head -n1 | cut -d= -f2-)
 : "${BACKUP_S3_BUCKET:?BACKUP_S3_BUCKET is empty in .env}"
 # The dump is written as this user, because the folder belongs to it and the
 # container has no capability to override that.

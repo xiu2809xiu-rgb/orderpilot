@@ -14,6 +14,11 @@ export function stepsHref(orderNo: string): string {
   return `/workflows/orders/${encodeURIComponent(orderNo)}`;
 }
 
+/** An SPR's own page, where it is read and decided. */
+export function sprHref(recordNo: string): string {
+  return `/workflows/sprs/${encodeURIComponent(recordNo)}`;
+}
+
 /**
  * Where an order and a step of the flow lead from the home page, for the
  * signed-in role. The Orders pages need `orders.read`; a role without it is

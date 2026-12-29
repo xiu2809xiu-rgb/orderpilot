@@ -16,10 +16,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { useExceptionsList } from "@/lib/api/generated/endpoints/exceptions/exceptions";
 import { tableStatusOf } from "@/lib/query-status";
+import { useCountInStep } from "@/lib/useCountInStep";
+import { KEEP_FRESH, type ListCount } from "@/lib/useListCount";
 import { CheckColumnFilter } from "./CheckColumnFilter";
 import { checkLabelOf } from "./checkLabels";
 import { ExceptionChips } from "./ExceptionChips";
 import { DiscrepancyCell } from "./DiscrepancyCell";
+import { OPEN_EXCEPTIONS_API } from "./openExceptions";
 
 const URL_FILTERS = ["state", "rule"] as const;
 
@@ -47,7 +50,12 @@ function visibleRows(
   return [...narrowed].sort((a, b) => key(a).localeCompare(key(b)) * direction);
 }
 
-/** The exceptions queue: failed checks waiting for a person, on mock data. Newest first. */
+/**
+ * The exceptions queue: failed checks waiting for a person, newest first. The
+ * list holds both the exceptions of stored records and the samples; the count
+ * beside the title is of the first, as the menu's is, and names the samples
+ * apart.
+ */
 export default function ExceptionsPage() {
   const { t } = useTranslation("exceptions");
   const { t: tc } = useTranslation("common");
@@ -65,8 +73,20 @@ export default function ExceptionsPage() {
       state,
       ...(query.search ? { search: query.search } : {}),
     },
-    { query: { placeholderData: (previous) => previous } },
+    { query: { ...KEEP_FRESH, placeholderData: (previous) => previous } },
   );
+  const meta = list.data?.meta;
+  const count: ListCount | undefined = meta && {
+    total: meta.total - meta.samples,
+    samples: meta.samples,
+  };
+  // The menu counts the open ones, so only the plain open queue is its page.
+  const isMenusPage = state === "OPEN" && !query.search;
+  useCountInStep(OPEN_EXCEPTIONS_API, {
+    count: isMenusPage && !list.isPlaceholderData ? count : undefined,
+    updatedAt: list.dataUpdatedAt,
+    refetch: list.refetch,
+  });
   const ruleFilter =
     typeof query.filters.rule === "string" ? query.filters.rule : undefined;
   const onSelectRule = useCallback(
@@ -187,7 +207,7 @@ export default function ExceptionsPage() {
         title={t("title")}
         description={t("description")}
         meta={<DemoBadge kind="mock" />}
-        total={list.data?.meta.total}
+        {...(count ?? {})}
       />
       <DataTable
         tableId="exceptions"

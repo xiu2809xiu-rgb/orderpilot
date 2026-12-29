@@ -27,7 +27,7 @@ function section(
 ): RouteObject {
   return {
     path,
-    handle: { crumb: `master-data:tabs.${path}` },
+    handle: { crumb: `master-data:menu.${path}` },
     children: [
       { index: true, element: element(List) },
       {

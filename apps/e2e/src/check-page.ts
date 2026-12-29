@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { untilQuiet } from "./quiet.js";
 import { takeProblems } from "./watch.js";
 
 /** The two sizes every page must fit without scrolling sideways. */
@@ -33,7 +34,7 @@ const MIN_MAIN_TEXT = 120;
 
 /** Waits until the page has loaded its data and drawn its content. */
 async function settle(page: Page): Promise<void> {
-  await page.waitForLoadState("networkidle");
+  await untilQuiet(page);
   const main = page.locator("main").or(page.locator("body")).first();
   await expect(main).toBeVisible();
   await expect
@@ -47,6 +48,10 @@ async function settle(page: Page): Promise<void> {
 function rawKeys(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const key = /^[a-z][a-zA-Z0-9]*(?:[.:][a-zA-Z0-9]+)+$/;
+    // "invoice.pdf" has the same shape, so a file is told by how it ends.
+    const file = /\.(?:csv|docx?|jpe?g|json|pdf|png|svg|txt|xlsx?|zip)$/i;
+    // A page that is filtered by an audit action writes its name, which the address has too.
+    const asked = new Set(new URLSearchParams(location.search).values());
     const found: string[] = [];
     for (const el of document.body.querySelectorAll("*")) {
       if (el.children.length > 0 || el.closest("code,kbd,pre,samp")) continue;
@@ -56,9 +61,9 @@ function rawKeys(page: Page): Promise<string[]> {
         continue;
       }
       const text = el.textContent.trim();
-      // Only a namespace colon or a camelCase part counts, because a plain
-      // "invoice.pdf" has the same shape as a key.
-      if (key.test(text) && /[:A-Z]/.test(text)) found.push(text);
+      if (key.test(text) && !file.test(text) && !asked.has(text)) {
+        found.push(text);
+      }
     }
     return found;
   });

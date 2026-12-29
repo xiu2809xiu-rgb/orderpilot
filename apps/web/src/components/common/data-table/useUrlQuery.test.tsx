@@ -2,8 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_QUERY } from "./types";
+import { DEFAULT_QUERY, type TableSort } from "./types";
 import {
+  apiParams,
   isDay,
   queryFromUrl,
   rangeIds,
@@ -152,6 +153,44 @@ function Probe() {
     </>
   );
 }
+
+describe("what the API is asked for", () => {
+  const SORTABLE = ["no", "name"];
+  const LATE_FIRST = { columnId: "late", direction: "desc" } as const;
+  const asked = (sort: TableSort | null, unsorted?: TableSort) => {
+    const params = apiParams({ ...DEFAULT_QUERY, sort }, SORTABLE, unsorted);
+    return [params.sort, params.direction];
+  };
+
+  it("sends the page, the search and the filters that are text", () => {
+    expect(
+      apiParams(
+        {
+          page: 2,
+          pageSize: 25,
+          sort: null,
+          search: "hal",
+          filters: { brand: "Norvale", late: true },
+        },
+        SORTABLE,
+      ),
+    ).toEqual({ page: 2, pageSize: 25, search: "hal", brand: "Norvale" });
+  });
+
+  it("sends the viewer's sort, also where the list has an order of its own", () => {
+    const byName = { columnId: "name", direction: "asc" } as const;
+    expect(asked(byName)).toEqual(["name", "asc"]);
+    expect(asked(byName, LATE_FIRST)).toEqual(["name", "asc"]);
+  });
+
+  it("sends the list's own order while the viewer has chosen none, or one the API does not take", () => {
+    const byCountry = { columnId: "country", direction: "asc" } as const;
+    expect(asked(null, LATE_FIRST)).toEqual(["late", "desc"]);
+    expect(asked(byCountry, LATE_FIRST)).toEqual(["late", "desc"]);
+    expect(asked(null)).toEqual([undefined, undefined]);
+    expect(asked(byCountry)).toEqual([undefined, undefined]);
+  });
+});
 
 describe("useUrlQuery", () => {
   it("keeps the view in the address and brings it back on a reload", async () => {

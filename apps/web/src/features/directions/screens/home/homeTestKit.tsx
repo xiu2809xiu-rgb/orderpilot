@@ -1,9 +1,10 @@
-import type {
-  MaskedField,
-  Permission,
-  Role,
-  TrackerOrder,
-  WorkflowTask,
+import {
+  taskSourceOf,
+  type MaskedField,
+  type Permission,
+  type Role,
+  type TrackerOrder,
+  type WorkflowTask,
 } from "@orderpilot/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
@@ -29,6 +30,19 @@ export const NAMESPACES = [
   "components",
   "common",
 ];
+
+/**
+ * Finds the large sentence of a part by all of its text. A record's number has
+ * an element of its own there, so a search by text alone sees only the words
+ * around it.
+ */
+export function leadSays(text: string | RegExp) {
+  return (_own: string, element: Element | null): boolean => {
+    if (!element?.matches("[data-home-lead]")) return false;
+    const words = element.textContent;
+    return typeof text === "string" ? words === text : text.test(words);
+  };
+}
 
 export async function loadHomeNamespaces(): Promise<void> {
   await i18n.loadNamespaces(NAMESPACES);
@@ -63,7 +77,7 @@ export const HIDDEN_PRICE: MaskedField = {
 
 let counter = 0;
 
-/** A task as the API sends it. Pass only what a case is about. */
+/** A stored order's task as the API sends it. Pass only what a case is about. */
 export function makeTask(overrides: Partial<WorkflowTask> = {}): WorkflowTask {
   counter += 1;
   const id = `00000000-0000-4000-8000-${String(counter).padStart(12, "0")}`;
@@ -72,7 +86,7 @@ export function makeTask(overrides: Partial<WorkflowTask> = {}): WorkflowTask {
     kind: "PACK_ORDER",
     title: "Pack the order",
     assigneeRole: "WAREHOUSE",
-    orderNo: `SO-${String(7 + counter).padStart(4, "0")}`,
+    orderNo: `SO-20261102-${String(7 + counter).padStart(4, "0")}`,
     ref: null,
     status: "OPEN",
     createdAt: iso(-48),
@@ -86,10 +100,14 @@ export function makeTask(overrides: Partial<WorkflowTask> = {}): WorkflowTask {
   };
 }
 
-export function page<T>(items: readonly T[], total = items.length) {
+export function page<T>(
+  items: readonly T[],
+  total = items.length,
+  samples = 0,
+) {
   return {
     data: items,
-    meta: { page: 1, pageSize: 25, total, mock: true },
+    meta: { page: 1, pageSize: 25, total, samples, mock: true },
   };
 }
 
@@ -111,26 +129,6 @@ export const FLOW = {
     id,
     statuses: [`sample-${id}`],
     count: index === 1 ? 22 : 6 + index,
-  })),
-};
-
-export const KPIS = {
-  note: "Mock lab estimates on synthetic data.",
-  measures: [
-    "Order-processing time",
-    "Manual touches per order",
-    "Data-entry errors",
-    "Approval turnaround",
-    "Overdue orders",
-  ].map((label, index) => ({
-    id: `m${String(index)}`,
-    label,
-    unit: "hours",
-    manual: 20,
-    withOrderPilot: 12,
-    lowerIsBetter: true,
-    target: 10,
-    trend: [],
   })),
 };
 
@@ -196,8 +194,8 @@ export interface HomeApi {
   rules?: readonly unknown[];
   /** The status each of the three block lists answers with. */
   blockStatus?: number;
-  /** A list the tiles count answers with this status. */
-  trackerStatus?: number;
+  /** What the orders in each step answer with instead of the counts. */
+  flowStatus?: number;
 }
 
 /** What the screen sent, and which tasks the server now counts as done. */
@@ -208,7 +206,7 @@ export interface Served {
   paid: string[];
 }
 
-/** Serves the home screen's API. The last handler answers every other list with seven rows. */
+/** Serves the home screen's API. The last handler answers whatever else is asked, and notes it. */
 export function serveHome(api: HomeApi = {}): Served {
   const served: Served = { calls: [], done: [], approved: [], paid: [] };
   const open = () =>
@@ -228,12 +226,17 @@ export function serveHome(api: HomeApi = {}): Served {
     http.get("*/api/v1/workflows/tasks", ({ request }) => {
       served.calls.push(`GET ${new URL(request.url).pathname}`);
       if (api.tasksStatus) return fail(api.tasksStatus);
-      const url = new URL(request.url);
-      const rows =
-        url.searchParams.get("overdue") === "true"
+      const asked = new URL(request.url).searchParams;
+      const matching =
+        asked.get("overdue") === "true"
           ? open().filter((task) => task.overdue)
           : open();
-      return HttpResponse.json(page(rows));
+      // The two sources apart, and how many samples match, as the API answers.
+      const from = (source: string) =>
+        matching.filter((task) => taskSourceOf(task) === source);
+      const source = asked.get("source");
+      const rows = source ? from(source) : matching;
+      return HttpResponse.json(page(rows, rows.length, from("sample").length));
     }),
     http.post("*/api/v1/workflows/tasks/:id/complete", ({ params }) => {
       served.calls.push(`POST complete ${String(params.id)}`);
@@ -282,32 +285,24 @@ export function serveHome(api: HomeApi = {}): Served {
     ),
     http.get("*/api/v1/tracker/flow", () => {
       served.calls.push("GET /api/v1/tracker/flow");
+      if (api.flowStatus) return fail(api.flowStatus);
       return HttpResponse.json({ data: FLOW, meta: { mock: true } });
     }),
     http.get("*/api/v1/tracker/orders", ({ request }) => {
       const url = new URL(request.url);
       served.calls.push(`GET ${url.pathname}${url.search}`);
-      if (api.trackerStatus) return fail(api.trackerStatus);
-      return url.searchParams.get("overdue") === "true"
-        ? block(api.overdue, api.overdueTotal)
-        : HttpResponse.json(page([], 4));
+      return block(api.overdue, api.overdueTotal);
     }),
     http.get("*/api/v1/audit/events", ({ request }) => {
       const url = new URL(request.url);
       served.calls.push(`GET ${url.pathname}${url.search}`);
-      return url.searchParams.get("pageSize") === "1"
-        ? HttpResponse.json(page([], 9))
-        : block(api.refused);
+      return block(api.refused);
     }),
     http.get("*/api/v1/workflows/open-rules", () => {
       served.calls.push("GET /api/v1/workflows/open-rules");
       return api.blockStatus
         ? fail(api.blockStatus)
         : HttpResponse.json({ data: api.rules ?? [], meta: { mock: true } });
-    }),
-    http.get("*/api/v1/insights/kpis", () => {
-      served.calls.push("GET /api/v1/insights/kpis");
-      return HttpResponse.json({ data: KPIS, meta: { mock: true } });
     }),
     http.get("*/api/v1/system/checks/status", () => {
       served.calls.push("GET /api/v1/system/checks/status");
@@ -318,14 +313,16 @@ export function serveHome(api: HomeApi = {}): Served {
         ],
       });
     }),
-    http.get("*/api/v1/*", () => HttpResponse.json(page([], 7))),
+    http.get("*/api/v1/*", ({ request }) => {
+      served.calls.push(`GET ${new URL(request.url).pathname}`);
+      return HttpResponse.json(page([], 7));
+    }),
   );
   return served;
 }
 
-/** Renders the home screen as one role, with the toaster the shell would draw. */
 /**
- * Home as the signed-in role. The browser's copy of Done today lives in
+ * Home as the signed-in role, with the toaster the shell would draw. The browser's copy of Done today lives in
  * localStorage, which jsdom keeps from one test to the next, so it starts empty
  * unless a test says it carries on from an earlier screen (`keepDone`).
  */
@@ -377,9 +374,9 @@ export const HOLDING = {
   settings: ["settings.manage", "audit.read"],
   /** Reads the audit trail and does not manage settings: the refused actions. */
   auditOnly: ["audit.read", "orders.read", "tracker.read", "insights.read"],
-  /** Neither: the overdue orders, and the trend where the insights are read. */
+  /** Neither: the overdue orders. */
   tracker: ["orders.read", "tracker.read", "insights.read"],
-  /** Decides approvals and reads the tracker: Needs you, then the overdue orders. */
+  /** Decides approvals and reads the tracker: the timeline, then the overdue orders. */
   approvals: [
     "approvals.decide",
     "orders.read",

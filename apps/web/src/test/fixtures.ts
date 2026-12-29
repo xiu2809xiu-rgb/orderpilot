@@ -9,6 +9,7 @@ import {
   ERROR_HTTP_STATUS,
 } from "@orderpilot/shared";
 import { vi } from "vitest";
+import { lineAnswer } from "./liveLine";
 
 export function sessionFor(role: Role, expiresInMs = 15 * 60_000): Session {
   const index = ROLES.indexOf(role) + 1;
@@ -40,7 +41,7 @@ export function errorBody(code: ErrorCode, traceId = "trace-test-1") {
   };
 }
 
-function json(status: number, body: unknown): Response {
+export function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
@@ -55,6 +56,8 @@ export interface MockApiState {
   password: string;
   /** Holds back `/auth/options`, to test what the form does while it waits. */
   optionsDelayMs: number;
+  /** A test's own answer to a route, such as "GET /orders/SO-1". It is asked first. */
+  answer: (route: string) => Response | undefined;
 }
 
 /** A fake API for the auth contract. Calls are recorded in `fetch.mock.calls`. */
@@ -65,6 +68,7 @@ export function mockApi(initial: Partial<MockApiState> = {}) {
     refreshWorks: true,
     password: "correct-horse",
     optionsDelayMs: 0,
+    answer: () => undefined,
     ...initial,
   };
 
@@ -79,6 +83,8 @@ export function mockApi(initial: Partial<MockApiState> = {}) {
         ? (JSON.parse(init.body) as unknown)
         : null;
 
+    const own = state.answer(route);
+    if (own) return Promise.resolve(own);
     switch (route) {
       case "GET /auth/options":
         return new Promise<Response>((resolve) => {
@@ -142,6 +148,9 @@ export function mockApi(initial: Partial<MockApiState> = {}) {
               .map((userId) => ({ userId, value: "AVAILABLE", setAt: null })),
           }),
         );
+      // The shell listens for changes: an open line that says nothing.
+      case "GET /live":
+        return Promise.resolve(lineAnswer());
       case "POST /auth/refresh":
         return Promise.resolve(
           state.refreshWorks && state.session

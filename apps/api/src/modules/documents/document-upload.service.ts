@@ -6,6 +6,7 @@ import { ConflictError } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock } from "./document-clock.js";
+import { DocumentFilingService } from "./document-filing.service.js";
 import { DocumentQueue } from "./document-queue.js";
 import { DocumentStore } from "./document-store.js";
 import type {
@@ -64,6 +65,8 @@ export class DocumentUploadService {
     @Inject(DocumentClock) private readonly clock: DocumentClock,
     @Inject(Database) private readonly database: Database,
     @Inject(DocumentQueue) private readonly queue: DocumentQueue,
+    @Inject(DocumentFilingService)
+    private readonly filing: DocumentFilingService,
     @Inject(AppConfig) config: AppConfig,
   ) {
     this.allowance = new DocumentUploadAllowance({
@@ -126,6 +129,8 @@ export class DocumentUploadService {
           dedupeScope: scope,
           createdAt: now,
         });
+        // A duplicate answer returns before this transaction and files nothing.
+        await this.filing.refresh(document.id);
         await this.auditor.uploaded(actor, document, request);
         return { document };
       });

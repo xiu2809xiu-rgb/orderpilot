@@ -14,6 +14,7 @@ import { HttpResponse, http } from "msw";
 import { MemoryRouter } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createQueryClient } from "@/lib/query";
+import { choose } from "@/test/choose";
 import { sessionFor } from "@/test/fixtures";
 import { server } from "@/test/server";
 import { useSessionStore } from "@/stores/session";
@@ -69,17 +70,18 @@ describe("copying a role (#276)", () => {
   it("opens with no roles chosen, so one click cannot overwrite a role", async () => {
     renderPage();
     const dialog = await openCopy();
-    expect(within(dialog).getByLabelText("Copy from")).toHaveValue("");
-    expect(within(dialog).getByLabelText("Copy to")).toHaveValue("");
-    expect(
-      within(dialog).getAllByRole("option", { name: "Choose a role" }),
-    ).toHaveLength(2);
+    for (const field of ["Copy from", "Copy to"]) {
+      expect(within(dialog).getByLabelText(field)).toHaveTextContent(
+        /^Choose a role$/,
+      );
+    }
     expect(within(dialog).getByRole("button", { name: "Copy" })).toBeDisabled();
 
     // One role chosen is still not enough.
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       within(dialog).getByLabelText("Copy from"),
-      "FINANCE",
+      "Finance",
     );
     expect(within(dialog).getByRole("button", { name: "Copy" })).toBeDisabled();
   });
@@ -87,13 +89,15 @@ describe("copying a role (#276)", () => {
   it("says how many permissions the target gains and loses, before and at the confirmation", async () => {
     renderPage();
     const dialog = await openCopy();
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       within(dialog).getByLabelText("Copy from"),
-      "FINANCE",
+      "Finance",
     );
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       within(dialog).getByLabelText("Copy to"),
-      "LOGISTICS",
+      "Logistics",
     );
     const change = "Logistics gains 3 permissions and loses 1 permission.";
     expect(dialog).toHaveTextContent(change);
@@ -106,13 +110,15 @@ describe("copying a role (#276)", () => {
   it("says when a copy would widen a role by only what it gains", async () => {
     renderPage();
     const dialog = await openCopy();
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       within(dialog).getByLabelText("Copy from"),
-      "SYSTEM_ADMIN",
+      "System admin",
     );
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       within(dialog).getByLabelText("Copy to"),
-      "AUDITOR",
+      "Auditor",
     );
     expect(dialog).toHaveTextContent("Auditor gains 4 permissions.");
   });

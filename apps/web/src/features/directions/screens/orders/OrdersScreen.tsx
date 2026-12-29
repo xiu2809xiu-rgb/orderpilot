@@ -6,20 +6,21 @@ import { PageHeader, PermissionDenied } from "@/components/common";
 import { EmptyState } from "@/components/parts/EmptyState";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { NO_FILTERS } from "./ordersQuery";
-import { OrderPeek } from "./OrderPeek";
 import { OrdersActions } from "./OrdersActions";
 import { OrdersWorkspace } from "./OrdersWorkspace";
 import "./orders.css";
 import { PastDueBadge } from "./PastDueBadge";
+import { OrderPeek } from "./peek/OrderPeek";
 import { useOrdersWorkspace } from "./useOrdersWorkspace";
 
 /**
  * Orders: one workspace in place of the Orders page and the order tracker.
- * The views run across the top, the filters of both old pages sit under them,
- * and one table holds every order with its journey. A click on a row opens the
- * side peek; the number opens the order. The address carries every choice, so
- * a link from the home screen opens the list already filtered. A role that
- * may not read orders sees the title and the refusal, and nothing to filter.
+ * The views, the search and one Filters button run across the top, and one
+ * table holds every order with its journey. A click on a row opens the order
+ * in a panel beside the list; the number opens the order's own page. The
+ * address carries every choice, so a link from the home screen opens the list
+ * already filtered. A role that may not read orders sees the title and the
+ * refusal, and nothing to filter.
  */
 export default function OrdersScreen() {
   // The rows' timers, tags and masked amounts read "directions-parts". Loaded
@@ -32,7 +33,13 @@ export default function OrdersScreen() {
   const [peekNo, setPeekNo] = useState<string | null>(null);
   const { filtered, status } = w;
   const peekIndex = filtered.findIndex((row) => row.orderNo === peekNo);
-  const peeked = peekIndex >= 0 ? (filtered[peekIndex] ?? null) : null;
+  // The list refreshes by itself, and what it brings can take the open order
+  // out of what the filters show. The panel then stays, because a person is
+  // reading it, and says that the order is no longer in the list.
+  const peeked =
+    filtered[peekIndex] ??
+    w.data.rows.find((row) => row.orderNo === peekNo) ??
+    null;
   const empty = status === "ready" && w.data.rows.length === 0;
   // The empty page names the way in that this role has, so it is never a dead end.
   const mayCreate = hasPermission(
@@ -44,16 +51,19 @@ export default function OrdersScreen() {
     <div className="od-page">
       <PageHeader
         title={t("title")}
-        {...(status === "ready" ? { total: w.data.total } : {})}
+        {...(status === "ready"
+          ? { total: w.shown.stored, samples: w.shown.samples }
+          : {})}
         meta={
           status === "ready" ? (
             <PastDueBadge
-              count={w.late}
+              count={w.late.stored}
+              samples={w.late.samples}
               pressed={w.query.overdue}
               onToggle={() => {
                 // On: every other filter clears too, so the count this pill
                 // just said is exactly what the list then shows. Off: only
-                // its own flag goes, same as the toolbar's own switch.
+                // its own flag goes, same as its switch in the Filters panel.
                 w.change(
                   w.query.overdue
                     ? { overdue: false }
@@ -88,11 +98,11 @@ export default function OrdersScreen() {
           )}
         />
       ) : (
-        <OrdersWorkspace w={w} peeked={peekNo} onPeek={setPeekNo} />
+        <OrdersWorkspace w={w} onPeek={setPeekNo} />
       )}
       <OrderPeek
         row={peeked}
-        position={peekIndex + 1}
+        position={peekIndex < 0 ? null : peekIndex + 1}
         total={filtered.length}
         roleLabel={(role) => tc(`roles.${role}`)}
         onStep={(delta) => {

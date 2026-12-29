@@ -6,7 +6,6 @@ import { Inbox } from "lucide-react";
 import { HttpResponse, http } from "msw";
 import { MemoryRouter } from "react-router";
 import { beforeAll, describe, expect, it } from "vitest";
-import { CountTile } from "@/features/directions/screens/home/CountTile";
 import i18n from "@/i18n";
 import { allFeatures } from "@/features/registry";
 import { axeViolations } from "@/test/axe";
@@ -257,29 +256,28 @@ describe("the side panel", () => {
     expect(calls.exceptions).toBe(0);
   });
 
-  it("shares one request between a home tile and the menu count", async () => {
-    const calls = serve({ tasks: 6, exceptions: 0 });
-    renderIn(
-      "SUPPORT",
-      <>
-        <SidePanel collapsed={false} />
-        <CountTile
-          cue={{
-            id: "myTasks",
-            roles: ["SUPPORT"],
-            to: "/workflows",
-            api: "/workflows/tasks",
-          }}
-        />
-      </>,
+  it("asks for the stored records alone, so a sample is never counted as work (#703)", async () => {
+    const asked: string[] = [];
+    const answer = ({ request }: { request: Request }) => {
+      const url = new URL(request.url);
+      asked.push(`${url.pathname}${url.search}`);
+      return url.searchParams.get("source") === "stored" ? list(2) : list(99);
+    };
+    server.use(
+      http.get("*/api/v1/workflows/tasks", answer),
+      http.get("*/api/v1/exceptions", answer),
     );
+    renderIn("SUPPORT");
     expect(
-      await screen.findByRole("link", { name: /^My tasks\s*6\s*waiting$/ }),
+      await screen.findByRole("link", { name: /^My tasks\s*2\s*waiting$/ }),
     ).toBeVisible();
     expect(
-      await screen.findByRole("link", { name: /^My tasks\s*6$/ }),
+      await screen.findByRole("link", { name: /^Exceptions\s*2\s*waiting$/ }),
     ).toBeVisible();
-    expect(calls.tasks).toBe(1);
+    expect(asked.sort()).toEqual([
+      "/api/v1/exceptions?state=OPEN&source=stored&pageSize=1",
+      "/api/v1/workflows/tasks?source=stored&pageSize=1",
+    ]);
   });
 
   it("keeps the menu up when a count fails", async () => {

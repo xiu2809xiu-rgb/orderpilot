@@ -5,6 +5,7 @@ import {
   documentsConfirm,
   documentsDecideType,
   documentsReopen,
+  getDocumentPayeeReadQueryKey,
   getDocumentsFieldsQueryKey,
   getDocumentsReadQueryKey,
 } from "@/lib/api/generated/endpoints/documents/documents";
@@ -107,6 +108,9 @@ export function useTypeDecision(
     Promise.all([
       client.invalidateQueries({ queryKey: readKey }),
       client.invalidateQueries({ queryKey: fieldsKey }),
+      client.invalidateQueries({
+        queryKey: getDocumentPayeeReadQueryKey(documentId),
+      }),
     ]);
 
   async function run<T>(

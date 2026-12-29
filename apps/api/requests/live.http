@@ -1,0 +1,19 @@
+### Live updates (P-15 step 2, ADR 0111): which lists have changed, told as it
+### happens. Any signed-in person may open it, and is told only of the lists the
+### role may read. Sign in first (requests/auth.http).
+###
+### The answer stays open, so a client that waits for its end shows nothing. curl
+### shows each message as it comes. Take the value of the op_access cookie from
+### your client or from the browser's tools:
+###   curl -N -H "Cookie: op_access=<value>" http://localhost:3000/api/v1/live
+### It says ": open", then ": still here" every 25 seconds, and for a change:
+###   data: {"lists":["availability"]}
+### Try it with the PUT in requests/availability.http.
+@baseUrl = http://localhost:3000
+
+### Open the stream. Without a session: 401 UNAUTHENTICATED. While Redis is away,
+### or while the API holds its 500 streams: 503 UPSTREAM_UNAVAILABLE.
+GET {{baseUrl}}/api/v1/live
+
+### HEAD answers with the headers of the stream and ends at once.
+HEAD {{baseUrl}}/api/v1/live

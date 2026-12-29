@@ -1,5 +1,5 @@
-/* The side panel and the top bar float as glass over the aurora, 12 px from
-   the edges, with rounded corners and a soft glowing edge. */
+/* The side panel and the top bar stand 12 px from the edges, with rounded
+   corners and a thin line for an edge. */
 
 .dx-side {
   margin: 0.75rem 0 0.75rem 0.75rem;
@@ -22,7 +22,8 @@
   border-radius: 999px;
   background: var(--dx-bar-btn-bg);
 }
-/* The brand mark glows. */
-.dx-side svg rect {
-  filter: drop-shadow(0 0 8px rgb(46 230 214 / 0.5));
+/* The tile of the brand has the same thin edge. Spectra's mark keeps its own
+   colours. */
+.dx-side .brand-tile {
+  box-shadow: 0 0 0 1px var(--border);
 }

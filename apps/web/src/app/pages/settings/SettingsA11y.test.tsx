@@ -7,10 +7,11 @@ import { renderApp } from "@/test/render";
 
 // What each section shows once it has loaded: axe must not run on a skeleton.
 const CASES: [Role, string, string][] = [
-  ["SUPPORT", "account", "Sign out of OrderPilot"],
+  ["SUPPORT", "account", "What you can do"],
+  ["SUPPORT", "privacy", "Usage data"],
   ["SUPPORT", "appearance", "Saved on this device."],
   ["SUPPORT", "shortcuts", "On lists and forms"],
-  ["SUPPORT", "privacy", "Usage data"],
+  ["SUPPORT", "help", "What the words mean"],
   ["SYSTEM_ADMIN", "ai", "Mock AI"],
   ["SYSTEM_ADMIN", "controls", "Roles and access"],
   ["SYSTEM_ADMIN", "health", "Everything is working"],

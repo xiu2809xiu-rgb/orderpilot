@@ -5,11 +5,11 @@ import {
   salesOrderListSchema,
   salesOrderResponseSchema,
 } from "@orderpilot/shared";
-import type { Page } from "@playwright/test";
 import {
   apiUrl,
   callAs,
   checkPage,
+  decideTheFields,
   expect,
   signInAs,
   test,
@@ -37,46 +37,6 @@ function typedFor(label: string): string {
   if (label.includes("quantity")) return "12";
   if (/price|amount|total|subtotal|tax|freight/.test(label)) return "10.00";
   return "Checked by a person";
-}
-
-/**
- * Decides every field that still needs a person, following focus as a keyboard
- * user does (see document-review.spec.ts for why it waits for a button other
- * than the one just pressed). A field that has to be typed gets a value that
- * keeps the PO number and the lines as the reader found them.
- */
-async function decideTheRest(page: Page, pressed: string) {
-  const confirmDocument = page.getByRole("button", {
-    name: "Confirm the document",
-  });
-  const focusedName = async () =>
-    (await page.locator(":focus").getAttribute("aria-label")) ?? "";
-  let last = pressed;
-  for (let step = 0; step < 80; step++) {
-    let next = "";
-    await expect
-      .poll(
-        async () => {
-          next = "";
-          if (await confirmDocument.isEnabled()) return "done";
-          const name = await focusedName();
-          if (/^(Confirm|Edit) /.test(name) && name !== last) next = name;
-          return next === "" ? "waiting" : "next";
-        },
-        { message: "focus on the next field's Confirm or Edit" },
-      )
-      .not.toBe("waiting");
-    if (next === "") break;
-    last = next;
-    await page.getByRole("button", { name: next, exact: true }).click();
-    if (next.startsWith("Edit ")) {
-      await page
-        .getByRole("textbox", { name: /^Value of / })
-        .fill(typedFor(next.toLowerCase()));
-      await page.keyboard.press("Enter");
-    }
-  }
-  await expect(confirmDocument).toBeEnabled();
 }
 
 /** Voids every live draft of this customer and PO number, so a retry starts clean. */
@@ -137,12 +97,7 @@ test("Support makes an order from a confirmed PO, and another role sees only tha
       .getByRole("button", { name: "Confirm type" })
       .click();
     await expect(page.getByText(/^Confirmed by you, /).first()).toBeVisible();
-    const start = list
-      .getByRole("button", { name: /^Confirm (?!the document)/ })
-      .first();
-    const started = (await start.getAttribute("aria-label")) ?? "";
-    await start.click();
-    await decideTheRest(page, started);
+    await decideTheFields(page, typedFor);
     await page.getByRole("button", { name: "Confirm the document" }).click();
     await expect(
       page.getByRole("heading", { name: "Confirmed by you" }),

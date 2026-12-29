@@ -38,7 +38,13 @@
     "noInboxTitle": "Your role has no task inbox",
     "noInboxDescription": "Ask for the permission to open other roles' inboxes, or sign in as a role that has tasks.",
     "myHeading": "My tasks",
-    "waitingOnYou": "Waiting on you"
+    "waitingOnYou": "Waiting on you",
+    "first": "The first {{shown}} of {{total}} are listed here."
+  },
+  "samples": {
+    "title": "Samples",
+    "tasks": "Made-up tasks on the sample orders. They are not counted as work.",
+    "reminders": "Made-up reminders on the sample orders. The bell does not count them."
   },
   "task": {
     "dueOn": "Due {{date}}",

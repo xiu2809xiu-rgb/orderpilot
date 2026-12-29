@@ -3,15 +3,17 @@
     "label": "Settings sections",
     "groups": {
       "you": "You",
-      "app": "OrderPilot"
+      "app": "App",
+      "help": "Help",
+      "admin": "Admin"
     },
     "sections": {
       "account": "Account",
+      "privacy": "Privacy",
       "appearance": "Appearance",
+      "ai": "AI assistant",
       "shortcuts": "Keyboard shortcuts",
       "help": "Help and words",
-      "privacy": "Privacy",
-      "ai": "AI assistant",
       "controls": "Controls",
       "health": "System health",
       "pictures": "Profile pictures"
@@ -127,10 +129,7 @@
   },
   "account": {
     "profile": "Profile",
-    "role": "Role",
-    "demoTitle": "Demo account",
-    "demoBody": "This is a demo session with synthetic data. Use the Demo role button in the top bar to try another role.",
-    "managedBy": "Your name and email are set by a system admin.",
+    "shared": "This demo account is shared: everyone who signs in as this role sees its picture and its availability, and can change them.",
     "roleBlurb": {
       "SYSTEM_ADMIN": "Sets up and checks OrderPilot. Does not approve, post or pay.",
       "PRODUCT_MANAGER": "Raises stock purchase requests and follows your brands' orders and stock.",
@@ -144,32 +143,20 @@
     },
     "availability": {
       "label": "Availability",
-      "description": "It changes nothing else: reminders, approvals and deadlines still reach you. It goes back to Available after {{hours}} hours.",
+      "still": "Reminders, approvals and deadlines still reach you.",
       "change": "Change availability",
       "until": "{{value}}, until about {{time}}",
       "saving": "Saving",
       "loading": "Loading your availability",
       "refusedTitle": "Your availability was not changed",
-      "fellBack": "It went back to Available after {{hours}} hours.",
-      "demoShared": "This is a shared demo account. Everyone who signs in as this role sees this availability and can change it.",
-      "demoSeen": "In this demo, the Demo role menu in the top bar shows it to the other accounts.",
-      "footnote": "Saved on the server, not on this device. It applies at once."
+      "fellBack": "It went back to Available after {{hours}} hours."
     },
     "picture": {
-      "title": "Profile picture",
-      "intro": "Add a picture of yourself. A reviewer approves every picture first.",
       "loading": "Loading your profile picture",
-      "none": "You have no profile picture. Your initials show instead.",
-      "approved": "Approved on {{date}}. It replaces your initials in your menu and on this card. Other pages do not show it yet.",
       "pendingTitle": "Waiting for review",
-      "pendingBody": "Only you and the reviewers can see this picture until a reviewer approves it.",
+      "pendingBody": "Only you and the reviewers see it until it is approved.",
       "pendingOwnReviewer": "You may review pictures, but not your own. Another administrator has to review this one.",
-      "ai": {
-        "CHECKED": "An AI tool looked at it and told the reviewer what it saw. It decided nothing.",
-        "NOT_ALLOWED": "No AI tool looked at it: the data rules do not allow that today.",
-        "NOT_RUN": "No AI tool looked at it: the check did not complete."
-      },
-      "demoNote": "This is a shared demo account. A picture you send waits for review and only you and the reviewers can see it. Once it is approved, everyone who signs in as this role sees it.",
+      "aiLooked": "An AI tool looked at it and told the reviewer what it saw. It decided nothing.",
       "notice": {
         "REJECTED": "Your last picture was not approved",
         "TAKEN_DOWN": "A reviewer took your picture down",
@@ -180,9 +167,11 @@
       "chooseAnother": "Choose another",
       "preparing": "Preparing your picture",
       "previewTitle": "This is what the reviewer will see",
-      "previewBody": "It was cropped to a square and shrunk on your device. Camera details such as where it was taken were left out.",
+      "previewDevice": "It was cropped on your device, and where it was taken is not sent.",
+      "previewReview": "A reviewer approves it before anyone else sees it. An AI tool may describe it to them, but never decides.",
       "previewAlt": "Preview of your cropped picture",
       "send": "Send for review",
+      "cancel": "Cancel",
       "sending": "Sending",
       "sent": "Sent for review",
       "remove": "Remove picture",
@@ -195,7 +184,6 @@
       "left_one": "You can send {{count}} more picture in the next 24 hours.",
       "left_other": "You can send {{count}} more pictures in the next 24 hours.",
       "limitReached": "You have used all {{limit}} uploads for now. Try again later.",
-      "footnote": "A reviewer is a person. An AI tool may describe the picture to the reviewer when the data rules allow it. It never approves or rejects.",
       "loadFailed": "The picture could not be shown.",
       "choiceErrors": {
         "not_an_image": "Choose a PNG, JPEG or WebP picture.",
@@ -220,9 +208,9 @@
     },
     "access": {
       "title": "What you can do",
-      "intro": "Your role is {{role}}. This is what it lets you do in OrderPilot.",
+      "all": "The full list",
       "none": "Your role has no access yet. Ask a system admin to give you one.",
-      "footnote": "Your role is set by a system admin. If you need more access, ask them.",
+      "footnote": "A system admin sets your name, your email and your role.",
       "everyRole": "See what every role can do",
       "groups": {
         "orders": { "title": "Orders", "noun": "orders" },
@@ -315,18 +303,19 @@
         }
       }
     },
+    "signIn": {
+      "title": "Sign-in"
+    },
     "session": {
-      "title": "Session",
-      "label": "Sign out of OrderPilot",
-      "description": "You are signed in as {{name}}. Signing out deletes any unsaved drafts on this device.",
+      "label": "This device",
+      "description": "Signing out deletes the unsaved drafts on it.",
       "button": "Sign out"
     },
     "twoStep": {
-      "title": "Two-step verification",
       "row": {
-        "label": "Authenticator app",
-        "descriptionOff": "Ask for a 6-digit code from your phone when you sign in with your email and password.",
-        "descriptionOn": "A 6-digit code from your phone is asked for each time you sign in with your email and password."
+        "label": "Two-step verification",
+        "descriptionOff": "Ask for a code from your phone when you sign in with your password.",
+        "descriptionOn": "A code from your phone is asked for when you sign in with your password."
       },
       "state": {
         "off": "Off",
@@ -340,10 +329,9 @@
         "left_one": "{{count}} code left",
         "left_other": "{{count}} codes left",
         "low": "Only {{count}} left. Make new codes soon.",
+        "low_zero": "None left. Make new codes now.",
         "make": "New recovery codes"
       },
-      "footnote": "Saved on the server, not on this device. It applies at once.",
-      "demoSkips": "The demo role buttons skip this step, so a shared demo account is never locked.",
       "noPassword": "This account has no password, so there is no email and password sign-in for two-step to protect.",
       "demoAdmin": "A demo session cannot turn on two-step verification for this account, because only an administrator could undo it and an administrator cannot reset their own.",
       "recentLock": "Too many wrong codes were entered for your account on {{date}}. If that was not you, someone may know your password.",
@@ -353,6 +341,7 @@
       "setup": {
         "title": "Turn on two-step verification",
         "demoWarning": "This is a shared demo account. Two-step will apply to the email and password sign-in of this account for everyone who uses it.",
+        "demoSkips": "The demo role buttons skip this step, so a shared demo account is never locked.",
         "continue": "Continue",
         "restart": "Start again",
         "scanTitle": "Scan the code",
@@ -401,7 +390,6 @@
   "appearance": {
     "theme": {
       "title": "Theme",
-      "intro": "Choose how OrderPilot looks on this device.",
       "light": "Light",
       "dark": "Dark",
       "system": "Match my device"
@@ -422,8 +410,7 @@
         "reset": "Reset",
         "done": "Saved table layouts reset.",
         "none": "There were no saved table layouts."
-      },
-      "footnote": "Saved on this device. Other computers keep their own."
+      }
     },
     "region": {
       "title": "Region",
@@ -440,7 +427,7 @@
   "shortcuts": {
     "everywhere": "Everywhere",
     "lists": "On lists and forms",
-    "footnote": "Letter keys do nothing while you are typing in a field. Shortcuts cannot be changed."
+    "footnote": "Letter keys do nothing while you are typing in a field."
   },
   "privacy": {
     "usage": "Usage data"
@@ -498,7 +485,7 @@
   },
   "controls": {
     "title": "Controls",
-    "intro": "Pages for running and checking OrderPilot. You see the ones your role may open.",
+    "intro": "Pages for running and checking OrderPilot.",
     "open": "Open",
     "openName": "Open {{name}}",
     "rows": {
@@ -528,7 +515,7 @@
     "someDown_other": "{{count}} services are not answering",
     "checkedAt": "Last checked at {{time}} Singapore time.",
     "again": "Check again",
-    "details": "Show details",
+    "details": "Details",
     "up": "Up, {{ms}} ms",
     "down": "Down",
     "names": {

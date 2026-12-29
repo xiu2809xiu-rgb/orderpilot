@@ -1268,8 +1268,8 @@ export class DocumentRepository {
   }
 
   /**
-   * Removes the pages, the extraction and its fields, the type row, and turns the row into a
-   * tombstone: no file name and no counts, a new run and version so that a late
+   * Removes the pages, the extraction and its fields, the type row and who it asks to be paid, and
+   * turns the row into a tombstone: no file name and no counts, a new run and version so that a late
    * job finds the row has moved, the time, the person (null for retention) and
    * the reason. Call it inside the transaction that holds the row's lock. False
    * when the row is not in a status a delete moves away from, and the content
@@ -1311,6 +1311,9 @@ export class DocumentRepository {
       where: { documentId: id },
     });
     await this.database.client.documentClassification.deleteMany({
+      where: { documentId: id },
+    });
+    await this.database.client.documentPayee.deleteMany({
       where: { documentId: id },
     });
     await this.database.client.documentPage.deleteMany({

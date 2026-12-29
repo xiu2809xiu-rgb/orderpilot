@@ -134,12 +134,22 @@ export class AppConfig {
     readonly businessCentral: BusinessCentralSettings | null;
   };
 
+  /** What the connectors' write path needs (P-20 step 3b). */
+  readonly connectors: { readonly writeApprovalMinutes: number };
+
   readonly database: { readonly url: string };
   readonly redis: { readonly url: string };
+  /** Whether the API works through the queues, as the worker does (ADR 0111). Read it through RunningProcess. */
+  readonly apiRunsJobs: boolean;
   readonly workflows: {
     readonly sweepSeconds: number;
     /** True only when SALES_APPROVAL is "on": a sales order waits for an approver before its PI. */
     readonly salesApproval: boolean;
+  };
+
+  readonly events: {
+    /** False: nothing delivers the events in the outbox (ADR 0111). They are stored and wait. A test delivers them itself. */
+    readonly deliveryEnabled: boolean;
   };
 
   readonly documents: {
@@ -241,12 +251,17 @@ export class AppConfig {
       source: env.MASTER_DATA_SOURCE,
       businessCentral: buildBusinessCentralSettings(env),
     };
+    this.connectors = {
+      writeApprovalMinutes: env.CONNECTOR_WRITE_APPROVAL_MINUTES,
+    };
     this.database = { url: env.DATABASE_URL };
     this.redis = { url: env.REDIS_URL };
+    this.apiRunsJobs = env.API_RUNS_JOBS;
     this.workflows = {
       sweepSeconds: env.WORKFLOW_SWEEP_SECONDS,
       salesApproval: env.SALES_APPROVAL === "on",
     };
+    this.events = { deliveryEnabled: env.EVENT_DELIVERY_ENABLED };
     this.documents = {
       uploadsPerHour: env.DOCUMENT_UPLOADS_PER_HOUR,
       uploadsPerDay: env.DOCUMENT_UPLOADS_PER_DAY,

@@ -18,7 +18,8 @@
     "intro": "Spark looks things up in the orders and the item list, as you, and says what it found and where. It can be wrong, and it changes nothing. A person decides and sends.",
     "suggestions": "Suggested questions",
     "stock": "How many HP monitors do we have?",
-    "waiting": "Which orders are waiting for stock?"
+    "waiting": "Which orders are waiting for stock?",
+    "open": "Open the orders page"
   },
   "note": "Spark is an AI assistant and can be wrong. It reads what your role may see and changes nothing.",
   "input": {
@@ -120,6 +121,11 @@
         "refused": "Was not allowed to read your upload",
         "failed": "Could not read your upload"
       },
+      "offerToOpen": {
+        "ran": "Checked what you may open",
+        "refused": "Was not allowed to offer that",
+        "failed": "Could not check that place"
+      },
       "other": {
         "ran": "Used a tool",
         "refused": "A tool request was refused",
@@ -196,12 +202,57 @@
   "answer": {
     "by": "Answered by",
     "mock": "Mock AI",
-    "sources": "What Spark looked at",
+    "sources": "Sources Spark looked at",
+    "lookedAtNothing": "Spark looked at no record for this answer.",
+    "searchedNothing": "Spark searched, and opened no record for this answer.",
     "openOrder": "Open order {{no}}",
     "openItem": "Open item {{no}}",
-    "phoneNote": "On a phone Spark closes when you open a record. Press Spark to bring the conversation back.",
+    "phoneNote": "On a phone Spark closes when you open a page or a record. Press Spark to bring the conversation back.",
     "openDocument": "Open the review page of {{name}}, page {{page}}",
     "openDocumentNoPage": "Open the review page of {{name}}"
+  },
+  "opens": {
+    "label": "Places Spark offered",
+    "button": "Open {{what}}",
+    "unavailable": "Spark offered {{what}}, but it is not available in this sign-in, so there is no button.",
+    "announce_one": "Button under the answer: {{list}}.",
+    "announce_other": "Buttons under the answer: {{list}}.",
+    "what": {
+      "page": "the {{name}} page",
+      "order": "order {{id}}",
+      "orderTab": "order {{id}}, {{tab}}",
+      "item": "item {{id}}",
+      "customer": "customer {{id}}",
+      "vendor": "vendor {{id}}",
+      "document": "your upload {{name}}",
+      "documentPage": "your upload {{name}}, page {{page}}"
+    },
+    "page": {
+      "home": "Home",
+      "tasks": "My tasks",
+      "orders": "Orders",
+      "upload": "Upload",
+      "documents": "Documents",
+      "exceptions": "Exceptions",
+      "customers": "Customers",
+      "vendors": "Vendors",
+      "items": "Items",
+      "measures": "KPIs",
+      "users": "Users",
+      "roles": "Roles",
+      "audit": "Audit log",
+      "monitoring": "Monitoring",
+      "connectors": "Connectors",
+      "settings": "Settings"
+    },
+    "tab": {
+      "lines": "Lines",
+      "documents": "Documents",
+      "checks": "Checks",
+      "messages": "Messages",
+      "activity": "Activity",
+      "versions": "Versions"
+    }
   },
   "failed": {
     "refused": "Spark could not answer that: a lookup it needed was refused, and it does not guess.",

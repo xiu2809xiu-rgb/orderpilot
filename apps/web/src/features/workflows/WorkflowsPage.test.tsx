@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { PanelEntryRow } from "@/app/shell/PanelEntryRow";
 import i18n from "@/i18n";
 import {
   getWorkflowsInboxTasksMockHandler,
@@ -13,6 +14,7 @@ import {
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
 import { server } from "@/test/server";
+import workflows from "./index";
 import { renderWorkflowPage } from "./render";
 import WorkflowsPage from "./WorkflowsPage";
 
@@ -40,16 +42,50 @@ const SPR_TASK = {
   overdue: false,
 } as const;
 
-function page(data: unknown[]) {
+/** The tasks of stored orders, and how many samples the server says it left out. */
+function page(data: unknown[], samples = 0, total = data.length) {
   return getWorkflowsMyTasksResponseMock({
+    data: data as never,
+    meta: { page: 1, pageSize: 100, total, samples, mock: false },
+  });
+}
+
+/** Another role's inbox, with no samples beside its tasks. */
+function theirs(data: unknown[]) {
+  return getWorkflowsInboxTasksResponseMock({
     data: data as never,
     meta: {
       page: 1,
-      pageSize: 25,
+      pageSize: 100,
       total: data.length,
-      mock: true,
+      samples: 0,
+      mock: false,
     },
   });
+}
+
+/** Answers as the server does: the stored orders' tasks and the samples' are two lists. */
+function serveBoth(stored: unknown[], samples: unknown[]) {
+  const asked: string[] = [];
+  server.use(
+    getWorkflowsMyTasksMockHandler(({ request }) => {
+      const source = new URL(request.url).searchParams.get("source") ?? "both";
+      asked.push(source);
+      return source === "sample"
+        ? getWorkflowsMyTasksResponseMock({
+            data: samples as never,
+            meta: {
+              page: 1,
+              pageSize: 100,
+              total: samples.length,
+              samples: samples.length,
+              mock: true,
+            },
+          })
+        : page(stored, samples.length);
+    }),
+  );
+  return asked;
 }
 
 function handed(data: unknown[]) {
@@ -59,6 +95,7 @@ function handed(data: unknown[]) {
   });
 }
 
+const HANDED_ID = "00000000-0000-4000-8000-000000000009";
 const HANDED_TASK = {
   ...SPR_TASK,
   handedOver: { reason: "passed-on", fromName: "Rachel Goh", canAct: true },
@@ -103,7 +140,7 @@ describe("the task inbox", () => {
     server.use(getWorkflowsHandedToMeMockHandler(handed([])));
   });
 
-  it("lists the caller's tasks with both record numbers and the mock labels", async () => {
+  it("lists the caller's tasks with both record numbers and the synthetic label", async () => {
     server.use(getWorkflowsMyTasksMockHandler(page([SPR_TASK, TASK])));
     const { container } = open("APPROVER");
     expect(await screen.findByText("Approve the SPR")).toBeInTheDocument();
@@ -114,21 +151,95 @@ describe("the task inbox", () => {
     expect(screen.getByText("SPR-20261102-0002")).toBeInTheDocument();
     // A compact row: no "none yet" filler while Business Central has no number.
     expect(screen.queryByText(/none yet/)).toBeNull();
-    expect(screen.getByText("Mock")).toBeInTheDocument();
+    // These tasks are real rows on synthetic orders: nothing here is mock.
     expect(screen.getByText("Synthetic demo data")).toBeInTheDocument();
+    expect(screen.queryByText("Mock")).toBeNull();
     expect(screen.getByText("Overdue")).toBeInTheDocument();
-    // One pill holds both labels, and the count is in the title row.
-    expect(
-      screen.getByRole("group", { name: "Mock, Synthetic demo data" }),
-    ).toBeVisible();
+    // The count is in the title row, and there are no samples to name.
     const title = screen.getByRole("heading", { level: 1 }).parentElement;
     if (!title) throw new Error("the heading has no title row");
     expect(within(title).getByText("2 records")).toBeInTheDocument();
+    expect(within(title).queryByText(/sample/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Samples" })).toBeNull();
     expect(screen.getByRole("link", { name: /Review/ })).toHaveAttribute(
       "href",
       "/workflows/sprs/SPR-20261102-0002",
     );
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("puts the samples under their own heading, and counts only the stored orders' tasks (#703)", async () => {
+    serveBoth([SPR_TASK], [TASK, { ...TASK, id: HANDED_ID }]);
+    const { container } = open("APPROVER");
+    const samples = await screen.findByRole("region", { name: "Samples" });
+    expect(await within(samples).findAllByRole("listitem")).toHaveLength(2);
+    expect(within(samples).getByText("Mock")).toBeVisible();
+    const work = screen.getByRole("region", { name: "Waiting on you" });
+    expect(within(work).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(work).getByText("Approve the SPR")).toBeVisible();
+    const title = screen.getByRole("heading", { level: 1 }).parentElement;
+    if (!title) throw new Error("the heading has no title row");
+    expect(within(title).getByText("1 record")).toBeInTheDocument();
+    expect(within(title).getByText("2 samples")).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("says nothing waits when every task left is a sample's (#703)", async () => {
+    serveBoth([], [TASK]);
+    open("APPROVER");
+    expect(await screen.findByText("No tasks waiting")).toBeVisible();
+    const samples = await screen.findByRole("region", { name: "Samples" });
+    expect(
+      await within(samples).findByText("Add the shipping documents"),
+    ).toBeVisible();
+    expect(screen.getByText("0 records")).toBeInTheDocument();
+    expect(screen.getByText("1 sample")).toBeVisible();
+  });
+
+  it("asks for no samples when the server says there are none (#703)", async () => {
+    const asked = serveBoth([TASK], []);
+    open("APPROVER");
+    await screen.findByText("Add the shipping documents");
+    expect(asked).toEqual(["stored"]);
+  });
+
+  it("says so when more tasks wait than it lists (#703)", async () => {
+    server.use(getWorkflowsMyTasksMockHandler(page([TASK], 0, 130)));
+    open("APPROVER");
+    expect(
+      await screen.findByText("The first 1 of 130 are listed here."),
+    ).toBeVisible();
+    expect(screen.getByText("130 records")).toBeInTheDocument();
+  });
+
+  it("shows the menu's number, and both follow another person's work without a reload (#703)", async () => {
+    // Only the interval is ours to move: the requests keep their real time.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      let waiting: unknown[] = [TASK];
+      server.use(getWorkflowsMyTasksMockHandler(() => page(waiting, 3)));
+      const entry = workflows.menu.find((each) => each.count);
+      if (!entry) throw new Error("the inbox has no menu entry with a count");
+      renderWorkflowPage(
+        <>
+          <PanelEntryRow entry={entry} current collapsed={false} />
+          <WorkflowsPage />
+        </>,
+        { role: "SUPPORT", route: "/", path: "/" },
+      );
+      expect(
+        await screen.findByRole("link", { name: /^My tasks\s*1\s*waiting$/ }),
+      ).toBeVisible();
+      expect(await screen.findByText("1 record")).toBeInTheDocument();
+      waiting = [TASK, SPR_TASK];
+      vi.advanceTimersByTime(30_000);
+      expect(
+        await screen.findByRole("link", { name: /^My tasks\s*2\s*waiting$/ }),
+      ).toBeVisible();
+      expect(await screen.findByText("2 records")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("leads each row with the customer and amount, quietly, with Business Central's number once it exists", async () => {
@@ -258,12 +369,7 @@ describe("the task inbox", () => {
           },
         ]),
       ),
-      getWorkflowsInboxTasksMockHandler(
-        getWorkflowsInboxTasksResponseMock({
-          data: [],
-          meta: { page: 1, pageSize: 25, total: 0, mock: true },
-        }),
-      ),
+      getWorkflowsInboxTasksMockHandler(theirs([])),
     );
     open("MANAGEMENT");
     expect(
@@ -436,15 +542,7 @@ describe("the task inbox", () => {
     server.use(
       getWorkflowsInboxTasksMockHandler(({ params }) => {
         asked.push(params.role);
-        return getWorkflowsInboxTasksResponseMock({
-          data: [TASK] as never,
-          meta: {
-            page: 1,
-            pageSize: 25,
-            total: 1,
-            mock: true,
-          },
-        });
+        return theirs([TASK]);
       }),
     );
     open("MANAGEMENT", "/?role=LOGISTICS");
@@ -464,10 +562,7 @@ describe("the task inbox", () => {
       getWorkflowsMyTasksMockHandler(page([SPR_TASK])),
       getWorkflowsInboxTasksMockHandler(({ params }) => {
         asked.push(params.role);
-        return getWorkflowsInboxTasksResponseMock({
-          data: [TASK] as never,
-          meta: { page: 1, pageSize: 25, total: 1, mock: true },
-        });
+        return theirs([TASK]);
       }),
     );
     renderWorkflowPage(<WorkflowsPage />, {

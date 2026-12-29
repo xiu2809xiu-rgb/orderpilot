@@ -11,7 +11,7 @@ import { SparkNavigationProvider } from "./sparkNavigation";
 import { useFollowedLink } from "./useFollowedLink";
 import { SPARK_BUTTON_ID, SPARK_PANEL_ID } from "./sparkIds";
 import { focusInput, focusPage, letTabLeave } from "./sparkFocus";
-import { announcementOf } from "./sparkWords";
+import { useAnnouncement } from "./useAnnouncement";
 import { useSparkChat } from "./useSparkChat";
 import { useDockClearance } from "./useDockClearance";
 import { DictationButton } from "./voice/DictationButton";
@@ -52,8 +52,7 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
   const [draft, setDraft] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const empty = turns.length === 0;
-  const said = turns.find((turn) => turn.id === announced);
-  const saying = said ? announcementOf(t, said) : "";
+  const saying = useAnnouncement(turns, announced);
   useDockClearance();
   const dictation = useSparkDictation(draft, setDraft, open);
   const cancelDictation = dictation.cancel;

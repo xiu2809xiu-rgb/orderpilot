@@ -93,11 +93,11 @@ describe("settings", () => {
     });
     expect(sectionNames(nav)).toEqual([
       "Account",
+      "Privacy",
       "Appearance",
+      "AI assistant",
       "Keyboard shortcuts",
       "Help and words",
-      "Privacy",
-      "AI assistant",
     ]);
     // Neither is for this role: the section is not listed rather than listed and refused.
     expect(
@@ -125,11 +125,11 @@ describe("settings", () => {
     });
     expect(sectionNames(nav)).toEqual([
       "Account",
+      "Privacy",
       "Appearance",
+      "AI assistant",
       "Keyboard shortcuts",
       "Help and words",
-      "Privacy",
-      "AI assistant",
       "Controls",
       "System health",
       "Profile pictures",
@@ -147,11 +147,7 @@ describe("settings", () => {
   it("shows who is signed in and what the role can do in words, never as permission codes", async () => {
     const session = sessionFor("FINANCE");
     renderApp("/settings", { session });
-    const profile = (
-      await screen.findByRole("heading", { name: "Profile" })
-    ).closest("section");
-    expect(profile).not.toBeNull();
-    if (!profile) return;
+    const profile = await screen.findByRole("region", { name: "Profile" });
     expect(within(profile).getByText(session.user.email)).toBeInTheDocument();
     const access = (
       await screen.findByRole("heading", { name: "What you can do" })

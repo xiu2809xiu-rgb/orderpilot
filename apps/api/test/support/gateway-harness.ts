@@ -1,4 +1,8 @@
 import type {
+  AiDestinationDecision,
+  AiDestinationRequest,
+} from "@orderpilot/shared";
+import type {
   AiRefusalAuditor,
   DestinationRefusal,
   LimitRefusal,
@@ -122,6 +126,8 @@ type DailyFigure = { calls: number; costUsd: string } | "unreadable";
 export interface Options {
   readonly provider?: LlmProvider;
   readonly decision?: { allowed: boolean; rule: string; reason: string };
+  /** Decides each request instead, such as area 4's own function does. */
+  readonly decide?: (request: AiDestinationRequest) => AiDestinationDecision;
   readonly policyThrows?: boolean;
   readonly inTransaction?: boolean;
   readonly allowTools?: boolean;
@@ -167,7 +173,7 @@ export function harness(options: Options = {}) {
       decisions.push(request);
       return options.policyThrows
         ? Promise.reject(new Error("policy store down"))
-        : Promise.resolve(decision);
+        : Promise.resolve(options.decide?.(request) ?? decision);
     }),
     {
       record: (entry) => {

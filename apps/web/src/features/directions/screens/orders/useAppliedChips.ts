@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { formatDay } from "@/lib/format";
-import type { CustomerOption } from "./CustomerFilter";
+import type { CustomerOption } from "./filters/CustomerFilter";
 import { rangeReversed, statusCodes, type OrdersQuery } from "./ordersQuery";
 
 /** More statuses than this are named up to here, then counted: a pill that names twelve would fill the row. */
@@ -10,7 +10,12 @@ export interface AppliedChip {
   id: string;
   label: string;
   clear: Partial<OrdersQuery>;
+  /** The name of its button, for one that is not a filter; "Remove filter: ..." when left out. */
+  remove?: string;
 }
+
+/** The pill of a sort that no column heading on screen can say. It narrows nothing, so it is not counted as a filter. */
+export const SORT_CHIP = "sort";
 
 /**
  * The filters in force, in words, each with what clears it. The search and the

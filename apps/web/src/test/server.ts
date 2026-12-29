@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
+import { lineAnswer } from "./liveLine";
 
 /**
  * The shell asks for the signed-in person's availability whenever it draws, and
@@ -78,6 +79,29 @@ export const documentPageDefaults = [
 ];
 
 /**
+ * The review of a proforma invoice asks who gets paid (#633). A test that names
+ * no handler gets our own paper, about which nobody has to say anything; the
+ * tests of that question serve it themselves (servePayee in the upload folder).
+ */
+export const documentPayeeDefaults = [
+  http.get("*/api/v1/documents/:id/payee", ({ params }) =>
+    HttpResponse.json({
+      data: {
+        documentId: params.id,
+        documentVersion: 1,
+        suggested: "OWN",
+        printedName: null,
+        details: [],
+        decision: null,
+        left: false,
+        check: null,
+        openHolds: 0,
+      },
+    }),
+  ),
+];
+
+/**
  * A saved order's page asks where the order came from (P-55). Most orders were
  * typed in or are samples, and the server answers null for those, so a test
  * that names no handler gets null and sends no real request.
@@ -99,15 +123,23 @@ export const orderAttachmentDefaults = [
 ];
 
 /**
+ * The shell opens the stream of live updates once the browser is idle. It stays
+ * open and says nothing, unless a test gives it a line of its own (liveLine.ts).
+ */
+export const liveDefaults = [http.get("*/api/v1/live", () => lineAnswer())];
+
+/**
  * One MSW server for every test file (set up in setup.ts). Apart from the
- * availability and document-page answers above it starts with no handlers: a test adds the ones
+ * answers above it starts with no handlers: a test adds the ones
  * it needs, from the generated mocks (`getSystemMock()` and the like in
  * lib/api/generated/endpoints) or its own, and setup.ts clears them after each
  * test.
  */
 export const server = setupServer(
   ...availabilityDefaults,
+  ...liveDefaults,
   ...documentPageDefaults,
+  ...documentPayeeDefaults,
   ...orderSourceDefaults,
   ...orderAttachmentDefaults,
 );

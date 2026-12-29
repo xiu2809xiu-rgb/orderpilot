@@ -14,6 +14,16 @@ const LINES_PER_ORDER = 5;
 /** From here on the warehouse picks, so the goods must be in hand. */
 const PICKING = SAMPLE_SCREEN_STATES.indexOf("sample-ready-to-pick");
 
+/**
+ * Two deliveries that did not come on the day the vendor gave: which of the
+ * further orders, and how many days before the reference date it was expected.
+ * Four days or more, so that a weekend moved to its Monday is still late.
+ */
+const LATE_DELIVERIES: ReadonlyMap<number, number> = new Map([
+  [4, 5],
+  [26, 9],
+]);
+
 const pad = (n: number): string => String(n).padStart(4, "0");
 
 /** Saturdays and Sundays move to the Monday: nobody issues or receives a PO then. */
@@ -102,6 +112,7 @@ function fromStockFigures(
   for (const [vendorNo, supplied] of byVendor) {
     for (let at = 0; at < supplied.length; at += LINES_PER_ORDER) {
       const n = purchaseOrders.length;
+      const late = LATE_DELIVERIES.get(n);
       const lines = supplied
         .slice(at, at + LINES_PER_ORDER)
         .map((item) => lineOf(item, item.qtyOnPurchOrder, false));
@@ -109,7 +120,9 @@ function fromStockFigures(
         no: `PO-${pad(firstNumber + n)}`,
         buyFromVendorNo: vendorNo,
         orderDate: workingDay(addDays(reference, -(3 + ((n * 5) % 34)))),
-        expectedReceiptDate: workingDay(addDays(reference, 3 + ((n * 7) % 37))),
+        expectedReceiptDate: workingDay(
+          addDays(reference, late === undefined ? 3 + ((n * 7) % 37) : -late),
+        ),
         currencyCode: "USD",
         status: "open",
         sprRecordNo: null,

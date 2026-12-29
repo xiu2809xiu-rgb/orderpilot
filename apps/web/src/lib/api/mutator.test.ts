@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "./instance";
-import { SPARK_ANSWER_TIMEOUT_MS, apiMutator, withQuery } from "./mutator";
+import {
+  DRAFT_SEND_TIMEOUT_MS,
+  SPARK_ANSWER_TIMEOUT_MS,
+  apiMutator,
+  withQuery,
+} from "./mutator";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -52,5 +57,28 @@ describe("apiMutator waiting", () => {
       undefined,
     ]);
     expect(SPARK_ANSWER_TIMEOUT_MS).toBeGreaterThan(15_000);
+  });
+
+  it("waits longer while the AI writes a draft or a message is being sent", async () => {
+    const asked: (number | undefined)[] = [];
+    vi.spyOn(apiClient, "request").mockImplementation((options) => {
+      asked.push(options.timeoutMs);
+      return Promise.resolve(undefined as never);
+    });
+    const post = (url: string, data?: unknown) =>
+      apiMutator({ url, method: "POST", data });
+    await post("/api/v1/drafts", { mode: "ai" });
+    await post("/api/v1/drafts", { mode: "blank" });
+    await post("/api/v1/drafts/d-1/send", { version: 1 });
+    await post("/api/v1/drafts/d-1/discard", { version: 1 });
+    await apiMutator({ url: "/api/v1/drafts", method: "GET" });
+    expect(asked).toEqual([
+      SPARK_ANSWER_TIMEOUT_MS,
+      undefined,
+      DRAFT_SEND_TIMEOUT_MS,
+      undefined,
+      undefined,
+    ]);
+    expect(DRAFT_SEND_TIMEOUT_MS).toBeGreaterThan(15_000);
   });
 });

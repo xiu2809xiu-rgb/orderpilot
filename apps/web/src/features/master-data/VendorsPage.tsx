@@ -16,19 +16,25 @@ import {
   useMasterDataVendors,
 } from "@/lib/api/generated/endpoints/master-data/master-data";
 import type { MasterDataVendorsParams } from "@/lib/api/generated/model";
+import { LateCount } from "./LateCount";
 import { readOnlyActions } from "./listActions";
 import { MaskedColumnHeader } from "./MaskedColumnHeader";
 import { paymentTermsLabel } from "./paymentTerms";
-import { maskedColumnReason, MaskedMoney, QuietDash } from "./pieces";
+import { amountOf, maskedColumnReason, MaskedMoney, QuietDash } from "./pieces";
 
 const URL_FILTERS = {};
 const SORTABLE = [
   "no",
   "name",
   "openPurchaseOrders",
+  "overduePurchaseOrders",
   "itemsSupplied",
   "balanceLcy",
 ];
+const LATE_FIRST = {
+  columnId: "overduePurchaseOrders",
+  direction: "desc",
+} as const;
 
 function vendorColumns(
   t: TFunction,
@@ -58,16 +64,12 @@ function vendorColumns(
       sortable: true,
     },
     {
-      id: "currency",
-      header: t("vendors.columns.currency"),
-      cell: (row) => row.currencyCode,
-      exportValue: (row) => row.currencyCode,
-    },
-    {
-      id: "paymentTerms",
-      header: t("vendors.columns.paymentTerms"),
-      cell: (row) => paymentTermsLabel(t, row.paymentTermsCode),
-      exportValue: (row) => paymentTermsLabel(t, row.paymentTermsCode),
+      // Third, so that a phone shows it in the row's first cell.
+      id: "overduePurchaseOrders",
+      header: t("vendors.columns.late"),
+      cell: (row) => <LateCount count={row.overduePurchaseOrders} />,
+      exportValue: (row) => row.overduePurchaseOrders,
+      sortable: true,
     },
     {
       id: "openPurchaseOrders",
@@ -86,6 +88,12 @@ function vendorColumns(
       sortable: true,
     },
     {
+      id: "paymentTerms",
+      header: t("vendors.columns.paymentTerms"),
+      cell: (row) => paymentTermsLabel(t, row.paymentTermsCode),
+      exportValue: (row) => paymentTermsLabel(t, row.paymentTermsCode),
+    },
+    {
       id: "balanceLcy",
       header: t("vendors.columns.balance"),
       // No row shows a balance to this role: the header says why, once.
@@ -97,7 +105,8 @@ function vendorColumns(
       ) : undefined,
       cell: (row) =>
         balanceReason ? <QuietDash /> : <MaskedMoney field={row.balanceLcy} />,
-      exportValue: (row) => row.balanceLcy.value ?? t("table.hidden"),
+      // A file has no column for the currency either, so the amount says it.
+      exportValue: (row) => amountOf(row.balanceLcy) ?? t("table.hidden"),
       kind: "money",
       sortable: balanceReason === null,
     },
@@ -106,11 +115,18 @@ function vendorColumns(
 
 const ACTIONS = readOnlyActions<VendorRow>();
 
-/** Every vendor. Read-only. Bank details are on a vendor's own page, masked by role. */
+/**
+ * Every vendor, the ones with a late delivery first until the viewer sorts
+ * them. Read-only. Bank details are on a vendor's own page, masked by role.
+ */
 export default function VendorsPage() {
   const { t } = useTranslation("master-data");
   const [query, setQuery] = useUrlQuery(URL_FILTERS, { pageSize: 25 });
-  const params: MasterDataVendorsParams = apiParams(query, SORTABLE);
+  const params: MasterDataVendorsParams = apiParams(
+    query,
+    SORTABLE,
+    LATE_FIRST,
+  );
   const list = useMasterDataVendors(params, {
     query: { placeholderData: (previous) => previous },
   });
@@ -128,7 +144,6 @@ export default function VendorsPage() {
     <ListPage
       tableId="master-data-vendors"
       title={t("vendors.title")}
-      description={t("vendors.description")}
       demo="mockBusinessCentral"
       caption={t("vendors.caption")}
       columns={columns}

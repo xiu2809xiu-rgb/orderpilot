@@ -14,7 +14,7 @@ export async function runSeed(
   log: (line: string) => void = () => undefined,
 ): Promise<void> {
   const app = await NestFactory.createApplicationContext(
-    AppModule.register(config),
+    AppModule.register(config, "script"),
     nestOptions({ logger: false, abortOnError: false }),
   );
   try {

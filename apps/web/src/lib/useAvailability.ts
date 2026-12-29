@@ -135,6 +135,7 @@ export function useAvailability(): UseAvailability {
     queryKey: key,
     queryFn: ({ signal }) =>
       apiClient.call({ ...personAvailabilityRoutes.mine, signal }),
+    meta: { address: "/availability", whenChanged: "at once" },
     enabled: userId !== undefined,
     staleTime: 60_000,
     refetchOnWindowFocus: true,

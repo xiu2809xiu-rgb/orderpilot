@@ -4,7 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useToastStore } from "@/components/common/toast";
 import { useSessionStore } from "@/stores/session";
+import { must } from "@/test/must";
 import {
+  leadSays,
   loadHomeNamespaces,
   makeTask,
   price,
@@ -13,9 +15,10 @@ import {
 } from "./homeTestKit";
 
 /**
- * A one-click row says what it records, and names who has the order next only
- * where the state machine always sends it to the same team. Each case is one
- * kind of task, as the role that holds it sees it.
+ * The button of a task that one click does says what it records, and the
+ * message after it names who has the order next only where the state machine
+ * always sends it to the same team. Each case is one kind of task, as the role
+ * that holds it sees it.
  */
 beforeAll(async () => {
   await loadHomeNamespaces();
@@ -114,7 +117,7 @@ const CASES: Case[] = [
   },
 ];
 
-describe.each(CASES)("the $task.kind row", (row) => {
+describe.each(CASES)("the $task.kind task", (row) => {
   const { task } = row;
   const order = task.orderNo ?? "";
 
@@ -125,8 +128,7 @@ describe.each(CASES)("the $task.kind row", (row) => {
       name: `${row.button} for ${order}`,
     });
     expect(button).toHaveAccessibleDescription(row.records);
-    // The focus helper finds the row by the first, and the order and keyboard
-    // tests by the other two.
+    // The focus helper finds the button by the first two, and tests by the last.
     expect(button).toHaveAttribute("data-task-action");
     expect(button).toHaveAttribute("data-task-id", task.id);
     expect(button).toHaveAttribute("data-order", order);
@@ -173,9 +175,9 @@ describe.each(CASES)("the $task.kind row", (row) => {
 });
 
 // A payment is never confirmed from Home: the amount, the bank reference and the
-// date come from the bank advice, so the row opens the form that asks for them.
+// date come from the bank advice, so the button opens the form that asks for them.
 // It used to record the expected amount under a reference made up here.
-describe("the row of the payment task", () => {
+describe("the payment task", () => {
   const payment = makeTask({
     kind: "CONFIRM_PAYMENT",
     assigneeRole: "FINANCE",
@@ -197,7 +199,7 @@ describe("the row of the payment task", () => {
     expect(link).toHaveAccessibleDescription(
       "Opens the form for the amount, the bank reference and the date.",
     );
-    // The focus helper finds the row by this.
+    // The focus helper finds the button by this.
     expect(link).toHaveAttribute("data-task-action");
     expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull();
   });
@@ -217,8 +219,8 @@ describe("the row of the payment task", () => {
 });
 
 // The stock check is answered Yes or No on the order's steps page, where the
-// lines and the stock available are, so the row goes straight there.
-describe("the row of the stock check", () => {
+// lines and the stock available are, so the button goes straight there.
+describe("the stock check", () => {
   const check = makeTask({
     kind: "CHECK_STOCK",
     assigneeRole: "PRODUCT_MANAGER",
@@ -239,14 +241,14 @@ describe("the row of the stock check", () => {
   });
 });
 
-describe("the row that confirms the fields read from a PO", () => {
+describe("the task that confirms the fields read from a PO", () => {
   const review = makeTask({
     kind: "REVIEW_FIELDS",
     assigneeRole: "SUPPORT",
     orderNo: "SO-0102",
   });
 
-  // No screen confirms a stored document's fields, so the row promises no review.
+  // No screen confirms a stored document's fields, so the button promises no review.
   it("only opens the order, and offers no review of the steps page", async () => {
     serveHome({ tasks: [review] });
     renderHome("SUPPORT");
@@ -262,7 +264,7 @@ describe("the row that confirms the fields read from a PO", () => {
   });
 });
 
-describe("the row of the Product manager", () => {
+describe("the SPR task of the Product manager", () => {
   const raise = makeTask({
     kind: "RAISE_SPR",
     assigneeRole: "PRODUCT_MANAGER",
@@ -276,42 +278,55 @@ describe("the row of the Product manager", () => {
     },
   });
 
-  it("is titled by what must be done and for which order, with the SPR as detail", async () => {
+  async function facts(): Promise<HTMLElement> {
+    const lead = await screen.findByText(leadSays("Raise the SPR for SO-0083"));
+    return must(lead.parentElement?.querySelector<HTMLElement>(".home-facts"));
+  }
+
+  it("says what must be done and for which order, with the SPR and what is short as facts", async () => {
     serveHome({ tasks: [raise] });
     renderHome("PRODUCT_MANAGER");
-    // The SPR of the title is a term, so the sentence is in more than one element.
-    const title = await screen.findByText("SPR", { selector: "abbr" });
-    const row = title.closest("[role='listitem']");
-    if (!(row instanceof HTMLElement)) throw new Error("No row");
-    // The abbr only finds the row: the title is pinned by its whole text.
-    expect(row).toHaveTextContent("Raise the SPR for SO-0083");
+    const under = await facts();
     expect(
-      within(row).getByText("707 short: Samsung SSD 1 TB NVMe"),
+      within(under).getByText("707 short: Samsung SSD 1 TB NVMe"),
     ).toBeVisible();
     expect(
-      within(row).getByRole("link", { name: "SPR-20261115-0007" }),
+      within(under).getByRole("link", { name: "SPR-20261115-0007" }),
     ).toHaveAttribute("href", "/workflows/sprs/SPR-20261115-0007");
+    // The sentence names the order, so its number is not said a second time.
+    expect(under).not.toHaveTextContent("SO-0083");
+    expect(
+      within(under).getByRole("link", { name: "Open order" }),
+    ).toHaveAttribute("href", "/orders/SO-0083");
     // The button carries an icon that is not the tick of "done".
-    const button = within(row).getByRole("button", {
-      name: "Raise for SO-0083",
-    });
+    const button = screen.getByRole("button", { name: "Raise for SO-0083" });
     expect(button.querySelector("svg")?.getAttribute("class")).toContain(
       "clipboard-plus",
     );
   });
 
+  it("tells an approver what is short, and leaves the SPR's number to the sentence and the button", async () => {
+    serveHome({
+      tasks: [{ ...raise, kind: "APPROVE_SPR", assigneeRole: "APPROVER" }],
+    });
+    renderHome("APPROVER");
+    const lead = await screen.findByText(leadSays("Approve SPR-20261115-0007"));
+    const under = must(
+      lead.parentElement?.querySelector<HTMLElement>(".home-facts"),
+    );
+    expect(
+      within(under).getByText("707 short: Samsung SSD 1 TB NVMe"),
+    ).toBeVisible();
+    expect(under).not.toHaveTextContent("SPR-20261115-0007");
+  });
+
   it("says only what the task carries", async () => {
     serveHome({ tasks: [{ ...raise, spr: undefined }] });
     renderHome("PRODUCT_MANAGER");
-    // The SPR of the title is a term, so the sentence is in more than one element.
-    const title = await screen.findByText("SPR", { selector: "abbr" });
-    const row = title.closest("[role='listitem']");
-    if (!(row instanceof HTMLElement)) throw new Error("No row");
-    // The abbr only finds the row: the title is pinned by its whole text.
-    expect(row).toHaveTextContent("Raise the SPR for SO-0083");
-    expect(within(row).queryByText(/short:/)).toBeNull();
+    const under = await facts();
+    expect(within(under).queryByText(/short:/)).toBeNull();
     expect(
-      within(row).getByRole("link", { name: "SPR-20261115-0007" }),
+      within(under).getByRole("link", { name: "SPR-20261115-0007" }),
     ).toBeVisible();
   });
 });

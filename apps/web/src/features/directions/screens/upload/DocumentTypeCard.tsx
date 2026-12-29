@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReadableDocumentType } from "@orderpilot/shared";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { TypeCardBadge } from "./TypeCardBadge";
 import { TypeCardState } from "./TypeCardState";
 import { TypeChange } from "./TypeChange";
 import { TYPE_CARD_ID } from "./reviewState";
+import { useFocusTo } from "./useFocusTo";
 import {
   TYPE_CHANGE_ID,
   TYPE_SELECT_ID,
@@ -50,15 +51,7 @@ export function DocumentTypeCard({
   onShow?: (page: number, segmentId: string | null) => void;
 }) {
   const { t } = useTranslation("directions-intake");
-  const [focusTo, setFocusTo] = useState<{ id: string; n: number } | null>(
-    null,
-  );
-  const ask = (id: string) => {
-    setFocusTo((before) => ({ id, n: (before?.n ?? 0) + 1 }));
-  };
-  useEffect(() => {
-    if (focusTo) globalThis.document.getElementById(focusTo.id)?.focus();
-  }, [focusTo]);
+  const ask = useFocusTo();
   const decide = useTypeDecision(documentId, ask);
   useTakeTypeHandoff(documentId, decide.say);
   const [choosing, setChoosing] = useState(false);

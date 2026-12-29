@@ -113,20 +113,15 @@
   scale: 0.94;
 }
 
-/* The ring skin: a glass ring around a larger dot, so the glass reads even on
-   an avatar that is only initials. The fill is the tone over the popover. */
+/* The ring skin: a plain disc under a larger dot. It is as opaque as the card
+   it lies on, so it cuts the dot out of the avatar and its ring. */
 .ap-ring {
   position: absolute;
   z-index: -1;
   inset: 0;
   border-radius: var(--radius-pill);
-  background: color-mix(
-    in srgb,
-    var(--ap-tone) 24%,
-    color-mix(in srgb, var(--popover) 55%, transparent)
-  );
-  border: 1px solid color-mix(in srgb, var(--ap-tone) 55%, transparent);
-  backdrop-filter: blur(12px) saturate(160%);
+  background: var(--popover);
+  border: 1px solid var(--border-strong);
 }
 .ap-trigger[data-skin="ring"] .ap-dot {
   inline-size: 22px;
@@ -231,7 +226,6 @@
     forced-color-adjust: none;
     background: Canvas;
     border: 1px solid CanvasText;
-    backdrop-filter: none;
   }
   .ap-trigger:focus-visible {
     outline: 3px solid Highlight;

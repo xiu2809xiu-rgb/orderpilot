@@ -33,7 +33,11 @@ export function SettingsGear({ onNavigate }: { onNavigate?: () => void }) {
         aria-label={name}
         className="dx-entry dx-gear"
       >
-        <Settings className="size-5 shrink-0" aria-hidden="true" />
+        <Settings
+          className="size-6 shrink-0"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
         {waiting > 0 ? (
           <CountBadge
             aria-hidden="true"

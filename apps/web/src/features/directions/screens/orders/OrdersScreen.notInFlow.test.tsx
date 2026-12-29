@@ -60,7 +60,7 @@ describe("an order typed in here that no team holds", () => {
     expect(screen.queryByText("Not started")).toBeNull();
   });
 
-  it("says the same in the peek's status fact and names nobody as holding it, without asking the tracker", async () => {
+  it("says the same first in the side panel, with no team that has it, without asking the tracker", async () => {
     const calls = stubApi({ specs: [TYPED] });
     const user = userEvent.setup();
     open();
@@ -69,11 +69,8 @@ describe("an order typed in here that no team holds", () => {
     if (!row) throw new Error("no row");
     await user.click(within(row).getByText(TYPED.customerName));
     const peek = await screen.findByRole("dialog");
-    const status = within(peek).getByText("Status").closest("div");
-    const held = within(peek).getByText("Held at").closest("div");
-    if (!status || !held) throw new Error("no facts");
-    expect(within(status).getByText("Not in the order flow")).toBeVisible();
-    expect(within(held).getByText("Nobody")).toBeVisible();
+    expect(peek).toHaveAccessibleDescription("Not in the order flow");
+    expect(within(peek).getByText("No team has a task for it")).toBeVisible();
     expect(
       within(peek).getByText(
         "This order has no journey: it is not in the order flow.",
@@ -129,7 +126,7 @@ describe("an order typed in here that no team holds", () => {
     }
   });
 
-  it("names the team that holds it in the row and the peek, and the peek links to its steps (prompt 020)", async () => {
+  it("names the team that holds it in the row and the side panel, which links to its steps when the record has none (prompt 020)", async () => {
     stubApi({
       specs: [
         {
@@ -148,7 +145,7 @@ describe("an order typed in here that no team holds", () => {
     expect(within(row).queryByText(/Nobody/)).toBeNull();
     await user.click(within(row).getByText(TYPED.customerName));
     const peek = await screen.findByRole("dialog");
-    expect(await within(peek).findByText("Product manager")).toBeVisible();
+    expect(peek).toHaveAccessibleDescription("Waiting on Product manager");
     expect(
       await within(peek).findByText(/follows only the demo orders for now/),
     ).toBeVisible();

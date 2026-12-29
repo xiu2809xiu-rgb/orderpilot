@@ -51,6 +51,9 @@ export function headClass(column: Shape, first: Sticky | boolean): string {
   );
 }
 
+/** Below 768 px a table has no room for its columns side by side. */
+export const PHONE = "(max-width: 767px)";
+
 /** Below 768 px the first column carries this many of the next columns, which are then hidden. */
 export const SUMMARY_COLUMNS = 2;
 

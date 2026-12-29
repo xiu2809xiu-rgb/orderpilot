@@ -51,6 +51,18 @@ const pageSize = z.coerce
   .max(MASTER_DATA_MAX_PAGE_SIZE)
   .default(25);
 const search = z.string().trim().max(100).optional();
+
+/** What is late on an order and since when, as the tracker counts it. */
+export const masterDataOverdueSchema = z.object({
+  daysOverdue: z.int().min(1),
+  /** The document or the piece of work that is late: "AWB", "Payment". */
+  what: z.string().min(1),
+  dueDate: z.string().min(1),
+});
+export type MasterDataOverdue = z.infer<typeof masterDataOverdueSchema>;
+
+/** Days past the day the goods were expected. 0 while a delivery is not late. */
+const deliveryDaysOverdue = z.int().min(0);
 const filterText = z.string().trim().min(1).max(60).optional();
 
 // ---- Items ------------------------------------------------------------------
@@ -63,6 +75,8 @@ export const ITEM_SORT_COLUMNS = [
   "qtyOnSalesOrder",
   "qtyOnPurchOrder",
   "availableStock",
+  // Ascending is short, then low, then OK.
+  "availability",
   "unitPrice",
 ] as const;
 
@@ -132,12 +146,14 @@ export const itemOrderLineSchema = z.object({
   /** A short line whose SPR waits: not counted in Qty. on Sales Order, as the demand under review. */
   heldOut: z.boolean(),
   shortfall: lineShortfallSchema.nullable(),
+  overdue: masterDataOverdueSchema.nullable(),
 });
 
 export const itemPurchaseLineSchema = z.object({
   purchaseOrderNo: z.string().min(1),
   orderDate: z.string().min(1),
   expectedReceiptDate: z.string().min(1),
+  daysOverdue: deliveryDaysOverdue,
   /** What is still to arrive. These add up to Qty. on Purch. Order. */
   outstandingQuantity: decimalStringSchema,
   unitCost: maskedFieldSchema,
@@ -160,6 +176,7 @@ export const itemDetailSchema = itemRowSchema.extend({
   vendorItemNo: z.string().min(1),
   /** Masked for roles that do not work with cost. */
   unitCost: maskedFieldSchema,
+  /** The orders the item is short for first, then the late ones, then by shipment date. */
   orderLines: z.array(itemOrderLineSchema),
   /**
    * How Qty. on Sales Order is made up: `listed` is the open lines that count
@@ -172,6 +189,7 @@ export const itemDetailSchema = itemRowSchema.extend({
     heldOut: decimalStringSchema,
     heldOutCounted: z.boolean(),
   }),
+  /** The delivery expected first is first, so a late one leads. */
   purchaseLines: z.array(itemPurchaseLineSchema),
   sprs: z.array(itemSprSchema),
 });
@@ -216,15 +234,7 @@ export const customerOrderSchema = z.object({
   status: z.string().min(1),
   /** Masked with the selling price: a total gives the prices away. */
   amount: maskedFieldSchema,
-});
-
-export const customerOverdueSchema = z.object({
-  orderNo: z.string().min(1),
-  externalDocumentNo: z.string().min(1),
-  daysOverdue: z.int().min(1),
-  /** The step or document that is late, as the tracker names it. */
-  step: z.string().min(1),
-  dueDate: z.string().min(1),
+  overdue: masterDataOverdueSchema.nullable(),
 });
 
 export const customerDetailSchema = customerRowSchema
@@ -240,8 +250,11 @@ export const customerDetailSchema = customerRowSchema
     /** Masked, with the balance, for roles that never price anything. */
     creditLimitLcy: maskedFieldSchema,
     balanceLcy: maskedFieldSchema,
-    openOrders: z.array(customerOrderSchema),
-    overdueOrders: z.array(customerOverdueSchema),
+    /**
+     * Every order with goods still to ship, and every late one. The latest
+     * comes first, then by shipment date.
+     */
+    orders: z.array(customerOrderSchema),
   });
 export type CustomerDetail = z.infer<typeof customerDetailSchema>;
 
@@ -251,6 +264,7 @@ export const VENDOR_SORT_COLUMNS = [
   "no",
   "name",
   "openPurchaseOrders",
+  "overduePurchaseOrders",
   "itemsSupplied",
   "balanceLcy",
 ] as const;
@@ -270,6 +284,8 @@ export const vendorRowSchema = z.object({
   currencyCode: z.string().min(1),
   paymentTermsCode: z.string().min(1),
   openPurchaseOrders: z.int().min(0),
+  /** The open ones whose goods were expected before today. */
+  overduePurchaseOrders: z.int().min(0),
   itemsSupplied: z.int().min(0),
   /** Masked for roles that never price anything. */
   balanceLcy: maskedFieldSchema,
@@ -289,6 +305,7 @@ export const vendorPurchaseOrderSchema = z.object({
   no: z.string().min(1),
   orderDate: z.string().min(1),
   expectedReceiptDate: z.string().min(1),
+  daysOverdue: deliveryDaysOverdue,
   lines: z.int().min(1),
   outstandingQuantity: decimalStringSchema,
   /** Masked with the item cost: a total gives the costs away. */
@@ -305,10 +322,16 @@ export const vendorItemSchema = z.object({
 });
 
 export const vendorDetailSchema = vendorRowSchema
-  .omit({ openPurchaseOrders: true, itemsSupplied: true })
+  .omit({
+    openPurchaseOrders: true,
+    overduePurchaseOrders: true,
+    itemsSupplied: true,
+  })
   .extend({
     bankAccounts: z.array(vendorBankAccountSchema),
+    /** The delivery expected first is first, so a late one leads. */
     openPurchaseOrders: z.array(vendorPurchaseOrderSchema),
+    /** The short ones first, then the low ones, then by number. */
     items: z.array(vendorItemSchema),
   });
 export type VendorDetail = z.infer<typeof vendorDetailSchema>;

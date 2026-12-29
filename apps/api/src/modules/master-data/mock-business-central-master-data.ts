@@ -9,7 +9,7 @@ import {
   type DatasetSource,
 } from "../../common/synthetic-source.js";
 import { distinctInOrder } from "../connectors/domain/stock-selection.js";
-import { mockOverdue } from "../checks/domain/mock-samples.js";
+import { mockOverdue, whatIsDue } from "../checks/domain/mock-samples.js";
 import { sampleStepFor } from "../checks/domain/mock-status.js";
 import type {
   MasterDataBankAccount,
@@ -24,14 +24,6 @@ import type {
   MasterDataStockLevel,
   MasterDataVendor,
 } from "./domain/master-data-reader.js";
-
-/** What is late: the transport document for an overdue AWB or bill of lading, else the step. */
-export function lateStep(order: SampleOrder): string {
-  const { scenario } = order;
-  if (scenario.kind === "awb-overdue")
-    return scenario.documentType === "AWB" ? "AWB" : "Bill of lading";
-  return sampleStepFor(order.sampleScreenState).status.label;
-}
 
 function toSalesOrder(
   order: SampleOrder,
@@ -63,7 +55,7 @@ function toSalesOrder(
       overdue.overdue && order.step.dueOn
         ? {
             daysOverdue: overdue.daysOverdue,
-            step: lateStep(order),
+            what: whatIsDue(order),
             dueDate: order.step.dueOn,
           }
         : null,

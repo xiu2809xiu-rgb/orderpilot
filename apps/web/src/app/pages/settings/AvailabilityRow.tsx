@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatTime } from "@/lib/format";
 import type { UseAvailability } from "@/lib/useAvailability";
-import { useSessionStore } from "@/stores/session";
 import { AvailabilityRefused } from "./AvailabilityRefused";
 
 /** What the row says the value is: its words, and when it ends if it does. */
@@ -27,6 +26,8 @@ function valueWords(availability: UseAvailability, t: TFunction): string {
  * The Availability row of the profile card: the value in words with its end,
  * and the button that opens the same menu as the ring. It holds every state
  * of the choice: loading, error, saving, refused, fallen back after 12 hours.
+ * What still reaches the person is said while a choice is on, which is when
+ * somebody wonders; the menu says it before the choice.
  */
 export function AvailabilityRow({
   availability,
@@ -41,8 +42,7 @@ export function AvailabilityRow({
   buttonRef: Ref<HTMLButtonElement>;
 }) {
   const { t } = useTranslation("settings");
-  const demo = useSessionStore((state) => state.session?.demo ?? false);
-  const { status, saving } = availability;
+  const { status, saving, refused, fellBack } = availability;
 
   const control =
     status === "error" ? null : (
@@ -84,42 +84,36 @@ export function AvailabilityRow({
   return (
     <SettingRow
       label={t("account.availability.label")}
-      description={t("account.availability.description", {
-        hours: PERSON_AVAILABILITY_HOLD_HOURS,
-      })}
+      description={
+        status === "ready" && availability.value !== "AVAILABLE"
+          ? t("account.availability.still")
+          : undefined
+      }
       control={control}
-      align="start"
     >
-      <div className="flex flex-col gap-s3 pt-s2">
-        {status === "error" ? (
-          <ErrorPanel
-            error={availability.error}
-            onRetry={availability.retryLoad}
-          />
-        ) : null}
-        {availability.refused ? (
-          <AvailabilityRefused
-            error={availability.refused}
-            onRetry={availability.retryLast}
-          />
-        ) : null}
-        {availability.fellBack ? (
-          <p role="status" className="fs-14 text-muted-foreground">
-            {t("account.availability.fellBack", {
-              hours: PERSON_AVAILABILITY_HOLD_HOURS,
-            })}
-          </p>
-        ) : null}
-        {demo ? (
-          <p className="fs-14 max-w-prose text-muted-foreground">
-            {t("account.availability.demoShared")}{" "}
-            {t("account.availability.demoSeen")}
-          </p>
-        ) : null}
-        <p className="fs-12 max-w-prose text-muted-foreground">
-          {t("account.availability.footnote")}
-        </p>
-      </div>
+      {status === "error" || refused || fellBack ? (
+        <div className="flex flex-col gap-s3 pt-s2">
+          {status === "error" ? (
+            <ErrorPanel
+              error={availability.error}
+              onRetry={availability.retryLoad}
+            />
+          ) : null}
+          {refused ? (
+            <AvailabilityRefused
+              error={refused}
+              onRetry={availability.retryLast}
+            />
+          ) : null}
+          {fellBack ? (
+            <p role="status" className="fs-14 text-muted-foreground">
+              {t("account.availability.fellBack", {
+                hours: PERSON_AVAILABILITY_HOLD_HOURS,
+              })}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </SettingRow>
   );
 }

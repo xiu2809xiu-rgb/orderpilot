@@ -1,4 +1,8 @@
-import type { OrderStep, OrderTimelineEvent } from "@orderpilot/shared";
+import type {
+  OrderCancellation,
+  OrderStep,
+  OrderTimelineEvent,
+} from "@orderpilot/shared";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -31,6 +35,8 @@ export interface FlowBody {
   steps?: unknown[];
   timeline?: unknown[];
   documents?: unknown[];
+  /** Why and when the order was cancelled; left out for one that was not. */
+  cancelled?: OrderCancellation;
 }
 
 /** The workflow's record of one order, whole: a test fills only what it reads. */
@@ -52,6 +58,7 @@ export function flowOf(orderNo: string, body: FlowBody = {}) {
         confirmations: [],
       },
       documents: body.documents ?? [],
+      ...(body.cancelled ? { cancelled: body.cancelled } : {}),
     },
     meta: { mock: true },
   };
@@ -78,10 +85,11 @@ export function entry(
 export function step(
   key: string,
   state: "done" | "current" | "upcoming",
+  ownerRole: OrderStep["ownerRole"] = "SUPPORT",
 ): OrderStep {
   return {
     key,
-    ownerRole: "SUPPORT",
+    ownerRole,
     state,
     optional: false,
     dueAt: null,
@@ -90,8 +98,14 @@ export function step(
   };
 }
 
-/** What the workflow answers for an order: a record, a refusal, or "not known". */
-export type FlowAnswer = ReturnType<typeof flowOf> | "forbidden" | "missing";
+/** What the workflow answers for an order: a record, a refusal, "not known", or a fault of its own. */
+export type FlowAnswer = ReturnType<typeof flowOf> | keyof typeof FLOW_FAULTS;
+
+const FLOW_FAULTS = {
+  forbidden: { status: 403, code: "FORBIDDEN" },
+  missing: { status: 404, code: "NOT_FOUND" },
+  broken: { status: 500, code: "INTERNAL_ERROR" },
+} as const;
 
 /**
  * Lays an answer for the workflow's record of an order over whatever `fetch`
@@ -135,20 +149,19 @@ export function stubFlow(
       }
       asked.push(url.pathname);
       const now = answer();
-      const refusal = now === "forbidden" ? "FORBIDDEN" : "NOT_FOUND";
       return Promise.resolve(
         typeof now === "string"
           ? new Response(
               JSON.stringify({
                 error: {
-                  code: refusal,
+                  code: FLOW_FAULTS[now].code,
                   message: "x",
                   details: null,
                   traceId: "trace-flow",
                 },
               }),
               {
-                status: now === "forbidden" ? 403 : 404,
+                status: FLOW_FAULTS[now].status,
                 headers: { "Content-Type": "application/json" },
               },
             )

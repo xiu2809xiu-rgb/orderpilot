@@ -1,0 +1,116 @@
+/* A panel beside the page (SideSheet.tsx). It is built on the sheet, whose own
+   classes would draw it from edge to edge: these are plain rules with no layer,
+   so they sit above them. */
+.side-sheet {
+  --side-sheet-pad: 1.5rem;
+  inset-block: var(--dx-panel-edge);
+  right: var(--dx-panel-edge);
+  width: min(30rem, calc(100vw - 2 * var(--dx-panel-edge)));
+  max-width: none;
+  height: auto;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-card);
+  background: var(--panel-strong);
+  box-shadow: var(--shadow-pop);
+  transition: none;
+}
+
+/* The panel takes the keyboard's place as it opens. A ring around a whole panel
+   would say nothing that the dimmed page does not. */
+.side-sheet:focus {
+  outline: none;
+}
+
+/* In from its own edge on the page's calm spring, and out a little faster: by
+   then it is in the way. */
+.side-sheet[data-state="open"] {
+  animation: side-sheet-in var(--side-sheet-ms, 380ms)
+    var(--side-sheet-ease, var(--ease-out)) backwards;
+}
+
+.side-sheet[data-state="closed"] {
+  animation: side-sheet-out var(--motion-base) var(--ease-out) forwards;
+}
+
+/* Under reduced motion the page's own rule (styles/index.css) leaves an
+   animation next to no time, but its first moment is still drawn, and here that
+   moment is outside the window. So there is none at all. */
+@media (prefers-reduced-motion: reduce) {
+  .side-sheet[data-state] {
+    animation: none;
+  }
+}
+
+@keyframes side-sheet-in {
+  from {
+    transform: translateX(calc(100% + var(--dx-panel-edge)));
+  }
+}
+
+@keyframes side-sheet-out {
+  to {
+    transform: translateX(calc(100% + var(--dx-panel-edge)));
+  }
+}
+
+/* The cross stands in a box of its own, 8 px larger on every side, so the box
+   goes nearer to the edge than the words and the cross itself lines up. */
+.side-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem calc(var(--side-sheet-pad) - 0.5rem) 0 var(--side-sheet-pad);
+}
+
+/* As high as the cross beside it, and a long name goes on to a second line
+   rather than lose its end. */
+.side-sheet-name {
+  display: flex;
+  min-width: 0;
+  min-height: 2rem;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  gap: 0 0.625rem;
+}
+
+.side-sheet-close {
+  color: var(--muted-foreground);
+}
+
+/* Two classes, so that it beats the card the region draws by itself (.sr-region)
+   whichever of the two stylesheets comes last. */
+.side-sheet .side-sheet-body {
+  min-height: 0;
+  flex: 1;
+  padding: var(--side-sheet-pad);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.side-sheet-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1rem var(--side-sheet-pad);
+  border-top: 1px solid var(--border);
+}
+
+/* A phone gives the room to the words. */
+@media (max-width: 47.99rem) {
+  .side-sheet {
+    --side-sheet-pad: 1.25rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .side-sheet-name {
+    min-height: 2.75rem;
+  }
+}

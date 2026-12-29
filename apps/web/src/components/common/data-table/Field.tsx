@@ -1,5 +1,4 @@
-import { ChevronDown } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { ChipCheck } from "../ChipCheck";
 import "./data-table.css";
@@ -60,27 +59,5 @@ export function ToggleChip({
       <ChipCheck on={checked} />
       {children}
     </button>
-  );
-}
-
-/**
- * The browser's own select, drawn as the app's field: it keeps the keyboard,
- * the touch picker and the label a screen reader reads, and a chevron says
- * what it is.
- */
-export function NativeSelect({
-  className,
-  compact = false,
-  children,
-  ...props
-}: ComponentProps<"select"> & { compact?: boolean }) {
-  return (
-    <span
-      className={cn("dt-select", className)}
-      data-size={compact ? "page" : undefined}
-    >
-      <select {...props}>{children}</select>
-      <ChevronDown aria-hidden="true" className="dt-select-mark" />
-    </span>
   );
 }

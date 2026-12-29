@@ -1,5 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { anyFormDirty } from "@/lib/dirty-forms";
 import { axeViolations } from "@/test/axe";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
 import {
@@ -79,6 +80,29 @@ describe("deciding a field", () => {
     expect(within(row).getByText("PO-DEMO-2002")).toBeInTheDocument();
     expect(within(row).getByText("Read as: PO-DEMO-1001")).toBeInTheDocument();
     expect(stand.calls.field).toBe(1);
+  });
+
+  it("counts a correction as unsaved while it is typed, and no longer once it is saved or given up", async () => {
+    const user = userEvent.setup();
+    serveReview();
+    mountReview();
+    await user.click(await button("Edit PO number"));
+    expect(anyFormDirty()).toBe(false);
+    await user.type(
+      screen.getByRole("textbox", { name: "Value of PO number" }),
+      "2",
+    );
+    expect(anyFormDirty()).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(anyFormDirty()).toBe(false);
+
+    await user.click(await button("Edit PO number"));
+    await user.type(
+      screen.getByRole("textbox", { name: "Value of PO number" }),
+      "2{Enter}",
+    );
+    await screen.findByText(/^Corrected by you,/);
+    expect(anyFormDirty()).toBe(false);
   });
 
   it("says Typed by you for a required field the reader did not find, and its reason was not cleared", async () => {

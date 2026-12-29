@@ -546,7 +546,13 @@
       "type_left": "Decide the document's type before you confirm the document.",
       "not_classified": "This document was read before its type was, so there is no type to decide.",
       "not_read_as_type": "The fields of this document were not read as this type.",
-      "order_made": "An order has been made from this document, so it cannot be reopened. If that order is still a draft, void it first to open the document again."
+      "order_made": "An order has been made from this document, so it cannot be reopened. If that order is still a draft, void it first to open the document again.",
+      "payee_left": "Say who gets paid before you confirm the document.",
+      "payee_not_asked": "This document asks nobody to be paid.",
+      "made_out_to_us": "This page bills Spectra, so it cannot be Spectra's own proforma invoice. Choose the vendor.",
+      "vendor_not_found": "Business Central has no vendor with this number. Choose one from the list.",
+      "detail_printed": "The page prints one. Take it as printed, or type it.",
+      "detail_not_read": "The page's own value cannot be taken. Type it."
     },
     "live": {
       "confirmed": "{{label}} confirmed.",
@@ -566,7 +572,8 @@
       "left": "Still to decide: {{list}}.",
       "more": "{{list}} and {{count}} more",
       "done": "Everything that needs you is decided.",
-      "type": "the document type"
+      "type": "the document type",
+      "payee": "who gets paid"
     },
     "lines": {
       "title": "Item lines ({{count}})",
@@ -591,7 +598,9 @@
       "warning": "This document cannot be confirmed: {{warning}}",
       "wait": "Saving your decision.",
       "typeLeft": "Decide the document's type first.",
-      "notReadAs": "The fields of this document were not read as this type."
+      "notReadAs": "The fields of this document were not read as this type.",
+      "payeeLeft": "Say who gets paid first.",
+      "payeeOpen": "Save or cancel who gets paid first."
     },
     "readAs": {
       "noDue": "No amount due now is printed on this proforma invoice.",
@@ -704,6 +713,118 @@
       "notRead": "Its fields have not been read. Change its type to another type and back, and OrderPilot reads them.",
       "confirmedNoFields": "It was confirmed before OrderPilot read the fields of {{type}}, so it has none.",
       "confirmButton": "Confirm the document"
+    }
+  },
+  "payee": {
+    "heading": "Who gets paid",
+    "spectra": "Spectra",
+    "aVendor": "A vendor",
+    "ours": "The page asks the customer to pay Spectra, so this is Spectra's own proforma invoice.",
+    "oursDecided": "This is Spectra's own proforma invoice.",
+    "vendorsPaper": "This page bills Spectra, so it is a vendor's proforma invoice.",
+    "undecided": "Nobody has said who gets paid.",
+    "decidedBy": "Decided by {{who}}, {{time}}.",
+    "ask": {
+      "again": "Whose proforma invoice is this?",
+      "unknown": "OrderPilot cannot tell from the page whose proforma invoice this is.",
+      "picture": "An AI read from the picture that Spectra gets paid. Look at the page before you answer.",
+      "own": "Spectra's own",
+      "vendor": "A vendor's"
+    },
+    "actions": {
+      "change": "Change who gets paid",
+      "isVendors": "It is a vendor's",
+      "save": "Save who gets paid",
+      "cancel": "Cancel"
+    },
+    "form": {
+      "name": "The vendor that gets paid",
+      "printed": "The page names {{name}}.",
+      "like": "The page names {{name}}. Check the number before you use one of these.",
+      "use": "Use",
+      "chosen": "Chosen",
+      "useLabel": "Use vendor {{number}} {{name}}",
+      "chosenLabel": "Chosen: vendor {{number}} {{name}}",
+      "vendor": "Vendor in Business Central",
+      "vendorMissing": "Choose the vendor from the list.",
+      "details": "Where the money goes",
+      "hidden": "Check the numbers on the page itself."
+    },
+    "details": {
+      "names": {
+        "bankAccountNo": "Account number",
+        "swiftCode": "SWIFT code",
+        "iban": "IBAN"
+      },
+      "onPage": "on page {{page}}",
+      "inFile": "in the file",
+      "taken": {
+        "read": "As printed {{where}}.",
+        "unclear": "Left out. Something {{where}} may be one.",
+        "none": "None was found."
+      },
+      "typing": {
+        "read": "Another one is printed {{where}}.",
+        "several": "The page can be read more than one way. Type the one to pay into.",
+        "picture": "An AI read one from the picture. Type what you see.",
+        "unclear": "Something {{where}} may be one. Type what you see, or say that there is none.",
+        "none": "None was found. Type what you see, or say that there is none."
+      },
+      "hint": {
+        "bankAccountNo": "4 to 34 letters and digits. Spaces, dots and hyphens do not matter.",
+        "swiftCode": "8 or 11 letters and digits.",
+        "iban": "2 letters, 2 digits, then 8 to 30 letters and digits."
+      },
+      "typedBefore": "What was typed before is sealed, so type it again.",
+      "type": {
+        "read": "Type it instead",
+        "unclear": "Type it",
+        "none": "Type it"
+      },
+      "back": {
+        "READ": "Use what is printed",
+        "NONE": "There is none"
+      },
+      "given": {
+        "READ": "as printed",
+        "TYPED": "typed by a person",
+        "NONE": "not on the page"
+      }
+    },
+    "problems": {
+      "blank": {
+        "bankAccountNo": "Type the account number.",
+        "swiftCode": "Type the SWIFT code.",
+        "iban": "Type the IBAN."
+      },
+      "bad_format": {
+        "bankAccountNo": "An account number has 4 to 34 letters and digits, and at least 4 digits.",
+        "swiftCode": "A SWIFT code has 8 or 11 characters: 6 letters, then letters or digits.",
+        "iban": "An IBAN starts with 2 letters and 2 digits, and has 12 to 34 characters."
+      }
+    },
+    "check": {
+      "match": {
+        "badge": "Same bank details",
+        "text": "The bank details given for this document are the ones on record for this vendor."
+      },
+      "differs": {
+        "badge": "Different bank details",
+        "text_one": "The {{list}} is not the one on record for this vendor.",
+        "text_other": "The {{list}} are not the ones on record for this vendor.",
+        "next": "When you confirm the document, this vendor's payments go on hold until Finance and a second approver have cleared the change."
+      },
+      "noDetails": {
+        "badge": "No bank details",
+        "text": "This page gives no bank details, so there was nothing to compare."
+      }
+    },
+    "hold": {
+      "badge": "Payments on hold",
+      "text": "This vendor's payments are on hold until Finance and a second approver have cleared its bank details."
+    },
+    "live": {
+      "saved": "Saved: {{name}} gets paid."
     }
   }
 }

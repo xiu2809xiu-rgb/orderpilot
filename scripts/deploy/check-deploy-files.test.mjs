@@ -38,6 +38,60 @@ test("a latest tag, an unpinned image, S3_ENDPOINT and a postgres service are re
   assert.ok(problems.some((p) => p.includes("postgres or minio")));
 });
 
+test("redis without its own user is refused", () => {
+  const broken = real.replace("    user: redis\n", "");
+  assert.notEqual(broken, real);
+  assert.deepEqual(checkCompose(broken), [
+    "redis must run as `user: redis`: root cannot write to /data here",
+  ]);
+});
+
+test("a limit or a price of the AI that does not reach the containers is refused", () => {
+  for (const name of [
+    "AI_DAILY_CALL_LIMIT",
+    "AI_DAILY_COST_LIMIT_USD",
+    "AI_PRICE_INPUT_USD_PER_MTOK",
+    "AI_PRICE_OUTPUT_USD_PER_MTOK",
+    "AI_VISION_PRICE_INPUT_USD_PER_MTOK",
+    "AI_VISION_PRICE_OUTPUT_USD_PER_MTOK",
+  ]) {
+    const broken = real.replace(`  ${name}:\n`, "");
+    assert.notEqual(broken, real, name);
+    assert.deepEqual(checkCompose(broken), [
+      `${name} is not passed to the containers, so the server's .env cannot set it`,
+    ]);
+  }
+});
+
+test("an API that keeps the background jobs beside the worker is refused", () => {
+  for (const line of ['  API_RUNS_JOBS: "true"\n', ""]) {
+    const broken = real.replace('  API_RUNS_JOBS: "false"\n', line);
+    assert.notEqual(broken, real);
+    assert.deepEqual(checkCompose(broken), [
+      'API_RUNS_JOBS must be "false": the worker runs the background jobs',
+    ]);
+  }
+});
+
+const HEALTH =
+  "the api's health check must ask /health/live: the image's own asks the database, which then never sleeps";
+
+test("a health check of the API that asks the database is refused", () => {
+  const broken = real.replace("/health/live", "/health/ready");
+  assert.notEqual(broken, real);
+  assert.deepEqual(checkCompose(broken), [HEALTH]);
+});
+
+test("an API without a health check of its own is refused: the image's asks the database", () => {
+  const broken = real.replace(
+    /(max-old-space-size=384\n)[\s\S]*?( {4}depends_on:)/,
+    "$1$2",
+  );
+  assert.notEqual(broken, real);
+  assert.ok(broken.includes("  worker:"));
+  assert.deepEqual(checkCompose(broken), [HEALTH]);
+});
+
 const STEP = "node dist/database/markers/record-migration-markers.js";
 const MIGRATE =
   "migrate must run prisma migrate deploy, then dist/database/markers/record-migration-markers.js";

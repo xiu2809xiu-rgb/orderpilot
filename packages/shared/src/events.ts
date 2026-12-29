@@ -1,7 +1,8 @@
 // DRAFT for the team to agree in Week 3, with the order contract.
 //
 // Domain event names, as `subject.verb`. Order status changes are area 2's and
-// are added by its stories, not here.
+// are added by its stories, not here. The names that can be published, and the
+// data each one carries, are in event-data.ts.
 
 import { z } from "zod";
 

@@ -29,6 +29,8 @@ const URL_FILTERS = {
   availability: ITEM_AVAILABILITIES,
 };
 
+const SHORT_FIRST = { columnId: "availability", direction: "asc" } as const;
+
 /** A role that cannot see prices cannot sort by them, whatever the address says. */
 function withoutPriceSort(query: TableQuery, priceHidden: boolean): TableQuery {
   return priceHidden && query.sort?.columnId === "unitPrice"
@@ -38,7 +40,10 @@ function withoutPriceSort(query: TableQuery, priceHidden: boolean): TableQuery {
 
 const ACTIONS = readOnlyActions<ItemRow>();
 
-/** Every item with its stock. Read-only, because Business Central stays the system of record. */
+/**
+ * Every item with its stock, the short ones first until the viewer sorts them.
+ * Read-only, because Business Central stays the system of record.
+ */
 export default function ItemsPage() {
   const { t } = useTranslation("master-data");
   const [asked, setQuery] = useUrlQuery(URL_FILTERS, { pageSize: 25 });
@@ -50,7 +55,11 @@ export default function ItemsPage() {
     () => withoutPriceSort(asked, priceHidden),
     [asked, priceHidden],
   );
-  const params: MasterDataItemsParams = apiParams(query, ITEM_SORTABLE);
+  const params: MasterDataItemsParams = apiParams(
+    query,
+    ITEM_SORTABLE,
+    SHORT_FIRST,
+  );
   const list = useMasterDataItems(params, {
     query: { placeholderData: (previous) => previous },
   });
@@ -113,7 +122,6 @@ export default function ItemsPage() {
     <ListPage
       tableId="master-data-items"
       title={t("items.title")}
-      description={t("items.description")}
       demo="mockBusinessCentral"
       caption={t("items.caption")}
       columns={columns}

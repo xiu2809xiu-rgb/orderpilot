@@ -77,7 +77,7 @@ F-1 and G-1 have landed. F-2 fills in its item when it does.
 - **From F-2, the audit viewer:** the audit log viewer over the real hash chain, with filters and a chain check; the audit trail at the foot of every detail page (with P-12's audit link); and `it.todo` tests for export and retention.
 - **From G-1, monitoring** (landed, [ADR 0021](../adr/0021-otel-lgtm-observability-profile.md), [0022](../adr/0022-sentry-for-errors.md) and [0028](../adr/0028-metrics-endpoint-protection-and-clickstream.md)):
   - **The screens** at `/monitoring` (`apps/web/src/features/monitoring/`), in three tabs. _AI usage and cost_ reads the real `AiUsageRecord` table (`GET /monitoring/ai-usage`, needs `aiUsage.read`): totals, cost per feature and the latest calls, with an honest empty state until P-17's gateway writes records. _Observability_ and _Clickstream_ show labelled mock data (`GET /monitoring/observability`, `GET /monitoring/clickstream`, both `meta.mock: true`, with the Mock badge) and carry `it.todo` tests in `MonitoringPage.test.tsx`. Because that data is made up, the Observability tab raises no alert from it, and says its statuses and trace IDs are samples (#369). G-1's real health brings the alert back, on live data only.
-  - **Telemetry** in `apps/api/src/telemetry/`: OpenTelemetry traces and metrics for every request under the service name `orderpilot-api`, sent over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. A log line carries the request id and the trace id; the span carries the request id as `orderpilot.request_id`.
+  - **Telemetry** in `apps/api/src/telemetry/`: OpenTelemetry traces and metrics for every request under the service name `orderpilot-api`, and for the worker's calls to other systems under `orderpilot-worker`, sent over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. A log line carries the request id and the trace id; the span carries the request id as `orderpilot.request_id`.
   - **`/metrics`** with prom-client (`modules/monitoring/metrics.controller.ts`): bearer token `METRICS_TOKEN`, and a 404 when none is set.
   - **The clickstream:** `POST /analytics/clickstream` (any signed-in role, 30 batches a minute, 20 events a batch) stores role, route pattern, event name and time in `ClickstreamEvent` (`analytics.prisma`), and nothing that names a person. In the web app, `AnalyticsTracker.ts` is the class (batching, consent, Do Not Track, Global Privacy Control, route patterns), `AnalyticsRoot.tsx` shows the consent banner and records one page view per screen, and `tracker.ts` is the one instance.
   - **Optional, off unless configured:** `docker compose --profile observability up -d otel-lgtm` starts Grafana's otel-lgtm 0.38.0 (Grafana on `GRAFANA_PORT`, 3300 by default). Sentry 11.9.0 reports errors from the API when `SENTRY_DSN` is set and from the web app when `VITE_SENTRY_DSN` is set; cookies, headers, bodies and the user are scrubbed. With neither set, nothing is sent.
@@ -95,7 +95,7 @@ F-1 and G-1 have landed. F-2 fills in its item when it does.
   - the `AnalyticsTracker` class (batching, consent, no personal data), a clickstream endpoint and a `ClickstreamEvent` model;
   - the AI usage and cost screen, reading real usage records;
   - the observability and clickstream screens, on mock data, with `it.todo` tests.
-- **From the platform:** the shared roles and permissions (P-7); helmet, CORS and rate limiting (P-8); `AuditEvent` with its append-only trigger and the hash-chained writer (P-9); sessions, the permissions guard and the default matrix (P-10); the masked value, confidence badge and audit link components (P-12); and the AI usage records (P-17).
+- **From the platform:** the shared roles and permissions (P-7); helmet, CORS and rate limiting (P-8); `AuditEvent` with its append-only trigger and the hash-chained writer (P-9); sessions, the permissions guard and the default matrix (P-10); the masked value, confidence badge and audit link components (P-12); the AI usage records (P-17); and live updates (P-15), which ask your policy which lists a role may hear of ([what a new table or page adds](../architecture/live-updates.md)).
 - **Generated hooks and mocks (planned: P-26):** the base's screens use the typed TanStack Query hooks and MSW mocks that orval generates from the API's OpenAPI spec, through the web app's `ApiClient`. Regenerate them when your routes change; CI fails when they are out of date.
 
 ## How another area feeds the operation log
@@ -247,7 +247,7 @@ const report = await bankHolds.reportDetails(
 // "match", "no-details", or "held" with holdId and differingFields.
 
 // Area 1: the first read of a vendor's record. Never from a PI.
-await bankHolds.recordBaseline({ vendorNo, accountCode, details }, by);
+await bankHolds.recordFirstSight(vendorNo, [{ accountCode, details }], by);
 
 // Area 2: to show a hold. Includes blockedReason.
 const holds = await bankHolds.openHoldsFor(vendorNo);
@@ -266,7 +266,7 @@ await authorisation.enforce(
 
 - **Take `vendorNo` and `changedByUserId` from your stored records,** never from a request body. Match vendors on their Business Central number, never their name.
 - **`changedByUserId`** is whoever edited the record or confirmed the document's fields. It is null only when no person did.
-- **Call `recordBaseline` once per account.** It never overwrites what is stored.
+- **Call `recordFirstSight` with all of a vendor's accounts at once.** It never overwrites what is stored, and adds nothing to a vendor that has any.
 - **A refusal** is F-1's generic 403. The reason and the hold ID are in `decide()` and the audit trail, and a screen uses `openHoldsFor`.
 
 ### Clearing a hold
@@ -285,10 +285,22 @@ await authorisation.enforce(
 
 ### Still to come for the hold
 
-- **Area 1:** call `reportDetails` from vendor PI confirmation and P-68's port, `recordBaseline` from P-20, and run `seedVendorBankBaselines` from `seeders.ts`.
+- **Area 1:** call `reportDetails` for a vendor's invoice and for an edit of a vendor's record. A vendor's PI is done, below.
 - **Area 2 and P-104:** call `enforce` with the stored `vendorNo`, and show `openHoldsFor`.
 - **`payments.post`** is held by no role, so vendor payments are refused for everyone until P-104's permission is decided.
-- **Events** wait for the bus (P-15).
+- **Events:** the bus is there since 27 Dec (P-15, [how to publish one](../architecture/domain-events.md)). `payment.holdRaised` and `payment.holdCleared` are not published yet.
+
+### A vendor's PI, since 27 Dec (#633)
+
+Area 1 calls the hold now ([ADR 0113](../adr/0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md)). Angelyn reviews what it added to area 4's code:
+
+- **Before the document is confirmed:** `seal` turns the numbers into fingerprints and last-four masks, which is all that area 1 stores, and `compare` says what a report would find. It holds nothing.
+- **When it is confirmed:** `reportSealed`, in the same transaction. `reportDetails` is still there, and does both steps for numbers in hand.
+- **What is stored for a vendor:** `recordFirstSight` stores the accounts of a vendor that nobody has met, all of them together, from its Business Central record. It does nothing once one is stored, so an account that turns up in the record later is a change that two people accept. The seed runs `seedVendorBankBaselines`, which goes through it now: it stored each new account by itself before, so a second run would have trusted a later one.
+- **For a page that says only that much:** `openHoldCount`.
+- **In the audit trail:** `document.payee-decided` says how each detail was given. Two words are worth a look: `TYPED_OVER` (another number than the printed one) and `NONE_OVER` (none, where the page may print one).
+- **The rule for AI destinations** has a line of its own, `real-restricted-data`: real data classed as restricted goes to no provider, whatever a rule is widened to. The jobs that read a document send a PI, an invoice and every page whose type nobody has decided as restricted. Spark sends the text of a person's own upload as confidential, and only a synthetic one (ADR 0092).
+- **Tests:** `governance-first-sight.test.ts`, `documents-payee.test.ts`, and one case in `governance-domain.test.ts`.
 
 ## The approver group (#252)
 
@@ -427,7 +439,7 @@ On 14 Nov a walk through the demo as every role, on a Docker build, found nine g
 - **The audit log's record IDs and filters,** after #270: a UUID shows its first characters, with the whole in its title and a copy button, and the eight filters fold behind "More filters", which opens by itself when one is in use. The action code stays in view, and the search box and its trace ID hint sit outside the fold.
 - **The matrix** tells a read-only role, such as the auditor, that it may read the matrix, and names what changing it needs in the matrix's own words.
 - **Each role sees only the governance tabs it may use:** the Users tab needs `users.read`. Hiding a tab is not the control; the server refuses on its own.
-- **Monitoring** keeps its tab in the address bar (`?tab=`) and, after #270, opens on Observability, listed first. The AI use tile and the See AI use quick action open `?tab=aiUsage`. The clickstream names roles as the rest of the app does.
+- **Monitoring** keeps its tab in the address bar (`?tab=`) and, after #270, opens on Observability, listed first. A link to `?tab=aiUsage` opens AI use. The clickstream names roles as the rest of the app does.
 - **Settings:** the analytics choice is a radio group that marks the chosen setting, as the Appearance choice does.
 - **Wording:** the AI tab's classifications use the badges' words, and "trace ID" is written the same way in every Area 4 text, which `wording.test.ts` checks.
 

@@ -13,7 +13,7 @@ Content-Type: application/json
 GET {{baseUrl}}/api/v1/master-data/filters
 
 ### Items, a page at a time. Sort by no, description, brand, inventory,
-### qtyOnSalesOrder, qtyOnPurchOrder, availableStock or unitPrice.
+### qtyOnSalesOrder, qtyOnPurchOrder, availableStock, availability (short first) or unitPrice.
 GET {{baseUrl}}/api/v1/master-data/items?page=1&pageSize=25&sort=availableStock&direction=asc
 
 ### Search covers the number, the description and the part number, and the
@@ -43,7 +43,7 @@ GET {{baseUrl}}/api/v1/master-data/customers?search=Sri%20Lanka
 ###
 GET {{baseUrl}}/api/v1/master-data/customers?paymentTerms=30%20DAYS&country=MV
 
-### One customer: key facts, open orders and overdue orders.
+### One customer: key facts, and one list of the orders still to ship or late, late first.
 GET {{baseUrl}}/api/v1/master-data/customers/C-0001
 
 ### What a customer last paid for each item asked for (at most 200, comma-separated).
@@ -54,6 +54,9 @@ GET {{baseUrl}}/api/v1/master-data/customers/C-0001/last-prices?itemNos=I-0001,I
 
 ### Vendors.
 GET {{baseUrl}}/api/v1/master-data/vendors?sort=balanceLcy&direction=desc
+
+### The vendors with a late delivery first.
+GET {{baseUrl}}/api/v1/master-data/vendors?sort=overduePurchaseOrders&direction=desc
 
 ### One vendor. Finance sees the bank account. Sign in as WAREHOUSE and the same
 ### request answers masked: true, value: null and the reason.

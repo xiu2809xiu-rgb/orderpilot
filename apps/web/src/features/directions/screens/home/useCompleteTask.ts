@@ -31,10 +31,10 @@ async function perform(task: WorkflowTask): Promise<() => Promise<unknown>> {
 /**
  * The one-click action on a task, through the real API. Every list and count
  * on the page reads from the server, so asking them all again is what moves
- * the row, the tile and the bell, and the toast's Undo does the same in
- * reverse. A failed action asks too: the task may have been done in another
- * tab, and then its row must go. The caller notes what was finished in Done
- * today and takes it out again on Undo.
+ * the task, the menu's number and the bell, and the toast's Undo does the same
+ * in reverse. A failed action asks too: the task may have been done in another
+ * tab, and then it must go. The caller notes what was finished in Done today
+ * and takes it out again on Undo.
  */
 export function useCompleteTask({
   onDone,

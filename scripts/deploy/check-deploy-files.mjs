@@ -11,6 +11,14 @@
 // 5. The migrate service runs `prisma migrate deploy` and then
 //    `dist/database/markers/record-migration-markers.js`, in that order, so a
 //    release records the audit events of what its migrations changed (#466).
+// 6. Redis runs as its own user. With every capability dropped, root cannot write
+//    to /data, so Redis restarts for ever and the api never starts.
+// 7. The daily AI limits and the prices reach the containers. A name that is not
+//    passed is ignored without a word, however the server's .env sets it.
+// 8. The API leaves the background jobs to the worker. It would read documents
+//    too otherwise, and a long read is what the worker keeps away from it.
+// 9. The API's health check does not ask the database. One question every ten
+//    seconds would keep Neon awake, and its free hours are counted (ADR 0112).
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -20,6 +28,15 @@ const FILE = resolve(
   dirname(fileURLToPath(import.meta.url)),
   "../../infra/deploy/docker-compose.prod.yml",
 );
+
+const AI_LIMITS = [
+  "AI_DAILY_CALL_LIMIT",
+  "AI_DAILY_COST_LIMIT_USD",
+  "AI_PRICE_INPUT_USD_PER_MTOK",
+  "AI_PRICE_OUTPUT_USD_PER_MTOK",
+  "AI_VISION_PRICE_INPUT_USD_PER_MTOK",
+  "AI_VISION_PRICE_OUTPUT_USD_PER_MTOK",
+];
 
 /**
  * @param {string} text The compose file.
@@ -33,6 +50,8 @@ export function checkCompose(text) {
     .filter((line) => !line.trimStart().startsWith("#"));
 
   let service = "";
+  let redisUser = "";
+  let apiCheck = "";
   let inServices = false;
   for (const line of lines) {
     if (/^services:/.test(line)) inServices = true;
@@ -42,6 +61,10 @@ export function checkCompose(text) {
     if (inServices && /^\s+ports:/.test(line) && service !== "caddy") {
       problems.push(`${service} publishes a port; only caddy may`);
     }
+    const user = /^ {4}user:\s*(\S+)/.exec(line);
+    if (inServices && service === "redis" && user) redisUser = user[1] ?? "";
+    const health = /127\.0\.0\.1:3000(\/health\/[a-z]+)/.exec(line);
+    if (inServices && service === "api" && health) apiCheck = health[1] ?? "";
     const image = /^\s+image:\s*(\S+)/.exec(line);
     if (image?.[1]) {
       const ref = image[1];
@@ -51,6 +74,28 @@ export function checkCompose(text) {
         problems.push(`${service} image ${ref} is not pinned by digest`);
       }
     }
+  }
+  if (redisUser !== "redis") {
+    problems.push(
+      "redis must run as `user: redis`: root cannot write to /data here",
+    );
+  }
+  for (const name of AI_LIMITS) {
+    if (!lines.some((line) => line.startsWith(`  ${name}:`))) {
+      problems.push(
+        `${name} is not passed to the containers, so the server's .env cannot set it`,
+      );
+    }
+  }
+  if (!lines.includes('  API_RUNS_JOBS: "false"')) {
+    problems.push(
+      'API_RUNS_JOBS must be "false": the worker runs the background jobs',
+    );
+  }
+  if (apiCheck !== "/health/live") {
+    problems.push(
+      "the api's health check must ask /health/live: the image's own asks the database, which then never sleeps",
+    );
   }
   if (lines.some((line) => /^\s+S3_ENDPOINT:/.test(line))) {
     problems.push("S3_ENDPOINT is set: the demo uses a real bucket");

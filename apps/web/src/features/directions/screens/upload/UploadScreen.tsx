@@ -44,7 +44,9 @@ const pageSchema = z.string().regex(/^[1-9][0-9]{0,3}$/);
  * guarded against leaving, and a file dropped outside the drop zone is stopped.
  */
 export default function UploadScreen() {
-  const { t } = useTranslation("directions-intake");
+  // The form kit's words come with the page: asked for by the first press on a
+  // form, they would put the page's skeleton in its place for a moment.
+  const { t } = useTranslation(["directions-intake", "form"]);
   const allowed = useSessionStore(
     (state) => state.session?.permissions.includes("documents.upload") ?? false,
   );
@@ -99,7 +101,8 @@ export default function UploadScreen() {
 
   return (
     <div className="dx-sheet dx-page">
-      <ReviewLeaveGuard active={stage !== "add" && !finished} />
+      {/* A router asks one guard at a time, and a stored document's form brings its own. */}
+      {stage === "add" ? null : <ReviewLeaveGuard active={!finished} />}
       <PageHeader title={t("title")} intro={t("intro")} />
       <p className="fs-14 flex items-start gap-2 text-muted-foreground">
         <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

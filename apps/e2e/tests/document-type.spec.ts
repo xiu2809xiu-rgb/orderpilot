@@ -71,9 +71,8 @@ test("a document of a type that is not read has no fields, and Support changes i
   }
 
   await page.getByRole("button", { name: "Change type" }).click();
-  await page
-    .getByLabel("Type of the document")
-    .selectOption({ label: "Air waybill (AWB)" });
+  await page.getByLabel("Type of the document").click();
+  await page.getByRole("option", { name: "Air waybill (AWB)" }).click();
   await page.getByRole("button", { name: "Save type" }).click();
   await expect(
     page.getByText(/^Changed to Air waybill \(AWB\) by you, /),

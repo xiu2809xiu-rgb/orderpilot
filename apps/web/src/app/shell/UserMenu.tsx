@@ -16,6 +16,7 @@ import { useMyPicture } from "@/lib/useMyPicture";
 import { cn } from "@/lib/utils";
 import { useSessionStore } from "@/stores/session";
 import { SettingsGear } from "./SettingsGear";
+import { titleWhenCut } from "./titleWhenCut";
 import { useSignOut } from "./useSignOut";
 
 /**
@@ -50,17 +51,21 @@ export function UserMenu({
             <UserAvatar
               name={user.displayName}
               pictureId={picture?.approved?.id}
-              className="size-8"
-              textClassName="fs-12"
             />
             {/* The name and the role are the visible text, so they are part of
               the button's name too (WCAG 2.5.3, label in name). */}
             <span className={cn("min-w-0 flex-1", collapsed && "sr-only")}>
               <span className="sr-only">{t("userMenu.label")}</span>
-              <span className="fs-14 block truncate font-medium text-foreground">
+              <span
+                onPointerEnter={titleWhenCut}
+                className="fs-16 block truncate leading-5 font-medium text-foreground"
+              >
                 {user.displayName}
               </span>
-              <span className="fs-12 block truncate text-muted-foreground">
+              <span
+                onPointerEnter={titleWhenCut}
+                className="fs-12 block truncate text-muted-foreground"
+              >
                 {t(`roles.${user.role}`)}
               </span>
             </span>
@@ -69,7 +74,7 @@ export function UserMenu({
                 // -me-1: the icon's own empty box is 4.7 px wide on its right,
                 // so its ink ended 16.7 px from the edge against the avatar's
                 // 12 px on the left.
-                "-me-1 size-4 shrink-0 text-muted-foreground",
+                "dx-person-arrows -me-1 size-4 shrink-0 text-muted-foreground",
                 collapsed && "hidden",
               )}
               aria-hidden="true"

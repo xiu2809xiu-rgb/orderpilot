@@ -1,0 +1,29 @@
+/* The words of a closed field (SelectMenu.tsx). The box is as wide as its
+   longest choice, as the browser's own select is, so the fields beside it stay
+   where they are when another choice is made. All the choices stand in the
+   same place unseen, one on each line: they are in no text of the page, and no
+   screen reader finds them. */
+.select-menu-value {
+  display: grid;
+  min-width: 0;
+  text-align: start;
+}
+
+.select-menu-value > *,
+.select-menu-value::after {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.select-menu-value > * {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-menu-value::after {
+  height: 0;
+  content: attr(data-labels);
+  visibility: hidden;
+  white-space: pre;
+}

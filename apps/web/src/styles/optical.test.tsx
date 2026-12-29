@@ -21,7 +21,6 @@ import { KpiTile } from "@/components/parts/KpiTile";
 import { PageHeader as PartsPageHeader } from "@/components/parts/PageHeader";
 import { buttonVariants } from "@/components/ui/button";
 import { HomeHeader } from "@/features/directions/screens/home/HomeHeader";
-import { HomeSection } from "@/features/directions/screens/home/HomeSection";
 
 beforeAll(async () => {
   await i18n.loadNamespaces(["directions-parts"]);
@@ -36,7 +35,7 @@ const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** Every rule of optical.css outside its @supports block. */
 const outsideSupports = code.replace(
-  /@supports \(text-box[\s\S]*?\.icon-after-trim \{[^}]*\}\s*\}/,
+  /@supports \(text-box[\s\S]*?\.text-trim-start \{[^}]*\}\s*\}/,
   "",
 );
 
@@ -45,7 +44,6 @@ describe("the trim", () => {
     expect(css).toContain("@supports (text-box: trim-start cap alphabetic)");
     expect(outsideSupports).not.toContain("text-box");
     expect(outsideSupports).not.toContain("text-trim-start");
-    expect(outsideSupports).not.toContain("icon-after-trim");
   });
 
   it("trims the start only, never the end, so a gradient title keeps its descenders", () => {
@@ -69,7 +67,6 @@ describe("the trim", () => {
     render(
       <MemoryRouter>
         <Section title="Section head">body</Section>
-        <HomeSection title="Home head">body</HomeSection>
         <SectionCard title="Card head">body</SectionCard>
         <SectionCard title="Card with buttons" actions={<span>Add</span>}>
           body
@@ -77,7 +74,7 @@ describe("the trim", () => {
         <KpiTile label="Orders waiting" value={4} />
       </MemoryRouter>,
     );
-    for (const name of ["Section head", "Home head", "Card head"]) {
+    for (const name of ["Section head", "Card head"]) {
       expect(screen.getByRole("heading", { name }).className, name).toContain(
         "text-trim-start",
       );
@@ -93,12 +90,6 @@ describe("the trim", () => {
       expect(buttonVariants({ size }), size).not.toContain("text-trim");
     }
   });
-
-  it("moves the arrow of a count tile up with its trimmed label", () => {
-    const tile = read("features/directions/screens/home/CountTile.tsx");
-    expect(tile).toContain('<span className="text-trim-start">{label}</span>');
-    expect(tile).toContain("icon-after-trim mt-0.5");
-  });
 });
 
 describe("heading start", () => {
@@ -109,13 +100,13 @@ describe("heading start", () => {
   it("sets each title's own first-letter inset on every header", () => {
     render(
       <MemoryRouter>
-        <PageHeader title="Needs you" />
+        <PageHeader title="Need a hand" />
         <PageHeader title="Gallery" headingLevel={2} />
         <PartsPageHeader title="Orders" />
         <HomeHeader title="Good morning, Priya" />
       </MemoryRouter>,
     );
-    const stem = screen.getByRole("heading", { name: "Needs you" });
+    const stem = screen.getByRole("heading", { name: "Need a hand" });
     expect(stem.className).toContain("optical-start");
     expect(inset(stem)).toBe("-0.08em");
     const nested = screen.getByRole("heading", { name: "Gallery" });

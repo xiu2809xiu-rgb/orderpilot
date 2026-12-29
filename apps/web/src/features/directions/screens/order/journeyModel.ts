@@ -77,8 +77,6 @@ export interface JourneyStepInfo {
   waitedDays: number | null;
   /** A step's usual time, or null when the data cannot say. */
   usual: Usual | null;
-  /** The current step has waited longer than it usually takes. */
-  late: boolean;
   /** `YYYY-MM-DD`: when a later step should be done at the usual pace. */
   expectedOn: string | null;
 }
@@ -188,10 +186,6 @@ export function buildJourney(input: {
       since: state === "now" ? since : null,
       waitedDays: state === "now" ? waitedDays : null,
       usual: state === "done" || !stat ? null : usualDuration(stat),
-      late:
-        state === "now" && stat !== null && waitedDays !== null
-          ? waitedDays > stat.median
-          : false,
       expectedOn,
     };
   });
@@ -206,13 +200,4 @@ export function buildJourney(input: {
           today,
         });
   return { current, steps, ship };
-}
-
-/** How many days later the expected ship day is than the order's own ship date; zero or less means on time. */
-export function daysPastShipDate(
-  ship: ShipEstimate | null,
-  shipmentDate: string | null,
-): number | null {
-  if (!ship || !shipmentDate) return null;
-  return dayNumber(ship.date) - dayNumber(shipmentDate.slice(0, 10));
 }

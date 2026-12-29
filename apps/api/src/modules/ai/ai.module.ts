@@ -42,6 +42,8 @@ import { LlmProviderFactory } from "./providers/provider-factory.js";
  * gateway leaves this module. AiStatusService is exported because it only
  * reads: it copies the provider's name, model and mock flag, so a feature can
  * say which one answered, and it holds no key and no address.
+ * AiRefusalAuditor is exported so that a tool which refuses part of what it
+ * was asked leaves the same audit row as a refused tool call.
  *
  * It is a plain module, not a dynamic one. The tool check asks the permission
  * policy, but importing AuthModule.register(config) here would make Nest build
@@ -118,6 +120,8 @@ import { LlmProviderFactory } from "./providers/provider-factory.js";
     AiStatusService,
     // Only asks whether a role holds a permission: Spark offers a tool to a role that does.
     AiToolPermissionAsker,
+    // Only writes the trail of a refusal: a tool that refuses a place audits it as the loop does (ADR 0108).
+    AiRefusalAuditor,
   ],
 })
 export class AiModule {}

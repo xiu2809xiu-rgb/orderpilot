@@ -13,6 +13,7 @@ export const MasterDataVendorsSort = {
   no: 'no',
   name: 'name',
   openPurchaseOrders: 'openPurchaseOrders',
+  overduePurchaseOrders: 'overduePurchaseOrders',
   itemsSupplied: 'itemsSupplied',
   balanceLcy: 'balanceLcy',
 } as const;

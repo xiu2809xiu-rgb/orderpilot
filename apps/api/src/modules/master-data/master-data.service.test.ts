@@ -6,15 +6,21 @@ import { SampleOrderSource } from "../orders/directory/sample-order-source.js";
 import { MockChecksRepository } from "../checks/mock-checks.repository.js";
 import { MockOrderStatusReader } from "../checks/mock-order-status-reader.js";
 import { TrackerService } from "../checks/tracker.service.js";
+import { FakeClock } from "../connectors/testing/fake-runtime.contract.js";
+import { deliveryDaysOverdue } from "./domain/lateness.js";
 import type { MasterDataSalesOrder } from "./domain/master-data-reader.js";
 import { StockPosition, isOpenOrder } from "./domain/stock-position.js";
 import { MasterDataService } from "./master-data.service.js";
 import { MockBusinessCentralMasterData } from "./mock-business-central-master-data.js";
 
 const dataset = createSyntheticDataset();
+const reader = new MockBusinessCentralMasterData(() => dataset);
+const samples = new SampleOrderSource(() => dataset);
+const at = (moment: string) => new FakeClock(Date.parse(moment));
 const service = new MasterDataService(
-  new MockBusinessCentralMasterData(() => dataset),
-  new SampleOrderSource(() => dataset),
+  reader,
+  samples,
+  at(`${dataset.asOf}T04:00:00.000Z`),
 );
 const tracker = new TrackerService(
   new MockChecksRepository(() => dataset),
@@ -114,6 +120,41 @@ describe("the stock position of an item", () => {
 });
 
 describe("items over the mock", () => {
+  it("sorts by availability, so the short ones come first and the low ones next", async () => {
+    const { items } = await service.listItems(
+      { ...everything, sort: "availability", direction: "asc" },
+      "SUPPORT",
+    );
+    const ranks = items.map((row) =>
+      ["short", "low", "ok"].indexOf(row.availability),
+    );
+    expect(new Set(ranks)).toEqual(new Set([0, 1, 2]));
+    expect(ranks).toEqual([...ranks].sort());
+  });
+
+  it("says when a delivery of an item was expected, how late it is and what it costs", async () => {
+    const late = (await reader.purchaseOrders()).find(
+      (po) => po.status === "open" && po.expectedReceiptDate < dataset.asOf,
+    );
+    const line = late?.lines[0];
+    if (!late || !line) throw new Error("no late delivery in the set");
+    const { purchaseLines } = await service.item(line.no, "FINANCE");
+    const row = purchaseLines.find((l) => l.purchaseOrderNo === late.no);
+    expect(row).toEqual({
+      purchaseOrderNo: late.no,
+      orderDate: late.orderDate,
+      expectedReceiptDate: late.expectedReceiptDate,
+      daysOverdue: deliveryDaysOverdue(late, dataset.asOf),
+      outstandingQuantity: line.outstandingQuantity,
+      unitCost: expect.objectContaining({
+        masked: false,
+        value: line.unitCost,
+      }) as unknown,
+      sprRecordNo: late.sprRecordNo,
+    });
+    expect(row?.daysOverdue).toBeGreaterThan(0);
+  });
+
   it("pages, and the pages hold every item once", async () => {
     const rows = await allItems();
     expect(rows).toHaveLength(dataset.items.length);
@@ -391,18 +432,70 @@ describe("customers over the mock", () => {
     const list = await service.listCustomers(everything);
     expect(list.items.some((row) => row.overdueOrders > 0)).toBe(true);
     for (const row of list.items) {
-      const detail = await service.customer(row.no, "SUPPORT");
-      expect(detail.openOrders).toHaveLength(row.openOrders);
-      expect(detail.overdueOrders).toHaveLength(row.overdueOrders);
-      for (const late of detail.overdueOrders) {
-        expect(late.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        expect(late.step.length).toBeGreaterThan(0);
+      const { orders } = await service.customer(row.no, "SUPPORT");
+      const lateOnes = orders.filter((o) => o.overdue);
+      expect(lateOnes).toHaveLength(row.overdueOrders);
+      // Late ones first, the longest wait on top.
+      expect(orders.slice(0, lateOnes.length)).toEqual(lateOnes);
+      const days = lateOnes.map((o) => o.overdue?.daysOverdue ?? 0);
+      expect(days).toEqual([...days].sort((a, b) => b - a));
+      for (const { overdue } of lateOnes) {
+        expect(overdue?.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(String(overdue?.dueDate) < dataset.asOf).toBe(true);
       }
       const late = await tracker.list(
         { page: 1, pageSize: 200, search: row.no, overdue: "true" },
         "SUPPORT",
       );
       expect(late.total).toBe(row.overdueOrders);
+    }
+  });
+
+  it("lists every order with goods still to ship, and a late one that has shipped", async () => {
+    const seen = { open: 0, shippedAndLate: 0 };
+    for (const customer of dataset.customers) {
+      const { orders } = await service.customer(customer.no, "SUPPORT");
+      const own = (await reader.salesOrders()).filter(
+        (o) => o.customerNo === customer.no,
+      );
+      const expected = own.filter((o) => isOpenOrder(o) || o.overdue);
+      expect(orders.map((o) => o.orderNo).sort()).toEqual(
+        expected.map((o) => o.no).sort(),
+      );
+      for (const row of orders) {
+        const source = expected.find((o) => o.no === row.orderNo);
+        if (!source) throw new Error(`${row.orderNo} is not in the source`);
+        const { externalDocumentNo, orderDate, shipmentDate, status } = source;
+        expect(row).toMatchObject({
+          externalDocumentNo,
+          orderDate,
+          shipmentDate,
+          status,
+          amount: { masked: false, value: source.total },
+        });
+      }
+      seen.open += own.filter(isOpenOrder).length;
+      seen.shippedAndLate += own.filter(
+        (o) => !isOpenOrder(o) && o.overdue,
+      ).length;
+    }
+    // Without both kinds in the set, this test would prove nothing.
+    expect(seen.open).toBeGreaterThan(0);
+    expect(seen.shippedAndLate).toBeGreaterThan(0);
+  });
+
+  it("says what is late in the words of the tracker", async () => {
+    const list = await tracker.list({
+      page: 1,
+      pageSize: 200,
+      overdue: "true",
+    });
+    expect(list.total).toBeGreaterThan(0);
+    for (const entry of list.items) {
+      const { orders } = await service.customer(entry.customerNo, "SUPPORT");
+      const late = orders.find((o) => o.orderNo === entry.orderNo)?.overdue;
+      expect(late?.daysOverdue).toBe(entry.overdue.daysOverdue);
+      expect(entry.overdue.reason?.split(" was due on ")[0]).toBe(late?.what);
     }
   });
 
@@ -419,10 +512,73 @@ describe("vendors over the mock", () => {
     expect(list.total).toBe(dataset.vendors.length);
     for (const row of list.items) {
       const detail = await service.vendor(row.no, "FINANCE");
+      const { name, currencyCode, paymentTermsCode, balanceLcy } = detail;
+      expect(row).toMatchObject({
+        name,
+        currencyCode,
+        paymentTermsCode,
+        balanceLcy,
+      });
       expect(detail.openPurchaseOrders).toHaveLength(row.openPurchaseOrders);
+      expect(
+        detail.openPurchaseOrders.filter((po) => po.daysOverdue > 0),
+      ).toHaveLength(row.overduePurchaseOrders);
       expect(detail.items).toHaveLength(row.itemsSupplied);
       expect(detail.bankAccounts.length).toBeGreaterThan(0);
     }
+  });
+
+  it("sorts by late deliveries, so the vendors to chase come first", async () => {
+    const list = await service.listVendors(
+      { ...everything, sort: "overduePurchaseOrders", direction: "desc" },
+      "FINANCE",
+    );
+    const counts = list.items.map((row) => row.overduePurchaseOrders);
+    expect(counts.filter((n) => n > 0)).toHaveLength(2);
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
+  });
+
+  it("puts a late delivery first, and turns it late at midnight in Singapore", async () => {
+    const row = (await service.listVendors(everything, "FINANCE")).items.find(
+      (candidate) => candidate.overduePurchaseOrders > 0,
+    );
+    if (!row) throw new Error("no late delivery in the set");
+    const { openPurchaseOrders, items } = await service.vendor(
+      row.no,
+      "FINANCE",
+    );
+    const [first] = openPurchaseOrders;
+    if (!first) throw new Error("no purchase order");
+    expect(first.daysOverdue).toBeGreaterThan(0);
+    const dates = openPurchaseOrders.map((po) => po.expectedReceiptDate);
+    expect(dates).toEqual([...dates].sort());
+    const ranks = items.map((i) =>
+      ["short", "low", "ok"].indexOf(i.availability),
+    );
+    expect(ranks).toEqual([...ranks].sort());
+    // By number within each of the three, whatever order the source gives.
+    const backwards = Object.assign(
+      new MockBusinessCentralMasterData(() => dataset),
+      { items: async () => [...(await reader.items())].reverse() },
+    );
+    const again = new MasterDataService(
+      backwards,
+      samples,
+      at(`${dataset.asOf}T04:00:00.000Z`),
+    );
+    expect((await again.vendor(row.no, "FINANCE")).items).toEqual(items);
+    // 23:59 in Singapore on the day it was expected, and one minute later.
+    const lateAt = async (moment: string) => {
+      const day = await new MasterDataService(
+        reader,
+        samples,
+        at(moment),
+      ).vendor(row.no, "FINANCE");
+      return day.openPurchaseOrders.find((po) => po.no === first.no)
+        ?.daysOverdue;
+    };
+    expect(await lateAt(`${first.expectedReceiptDate}T15:59:59.000Z`)).toBe(0);
+    expect(await lateAt(`${first.expectedReceiptDate}T16:00:00.000Z`)).toBe(1);
   });
 
   it("sorts by balance as a number, but not for a role that cannot see it", async () => {
@@ -544,9 +700,14 @@ describe("masking", () => {
   });
 
   it("masks amounts built from a hidden price or cost", async () => {
-    const customerNo = dataset.orders[0]?.header.sellToCustomerNo ?? "";
+    // A customer with an order still to ship: an empty list would pass anything.
+    const customerNo =
+      dataset.orders.find((order) =>
+        order.lines.some((line) => Number(line.qtyToShip) > 0),
+      )?.header.sellToCustomerNo ?? "";
     const customer = await service.customer(customerNo, "WAREHOUSE");
-    expect(customer.openOrders.every((o) => o.amount.masked)).toBe(true);
+    expect(customer.orders.length).toBeGreaterThan(0);
+    expect(customer.orders.every((o) => o.amount.masked)).toBe(true);
     const vendor = await service.vendor(vendorNo, "SUPPORT");
     expect(vendor.openPurchaseOrders.every((po) => po.total.masked)).toBe(true);
   });

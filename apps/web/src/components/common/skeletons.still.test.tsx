@@ -9,7 +9,7 @@ import {
   SectionCardSkeleton,
   TableSkeleton,
 } from "./skeletons";
-import { RowSkeletons } from "@/features/directions/screens/home/RowSkeletons";
+import { LineBones } from "@/features/directions/screens/home/HomeBones";
 import { BoardState } from "@/features/directions/screens/orders/BoardState";
 import { OrdersSkeleton } from "@/features/directions/screens/orders/OrdersSkeleton";
 import { InsightsSkeleton } from "@/features/insights/InsightsSkeleton";
@@ -90,7 +90,7 @@ describe("table and list skeletons stay still", () => {
   });
 
   it("the rows of a list on Home", () => {
-    expectStill(render(<RowSkeletons rows={2} />).container, 6);
+    expectStill(render(<LineBones rows={2} />).container, 2);
   });
 
   it("the rows of the orders table, while the head and filters shimmer", () => {
@@ -130,8 +130,8 @@ describe("page, card and tile skeletons shimmer", () => {
     expectShimmer(render(<InsightsSkeleton />).container, 5 + 5);
   });
 
-  it("the facts block and the sections of a master-data record", () => {
-    // Header (2), the facts block (1), two section cards of a head and four lines (10).
-    expectShimmer(render(<RecordSkeleton />).container, 2 + 1 + 10);
+  it("the three layers of a master-data record", () => {
+    // Header (2), what matters now (1), its list of a head and four lines (5), the folded lines (1).
+    expectShimmer(render(<RecordSkeleton />).container, 2 + 1 + 5 + 1);
   });
 });

@@ -222,7 +222,8 @@ describe("DocumentFieldsReader", () => {
       expect(h.rows[0]?.context).toEqual({
         feature,
         promptVersion,
-        classification: "confidential",
+        // Its page may print an account to pay into (#633, ADR 0113).
+        classification: "restricted",
         origin: "synthetic",
         actor: null,
         traceId: "trace-1",

@@ -6,6 +6,8 @@ import {
   type SparkStep,
 } from "@orderpilot/shared";
 import { parseSparkText, plainTextOf } from "./sparkMarkdown";
+import { documentAddress, itemAddress, orderAddress } from "./sparkPlaces";
+import type { OpenOffer } from "./useOpenOffers";
 import type { Problem, Turn } from "./sparkTurns";
 import type { Translate } from "@/lib/translate";
 
@@ -20,6 +22,7 @@ const TOOL_WORDS = new Map<string, string>([
   ["get_order", "getOrder"],
   ["find_documents", "findDocuments"],
   ["get_document", "getDocument"],
+  ["offer_to_open", "offerToOpen"],
 ]);
 
 /** What a tool step says, in the person's words: what ran, or that it was refused or failed. */
@@ -47,16 +50,29 @@ export function sourceLink(
 ): string | null {
   switch (source.kind) {
     case "document":
-      return documentsOpen
-        ? `/upload?document=${encodeURIComponent(source.id)}${source.page === undefined ? "" : `&page=${String(source.page)}`}`
-        : null;
+      return documentsOpen ? documentAddress(source.id, source.page) : null;
     case "order":
-      return `/orders/${encodeURIComponent(source.id)}`;
+      return orderAddress(source.id);
     case "item":
-      return `/master-data/items/${encodeURIComponent(source.id)}`;
+      return itemAddress(source.id);
     default:
       return null;
   }
+}
+
+/**
+ * The one line under an answer that shows no source, from what the tools did
+ * and never from the text. Offering a place puts no record into the answer and
+ * searches nothing, so it does not count as a search.
+ */
+export function noSourceWords(
+  t: Translate,
+  steps: readonly SparkStep[],
+): string {
+  const searched = steps.some(
+    (step) => step.status === "ran" && step.tool !== "offer_to_open",
+  );
+  return t(searched ? "answer.searchedNothing" : "answer.lookedAtNothing");
 }
 
 /** The words that say who answered: "Mock AI" for the mock, else the model's name. */
@@ -86,13 +102,33 @@ export function problemWords(t: Translate, problem: Problem): string {
   return t(`problem.${problem.kind}`);
 }
 
+/** What is said about the places under an answer: that a button is there, and what it opens. */
+function offerWords(t: Translate, offers: readonly OpenOffer[]): string[] {
+  const buttons = offers
+    .filter((offer) => offer.to !== null)
+    .map(({ what }) => t("opens.button", { what }));
+  const without = offers
+    .filter((offer) => offer.to === null)
+    .map(({ what }) => t("opens.unavailable", { what }));
+  if (buttons.length === 0) return without;
+  const there = { count: buttons.length, list: buttons.join("; ") };
+  return [t("opens.announce", there), ...without];
+}
+
 /**
- * The one thing said aloud when a turn's result arrives: Spark's text, or the
- * line that says why there is none.
+ * The one thing said aloud when a turn's result arrives: Spark's text and the
+ * buttons under it, or the line that says why there is no answer.
  */
-export function announcementOf(t: Translate, turn: Turn): string {
+export function announcementOf(
+  t: Translate,
+  turn: Turn,
+  offers: readonly OpenOffer[] = [],
+): string {
   if (turn.phase === "answered" && turn.answer !== null) {
-    return `${t("thread.spark")}: ${plainTextOf(parseSparkText(turn.answer.text))}`;
+    const text = plainTextOf(parseSparkText(turn.answer.text));
+    return [`${t("thread.spark")}: ${text}`, ...offerWords(t, offers)].join(
+      " ",
+    );
   }
   if (turn.phase === "failed" && turn.answer !== null) {
     return failureWords(t, turn.answer.errorCode);

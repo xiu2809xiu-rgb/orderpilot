@@ -22,4 +22,4 @@ Teammates may add research of their own on the same terms: their own words, publ
 
 ## Spectra's material
 
-Spectra's documents, slides and samples never go into Git, this folder included. What we learn from them is written up in our own words in [the problem statement](../problem-statement.md), [the assumptions](../assumptions.md) and [the data formats](../data-formats.md).
+Spectra's documents, slides and samples never go into Git, this folder included. Only its logo does, in [the brand folder](../design/brand/README.md). What we learn from them is written up in our own words in [the problem statement](../problem-statement.md), [the assumptions](../assumptions.md) and [the data formats](../data-formats.md).

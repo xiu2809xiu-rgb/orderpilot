@@ -131,10 +131,15 @@ export function TypeFound({
             fieldsMissing={!document.fieldsRead}
             readAs={document.fieldsReadAs}
             notAPo={false}
-            onShow={(shownPage, segmentId) => {
-              setPage(shownPage);
-              setLine(segmentId);
-            }}
+            // A sheet draws no page, so there is nothing to turn to.
+            onShow={
+              sheet
+                ? undefined
+                : (shownPage, segmentId) => {
+                    setPage(shownPage);
+                    setLine(segmentId);
+                  }
+            }
           />
           <p className="fs-14 text-muted-foreground">{note}</p>
           {confirmed ? null : can ? (

@@ -310,6 +310,61 @@ model AuditEvent {
   @@index([action])
 }
 
+/// One domain event, stored in the transaction of the change it tells of
+/// (P-15, ADR 0111). The delivery hands it to the handlers of its name and
+/// sets deliveredAt. Only apps/api/src/events reads or writes it, and no route
+/// shows it: the data holds what the record holds, prices included.
+model OutboxEvent {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  /// The order events were stored in. For one record that is the order they
+  /// happened in, because its publisher holds the record's lock.
+  sequence       BigInt    @unique @default(autoincrement())
+  /// From PUBLISHED_EVENT_NAMES in @orderpilot/shared.
+  name           String
+  /// "<name>:<subject id>:<revision>". The same event published twice is one row.
+  idempotencyKey String    @unique
+  subjectType    String
+  subjectId      String
+  actorUserId    String?   @db.Uuid
+  traceId        String
+  occurredAt     DateTime  @db.Timestamptz(3)
+  /// The data of the event, in the shape its name has in event-data.ts.
+  data           Json
+  /// Null while the data still misses what another system has to answer, such
+  /// as the item No. of each line. No handler sees the event before that.
+  completedAt    DateTime? @db.Timestamptz(3)
+  /// How many runs tried it and could not deliver it. Starts again at 0 once
+  /// nothing is missing from the data.
+  attempts       Int       @default(0)
+  /// When the next run may take it. A run that takes it moves this a minute on,
+  /// so a run that dies gives it back.
+  nextAttemptAt  DateTime  @db.Timestamptz(3)
+  /// The class of the last failure and never its text, which can quote the data.
+  lastError      String?
+  /// Set once every handler has it. The row is removed 7 days later.
+  deliveredAt    DateTime? @db.Timestamptz(3)
+
+  deliveries EventDelivery[]
+
+  // The next event to deliver, and the clean-up of the delivered ones.
+  @@index([deliveredAt, sequence])
+  // Whether an older event about the same record still waits.
+  @@index([subjectType, subjectId, sequence])
+}
+
+/// The note that a handler has an event, written in the transaction of the
+/// handler's own work, so the work is done once however often it is tried.
+model EventDelivery {
+  eventId   String   @db.Uuid
+  /// EventHandler.name, which never changes.
+  handler   String
+  handledAt DateTime @db.Timestamptz(3)
+
+  event OutboxEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, handler])
+}
+
 /// What a data migration changed that the audit trail must hear about. A
 /// migration runs before the seed and cannot write an audit event (the writer
 /// is application code, and each event's hash covers the one before it), so it

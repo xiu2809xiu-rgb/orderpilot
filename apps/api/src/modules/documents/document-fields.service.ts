@@ -10,6 +10,7 @@ import {
 } from "../ai/domain/ai-errors.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock } from "./document-clock.js";
+import { DocumentFilingService } from "./document-filing.service.js";
 import type { DocumentRecord } from "./document-types.js";
 import { DocumentFieldsReader } from "./document-fields-reader.js";
 import { DocumentTypeReader, type TypeRead } from "./document-type-reader.js";
@@ -62,6 +63,8 @@ export class DocumentFieldsService {
     @Inject(DocumentTypeReader) private readonly typeReader: DocumentTypeReader,
     @Inject(DocumentFieldsReader)
     private readonly fieldsReader: DocumentFieldsReader,
+    @Inject(DocumentFilingService)
+    private readonly filing: DocumentFilingService,
   ) {}
 
   async run(
@@ -181,6 +184,7 @@ export class DocumentFieldsService {
         warnings: read.warnings,
         fields: read.fields,
       });
+      await this.filing.refresh(document.id);
       await this.auditor.fieldsRead(document, traceId, {
         readAs: read.readAs,
         fields: read.fields.length,
@@ -300,6 +304,7 @@ export class DocumentFieldsService {
       page: scored.page,
       box: scored.box,
     });
+    await this.filing.refresh(document.id);
     await this.auditor.classified(document, traceId, {
       type: scored.type,
       certainty: scored.certainty,

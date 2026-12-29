@@ -864,9 +864,8 @@ describe("PO versions over HTTP", () => {
       expect(await quantityOnPage()).toBe("8.000");
       expect(await totalOf()).toBe("100.00");
       expect(
-        (await customerPage()).openOrders.find(
-          (o) => o.orderNo === mine.orderNo,
-        )?.amount.value,
+        (await customerPage()).orders.find((o) => o.orderNo === mine.orderNo)
+          ?.amount.value,
       ).toBe("100.00");
       expect((await stockOf()).availableStock).toBe(before.availableStock);
     });

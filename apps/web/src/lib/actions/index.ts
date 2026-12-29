@@ -3,7 +3,6 @@ import "./builtin";
 
 export {
   actionsFor,
-  actionsForRole,
   listActions,
   registerAction,
   type ActionContext,

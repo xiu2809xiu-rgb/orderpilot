@@ -64,6 +64,8 @@ Object.defineProperty(window, "matchMedia", {
 // Silent unless a test gives it a width (fakeResizeObserver.ts).
 window.ResizeObserver = FakeResizeObserver;
 window.HTMLElement.prototype.scrollIntoView = () => undefined;
+// Words have no width unless a test gives them one.
+window.Range.prototype.getBoundingClientRect = () => new DOMRect();
 window.HTMLElement.prototype.hasPointerCapture = () => false;
 window.HTMLElement.prototype.releasePointerCapture = () => undefined;
 // axe asks for a canvas to measure some colours; jsdom has none.

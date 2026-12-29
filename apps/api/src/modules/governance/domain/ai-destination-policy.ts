@@ -13,6 +13,10 @@ import {
  * The default is synthetic data only: every provider may receive synthetic
  * data of any classification, and real data goes nowhere. Area 4 widens it
  * rule by rule (R-03 in GRS by design), each widening a reviewed decision.
+ *
+ * Real restricted data stays out whatever a rule is widened to. A page that may
+ * print a vendor's bank account is sent as restricted (#633, ADR 0113), and
+ * whoever opens a rule for real papers must not open that with it.
  */
 export const DEFAULT_AI_RULES: readonly AiDestinationRule[] = AI_PROVIDERS.map(
   (provider) => ({
@@ -41,6 +45,13 @@ export function decideAiDestination(
       allowed: false,
       rule: "synthetic-data-only",
       reason: `Only synthetic data may go to ${request.provider}; this is ${request.origin} data.`,
+    };
+  }
+  if (request.origin === "real" && request.classification === "restricted") {
+    return {
+      allowed: false,
+      rule: "real-restricted-data",
+      reason: "Real restricted data goes to no AI provider.",
     };
   }
   if (!rule.classifications.includes(request.classification)) {

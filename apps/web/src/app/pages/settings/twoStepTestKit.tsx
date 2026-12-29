@@ -8,7 +8,7 @@ import i18n from "@/i18n";
 import { useSessionStore } from "@/stores/session";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { server } from "@/test/server";
-import { TwoStepCard } from "./TwoStepCard";
+import { SignInCard } from "./SignInCard";
 
 /** The words the card and its dialogs read, loaded once so the first render is not a loading state. */
 export async function loadTwoStepWords(): Promise<void> {
@@ -112,7 +112,7 @@ export function renderCard({
   const ui = render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <TwoStepCard />
+        <SignInCard />
       </MemoryRouter>
     </QueryClientProvider>,
   );

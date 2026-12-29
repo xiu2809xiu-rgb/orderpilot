@@ -36,8 +36,8 @@ How area 2 meets the others ([How the areas connect](../../CLAUDE.md#how-the-are
 
 - **State machine as data.** A transition table: from state, event, guard, to state, effects. The machine is a domain class with no HTTP or Prisma, so every transition can be unit-tested. Azri writes it himself (C-2).
 - **Commands for actions.** Each action (approve, reject, confirm payment, release) is a command with its own validation, checked by the policy, then applied by the machine.
-- **Events out, through the outbox** (planned: P-15). A transition and its events commit in the same transaction, so a retry never loses or doubles one. Idempotency keys make a repeated command harmless.
-- **Strategies for timing.** Reminder and escalation schedules are a Strategy, configured per step, run by BullMQ jobs (planned: P-9, P-15). Deadlines are in Singapore time.
+- **Events out, through the outbox** (it is there since 27 Dec, and the machine does not publish yet: [how to](../architecture/domain-events.md)). A transition and its events commit in the same transaction, so a retry never loses or doubles one. Idempotency keys make a repeated command harmless.
+- **Strategies for timing.** Reminder and escalation schedules are a Strategy, configured per step, run by a background job (`WorkflowSweepJob`, C-4). Deadlines are in Singapore time.
 - **Numbers.** OrderPilot's own records take a type prefix, the date and a running number, such as `SPR-20261102-0001` (planned: P-7 and C-1), shown beside Business Central's numbers.
 
 The PO-to-approval sequence:
@@ -157,7 +157,7 @@ It starts each such order at the product manager's stock check, one transaction 
 **Not done yet:**
 
 - The routes and screens still answer from the mock until a story binds them (C-3 is the first). A seeded sample order is not the machine's to run, so the tracker needs its mock until the demo's orders run on the machine.
-- Events are saved as rows and not published until P-15.
+- Events are saved as rows and not published. The outbox for them is there since 27 Dec: [how to publish one](../architecture/domain-events.md).
 - **The browser does not send an Idempotency-Key yet.** Area 1's generated client and `ApiClient` drop extra headers. Passing it on is the next pull request, with Richie's review.
 - **Only the SPR commands take a key.** The task and payment commands still run on the mock overlay, and take one when C-5 moves them to the database.
 - **Keys never expire.** `WorkflowCommand` keeps every one. Clearing out old ones can use its `createdAt` index later.
@@ -169,10 +169,10 @@ It starts each such order at the product manager's stock check, one transaction 
 - **The inbox is still by role.** With more than one approver, each sees the others' tasks and is refused if they try to decide. This needs the real read model.
 - **Every inbox read works out the routing for every waiting SPR.** That is cheap on the demo's dozens, but needs batching once real volumes arrive.
 - **Spectra asked for an email, and this sends an in-app notice.** Whether we may send real email, and to whom, is Q-29.
-- **The sweep runs inside the API,** because the worker consumes no queue until P-15. Moving it means giving the worker a way to start `WorkflowSweepJob`. If its scheduler cannot be registered when the API starts, it is logged and tried again only at the next start.
+- **The sweep runs in the worker** since P-15, and in the API under `pnpm dev` ([ADR 0111](../adr/0111-domain-events-leave-through-an-outbox.md), decisions 24 to 27). While nobody uses the site it looks once an hour and not every minute, so that the live database can sleep: a reminder can be up to an hour late then ([ADR 0112](../adr/0112-the-database-sleeps-while-nobody-uses-the-site.md)). If its scheduler cannot be registered when that process starts, it is logged and tried again only at the next start.
 - **Only tasks on orders the machine runs get real notices,** which today means SPR approvals. The state machine does not create tasks yet, so other steps have only seeded samples, and their reminders on the Reminders page are still mock data.
-- **The Reminders page shows two things:** "Sent to you" is real, and the list below it is still the mock.
-- **The bell still reads the mock for every role, and is off for roles with no inbox** (`Notifications.tsx`, area 1), so real notices appear only on the Reminders page.
+- **The Reminders page shows three things:** "Sent to you" is real. The list of stored orders is empty, because `CompositeWorkflowReadModel` takes reminders from the samples only. The samples stand apart, under their own heading.
+- **The bell counts the reminders of stored orders, so it has no number yet, and is off for roles with no inbox** (`Notifications.tsx`, area 1). It names the samples and links to them. Real notices still appear only on the Reminders page.
 - **Every overdue follow-up is not yet visible to everyone.** The role the settings name sees an escalation, but an oversight role has no list of them, and between the due time and the escalation only the owner's reminder shows. The tracker's flag (D-4) is what closes this.
 - **An undo keeps the task's original clock,** and notices already sent do not go again. An undo long after a decision can therefore send a reminder and an escalation straight away.
 - **A hold does not stop the clock.** After a long hold, the first sweep can send a reminder and an escalation together, though nobody could act during it.
@@ -192,7 +192,7 @@ C-1 landed these. Every route and screen answers with typed mock data from `@ord
 - **Models** (`apps/api/prisma/schema/workflows.prisma`, migration `workflows_base`): `WorkflowDefinition`, `WorkflowInstance`, `WorkflowTask`, `WorkflowEvent`, `WorkflowNotification`, `PaymentConfirmation`, `WorkflowRecord`, `RecordCounter` and `DocumentTypeConfig`. The inbox queries have indexes on role, status and due date. `WorkflowInstance.status` is plain text that only your state machine writes; the base writes it in one place, the demo seed, with the dataset's `sample-` labels. Events carry an optional idempotency key, unique per instance, for your retries story.
 - **Contracts** (`packages/shared/src/workflows`): tasks, order steps and timeline, SPR detail and decisions, reminders, payments with their type, the document configuration, and `ApprovalUserSetup`, the shape of Business Central's Approval User Setup (approver, sales and purchase limits, the two unlimited flags, substitute). New permissions are additive: `workflows.read`, `spr.read`, `approvals.decide`, `payments.confirm` and `workflows.inboxes.any`, with the default matrix extended in `DEFAULT_ROLE_PERMISSIONS`.
 - **Routes** (`apps/api/src/modules/workflows`, in layers; every one behind the global guards):
-  - `GET /workflows/tasks` and `GET /workflows/reminders`: the caller's own inbox (`workflows.read`).
+  - `GET /workflows/tasks` and `GET /workflows/reminders`: the caller's own inbox (`workflows.read`). Both take `source=stored` or `source=sample`, as another role's inbox does, and `meta.samples` says how many samples match the same filters. The side menu counts the stored ones ([ADR 0036](../adr/0036-the-menu-is-declared-by-entries-and-planned-features-are-hidden.md)).
   - `GET /workflows/tasks/handed-to-me`: the SPRs the approval chain has handed to the caller, whatever their role (`workflows.read`).
   - `GET /workflows/reminders/for-me`: the reminders and escalations sent to the caller or their role (`workflows.read`).
   - `GET /workflows/sla-settings` and `PUT /workflows/sla-settings/:taskKind`: the timing of each kind of task (`settings.manage`).
@@ -212,7 +212,7 @@ C-1 landed these. Every route and screen answers with typed mock data from `@ord
   - `/workflows/reminders`: what is due, who was told, and where it goes if nobody acts.
   - Each covers loading, empty with a next action, error with retry and a trace id, permission denied and success. Screenshots are in `docs/design/screenshots/area-2`.
 - **Test skeleton** (`workflows.todo.test.ts`): `it.todo` for transitions, SPR limits, the payment gate, reminders and escalations, and retries with idempotency. Real tests cover the pieces the base wrote: the mock data against the contracts, the shortfall arithmetic, record numbers (including concurrent requests), the routes and their permissions, and each screen.
-- **From the platform:** the shared contracts, roles and permissions (P-7); the API shell (P-8); the database, queues and audit writer (P-9); sign-in and the permissions guard (P-10); the web shell (P-11) and common components (P-12); the generated hooks and mocks (P-26). Still to come from the platform: the event bus, outbox, worker and live updates (P-15).
+- **From the platform:** the shared contracts, roles and permissions (P-7); the API shell (P-8); the database, queues and audit writer (P-9); sign-in and the permissions guard (P-10); the web shell (P-11) and common components (P-12); the generated hooks and mocks (P-26). And the event bus with its outbox (P-15, [how to use it](../architecture/domain-events.md)). And live updates, which bring an open page up to date by themselves (P-15, [what a new table or page adds](../architecture/live-updates.md)). And the worker, which runs the background jobs (P-15, [how to write one](../architecture/domain-events.md#do-slow-work-in-a-job)).
 
 ## What's yours to build
 
@@ -231,7 +231,6 @@ C-1 landed these. Every route and screen answers with typed mock data from `@ord
 - the due dates shown in the inbox are still fixtures, because the inbox reads the mock. The stored ones and "Sent to you" follow the settings (C-4);
 - area 4's real approval policy: `MockApprovalPolicy` is the stand-in, and area 4 owns the limits and substitutes;
 - a Prisma-backed read model and the commands' real effects: the routes answer from the mock until you bind your own.
-- a count on the role home tiles: the tile system shows a dash for every area, so a live count is a change to the shared tile, left for a later story (C-5 in the backlog).
 
 **The deeper work,** for the A-level depth:
 

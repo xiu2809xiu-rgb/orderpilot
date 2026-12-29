@@ -68,7 +68,7 @@ Each person holds **at most two** pieces of work in progress. At the limit, fini
 | Quick questions                         | The team chat. The team confirms the channel at its first sprint planning. Anything decided there goes into the issue |
 | A security problem                      | Privately, through [SECURITY.md](../../SECURITY.md), never in a public issue                                          |
 
-Spectra's documents and any keys never go into Git, the board or the team chat.
+Spectra's documents, all but its logo ([ADR 0083](../adr/0083-the-repository-is-public-again.md), decision 7), and any keys never go into Git, the board or the team chat.
 
 ## Changing this agreement
 

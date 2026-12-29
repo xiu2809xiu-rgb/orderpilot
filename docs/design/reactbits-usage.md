@@ -47,20 +47,13 @@ loads a remote script, font or image, or touches storage or cookies.
 
 ## Home
 
-First-view motion on the Home page of every role: quick, once, and still under
-reduced motion. Only items already in `apps/web/src/components/kit/` are used,
-and none is a Pro item.
-
-| Where on the page                               | Item          | Vendor     | Licence                     | Pro | Status                                                                 |
-| ----------------------------------------------- | ------------- | ---------- | --------------------------- | --- | ---------------------------------------------------------------------- |
-| The greeting, the date and the line under them  | BlurFade      | Magic UI   | MIT                         | No  | New here                                                               |
-| The rows of Needs you and of each role's blocks | AnimatedList  | Magic UI   | MIT                         | No  | Old, now 30 ms apart                                                   |
-| Every card, and the count tiles                 | SpotlightCard | React Bits | MIT with the Commons Clause | No  | New on the cards; the measures' tiles had it                           |
-| My timeline                                     | Timeline      | ReUI       | MIT                         | No  | Old; its entries enter once and the Now dot pulses three times, in CSS |
-
-The line under the greeting shows its true figures from the first frame: a
-count there showed wrong numbers while a person read it, so it was taken out.
-A role switch made on Home starts Home again for the next person.
+None since #723 ([ADR 0114](../adr/0114-each-part-of-a-page-shows-one-main-thing-on-a-plain-ground.md)).
+Home stands still when it opens: BlurFade on the greeting, AnimatedList on the
+rows, SpotlightCard on the cards and the tiles, and ReUI's Timeline went with
+the parts they were on. The new timeline is a list with a thin line in plain
+CSS (`features/directions/screens/home/home.css`). The KPIs page still has
+SpotlightCard and GradientText on its measures. A role switch made on Home
+starts Home again for the next person.
 
 ## Upload and review
 

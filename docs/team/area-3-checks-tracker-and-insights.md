@@ -25,7 +25,7 @@ How area 3 meets the others ([How the areas connect](../../CLAUDE.md#how-the-are
 | Area 2 | Check results: `check.completed` with pass or fail, the rule and the evidence | Every status change and task event (`order.status-changed`, `task.overdue`), for the tracker                                          |
 | Area 4 | Exceptions that need a controlled decision, such as a price override          | The policy's decision on who may see and resolve what; masking of prices                                                              |
 
-- **The handoff from a confirmed document** is proposed in [ADR 0087](../adr/0087-the-handoff-from-a-confirmed-document-to-the-checks.md).
+- **The handoff from a confirmed document** is proposed in [ADR 0087](../adr/0087-the-handoff-from-a-confirmed-document-to-the-checks.md). A proforma invoice with a `vendorNo` is a vendor's: it asks Spectra to pay, and is never compared with a customer's PO ([ADR 0113](../adr/0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md)).
 - **Area 3 keeps no status logic.** It reads each order's status from area 2's events and shows it. A failed check is reported to area 2, whose state machine decides what the failure blocks.
 - **Checks are fixed rules,** never AI. AI only explains an exception, and the explanation is labelled as AI.
 - **Match on Navision numbers,** never on names or descriptions: customer No., item No., External Document No. ([data formats](../data-formats.md)).
@@ -75,15 +75,16 @@ D-1 landed. Everything below runs today on mock data built from the synthetic da
   | ------------------------------ | ----------------- | ------------------------------------------------------------------------ |
   | `GET /tracker/orders`          | `tracker.read`    | The tracker, with server-side paging, search, sort and an overdue filter |
   | `GET /tracker/orders/:orderNo` | `tracker.read`    | One order's timeline, check results and master-data matches              |
-  | `GET /exceptions`              | `exceptions.read` | The exceptions queue, newest first, with paging and search               |
+  | `GET /exceptions`              | `exceptions.read` | The exceptions queue, newest first: paging, search, state and source     |
   | `GET /insights/kpis`           | `insights.read`   | The five measures, labelled as lab estimates                             |
 
 - **Screens** (`exceptions/`, `insights/`), on the generated hooks and the common components, each with loading, empty, error with a trace id, and permission-denied states:
   - **The exceptions queue** (`/exceptions`): what differs, by how much, against which tolerance, and who should fix it.
+  - **Its number in the side menu** counts the open exceptions of stored orders only (`GET /exceptions?state=OPEN&source=stored`, [ADR 0036](../adr/0036-the-menu-is-declared-by-entries-and-planned-features-are-hidden.md)), so it is nothing until D-3 lists them. `source` is read from an exception's order number, so once your stored exceptions are in the list, the menu and the queue's head count them by themselves. `meta.samples` says how many samples match the same filters, and the queue names them beside its number.
   - **The KPI dashboard** (`/insights`): the five measures, labelled as mock lab estimates, with a lazy-loaded chart for each and a table view. Screenshots, light and dark, are in `docs/design/screenshots/area-3/`.
   - **The order tracker and an order's page** (`/order-tracker`, `/order-tracker/:orderNo`), as D-1 first built them, were retired (#269): Orders (area 1's feature, `/orders` and `/orders/:orderNo`) now shows the same list, the same timeline, check results and master-data matches, reading area 3's `/tracker/*` routes underneath. `tracker.read` stays the permission on those routes.
 - **Tests:** passing tests for the mock routes (unit, HTTP and component), and `it.todo` cases named for the MVP mismatch, tolerances, the exceptions flow and the KPI formulas in `domain/check-rules.todo.test.ts` and `insights/kpi-formulas.todo.test.ts`.
-- **From the platform:** the shared contracts (P-7); the API shell (P-8); the database and seed orders in different states (P-9); sign-in and the permissions guard (P-10); the web shell (P-11) and the common data table, page states and operation log (P-12); the event bus and live updates (planned: P-15); mock Navision's master data (planned: P-19); and the synthetic documents with planted mistakes (planned: P-21).
+- **From the platform:** the shared contracts (P-7); the API shell (P-8); the database and seed orders in different states (P-9); sign-in and the permissions guard (P-10); the web shell (P-11) and the common data table, page states and operation log (P-12); the event bus (P-15), which publishes `document.confirmed` and `document.reopened`. Nobody handles them yet, and they are not kept for a handler that comes later: let yours read the documents confirmed until then once, and follow the events from there ([how to write one](../architecture/domain-events.md)); live updates, which bring an open page up to date by themselves (P-15, [what a new table or page adds](../architecture/live-updates.md)); the master data of the mock Business Central (P-19); and the synthetic documents with planted mistakes (planned: P-21).
 - **Generated hooks and mocks (P-26):** the screens use the typed TanStack Query hooks and MSW handlers that orval generates (`useTrackerList`, `useTrackerTimeline`, `useExceptionsList`, `useInsightsKpis`). Run `pnpm api:generate` when your routes change; CI fails when the output is out of date. See [ADR 0025](../adr/0025-area-3-reads-status-through-a-port.md) for the design.
 
 ## What's yours to build
@@ -102,7 +103,7 @@ D-1 left all of this to you: every check and its tolerance, the exceptions flow,
 - the exceptions flow: states beyond open and resolved, assignment, escalation, due times and audit;
 - the tracker's logic: statuses from events, owners, overdue rules and open actions;
 - the KPI formulas, trends over a period and real figures (the five measures are fixed mock lab estimates);
-- the documents shown side by side with the differing line marked, role home tiles with counts, the operation log fed from the audit trail (F-2), and an end-to-end spec.
+- the documents shown side by side with the differing line marked, the operation log fed from the audit trail (F-2), and an end-to-end spec.
 
 **The deeper work,** for the A-level depth:
 

@@ -297,8 +297,8 @@ export class ValueFinder {
   /**
    * The lines of an address: the first is the rest of the label's own piece,
    * else the piece to its right, else the piece below. The next are the pieces
-   * at the first one's left edge, until a label, a caption, the item table, a
-   * gap of more than two rows, or six lines.
+   * at the first one's left edge, until a label, a caption, the next entry, the
+   * item table, a gap of more than two rows, or six lines.
    */
   private blockOf(piece: RulePiece, label: PieceLabel): AddressLine[] {
     const first = this.firstLine(piece, label);
@@ -315,11 +315,27 @@ export class ValueFinder {
         .piecesIn(piece.page, row)
         .find((p) => Math.abs(p.x - edge) <= TOLERANCE.line);
       if (here === undefined) continue;
-      if (!this.usableLine(here)) break;
+      if (!this.usableLine(here) || this.startsEntry(piece, first, row)) break;
       lines.push({ text: here.text, piece: here });
       last = row;
     }
     return lines;
+  }
+
+  /**
+   * Whether a row is an entry of its own where the values stand beside their
+   * labels: something stands in the label's column. "Ship to | Demo Store" under
+   * "Bill to | Demo Customer" is no line of the first address, although both
+   * values share a left edge.
+   */
+  private startsEntry(label: RulePiece, first: AddressLine, row: number) {
+    const isBeside = first.piece !== label && first.piece.row === label.row;
+    return (
+      isBeside &&
+      this.board
+        .piecesIn(label.page, row)
+        .some((p) => Math.abs(p.x - label.x) <= TOLERANCE.line)
+    );
   }
 
   private firstLine(piece: RulePiece, label: PieceLabel): AddressLine | null {

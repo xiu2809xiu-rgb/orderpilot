@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
-import { draftResponseSchema } from "@orderpilot/shared";
+import {
+  draftListResponseSchema,
+  draftResponseSchema,
+} from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { call } from "../support/auth.js";
 import {
@@ -137,6 +140,14 @@ describe("sending a draft", () => {
       expect(JSON.stringify(row.changes)).not.toContain("127.0.0.1");
       expect(row.actor).toMatchObject({ kind: "user" });
     }
+  });
+
+  it("says on the list that sending works here, with the Mailpit adapter", async () => {
+    const list = await call(h.t, h.browser("SUPPORT"), "get", DRAFTS);
+    expect(list.status, list.text).toBe(200);
+    expect(draftListResponseSchema.parse(list.body).meta.sendingEnabled).toBe(
+      true,
+    );
   });
 
   it("is final: a second send, an edit, a discard and a direct change of the sent text all fail", async () => {

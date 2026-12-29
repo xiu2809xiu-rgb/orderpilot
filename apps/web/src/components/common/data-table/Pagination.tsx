@@ -3,7 +3,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { clampPage, pageCount } from "@/lib/paging";
-import { NativeSelect } from "./Field";
+import { SelectMenu } from "../SelectMenu";
 
 interface PaginationProps {
   page: number;
@@ -50,20 +50,19 @@ export function Pagination({
           <label htmlFor={sizeId} className="text-muted-foreground">
             {t("table.pageSize")}
           </label>
-          <NativeSelect
-            compact
+          <SelectMenu
             id={sizeId}
-            value={pageSize}
-            onChange={(event) => {
-              onPageSize(Number(event.target.value));
+            size="sm"
+            className="w-auto"
+            value={String(pageSize)}
+            options={pageSizes.map((size) => ({
+              value: String(size),
+              label: String(size),
+            }))}
+            onChange={(size) => {
+              onPageSize(Number(size));
             }}
-          >
-            {pageSizes.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </NativeSelect>
+          />
         </div>
         <div className="flex items-center gap-2">
           <Button

@@ -79,12 +79,13 @@ test.describe("The Orders workspace", () => {
         .getByRole("list", { name: "Filters in force" })
         .getByText("Waiting on stock"),
     ).toBeVisible();
-    // The switch is under More filters, and it is on.
-    await page.getByRole("button", { name: /More filters/ }).click();
+    // The Filters panel shows that it is on.
+    await page.getByRole("button", { name: /^Filters/ }).click();
     await expect(
-      page.getByRole("switch", { name: "Waiting on stock" }),
-    ).toBeChecked();
+      page.getByRole("button", { name: "Waiting on stock", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText(/^Short [\d,.]+$/).first()).toBeVisible();
     // The Stock column says Covered for an order that is not short of anything.
     await expect(page.getByText("Covered")).toHaveCount(0);
@@ -114,7 +115,7 @@ test.describe("The Orders workspace", () => {
     }
   });
 
-  test("a click on a row opens the side peek, and the number opens the order", async ({
+  test("a click on a row opens the side panel, which leads to the order's page", async ({
     page,
   }) => {
     await signInAs(page, "SUPPORT");
