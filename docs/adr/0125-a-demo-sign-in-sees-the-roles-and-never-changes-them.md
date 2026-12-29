@@ -1,6 +1,6 @@
 # ADR 0125: A demo sign-in sees the roles and never changes them
 
-- **Status:** Accepted. Richie asked for it on 27 Dec 2026. The rule stands in the policy of area 4, which is Angelyn's, so their review of the pull request is asked.
+- **Status:** Accepted. Richie asked for it on 27 Dec 2026. The rule stands in the policy of area 4, which is Angelyn's, so GitHub asks them for a review of the pull request.
 - **Date:** 2026-12-29
 - **Story:** [#730](https://github.com/xiu2809xiu-rgb/orderpilot/issues/730)
 

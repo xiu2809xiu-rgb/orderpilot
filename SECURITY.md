@@ -43,7 +43,7 @@ We are a student team, so we reply as soon as we can. There is no bug bounty. On
 
 ## The demo sign-in
 
-With `DEMO_MODE=true`, on the live demo and on a laptop, anybody can come in as one of the nine roles with one button and no password. Such a sign-in may do what its role may, with two exceptions. It never changes the roles and permissions: the server refuses that, and the audit trail keeps the refusal ([ADR 0125](docs/adr/0125-a-demo-sign-in-sees-the-roles-and-never-changes-them.md)). And it cannot turn on two-step for an account whose role can manage users. The live demo's compose file passes no `DEMO_PASSWORD`, so its accounts have no password. The default in `.env.example` is public. Never set it on a server that others can reach.
+With `DEMO_MODE=true`, on the live demo and on a laptop, anybody can come in as one of the nine roles with one button and no password. Such a sign-in may do what its role may. Every visitor of a role shares one account, so what is somebody's own (an upload, a conversation with Spark, a profile picture that waits) belongs to that one sign-in and not to the account. Two things are refused. A demo sign-in never changes the roles and permissions, and the audit trail keeps the refusal ([ADR 0125](docs/adr/0125-a-demo-sign-in-sees-the-roles-and-never-changes-them.md)). And it cannot turn on two-step for an account whose role can manage users. The live demo's compose file passes no `DEMO_PASSWORD`, so its accounts have no password. The default in `.env.example` is public. Never set it on a server that others can reach.
 
 ## Two-step sign-in
 

@@ -184,7 +184,7 @@ export class UsersController {
 
 `@Auth()` hands the handler the caller (`auth.user.id`, `auth.user.role`, `auth.demo`). The guards write the 401 and 403 answers in the error envelope and the audit event for each refusal; a controller never does.
 
-The permission check is `PermissionPolicy.decide(request)`. The default, `MatrixPermissionPolicy`, looks the role up in the `RolePermission` table. A richer rule (an approval limit, segregation of duties, data scope) replaces it by providing another class under the `PermissionPolicy` token; the request it receives holds the user, whether they came in through the demo sign-in, the permission, the method, the path and the route parameters. `test/http/auth-guards.test.ts` swaps one in as the example.
+The permission check is `PermissionPolicy.decide(request)`. `MatrixPermissionPolicy` is the plain one: it looks the role up in the `RolePermission` table. The app provides area 4's `GovernancePermissionPolicy` under the `PermissionPolicy` token, which asks the same table and runs area 4's rules over the answer. The request a policy receives holds the user, whether they came in through the demo sign-in, the permission, the method, the path and the route parameters. `test/http/auth-guards.test.ts` swaps one in as the example.
 
 A service that changes something on behalf of a user takes the `AuthContext` and writes its audit event in the same transaction (`UsersService.disable` is the example), as in the previous section.
 
