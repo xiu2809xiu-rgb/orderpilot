@@ -398,6 +398,8 @@ describe("the Orders workspace keeps what the old list gave", () => {
         "aria-disabled",
       );
     }
+    // They take every order the filters show, on whichever page it stands.
+    expect(screen.queryByText(/rows on this page/)).toBeNull();
   });
 
   it("hides More while a row is ticked, because the floating bar takes Export and Print over", async () => {

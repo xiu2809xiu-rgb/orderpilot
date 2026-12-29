@@ -87,13 +87,17 @@ async function sortByEach(asked: URLSearchParams[]) {
   return orders;
 }
 
-/** The lines of the CSV file that the list's More menu makes. */
-async function csvOfTheList() {
+/** The lines of the CSV file that the list's More menu makes, and into `names` what it is called. */
+async function csvOfTheList(names: string[] = []) {
   const user = userEvent.setup();
   const made = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
   vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
   // The page downloads through a link of its own, which jsdom would follow.
-  vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue(undefined);
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    if (this.download) names.push(this.download);
+  });
   await user.click(screen.getByRole("button", { name: "More" }));
   await user.click(
     await screen.findByRole("menuitem", { name: "Export as CSV" }),
@@ -105,6 +109,43 @@ async function csvOfTheList() {
   expect(file).toBeInstanceOf(Blob);
   return (await (file as Blob).text()).split("\r\n");
 }
+
+describe("the export of a list", () => {
+  it.each([
+    ["customers", customer("C-0009", 2)],
+    ["vendors", vendor("V-0002", 1)],
+    ["items", row("I-0004", "short")],
+  ])(
+    "asks for all the %s that the filters show, 200 at a time",
+    async (list, one) => {
+      await load();
+      const asked: string[] = [];
+      server.use(
+        getMasterDataFiltersMockHandler(filters),
+        http.get(`*/api/v1/master-data/${list}`, ({ request }) => {
+          const { page, pageSize, search } = Object.fromEntries(
+            new URL(request.url).searchParams,
+          );
+          asked.push(
+            `${String(search)}, ${String(page)} of ${String(pageSize)}`,
+          );
+          const full = page === "1" && pageSize === "200";
+          return HttpResponse.json({
+            data: Array.from({ length: full ? 200 : 1 }, () => one),
+            meta: { page: 1, pageSize: 25, total: 201, mock: true },
+          });
+        }),
+      );
+      renderAt(`/master-data/${list}?search=syn`);
+      await screen.findAllByText(one.no);
+      const names: string[] = [];
+      const lines = await csvOfTheList(names);
+      expect(names).toEqual([`${list}.csv`]);
+      expect(lines).toHaveLength(202);
+      expect(asked.slice(-2)).toEqual(["syn, 1 of 200", "syn, 2 of 200"]);
+    },
+  );
+});
 
 describe("the customers list", () => {
   it("asks for the late ones first, and marks only them", async () => {

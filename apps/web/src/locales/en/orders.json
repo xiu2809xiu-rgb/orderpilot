@@ -290,7 +290,7 @@
       "choose": "Choose a file",
       "inputLabel": "File to attach",
       "remove": "Remove {{name}}",
-      "sizeKb": "{{size}} KB",
+      "progress": "Attaching {{name}}",
       "refused": {
         "type": "{{name}} is not a PDF, PNG, JPEG, XLSX or CSV file.",
         "size": "{{name}} is larger than the limit for its kind.",

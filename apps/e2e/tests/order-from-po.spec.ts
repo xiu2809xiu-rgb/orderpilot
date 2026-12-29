@@ -115,7 +115,11 @@ test("Support makes an order from a confirmed PO, and another role sees only tha
 
   await test.step("Create order opens the form seeded from the PO", async () => {
     await create.click();
-    const panel = page.getByRole("region", { name: "From the PO" });
+    // Exactly: the card of the page before has the file's name, which ends alike.
+    const panel = page.getByRole("region", {
+      name: "From the PO",
+      exact: true,
+    });
     await expect(panel).toBeVisible({ timeout: 30_000 });
     await expect(
       page.getByRole("textbox", { name: /Customer PO number/ }),

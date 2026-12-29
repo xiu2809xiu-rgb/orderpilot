@@ -50,6 +50,16 @@ describe("toast", () => {
     expect(assertive()).toBeEmptyDOMElement();
   });
 
+  it("takes room in the corner only while there is a message", () => {
+    render(<Toaster />);
+    const corner = screen.getByRole("region", { name: "Messages" });
+    expect(corner).toHaveClass("size-px");
+    act(() => {
+      toast.done("Saved");
+    });
+    expect(corner).not.toHaveClass("size-px");
+  });
+
   it("draws a tick for what is done, and none for what failed", () => {
     render(<Toaster />);
     act(() => {

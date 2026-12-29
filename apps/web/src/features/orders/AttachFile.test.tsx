@@ -195,6 +195,19 @@ describe("the Attach dialog", () => {
     ).toBeVisible();
   });
 
+  it("takes the chosen file out again, so another one can be chosen", async () => {
+    const { user, dialog } = await openDialog();
+    await user.upload(dialog.getByLabelText("File to attach"), PDF());
+    expect(dialog.queryByLabelText("File to attach")).toBeNull();
+    await user.click(dialog.getByRole("button", { name: "Remove scan.pdf" }));
+    expect(dialog.queryByText("scan.pdf")).toBeNull();
+    await user.upload(
+      dialog.getByLabelText("File to attach"),
+      new File(["%PDF-1.4 synthetic"], "other.pdf"),
+    );
+    expect(dialog.getByText("other.pdf")).toBeVisible();
+  });
+
   it("sends no statement for a file the person says is real", async () => {
     const seen = serveStore();
     serveAttach(() => attachedReply());

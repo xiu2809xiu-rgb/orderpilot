@@ -14,12 +14,18 @@ import {
   it,
   vi,
 } from "vitest";
-import { useUrlQuery, type DataTableColumn } from "@/components/common";
+import {
+  Toaster,
+  useUrlQuery,
+  type DataTableColumn,
+} from "@/components/common";
 import i18n from "@/i18n";
 import { getOperationLogListMockHandler } from "@/lib/api/generated/endpoints/operation-log/operation-log.msw";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
 import { errorBody, sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
+import { must } from "@/test/must";
 import { server } from "@/test/server";
 import { ListPage } from "./ListPage";
 import { printer } from "./printDocument";
@@ -106,6 +112,7 @@ function renderList(props: HarnessProps = {}, role: Role = "SUPPORT") {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={["/items"]}>
         <Harness {...props} />
+        <Toaster />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -342,6 +349,41 @@ describe("the operation log at the foot", () => {
     await tick("I-0001");
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("trace-log-2")).toBeVisible();
+  });
+});
+
+describe("Export, for a long list", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("counts the rows in the corner as they come, and then the file is there", async () => {
+    const last = held();
+    const made = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
+    vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue(undefined);
+    renderList({
+      actions: [{ id: "export", kind: "export", ...READ }],
+      loadPage: async (page) => {
+        if (page === 3) await last.promise;
+        const data = Array.from({ length: 200 }, (_, i) => ({
+          no: `I-${String(page * 1000 + i)}`,
+          name: "Synthetic part",
+        }));
+        return { data, meta: { total: 600 } };
+      },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Export as CSV" }),
+    );
+    expect(await screen.findByText("400 of 600 rows")).toBeVisible();
+    expect(made).not.toHaveBeenCalled();
+    last.release();
+    expect(await screen.findByText("The file was downloaded.")).toBeVisible();
+    const file = must(made.mock.calls[0])[0] as Blob;
+    // One line for the names of the columns.
+    expect((await file.text()).split("\r\n")).toHaveLength(601);
   });
 });
 

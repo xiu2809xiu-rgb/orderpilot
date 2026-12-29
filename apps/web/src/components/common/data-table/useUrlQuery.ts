@@ -241,9 +241,16 @@ export async function* rowPages<Row>(
   }
 }
 
-/** Every row of a list, a page at a time, for an export. */
-export async function allPages<Row>(fetchPage: FetchPage<Row>): Promise<Row[]> {
+/** Every row of a list, a page at a time, for an export. `tell` hears how many are in. */
+export async function allPages<Row>(
+  fetchPage: FetchPage<Row>,
+  tell?: (done: number, total: number) => void,
+): Promise<Row[]> {
   const rows: Row[] = [];
-  for await (const page of rowPages(fetchPage)) rows.push(...page.rows);
+  for await (const page of rowPages(fetchPage)) {
+    rows.push(...page.rows);
+    // The list can grow while it is read.
+    tell?.(rows.length, Math.max(page.total, rows.length));
+  }
   return rows;
 }

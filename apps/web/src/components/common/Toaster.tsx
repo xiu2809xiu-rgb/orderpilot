@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { matchesShortcut, shortcut } from "@/app/shell/shortcutRegistry";
@@ -168,12 +168,14 @@ function ToastCard({ item }: { item: ToastItem }) {
  * always mounted so that a screen reader is already listening when a message
  * arrives: done messages are polite, errors are assertive. They are live
  * regions without a role, so they never clash with a page's own status or
- * alert. The third is never seen: it says that something takes a while.
+ * alert. The third is never seen: it says that something takes a while. How far
+ * long work has got (longWork.ts) stands under them, where its message comes.
  */
 export function Toaster() {
   const { t } = useTranslation("components");
   const items = useToastStore((state) => state.items);
   const working = useWorkStatus((state) => state.slow > 0);
+  const cards = useWorkStatus((state) => state.cards);
 
   // Undo is out of tab order on a long page and the toast leaves in seconds,
   // so Control or Command Z undoes the latest toast that offers it.
@@ -204,7 +206,7 @@ export function Toaster() {
       className={cn(
         "pointer-events-none fixed z-50 flex flex-col items-end gap-2",
         // Empty, it is a one-pixel listening post in the corner, never a box over the page.
-        items.length === 0
+        items.length === 0 && cards.size === 0
           ? "right-0 bottom-0 size-px overflow-hidden"
           : "inset-x-s2 bottom-s2 sm:left-auto sm:w-96",
       )}
@@ -226,6 +228,9 @@ export function Toaster() {
       <p aria-live="polite" className="sr-only">
         {working ? t("toast.working") : null}
       </p>
+      {[...cards].map(([id, card]) => (
+        <Fragment key={id}>{card}</Fragment>
+      ))}
     </section>
   );
 }

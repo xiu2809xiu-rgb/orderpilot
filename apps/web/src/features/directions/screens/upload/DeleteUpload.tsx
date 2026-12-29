@@ -9,14 +9,9 @@ import {
   getDocumentsListQueryKey,
   getDocumentsReadQueryKey,
 } from "@/lib/api/generated/endpoints/documents/documents";
-import { ApiError } from "@/lib/api/errors";
 import { useSessionStore } from "@/stores/session";
 import { DeleteUploadDialog } from "./DeleteUploadDialog";
-import { isStillWorking } from "./useDocumentReading";
-
-/** Gone already (a retention sweep, another tab): the upload is not there, which is what was asked. */
-const isGone = (error: unknown) =>
-  error instanceof ApiError && error.status === 404;
+import { isGone, isStillWorking } from "./useDocumentReading";
 
 /**
  * Deletes the person's own upload (ADR 0090), for a role that holds
@@ -58,6 +53,7 @@ export function DeleteUpload({
       onDeleted();
     },
     onError: (error) => {
+      // Gone already (a retention sweep, another tab) is what was asked.
       if (!isGone(error)) {
         setAgain(true);
         return;

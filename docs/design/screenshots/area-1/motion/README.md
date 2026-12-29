@@ -31,3 +31,20 @@ The browser held the server's answer for the second picture of each button, and 
 | The same on a phone                                         | 390 by 844  | [light](save-page-390-light.png), [dark](save-page-390-dark.png)         |
 
 Submit order and Void are grey at first because the order has a change that is not saved yet. With reduced motion the ring stands still and the tick is there at once.
+
+## A long wait shows how far it is
+
+Taken on 29 Dec 2026 by the pictures workflow from a Docker build of babc708f, with the seeded synthetic data ([run 52410305312](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52410305312)).
+
+The file goes over a line that the browser slows, so its bytes are real. The Mock AI reads too fast to be seen, so the browser answers in the server's place how far the reading is. It also holds back the last 100 rows of the export. A script then put the moments of one wait on one picture, with the words above them, and cut a laptop's page to its card or to its lower part.
+
+| The wait                                                                    | Window      | Picture                                                                  |
+| --------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------ |
+| A purchase order is sent and read, and the same card when the reading stops | 1440 by 900 | [light](wait-reading-1440-light.png), [dark](wait-reading-1440-dark.png) |
+| The same on a phone                                                         | 390 by 844  | [light](wait-reading-390-light.png), [dark](wait-reading-390-dark.png)   |
+| A file is attached to an order                                              | 1440 by 900 | [light](wait-attach-1440-light.png), [dark](wait-attach-1440-dark.png)   |
+| The same on a phone                                                         | 390 by 844  | [light](wait-attach-390-light.png), [dark](wait-attach-390-dark.png)     |
+| A list of 300 rows is exported, with the message when the file is there     | 1440 by 900 | [light](wait-export-1440-light.png), [dark](wait-export-1440-dark.png)   |
+| The same on a phone                                                         | 390 by 844  | [light](wait-export-390-light.png), [dark](wait-export-390-dark.png)     |
+
+The paler part of a bar is the step that runs: a light goes through it, which a picture cannot show. With reduced motion there is no light, and the bar fills the same way.

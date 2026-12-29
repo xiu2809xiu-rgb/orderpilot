@@ -3,7 +3,6 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { CustomerRow } from "@orderpilot/shared";
 import {
-  allPages,
   apiParams,
   RecordLink,
   useUrlQuery,
@@ -133,13 +132,10 @@ export default function CustomersPage() {
       list={list}
       filters={filters}
       actions={ACTIONS}
-      exportOptions={{
-        fileName: "customers",
-        loadRows: () =>
-          allPages(async (page) =>
-            masterDataCustomers({ ...params, page, pageSize: 200 }),
-          ),
-      }}
+      loadPage={(page) =>
+        masterDataCustomers({ ...params, page, pageSize: 200 })
+      }
+      exportOptions={{ fileName: "customers" }}
       empty={{
         title: t("customers.emptyTitle"),
         description: t("emptyDescription"),

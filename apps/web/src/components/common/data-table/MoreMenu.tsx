@@ -5,12 +5,11 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
+import { MenuAction } from "./MenuAction";
 import type { ExportRun } from "./useExport";
 
 /** What Print needs from `usePrint`, and the words for its item. */
@@ -18,8 +17,6 @@ export interface MorePrint {
   label: string;
   start: () => Promise<void>;
   running: boolean;
-  /** How far a running print has got, in words. */
-  preparing: string;
 }
 
 interface MoreMenuProps {
@@ -34,18 +31,14 @@ interface MoreMenuProps {
   hidden?: boolean;
 }
 
-const BLOCKED_ITEM =
-  "aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground aria-disabled:focus:text-muted-foreground";
-
 /**
  * The "More" menu of a list's toolbar: Export as CSV, Export as Excel and
- * Print. It is never disabled. An item that cannot run yet stays in the
- * Arrow-key order with `aria-disabled`, so a screen reader can find it, and
- * the label at the top of the menu says why.
+ * Print. It is never disabled. An item that cannot run yet stays in it, and
+ * the label at the top of the menu says why; one that is running stays off
+ * until it has ended, and the corner of the page says how far it is.
  *
- * The component that calls `useExport` and `usePrint` must stay mounted:
- * Radix unmounts closed content, and a print in progress is cancelled when
- * its hook's owner unmounts.
+ * The component that calls `usePrint` must stay mounted: Radix unmounts closed
+ * content, and a print in progress is cancelled when its hook's owner unmounts.
  */
 export function MoreMenu({
   exporter,
@@ -60,88 +53,58 @@ export function MoreMenu({
 
   const note =
     blocked ?? (exporter && pageOnly ? t("table.exportPageNote") : "");
-  const printBlocked = Boolean(blocked) || Boolean(print?.running);
-  const guard = (run: () => void) => (event: Event) => {
-    if (blocked) event.preventDefault();
-    else run();
-  };
+  const reasonId = blocked ? noteId : undefined;
 
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" data-tool="more" hidden={hidden}>
-            <Ellipsis aria-hidden="true" />
-            {/* A box of its own: a narrow toolbar hides the word from the eye and keeps the name. */}
-            <span>{t("table.more")}</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {note ? (
-            <DropdownMenuLabel
-              id={noteId}
-              className="text-xs font-normal text-muted-foreground"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" data-tool="more" hidden={hidden}>
+          <Ellipsis aria-hidden="true" />
+          {/* A box of its own: a narrow toolbar hides the word from the eye and keeps the name. */}
+          <span>{t("table.more")}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {note ? (
+          <DropdownMenuLabel
+            id={noteId}
+            className="text-xs font-normal text-muted-foreground"
+          >
+            {note}
+          </DropdownMenuLabel>
+        ) : null}
+        {exporter ? (
+          <>
+            <MenuAction
+              off={Boolean(blocked) || exporter.running}
+              reasonId={reasonId}
+              onRun={() => void exporter.run("csv")}
             >
-              {note}
-            </DropdownMenuLabel>
-          ) : null}
-          {exporter ? (
-            <>
-              <DropdownMenuItem
-                aria-disabled={blocked ? true : undefined}
-                aria-describedby={blocked ? noteId : undefined}
-                className={BLOCKED_ITEM}
-                onSelect={guard(() => void exporter.run("csv"))}
-              >
-                <FileText aria-hidden="true" />
-                {t("table.exportCsv")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                aria-disabled={blocked ? true : undefined}
-                aria-describedby={blocked ? noteId : undefined}
-                className={BLOCKED_ITEM}
-                onSelect={guard(() => void exporter.run("xlsx"))}
-              >
-                <FileSpreadsheet aria-hidden="true" />
-                {t("table.exportExcel")}
-              </DropdownMenuItem>
-            </>
-          ) : null}
-          {exporter && print ? <DropdownMenuSeparator /> : null}
-          {print ? (
-            <DropdownMenuItem
-              aria-disabled={printBlocked ? true : undefined}
-              aria-describedby={blocked ? noteId : undefined}
-              className={BLOCKED_ITEM}
-              onSelect={(event) => {
-                if (printBlocked) event.preventDefault();
-                else void print.start();
-              }}
+              <FileText aria-hidden="true" />
+              {t("table.exportCsv")}
+            </MenuAction>
+            <MenuAction
+              off={Boolean(blocked) || exporter.running}
+              reasonId={reasonId}
+              onRun={() => void exporter.run("xlsx")}
             >
-              <Printer aria-hidden="true" />
-              {print.running ? print.preparing : print.label}
-            </DropdownMenuItem>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {exporter?.failed ? (
-        <span role="alert" className="lp-tool-note text-sm text-destructive">
-          {exporter.message}
-        </span>
-      ) : (
-        <span role="status" className="sr-only">
-          {exporter?.message}
-        </span>
-      )}
-      <span
-        role="status"
-        className={cn(
-          print?.running && "lp-tool-note text-sm text-muted-foreground",
-          !print?.running && "sr-only",
-        )}
-      >
-        {print?.preparing}
-      </span>
-    </>
+              <FileSpreadsheet aria-hidden="true" />
+              {t("table.exportExcel")}
+            </MenuAction>
+          </>
+        ) : null}
+        {exporter && print ? <DropdownMenuSeparator /> : null}
+        {print ? (
+          <MenuAction
+            off={Boolean(blocked) || print.running}
+            reasonId={reasonId}
+            onRun={() => void print.start()}
+          >
+            <Printer aria-hidden="true" />
+            {print.label}
+          </MenuAction>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
