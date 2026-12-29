@@ -1,0 +1,41 @@
+// Broken on purpose, by hand: what the automatic faults cannot make (#731).
+import { readFileSync, writeFileSync } from "node:fs";
+const D = "apps/api/src/database/demo-reset/";
+const R = `${D}demo-reset.repository.ts`;
+const W = "apps/web/src/";
+export const BREAKS = {
+  // SQL: a table that is not ours goes along with the one that it points at.
+  cascade: [[R, "TRUNCATE TABLE ${tables} RESTART IDENTITY`", "TRUNCATE TABLE ${tables} RESTART IDENTITY CASCADE`"]],
+  // SQL: the audit table can be changed after the reset.
+  sealed: [[R, "    await client.$executeRaw`ALTER TABLE \"AuditEvent\" ENABLE TRIGGER USER`;\n", ""]],
+  // SQL: numbers go on where the visitors left them.
+  numbers: [[R, " RESTART IDENTITY`", "`"]],
+  // SQL: the reset waits behind somebody's lock for as long as it takes.
+  lock: [[R, "    await this.database.client.$executeRaw`SET LOCAL lock_timeout = '10s'`;\n", "    await Promise.resolve();\n"]],
+  // A new table is forgotten.
+  table: [[R, "(name) => name !== USAGE_TABLE,", "(name) => name !== USAGE_TABLE && name !== \"WorkflowTaskSla\","]],
+  // The two accounts are looked up, but the seed's own event is not.
+  seeded: [[`${D}demo-reset.service.ts`, "seeded: await this.events.existsByAction(\"system.seeded\"),", "seeded: true,"]],
+  // The browser: the dialog is the old one, with the sign-in form over a page that has nothing behind it.
+  old: [[`${W}lib/api/instance.ts`, "setExpired(isDemoReset(refusal))", "setExpired(isDemoReset(refusal) && refusal === null)"]],
+  // The browser: every session that ends counts as a fresh start.
+  always: [[`${W}lib/api/instance.ts`, "setExpired(isDemoReset(refusal))", "setExpired(isDemoReset(refusal) || refusal !== null)"]],
+  // The browser: the drafts of somebody whose account is gone stay behind.
+  drafts: [[`${W}lib/api/auth.ts`, "  if (viewerId !== undefined) removeDraftsOf(viewerId);\n  apiClient.markSessionEnded();", "  if (viewerId === \"\") removeDraftsOf(viewerId);\n  apiClient.markSessionEnded();"]],
+  // The browser: the sign-in page is asked to come back to the page that is gone.
+  back: [[`${W}app/DemoStartedFresh.tsx`, "void forgetSession().then(() => navigate(\"/login\"));", "void forgetSession().then(() => navigate(\"/orders/new\"));"]],
+  // The browser: the sign-in page says nothing beforehand.
+  note: [[`${W}app/signin/SignInDemoNote.tsx`, "{startsFreshNightly(options.data.demoResetAt)", "{startsFreshNightly(options.data.demoResetAt?.slice(0, 0))"]],
+};
+const which = process.argv[2];
+for (const [name, edits] of Object.entries(BREAKS)) {
+  if (which !== "try" && which !== name) continue;
+  for (const [file, from, to] of edits) {
+    const text = readFileSync(file, "utf8").split("\r\n").join("\n");
+    const n = text.split(from).length - 1;
+    if (which === "try") { console.log(n === 1 ? "ok  " : `${n} MATCHES`, name); continue; }
+    if (n !== 1) throw new Error(`${name}: ${n} matches`);
+    writeFileSync(file, text.split(from).join(to));
+  }
+  if (which === name) console.log("changed on purpose:", name);
+}
