@@ -202,6 +202,14 @@ describe("A button that is held to confirm", () => {
     has.mockRestore();
   });
 
+  it("sets no pointer free that it was not given, because a browser throws at that", () => {
+    draw();
+    const release = vi.spyOn(HTMLElement.prototype, "releasePointerCapture");
+    fireEvent.pointerDown(button(), MOUSE);
+    expect(release).not.toHaveBeenCalled();
+    release.mockRestore();
+  });
+
   it("opens no menu under a finger that rests on it, and leaves a right click alone", () => {
     draw();
     expect(fireEvent.contextMenu(button())).toBe(true);

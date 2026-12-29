@@ -102,10 +102,8 @@ export function ReasonDialog({
             // The held button took them itself, or left them because the key stays down.
             if (event.defaultPrevented) return;
             event.preventDefault();
-            if (hold) {
-              heldButton.current?.focus();
-              heldButton.current?.click();
-            } else void confirm();
+            if (hold) heldButton.current?.click();
+            else void confirm();
           }}
         >
           <TextAreaField
