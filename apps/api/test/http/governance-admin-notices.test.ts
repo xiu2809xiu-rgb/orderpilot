@@ -14,6 +14,7 @@ import { UserRepository } from "../../src/users/user.repository.js";
 import {
   API,
   TEST_DEMO_PASSWORD,
+  adminByPassword,
   auditEvents,
   call,
   demoSignIn,
@@ -39,6 +40,7 @@ describe("governance: the administrator widening its own role (#383)", () => {
     await resetTestData();
     t = await createTestApp();
     for (const role of ROLES) sessions.set(role, await demoSignIn(t, role));
+    sessions.set("SYSTEM_ADMIN", await adminByPassword(t));
     // A second approver, to show the read state is each person's own.
     await t.app.get(UserRepository).create({
       email: SECOND_APPROVER,

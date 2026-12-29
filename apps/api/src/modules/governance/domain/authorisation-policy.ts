@@ -22,6 +22,8 @@ export interface PolicyContext {
   readonly permission: Permission;
   /** Whether the actor's role holds the permission in the role-permission matrix. */
   readonly roleHoldsPermission: boolean;
+  /** Whether the actor came in through the demo sign-in. A route check knows it. */
+  readonly demoSession?: boolean | undefined;
   readonly resource?: PolicyRequest["resource"];
   /** Who raised the request, from the caller's stored record. */
   readonly requesterUserId?: string | undefined;

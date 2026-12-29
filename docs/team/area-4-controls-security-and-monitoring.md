@@ -64,7 +64,7 @@ sequenceDiagram
 F-1 and G-1 have landed. F-2 fills in its item when it does.
 
 - **From F-1, access policy and masking** (landed, [ADR 0024](../adr/0024-governance-base.md)):
-  - **The matrix screen** at `/governance` (`apps/web/src/features/governance/`): a switch per role and permission over the real `RolePermission` table, "Copy a role", and the users tab (disable and enable, never delete, on P-10's routes). Changes are saved at once and audited. Reading needs `roles.read`, changing needs `roles.manage`; an auditor can read and cannot change.
+  - **The matrix screen** at `/governance` (`apps/web/src/features/governance/`): a switch per role and permission over the real `RolePermission` table for whoever may change it, and a tick or nothing for whoever only reads, "Copy a role", and the users tab (disable and enable, never delete, on P-10's routes). Changes are saved at once and audited. Reading needs `roles.read`, changing needs `roles.manage`; an auditor can read and cannot change, and nor can a demo sign-in, whatever its role ([below](#a-demo-sign-in-and-the-roles-730)).
   - **The system admin never does the work itself.** `NEVER_FOR_SYSTEM_ADMIN` and `LOCKED_CELLS` in `packages/shared/src/governance/matrix.ts`; the default matrix leaves those permissions off and the server refuses to grant them (409). `roles.manage` is locked on. F-1 locked three (approve, confirm and post a payment); the list has grown since, to eight with #383 ([The administrator's own role](#the-administrators-own-role-383)).
   - **New permissions** in `packages/shared/src/permissions.ts`: `roles.read`, `approvals.decide`, `payments.confirm`, `payments.post`. Who holds the last three is a sample (Approver decides, Finance confirms and posts): settle it in your policy.
   - **Masking** in `apps/api/src/modules/governance/domain/masking.ts`: `mask(rules, role, field, value)` returns a `MaskedField` whose value is `null` for a role the rule does not list, so the value never reaches the browser. One neutral sample rule, `sample.customerNote`, shown on the Masking tab through P-12's `MaskedValue` with the reason. `GET /governance/masking/sample`.
@@ -513,6 +513,16 @@ The system admin can change its own role, and from ADR 0058's step 6 it is the o
 - **No route changes an account's role.** The Users tab only disables and enables. A test pins this, so a story that adds a role change has to think about the notice.
 - **Code:** `governance-notice.repository.ts`, `governance-notice.service.ts`, `governance-notice.controller.ts`, and `tellApprovers` in `matrix.service.ts`. The contract is `packages/shared/src/governance/notices.ts`.
 - **Tests:** `test/http/governance-admin-notices.test.ts` (ten cases, including a grant that does not commit and leaves no notice, and a copy refused by each new lock), `governance-controls.test.ts` (the two locks at the guard and the policy), `governance-domain.test.ts` (the lock repairs), `AdminNotices.test.tsx` and `Notifications.test.tsx`.
+
+## A demo sign-in and the roles (#730)
+
+Anybody may take a demo sign-in, so it sees the matrix and never changes it ([ADR 0125](../adr/0125-a-demo-sign-in-sees-the-roles-and-never-changes-them.md)).
+
+- **The rule** is `DemoSessionRule` in `domain/policy-rules.ts`, the last of `ROUTE_POLICY`. It refuses what `NEVER_IN_A_DEMO_SESSION` in `packages/shared` names, today `roles.manage` alone, unless the request says that the person signed in with a password. The guard says it from the session. `MatrixPermissionPolicy`, which yours replaces, asks the same list.
+- **To change a role while you work,** sign in with `system.admin@example.test` and `DEMO_PASSWORD`. A test does the same: `adminByPassword(t)` over HTTP, `passwordSessionFor("SYSTEM_ADMIN")` on the web, and `signInAs(page, "SYSTEM_ADMIN", { by: "password" })` in a browser.
+- **A new route that changes what the roles may do** asks for `roles.manage`, and is covered by that.
+- **On screen** whoever only reads sees a tick or nothing in a cell (`MatrixCell.tsx`), and the line under the title says why nothing can be changed. Pictures: [the demo's System admin](../design/screenshots/area-4/roles-demo-admin-1440-light.png), [on a phone](../design/screenshots/area-4/roles-demo-admin-390-light.png) and [the auditor](../design/screenshots/area-4/roles-auditor-1440-light.png). The set `roles` of the pictures workflow takes them.
+- **Tests:** `governance-permission-policy.test.ts`, `matrix-permission-policy.test.ts`, `test/http/governance.test.ts` (each change refused and audited, and the session does not list the right), `GovernancePage.test.tsx` and `governance.spec.ts`.
 
 ## Task and flow amounts (#275)
 

@@ -43,7 +43,6 @@ const PERMISSIONS = {
   SYSTEM_ADMIN: [
     "users.read",
     "users.manage",
-    "roles.manage",
     "settings.manage",
     "audit.read",
     "aiUsage.read",

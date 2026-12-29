@@ -16,8 +16,9 @@ import { Toaster } from "@/components/common";
 import { useToastStore } from "@/components/common/toast";
 import { createQueryClient } from "@/lib/query";
 import { choose, rowsOf } from "@/test/choose";
-import { errorBody, sessionFor } from "@/test/fixtures";
+import { errorBody, passwordSessionFor, sessionFor } from "@/test/fixtures";
 import { held } from "@/test/held";
+import { must } from "@/test/must";
 import { pressTwice } from "@/test/pressTwice";
 import { axeViolations } from "@/test/axe";
 import { server } from "@/test/server";
@@ -40,8 +41,9 @@ const matrix = {
   locked: [...LOCKED_CELLS],
 };
 
+/** With a password, as a demo sign-in never changes the roles (#730). */
 function signIn(role: (typeof ROLES)[number]) {
-  useSessionStore.getState().setSession(sessionFor(role));
+  useSessionStore.getState().setSession(passwordSessionFor(role));
 }
 
 function Address() {
@@ -67,6 +69,15 @@ const rowNames = () =>
   screen.getAllByRole("rowheader").map((header) => header.textContent);
 const columnNames = () =>
   screen.getAllByRole("columnheader").map((header) => header.textContent);
+/** What the cells of a row say, for whoever only reads the table. */
+const wordsOf = (rowName: string) => {
+  const header = screen
+    .getAllByRole("rowheader")
+    .find(({ textContent }) => textContent === rowName);
+  return within(must(header?.closest("tr")))
+    .getAllByRole("cell")
+    .map(({ textContent }) => textContent);
+};
 const searchBox = () =>
   screen.findByRole("searchbox", { name: "Search permissions" });
 const search = async (words: string) => {
@@ -154,25 +165,84 @@ describe("GovernancePage", () => {
     );
   });
 
-  it("is read-only for a role without roles.manage", async () => {
-    signIn("AUDITOR");
-    renderPage();
-    const cell = await screen.findByRole("switch", {
-      name: "Read orders for Warehouse",
+  describe("for whoever only reads it (#730)", () => {
+    const DEMO =
+      "View only: a demo sign-in cannot change roles and permissions.";
+    const ROLE = "View only: your role cannot change roles and permissions.";
+
+    it.each([
+      ["a demo sign-in", sessionFor("SYSTEM_ADMIN"), DEMO],
+      ["a role that may not, in the demo", sessionFor("AUDITOR"), ROLE],
+      ["a role that may not", passwordSessionFor("AUDITOR"), ROLE],
+    ])("says why in one line, for %s", async (_who, session, line) => {
+      useSessionStore.getState().setSession(session);
+      renderPage();
+      expect(await screen.findByText(line)).toBeVisible();
+      expect(screen.queryByText(/A change is saved at once/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Copy a role" })).toBeNull();
+      expect(screen.queryAllByRole("switch")).toHaveLength(0);
     });
-    expect(cell).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Copy a role" })).toBeNull();
+
+    it("has a tick for each right in the place of a switch, and says it in words", async () => {
+      useSessionStore.getState().setSession(sessionFor("SYSTEM_ADMIN"));
+      const { container } = renderPage();
+      await screen.findByRole("table", { name: "Permissions by role" });
+      expect(wordsOf("Read ordersorders.read")).toEqual(
+        matrix.roles.map(({ permissions }) =>
+          permissions.includes("orders.read") ? "Yes" : "No",
+        ),
+      );
+      const granted = matrix.roles.flatMap(({ role, permissions }) =>
+        [...new Set(permissions)].map((permission) => `${role} ${permission}`),
+      );
+      expect(container.querySelectorAll("td .lucide-check")).toHaveLength(
+        granted.length,
+      );
+      expect(await axeViolations(container)).toEqual([]);
+    });
+
+    it("keeps the reason why a cell never changes", async () => {
+      useSessionStore.getState().setSession(sessionFor("SYSTEM_ADMIN"));
+      renderPage();
+      await screen.findByRole("table", { name: "Permissions by role" });
+      expect(
+        screen.getAllByRole("img", { name: /^Cannot be (granted|revoked): / }),
+      ).toHaveLength(LOCKED_CELLS.length);
+      const reason = "Without it nobody could edit the matrix again.";
+      expect(
+        screen.getByRole("img", { name: `Cannot be revoked: ${reason}` }),
+      ).toHaveAttribute("title", reason);
+    });
+
+    it("does not call it the demo's doing when a person signed in with a password", async () => {
+      // Somebody gave the auditor the right a moment ago: the table has it, and
+      // this session's own list does not have it yet.
+      const roles = matrix.roles.map((one) =>
+        one.role === "AUDITOR"
+          ? { ...one, permissions: [...one.permissions, "roles.manage"] }
+          : one,
+      );
+      server.use(
+        http.get("*/api/v1/governance/matrix", () =>
+          HttpResponse.json({ data: { ...matrix, roles } }),
+        ),
+      );
+      useSessionStore.getState().setSession(passwordSessionFor("AUDITOR"));
+      renderPage();
+      expect(await screen.findByText(ROLE)).toBeVisible();
+      expect(screen.queryByText(DEMO)).toBeNull();
+    });
   });
 
-  it("tells a read-only role it may read, and names what changing needs in words", async () => {
-    signIn("AUDITOR");
+  it("says that a change is saved at once to whoever may change it", async () => {
+    signIn("SYSTEM_ADMIN");
     renderPage();
-    expect(await screen.findByText("Read only")).toBeInTheDocument();
     expect(
-      screen.getByText(/Changing it needs "Change the role matrix"/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/You do not have access/)).toBeNull();
-    expect(screen.queryByText(/roles\.manage permission/)).toBeNull();
+      await screen.findByText(
+        "A change is saved at once and written to the audit log.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/View only/)).toBeNull();
   });
 
   it("offers only the tabs the role may open, and opens the matrix for a link to another", async () => {
@@ -480,16 +550,16 @@ describe("GovernancePage", () => {
       );
     });
 
-    it("lets a read-only role search as well", async () => {
+    it("lets whoever only reads it search as well", async () => {
       signIn("AUDITOR");
       renderPage();
       await search("draft orders");
       await waitFor(() => {
         expect(rowNames()).toEqual(["Edit draft ordersorders.edit"]);
       });
-      expect(
-        screen.getByRole("switch", { name: "Edit draft orders for Support" }),
-      ).toBeDisabled();
+      expect(wordsOf("Edit draft ordersorders.edit")).toHaveLength(
+        ROLES.length,
+      );
     });
 
     it("has no axe violations while filtered, or with no match", async () => {

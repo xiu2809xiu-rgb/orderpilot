@@ -339,7 +339,7 @@ test.describe("a dropdown on a laptop", () => {
     await expect(page).toHaveURL((url) => url.searchParams.has("vendor"));
     await expect(field(page, "Vendor")).toBeVisible();
 
-    await signInAs(page, "SYSTEM_ADMIN");
+    await signInAs(page, "SYSTEM_ADMIN", { by: "password" });
     await page.goto("/governance");
     await page.getByRole("button", { name: "Copy a role" }).click();
     await open(page, "Copy from");

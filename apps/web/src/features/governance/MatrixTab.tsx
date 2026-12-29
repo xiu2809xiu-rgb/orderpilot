@@ -1,11 +1,10 @@
-import { Eye, SearchX, Users } from "lucide-react";
+import { SearchX, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   EmptyState,
   LoadingState,
   PartialNotice,
   SectionCard,
-  StatePanel,
 } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { useMatrixRead } from "@/lib/api/generated/endpoints/governance/governance";
@@ -18,7 +17,10 @@ import { RefusalPanel } from "./RefusalPanel";
 import { useMatrixChanges } from "./useMatrixChanges";
 import { useMatrixFilters } from "./useMatrixFilters";
 
-/** The live matrix: reads the RolePermission table and writes each change back. */
+/**
+ * The live matrix: reads the RolePermission table and writes each change back.
+ * Whoever may only read it is told why in the line under the title.
+ */
 export function MatrixTab() {
   const { t } = useTranslation("governance");
   const session = useSessionStore((state) => state.session);
@@ -55,10 +57,21 @@ export function MatrixTab() {
     );
   }
 
+  // A demo sign-in never changes the roles, not even as a role that may (#730).
+  const isKeptByDemo =
+    session?.demo === true &&
+    data.roles.some(
+      ({ role, permissions }) =>
+        role === session.user.role && permissions.includes("roles.manage"),
+    );
   return (
     <SectionCard
       title={t("matrix.title")}
-      description={t("matrix.description")}
+      description={
+        canManage
+          ? t("matrix.description")
+          : t(isKeptByDemo ? "matrix.viewOnly.demo" : "matrix.viewOnly.role")
+      }
       actions={
         canManage ? (
           <CopyRoleDialog roles={data.roles} busy={busy} onCopy={copyRole} />
@@ -66,18 +79,6 @@ export function MatrixTab() {
       }
     >
       <div className="space-y-s2">
-        {/* Reading is allowed, so this is a notice, not a refusal. It names
-            what changing needs in the words the matrix uses for it. */}
-        {canManage ? null : (
-          <StatePanel
-            variant="inline"
-            icon={Eye}
-            title={t("matrix.readOnlyTitle")}
-            description={t("matrix.readOnly", {
-              permission: t("permissions.roles.manage"),
-            })}
-          />
-        )}
         {matrix.isError ? (
           <PartialNotice onRetry={() => void matrix.refetch()} />
         ) : null}

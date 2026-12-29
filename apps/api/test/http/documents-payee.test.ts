@@ -30,6 +30,7 @@ import {
 } from "../../src/modules/master-data/domain/master-data-reader.js";
 import {
   API,
+  adminByPassword,
   auditEvents,
   call,
   demoSignIn,
@@ -85,7 +86,7 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
     // Nobody may pay a vendor until area 4 says who (ADR 0050), so the test lets Finance.
     const granted = await call(
       t,
-      await demoSignIn(t, "SYSTEM_ADMIN"),
+      await adminByPassword(t),
       "put",
       `${API}/governance/matrix/FINANCE/permissions/payments.post`,
       { csrf: true, body: { granted: true } },

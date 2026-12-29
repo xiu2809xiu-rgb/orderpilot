@@ -398,7 +398,7 @@ test.describe("Replacing a role's rights by a copy", () => {
   test("changes nothing with one press", async ({ page }) => {
     const rights = () => callAs("SYSTEM_ADMIN", "GET", "/governance/matrix");
     const before = (await rights()).body;
-    await signInAs(page, "SYSTEM_ADMIN");
+    await signInAs(page, "SYSTEM_ADMIN", { by: "password" });
     await page.goto("/governance");
     await page.getByRole("button", { name: "Copy a role" }).click();
     const dialog = page.getByRole("dialog");

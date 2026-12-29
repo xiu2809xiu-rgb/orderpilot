@@ -27,6 +27,7 @@ export type UserRef = z.infer<typeof userRefSchema>;
 /** What `GET /auth/me` and the sign-in routes return. */
 export const sessionSchema = z.object({
   user: userRefSchema,
+  // What the role holds, less what a demo sign-in never does (#730).
   permissions: z.array(permissionSchema),
   // When the access token ends. The web app refreshes before this.
   expiresAt: z.iso.datetime(),

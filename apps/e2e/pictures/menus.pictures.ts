@@ -22,8 +22,13 @@ const DEMO_PDF = path.resolve(
 
 type Role = Parameters<typeof signInAs>[1];
 
-async function openPage(page: Page, role: Role, address: string) {
-  await signInAs(page, role);
+async function openPage(
+  page: Page,
+  role: Role,
+  address: string,
+  options?: Parameters<typeof signInAs>[2],
+) {
+  await signInAs(page, role, options);
   await page.goto(address);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await untilQuiet(page);
@@ -148,7 +153,7 @@ for (const { size, use } of SIZES) {
     });
 
     test("copying a role", async ({ page, picture }) => {
-      await openPage(page, "SYSTEM_ADMIN", "/governance");
+      await openPage(page, "SYSTEM_ADMIN", "/governance", { by: "password" });
       await page.getByRole("button", { name: "Copy a role" }).click();
       const from = field(page, "Copy from");
       await expect(from).toBeVisible();

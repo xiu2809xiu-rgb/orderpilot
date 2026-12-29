@@ -5,6 +5,12 @@ import type { AuthUser } from "./auth-context.js";
 export interface AccessRequest {
   readonly user: AuthUser;
   readonly permission: Permission;
+  /**
+   * Whether the person came in through the demo sign-in. Left out by whoever
+   * asks about a person and not about a request: what a demo sign-in never
+   * does is refused then too.
+   */
+  readonly demo?: boolean | undefined;
   /** For policies that look at the target: the route, as the caller sent it. */
   readonly method: string;
   readonly path: string;
