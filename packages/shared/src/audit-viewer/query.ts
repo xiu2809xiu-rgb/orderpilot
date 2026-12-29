@@ -7,8 +7,9 @@ import { storedRoleSchema } from "../roles.js";
  * `<what>.refused`, such as `auth.permission.refused`. The document routes
  * name the step too: `document.upload-refused`. A reused refresh token is
  * `auth.refresh.reuse-detected`. The trail is append-only, so a name that is
- * written stays, and another form of it is added here. A test of the API reads
- * its source for a refusal this list does not know (#756).
+ * written stays, and another form of it is added here. A test reads the
+ * source of the API and fails at a name with "refus" in it that this list does
+ * not know (#756).
  */
 export const REFUSAL_ACTION_SUFFIXES = [
   ".refused",

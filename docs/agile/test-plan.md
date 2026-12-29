@@ -541,7 +541,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | F16 | A notice row names a role and the operator, or neither                       | The database's CHECK refuses it                                                  | API               | Today (#649)          |
 | F17 | A demo sign-in as the System admin changes a role, also by a direct call     | 403, audited with the reason, and nothing changes; a password sign-in may        | API, end-to-end   | Today (#730)          |
 | F18 | The same sign-in opens the role matrix, or an auditor does                   | Ticks and no switch, no Copy a role, and one line that says why                  | Component, e2e    | Today (#730)          |
-| F20 | Something is refused on a document, such as an upload or a delete            | Refusals only lists and marks it, and the person's own log leaves it out         | Unit, API         | Today (#756)          |
+| F20 | Something is refused on a document, such as an upload or a delete            | Refusals only lists and marks it; a refused upload is not in the person's log    | Unit, API         | Today (#756)          |
 
 ### Diagrams as code (platform, P-16)
 

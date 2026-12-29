@@ -20,7 +20,7 @@ describe("isRefusalAction", () => {
     },
   );
 
-  it("takes nothing else that a document goes through for a refusal", () => {
+  it("does not take an upload, a block or a failed read for a refusal", () => {
     for (const step of ["uploaded", "ai-blocked", "not-read", "read-failed"]) {
       expect(isRefusalAction(`document.${step}`), step).toBe(false);
     }
