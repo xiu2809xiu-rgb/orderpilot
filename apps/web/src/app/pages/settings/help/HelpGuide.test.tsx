@@ -106,7 +106,7 @@ describe("the way into the help guide", () => {
 
   it("lists what comes near the best page, and not what only shares a word with it", async () => {
     const user = userEvent.setup();
-    const { field, titles } = await guide();
+    const { card, field, titles } = await guide();
     await user.type(field, "send a pi");
     expect(titles()[0]).toBe("Mark a proforma invoice as sent");
     expect(titles()).toContain("Reverse a proforma invoice and issue it again");
@@ -115,6 +115,10 @@ describe("the way into the help guide", () => {
     await user.clear(field);
     await user.type(field, "my upload");
     expect(titles()).toContain("Find a document you uploaded");
+    // Nothing is listed when even the best one is far off: the subjects stay.
+    await user.clear(field);
+    await user.type(field, "a good place for lunch near the office");
+    expect(card.querySelectorAll("details")).toHaveLength(8);
   });
 
   it("says whose work it is beside a page of another role, and nothing beside one's own", async () => {
