@@ -29,6 +29,9 @@ export const ERROR_CODES = [
   // P-87 step 2 (ADR 0104): sending is switched off here, so pressing again
   // is no use. UPSTREAM_UNAVAILABLE is the other 503 and says "try again".
   "MAIL_DISABLED",
+  // The demo went back to its sample data (#731), and the sign-in that asks was
+  // from before that. Appended, as the note above says.
+  "DEMO_RESET",
 ] as const;
 
 export const errorCodeSchema = z.enum(ERROR_CODES);
@@ -58,6 +61,7 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   DRAFT_CONTENT_REFUSED: 422,
   DRAFT_NOT_AVAILABLE: 422,
   MAIL_DISABLED: 503,
+  DEMO_RESET: 401,
 };
 
 /** One problem with one field, listed in `details` for VALIDATION_FAILED. */
