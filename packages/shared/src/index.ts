@@ -35,6 +35,7 @@ export * from "./orders.js";
 export * from "./permissions.js";
 export * from "./person-availability.js";
 export * from "./po-versions.js";
+export * from "./profile-picture-path.js";
 export * from "./profile-pictures.js";
 export * from "./record-number.js";
 export * from "./roles.js";
