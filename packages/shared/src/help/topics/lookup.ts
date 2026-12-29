@@ -50,7 +50,7 @@ export const LOOKUP_TOPICS = [
     roles: SEE_ORDERS,
     page: "orders",
     steps: [
-      "Open **Orders** and type the order, the PO or the customer in **Search**.",
+      "Open **Orders** and type the order, the PO or the customer in the search field.",
       "Read **Stage** and **Held at**: the step it has reached, and the team that has it.",
       "Press the row to see its nine steps beside the list.",
     ],
@@ -218,7 +218,8 @@ export const LOOKUP_TOPICS = [
     page: null,
     steps: [
       "Point at the lock beside the value, or press it.",
-      "Read **Why this is hidden**.",
+      "Where a whole column is hidden, press the lock in its heading.",
+      "Read the reason.",
     ],
     note: "Bank details are for Finance. The Warehouse and Logistics see no selling prices and no credit.",
   },

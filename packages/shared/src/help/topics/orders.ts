@@ -135,7 +135,7 @@ export const ORDER_TOPICS = [
       "Press **This PO revises** with the order's number.",
       "Check what differs, then press **Confirm PO version**.",
     ],
-    note: "It works until the proforma invoice has gone out, and the order goes back to the stock check.",
+    note: "It works for an order that was entered here and submitted, until its proforma invoice has gone out. The order goes back to the stock check.",
   },
   {
     id: "message-customer",
@@ -160,8 +160,8 @@ export const ORDER_TOPICS = [
     steps: [
       "Open the order from **Orders** and press the **Messages** tab.",
       "Press **New message** and choose what it is about.",
-      "Press **Write it myself** or **Draft with AI**.",
-      "Press **Edit** to change the text, then **Save**.",
+      "Press **Write it myself**, or press **Draft with AI** and then **Edit** to change what it wrote.",
+      "Press **Save**.",
       "Press **Send**, read it once more, and press **Send** again.",
     ],
     note: "No message reaches a real customer: it goes to a test inbox, where sending is switched on.",

@@ -23,7 +23,7 @@ export const ADMIN_TOPICS = [
     steps: [
       "Open **Roles**.",
       "Find the permission, and turn its switch in the column of the role. It is saved at once.",
-      "To give one role what another has, press **Copy a role**.",
+      "To give a role exactly what another has, press **Copy a role**, and read there what it gains and loses.",
     ],
     note: "The roles themselves are fixed: a new one cannot be made.",
   },
@@ -104,7 +104,7 @@ export const ADMIN_TOPICS = [
       "Press **Approve** or **Reject** beside the picture.",
       "To reject one, choose a **Reason** and press **Reject picture**.",
     ],
-    note: "You cannot review your own. **Take down** removes one that was approved.",
+    note: "You cannot review your own. To remove one later, press **Approved**, then **Take down**, and choose a reason.",
   },
   {
     id: "audit-log",
@@ -130,7 +130,7 @@ export const ADMIN_TOPICS = [
     page: "audit",
     steps: [
       "Open **Audit log**.",
-      "Type what happened, or a trace ID, in **Search**.",
+      "Type what happened, or a trace ID, in **Search the summary**.",
       "Press **More filters** to choose a **Person**, an **Action** or the days.",
       "Press **Details** to see what changed.",
     ],
@@ -152,7 +152,7 @@ export const ADMIN_TOPICS = [
       "Open **Audit log** and press **Refusals only**.",
       "Press **Details** to see who tried what, and when.",
     ],
-    note: "Every refusal is recorded, also when somebody tries to decide their own request.",
+    note: "A try to decide your own request is recorded too. Of small mistakes that repeat, such as a file of the wrong type, not all are.",
   },
   {
     id: "audit-chain",
@@ -208,7 +208,7 @@ export const ADMIN_TOPICS = [
     section: "ai",
     steps: [
       "Open **Settings**, then **AI assistant**.",
-      "Read **Today's use**: the calls and the cost so far, and the limit of each.",
+      "Read **Today's use**. With a real AI service it shows the calls and the cost so far, and the limit of each.",
     ],
     note: "Past a limit, a call to a real AI service is refused until midnight, Singapore time. The stand-in, Mock AI, has none.",
   },

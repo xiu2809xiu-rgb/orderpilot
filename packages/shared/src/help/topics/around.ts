@@ -38,11 +38,11 @@ export const AROUND_TOPICS = [
     roles: SEE_ORDERS,
     page: "orders",
     steps: [
-      "Type in **Search** above the list.",
-      "In **Orders**, press **Filters** for more. In the other lists they stand beside the search.",
-      "Press **Clear filters** or **Clear all** to see everything again.",
+      "Type in the search field above the list.",
+      "In **Orders**, press **Filters** for more. In most other lists they stand beside the search.",
+      "Press **Clear filters** or **Clear all** to take them off again. In **Orders**, empty the search field too.",
     ],
-    note: "Press the heading of a column to sort by it.",
+    note: "Where the heading of a column can be pressed, it sorts the list. **Documents** has no search field.",
   },
   {
     id: "choose-columns",
@@ -111,7 +111,7 @@ export const AROUND_TOPICS = [
       "Press **More**.",
       "Press **Export as CSV**, **Export as Excel** or **Print**.",
     ],
-    note: "In **Orders** you can tick some rows first, and take only those. No other list can be exported yet.",
+    note: "To take only some orders, tick them: **Export** and **Print** then stand at the bottom. No other list can be exported yet.",
   },
   {
     id: "open-records",
@@ -172,6 +172,7 @@ export const AROUND_TOPICS = [
       "Press the panel button at the left end of the top bar.",
       "To choose it for good, open **Settings**, then **Appearance**, and look for **Side menu**.",
     ],
+    note: "A phone has neither: there the menu opens from the button at the top left, and closes again.",
   },
   {
     id: "shortcuts",
@@ -190,7 +191,7 @@ export const AROUND_TOPICS = [
     steps: [
       "Open **Settings**, then **Keyboard shortcuts**, for the whole list.",
       "Press Ctrl K (Command K on a Mac) to search from any page.",
-      "On a list, press / to search it and N for a new record.",
+      "On a list, press / to search it. Where the page has a button for a new record, N presses it.",
     ],
     note: "A letter does nothing while you type in a field.",
   },
@@ -250,7 +251,7 @@ export const AROUND_TOPICS = [
     steps: [
       "Press **Try again** first.",
       "If it still fails, note the **Trace ID** under the message.",
-      "Give it to a System admin. The audit log finds what happened by it.",
+      "Give it to a System admin, who finds a refusal by it in the audit log, and a fault in the server's own log.",
     ],
   },
   {

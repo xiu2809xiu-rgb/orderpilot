@@ -44,7 +44,7 @@ export const ACCOUNT_TOPICS = [
     section: "account",
     steps: [
       "Open **Settings**, then **Account**.",
-      "Press **Choose a picture**.",
+      "Press **Choose a picture**, or **Choose another** when you have one.",
       "Press **Send for review**.",
       "Wait until a System admin has approved it. Until then only you and the reviewers see it.",
     ],
@@ -114,6 +114,7 @@ export const ACCOUNT_TOPICS = [
     intro: "You need an authenticator app on your phone.",
     steps: [
       "Open **Settings**, then **Account**, and press **Turn on** beside **Two-step verification**.",
+      "Type your password if it asks for it.",
       "Scan the square with the app, and type the 6-digit code that it shows.",
       "Keep the recovery codes in a safe place, tick **I have saved these codes** and press **Done**.",
     ],
@@ -129,8 +130,8 @@ export const ACCOUNT_TOPICS = [
     section: "account",
     steps: [
       "Open **Settings**, then **Account**, and press **Turn off** beside **Two-step verification**.",
-      "Type a code from the app, or a recovery code.",
-      "Press **Turn off**.",
+      "Type your password if it asks for it, then the code from your app. The last digit turns it off.",
+      "With no phone, press **Use a recovery code instead**, type one and press **Turn off**.",
     ],
   },
   {
@@ -148,7 +149,7 @@ export const ACCOUNT_TOPICS = [
     section: "account",
     steps: [
       "Open **Settings**, then **Account**, and press **New recovery codes**.",
-      "Type a code from the authenticator app and press **Make new codes**.",
+      "Type the code from your app. After the last digit the new codes appear.",
       "Keep them in a safe place, tick **I have saved these codes** and press **Done**.",
     ],
     note: "The old codes stop working at once. Each code signs you in once when you have no phone.",
@@ -169,9 +170,9 @@ export const ACCOUNT_TOPICS = [
     roles: "everyone",
     page: null,
     steps: [
-      "Sign in with your email and your password.",
-      "Press **Use a recovery code instead** and type one of your recovery codes.",
-      "In **Settings**, turn two-step off, then on again with your new phone.",
+      "Sign in with your email and your password. In the demo, press **Sign in with email** first.",
+      "Press **Use a recovery code instead**, type one of your recovery codes and press **Verify**.",
+      "In **Settings**, turn two-step off with another code, then on again with your new phone.",
     ],
     note: "With no code left, ask a System admin to reset it for you.",
   },

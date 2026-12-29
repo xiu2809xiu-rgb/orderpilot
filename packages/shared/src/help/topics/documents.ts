@@ -80,7 +80,7 @@ export const DOCUMENT_TOPICS = [
     page: "upload",
     intro: "Up to 10 files an hour, and up to 50 a day.",
     steps: [],
-    note: "A file that you deleted still counts. Past the limit, wait an hour and try again.",
+    note: "A file that you deleted still counts. Past 10, wait up to an hour. Past 50, wait up to a day.",
   },
   {
     id: "confirm-type",
@@ -104,7 +104,7 @@ export const DOCUMENT_TOPICS = [
       "Press **Confirm type** if it is right.",
       "If it is wrong, press **Change type**, choose the right one and press **Save type**.",
     ],
-    note: "Fields are read from a customer PO, a proforma invoice, an invoice and a packing list only.",
+    note: "Fields are read from a customer PO, a proforma invoice, an invoice and a packing list only. If they were read as the wrong type, delete the upload and send it again.",
   },
   {
     id: "check-fields",
@@ -133,7 +133,7 @@ export const DOCUMENT_TOPICS = [
       "Press **Not a line** on a row that is no item line.",
       "Press **Confirm the document**.",
     ],
-    note: "Confirm the type of the document first. The percentage says how sure the AI is of a field. A line that Spark missed cannot be added.",
+    note: "Confirm the type of the document first, and on a proforma invoice also who gets paid. The percentage says how sure the AI is of a field. A line that Spark missed cannot be added.",
   },
   {
     id: "order-from-po",
@@ -152,7 +152,8 @@ export const DOCUMENT_TOPICS = [
     steps: [
       "Open the confirmed PO from **Documents**.",
       "Press **Create order**.",
-      "Check the customer, the dates and each line against **From the PO**.",
+      "Choose the customer and the items that are still empty, and check the rest against **From the PO**.",
+      "If there are warnings, read them and tick **I have checked the lines against the PO**.",
       "Press **Save**. The order is kept as a draft.",
     ],
     note: "The PO must be confirmed first. It cannot be reopened while its order stands.",

@@ -109,6 +109,7 @@ export const TASK_TOPICS = [
     steps: [
       "Open the order from **Orders** and press the **Messages** tab.",
       "Press **New message** and choose **Request for a revised PO**.",
+      "Press **Write it myself** or **Draft with AI**, and send the message when it is right.",
       "Once the customer has been asked, press **Mark as asked** at the top of the order.",
     ],
     note: "The order stays on hold until the revised PO is entered.",
@@ -155,9 +156,9 @@ export const TASK_TOPICS = [
       "Open the order from **Orders** and press **All steps**.",
       "Press **Reverse and reissue**.",
       "Type the reason under **Why it is reversed**.",
-      "Hold **Hold to send issue**, then let go.",
+      "Hold **Hold to send issue** with the new number, then let go.",
     ],
-    note: "It works while the order waits for its payment, and it cannot be undone.",
+    note: "It works only while no payment of the order has been confirmed. It cannot be undone.",
   },
   {
     id: "raise-spr",
@@ -180,7 +181,7 @@ export const TASK_TOPICS = [
     roles: ["PRODUCT_MANAGER"],
     page: "tasks",
     steps: [
-      "Open **My tasks** and press **Review** on the task **Raise an SPR**.",
+      "Open **My tasks** and press **Review** on the item to buy.",
       "Read **The request** and **Why this SPR**.",
       "Press **Raise the SPR**. It goes to the management approvers.",
     ],
@@ -208,7 +209,7 @@ export const TASK_TOPICS = [
     roles: ["APPROVER"],
     page: "tasks",
     steps: [
-      "Open **My tasks** and press **Review** on the task **Approve the SPR**.",
+      "Open **My tasks** and press **Review** on the SPR.",
       "Read **The request** and **Why this SPR**.",
       "Say why under **Comment**.",
       "Press **Approve** or **Reject**.",
@@ -235,7 +236,7 @@ export const TASK_TOPICS = [
     intro:
       "Place the PO with the vendor yourself: OrderPilot only records that it was placed.",
     steps: [
-      "Open the order from your task on **Home** or in **My tasks**.",
+      "Open the order from your task on **Home**, or from **Orders**.",
       "Press **Mark as placed**.",
     ],
   },

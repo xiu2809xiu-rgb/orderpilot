@@ -24,8 +24,7 @@ export const SPARK_TOPICS = [
       "Spark is the assistant in OrderPilot. It looks up stock and orders, and it knows this guide.",
     steps: [
       "Press **Spark** in the top bar.",
-      "Type your question, or press one of the suggestions.",
-      "Press Enter.",
+      "Type your question and press Enter, or press one of the suggestions.",
     ],
     note: "Spark can be wrong. It never approves, pays or sends anything.",
   },
@@ -48,11 +47,11 @@ export const SPARK_TOPICS = [
     page: null,
     steps: [
       "Press **Spark**, and choose your language beside the microphone.",
-      "Press the microphone. The first time, it says where the sound of your voice goes.",
-      "Speak, then press the microphone again to stop.",
+      "Press the microphone. If it asks first, choose **Use the speech service** or **Set up on this computer**.",
+      "Speak. It stops by itself when you pause.",
       "Check the words, then press Enter.",
     ],
-    note: "It works only in a browser that can turn speech into text.",
+    note: "It works only in a browser that can turn speech into text. The first time, it says where the sound of your voice goes.",
   },
   {
     id: "spark-conversations",
@@ -70,8 +69,9 @@ export const SPARK_TOPICS = [
     roles: ASK_SPARK,
     page: null,
     steps: [
-      "Press **Spark**, then **New conversation**.",
-      "To go back to one, press it under **Recent**.",
+      "Press **Spark**. An empty panel is a new conversation.",
+      "Inside one, press the pencil, **New conversation**, to empty the panel.",
+      "To go back to one of your last five, press it under **Recent** in the empty panel.",
     ],
     note: "Only you see your conversations. They cannot be deleted from the screen yet.",
   },
@@ -94,9 +94,9 @@ export const SPARK_TOPICS = [
     roles: ASK_SPARK,
     page: null,
     steps: [
-      "Look under the answer, at **Sources Spark looked at**.",
-      "Press a source to open the page it came from.",
+      "Look under the answer, at **Sources Spark looked at** or **From the help guide**.",
+      "Press one to open the page it came from.",
     ],
-    note: "**Mock AI** at an answer means that fixed rules wrote it, and that no AI service was asked.",
+    note: "An answer that looked nothing up has none. **Mock AI** at an answer means that fixed rules wrote it, and that no AI service was asked.",
   },
 ] as const satisfies readonly HelpTopicText[];
