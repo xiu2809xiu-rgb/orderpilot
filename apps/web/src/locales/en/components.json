@@ -59,6 +59,11 @@
     "dismiss": "Close message",
     "working": "Working on it"
   },
+  "work": {
+    "step": "Step {{step}} of {{steps}}",
+    "rows_one": "{{done, number}} of {{total, number}} row",
+    "rows_other": "{{done, number}} of {{total, number}} rows"
+  },
   "header": {
     "total_one": "{{count}} record",
     "total_other": "{{count}} records",

@@ -22,9 +22,9 @@ const outOfSight = (page: Page) =>
     return main ? main.scrollHeight - main.clientHeight : 0;
   });
 
-/** Makes the window as tall as the page. A part that is a share of the window grows with it, so once may not do. */
+/** Makes the window as tall as the page. A list that takes a share of the window grows with it, so once may not do. */
 async function showWholePage(page: Page): Promise<void> {
-  for (let turn = 0; turn < 5; turn++) {
+  for (let turn = 0; turn < 20; turn++) {
     const size = page.viewportSize();
     const hidden = await outOfSight(page);
     if (!size || hidden <= 0) return;

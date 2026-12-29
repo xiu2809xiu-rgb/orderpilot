@@ -242,21 +242,26 @@ describe("every state of a picture being read", () => {
     );
   };
 
-  it("says it is reading the picture with AI, and which page it is on", async () => {
+  it.each([
+    [
+      "the pages, and which one it is on",
+      3,
+      "Reading the pages",
+      "Page 2 of 3",
+    ],
+    ["a single picture", 1, "Reading the picture", "Step 2 of 4"],
+  ])("says that it is reading %s", async (_what, pagesTotal, words, count) => {
     serve(
       documentView({
         ...SCAN,
         status: "READING",
         counts: null,
-        vision: { pagesRead: 1, pagesTotal: 3 },
+        vision: { pagesRead: pagesTotal === 1 ? 0 : 1, pagesTotal },
       }),
     );
     upload(undefined, ADDRESS);
-    expect(
-      await screen.findByText(
-        /Reading the picture with AI\. Looking at page 2 of 3/,
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText(words)).toBeVisible();
+    expect(screen.getByText(count)).toBeVisible();
   });
 
   it("says a vision model is needed when the Mock AI is what is set up", async () => {

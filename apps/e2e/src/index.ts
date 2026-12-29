@@ -11,6 +11,16 @@ export { glideAt, holdGlides, letGlide, seenOf, type Place } from "./glides.js";
 export { testWithNetwork } from "./network.js";
 export { expectNoAxeFaults } from "./no-axe-faults.js";
 export { untilQuiet } from "./quiet.js";
+export {
+  chooseAttachment,
+  chooseOrder,
+  exportAsCsv,
+  openItemsAndHoldTheRest,
+  slowUploads,
+  tellTheReading,
+  WAITING_MOMENTS,
+  type ReadingMoment,
+} from "./long-waits.js";
 export { expectNoButton, expectRefused, type Method } from "./refusals.js";
 export { SMOKE_PAGES, type SmokePage } from "./roles.js";
 export { signInAs, type SignInOptions } from "./session.js";

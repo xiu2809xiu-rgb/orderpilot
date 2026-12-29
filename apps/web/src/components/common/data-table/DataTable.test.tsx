@@ -557,15 +557,4 @@ describe("export", () => {
       expect(loadRows).toHaveBeenCalled();
     });
   });
-
-  it("builds the Excel file lazily and says when it fails", async () => {
-    const user = userEvent.setup();
-    const loadRows = vi.fn().mockRejectedValue(new Error("down"));
-    render(<Harness exportOptions={{ fileName: "customers", loadRows }} />);
-    await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Export as Excel" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The export failed. Try again.",
-    );
-  });
 });

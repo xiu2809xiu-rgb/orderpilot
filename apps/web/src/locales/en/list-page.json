@@ -34,14 +34,13 @@
     "cancel": "Cancel"
   },
   "print": {
-    "preparing": "Preparing",
+    "preparing": "Preparing the print view",
     "failed": "Could not prepare the print view. Try again.",
     "filters": "Filters: {{filters}}",
     "noFilters": "Filters: none",
     "printedOn": "Printed {{when}}",
-    "rows_one": "{{count}} row",
-    "rows_other": "{{count}} rows",
-    "preparingCount": "Preparing {{done, number}} of {{total, number}} rows",
+    "rows_one": "{{count, number}} row",
+    "rows_other": "{{count, number}} rows",
     "pageOf": "Page {{page}} of {{pages}}"
   },
   "selection": {

@@ -461,12 +461,6 @@
     grid-column: 1 / -1;
     margin-left: 0;
   }
-
-  /* A failed export or a print's progress reads across the whole row. */
-  .dt-tools > .lp-tool-note,
-  .lp-tools > .lp-tool-note {
-    flex-basis: 100%;
-  }
 }
 
 @media (max-width: 47.99rem) and (pointer: coarse) {
