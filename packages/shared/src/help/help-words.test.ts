@@ -88,6 +88,21 @@ describe("helpWords", () => {
     expect(words("phony")).not.toEqual(words("phone"));
   });
 
+  it("takes a question about Spark itself for one", () => {
+    expect(helpWords("Who are you?")).toEqual(["spark"]);
+    expect(helpWords("hi, what are you")).toEqual(["spark"]);
+    expect(helpWords("What can you do?")).toEqual(["spark"]);
+  });
+
+  it("does not take the number of a record for something that is asked", () => {
+    for (const number of ["SO-0006", "SO-20261108-0001", "c-0012", "V-0003"]) {
+      expect(words(`Cancel ${number}`), number).toEqual(words("cancel"));
+    }
+    // The number of a document of the customer's still says what kind it is.
+    expect(words("Where is PO-4711?")).toEqual(words("PO"));
+    expect(words("2 step sign in")).toEqual(words("two-step sign in"));
+  });
+
   it("names each word once", () => {
     expect(helpWords("order, orders and ordered")).toHaveLength(1);
   });

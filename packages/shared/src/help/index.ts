@@ -17,6 +17,7 @@ export {
   type HelpPlace,
 } from "./help-topic.js";
 export { HELP_ANSWERS, HELP_IS_CLOSE, type HelpMatch } from "./help-search.js";
+export { HELP_TERMS, helpTermsIn, type HelpTerm } from "./help-terms.js";
 
 const TOPICS = [
   ...DOCUMENT_TOPICS,

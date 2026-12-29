@@ -20,12 +20,14 @@ export const SPARK_TOPICS = [
     ],
     roles: ASK_SPARK,
     page: null,
+    intro:
+      "Spark is the assistant in OrderPilot. It looks up stock and orders, and it knows this guide.",
     steps: [
       "Press **Spark** in the top bar.",
       "Type your question, or press one of the suggestions.",
       "Press Enter.",
     ],
-    note: "Spark can be wrong. It looks things up and explains, and it never approves, pays or sends anything.",
+    note: "Spark can be wrong. It never approves, pays or sends anything.",
   },
   {
     id: "dictate",
@@ -83,6 +85,9 @@ export const SPARK_TOPICS = [
       "is an answer of Spark true",
       "check an answer of Spark",
       "are you a real AI",
+      "are you a robot or a person",
+      "which AI are you",
+      "are you ChatGPT",
       "who wrote this answer",
       "where does your answer come from",
     ],

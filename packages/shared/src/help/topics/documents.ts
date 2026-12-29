@@ -49,6 +49,7 @@ export const DOCUMENT_TOPICS = [
       "upload an Excel sheet or a CSV",
       "upload a photo or a scan",
       "why was my file refused",
+      "why was my upload refused",
       "upload a Word file",
       "can it read a photo of an order",
       "my file was not accepted",

@@ -43,7 +43,7 @@ const GREETINGS = new Set(["hello", "hey", "hi", "ok", "okay"]);
  * to approve this?" does not.
  */
 const ASKS_SPARK_TO_ACT =
-  /^ (?:what can you do |(?:please )?(?:can|could|will|would) you (?:please )?(?!show |tell |explain |help |say |give |find |open |read |see ))/;
+  /^ (?:what (?:can|do) you do |(?:please )?(?:can|could|will|would) you (?:please )?(?!show |tell |explain |help |say |give |find |open |read |see ))/;
 
 /**
  * Several words that mean one thing, before each word is looked at alone. The
@@ -97,6 +97,8 @@ const SAID_ANOTHER_WAY: readonly (readonly [form: RegExp, instead: string])[] =
     ],
     [/ (?:what|which) (files?|documents?) /, " kind $1 "],
     [/ how many /, " count "],
+    [/ (?:the )?difference(?: between)? /, " meaning "],
+    [/^ (?:who|what) are you /, " spark "],
   ];
 
 /** Words that mean the same in this app. The first of each row stands for the others. */
@@ -156,14 +158,21 @@ const SAME: readonly (readonly [string, ...string[]])[] = [
  */
 const ASKS_FOR_A_MEANING = [
   / (?:mean|means|meaning|stands? for|definition|define) /,
-  /^ what(?: is|s| s| are) (?:(?:an?|the) )?[^ ]+(?: [^ ]+)? $/,
+  /^ what(?: is|s| s| are) (?:(?:an?|the) )?[^ ]+(?: of)?(?: [^ ]+)? $/,
 ] as const;
-const MEANING = "meaning";
+export const MEANING = "meaning";
 
 /** "Who approved this?" asks for the trail, and "Who approves this?" for the rule. */
 const ASKS_WHO_DID_IT =
   / who (?:else |has |have |had )?(?:\p{L}+ed|did|made|sent|gave|put|set|wrote|took) /u;
 const WHO_DID_IT = "whodidit";
+
+/**
+ * A record's number says which one is meant, and not what is asked about it:
+ * "Cancel order SO-0006" is about cancelling an order.
+ */
+const RECORD_NUMBER = /\b(?:so|[civ])-\d[\d-]*/g;
+const LONG_NUMBER = /^\d{3,}$/;
 
 /** From this length on, a word that is one slip away from one of ours is read as ours. */
 const SLIP_FROM_LETTERS = 7;
@@ -211,22 +220,24 @@ function saysHow(word: string): boolean {
 export function helpWords(text: string): readonly string[] {
   const words = text
     .toLowerCase()
+    .replace(RECORD_NUMBER, " ")
+    .replace(/\bwhat['\u2019]s\b/g, "what is")
     .replace(/['\u2019](?:[dmst]|ll|re|ve)\b/g, " ")
     .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word !== "");
+    .filter((word) => word !== "" && !LONG_NUMBER.test(word));
   const start = words.findIndex((word) => !GREETINGS.has(word));
   let line = ` ${words.slice(start === -1 ? 0 : start).join(" ")} `;
-  const added = [
-    ...(ASKS_SPARK_TO_ACT.test(line) ? ["spark"] : []),
-    ...(ASKS_FOR_A_MEANING.some((form) => form.test(line)) ? [MEANING] : []),
-    ...(ASKS_WHO_DID_IT.test(line) ? [WHO_DID_IT] : []),
-  ];
   for (const [form, instead] of SAID_ANOTHER_WAY) {
     line = line.replace(form, instead);
   }
   for (const [phrase, word] of PHRASES) {
     line = line.split(` ${phrase} `).join(` ${word} `);
   }
+  const added = [
+    ...(ASKS_SPARK_TO_ACT.test(line) ? ["spark"] : []),
+    ...(ASKS_FOR_A_MEANING.some((form) => form.test(line)) ? [MEANING] : []),
+    ...(ASKS_WHO_DID_IT.test(line) ? [WHO_DID_IT] : []),
+  ];
   const kept = line
     .split(" ")
     .filter((word) => word !== "" && !EMPTY_WORDS.has(word) && !saysHow(word))
