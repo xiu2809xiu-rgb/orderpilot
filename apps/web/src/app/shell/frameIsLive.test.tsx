@@ -2,11 +2,12 @@ import type { LiveList } from "@orderpilot/shared";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   ADMIN_NOTICES_KEY,
   useAdminNotices,
 } from "@/features/governance/notices/useAdminNotices";
+import i18n from "@/i18n";
 import { isAbout, whenChanged } from "@/lib/live/live-queries";
 import { createQueryClient } from "@/lib/query";
 import { availabilityKey, useAvailability } from "@/lib/useAvailability";
@@ -29,6 +30,8 @@ function Frame() {
   return <Notifications />;
 }
 
+// The app's frame loads both before it draws the bell.
+beforeAll(() => i18n.loadNamespaces(["common", "workflows"]));
 beforeEach(() => {
   useSessionStore.getState().setSession(me);
 });

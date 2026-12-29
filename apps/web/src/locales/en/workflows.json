@@ -85,8 +85,8 @@
       "REMINDER": "Reminder",
       "ESCALATION": "Escalation"
     },
-    "show_one": "Show the reminder sent to you",
-    "show_other": "Show the {{count}} reminders sent to you"
+    "aboutSamples_one": "{{count}} about a sample",
+    "aboutSamples_other": "{{count}} about samples"
   },
   "reminders": {
     "heading": "Reminders",
@@ -107,8 +107,7 @@
       "PAYMENT_DUE": "Payment due",
       "SHIPPING_DOCUMENT_MISSING": "Shipping document missing",
       "IMPORT_PERMIT_MISSING": "Import permit missing"
-    },
-    "forRole": "Reminders for {{role}}"
+    }
   },
   "steps": {
     "po-received": "PO received",

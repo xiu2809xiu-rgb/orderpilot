@@ -1,8 +1,9 @@
-import type { Role, WorkflowReminder } from "@orderpilot/shared";
+import type { Role, WorkflowNotice } from "@orderpilot/shared";
 import { fireEvent, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { beforeAll, describe, expect, it } from "vitest";
 import { renderWorkflowPage } from "@/features/workflows/render";
+import i18n from "@/i18n";
 import { server } from "@/test/server";
 import { Notifications } from "./Notifications";
 import { loadShellOverlays } from "./overlays/preload";
@@ -10,35 +11,49 @@ import { loadShellOverlays } from "./overlays/preload";
 // The bell as it is once the browser has prefetched the popover. A click before
 // that moment is covered in overlays/deferred.test.tsx; here it would only add
 // a cold import to the wait, which a full parallel run can push past 5 s.
-beforeAll(loadShellOverlays);
+beforeAll(async () => {
+  // The app's frame loads both before it draws the bar.
+  await i18n.loadNamespaces(["common", "workflows"]);
+  await loadShellOverlays();
+});
 
-function reminder(index: number): WorkflowReminder {
+/** The one address the bell asks for reminders at. */
+const SENT = "*/api/v1/workflows/reminders/for-me";
+
+function sent(
+  index: number,
+  more: Partial<WorkflowNotice> = {},
+): WorkflowNotice {
   return {
     id: `00000000-0000-4000-8000-0000000002${String(index).padStart(2, "0")}`,
-    kind: "PAYMENT_DUE",
-    stage: "scheduled",
+    kind: "REMINDER",
+    taskKind: "CONFIRM_PAYMENT",
     orderNo: `SO-20261102-00${String(10 + index)}`,
-    message: `Payment due for SO-20261102-00${String(10 + index)}`,
-    toRole: "FINANCE",
     dueAt: "2026-11-03T09:00:00Z",
-    remindAt: "2026-11-02T09:00:00Z",
-    escalatesAt: null,
-    escalatedTo: null,
+    sentAt: "2026-11-02T09:00:00Z",
+    ...more,
   };
 }
+
+/** The route's answer: the newest five at most, and how many there are. */
+const answer = (data: WorkflowNotice[], total = data.length) =>
+  HttpResponse.json({
+    data,
+    meta: { page: 1, pageSize: 5, total, samples: 3, mock: false },
+  });
 
 function open(role: Role) {
   return renderWorkflowPage(<Notifications />, { role, route: "/", path: "/" });
 }
 
 describe("the bell", () => {
-  it("counts the role's reminders and lists the next five, each opening its order", async () => {
+  it("counts what was sent to the person and lists the newest five, each opening its order", async () => {
     server.use(
-      http.get("*/api/v1/workflows/reminders", () =>
-        HttpResponse.json({
-          data: [1, 2, 3, 4, 5].map(reminder),
-          meta: { page: 1, pageSize: 5, total: 7, samples: 0, mock: false },
-        }),
+      http.get(SENT, () =>
+        answer(
+          [1, 2, 3, 4, 5].map((index) => sent(index)),
+          7,
+        ),
       ),
     );
     open("FINANCE");
@@ -48,27 +63,44 @@ describe("the bell", () => {
     fireEvent.click(bell);
     expect(
       await screen.findByRole("link", {
-        name: /Payment due for SO-20261102-0011/,
+        name: /^Confirm payment for SO-20261102-0011\s*Due 3 Nov/,
       }),
     ).toHaveAttribute("href", "/orders/SO-20261102-0011");
-    expect(screen.getAllByRole("link", { name: /Payment due/ })).toHaveLength(
-      5,
-    );
+    expect(
+      screen.getAllByRole("link", { name: /^Confirm payment/ }),
+    ).toHaveLength(5);
     expect(screen.getByRole("link", { name: "See all (7)" })).toHaveAttribute(
       "href",
       "/workflows/reminders",
     );
   });
 
-  it("never counts a sample: it asks for stored orders, and links to the samples (#703)", async () => {
-    const sources: (string | null)[] = [];
+  it("tells Management of an approval that is late, though it has no inbox of its own", async () => {
     server.use(
-      http.get("*/api/v1/workflows/reminders", ({ request }) => {
-        sources.push(new URL(request.url).searchParams.get("source"));
-        return HttpResponse.json({
-          data: [],
-          meta: { page: 1, pageSize: 5, total: 0, samples: 15, mock: false },
-        });
+      http.get(SENT, () =>
+        answer([sent(1, { kind: "ESCALATION", taskKind: "APPROVE_SPR" })]),
+      ),
+    );
+    open("MANAGEMENT");
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Notifications: 1 reminder",
+      }),
+    );
+    expect(
+      await screen.findByRole("link", {
+        name: /^Approve SPR for SO-20261102-0011 is overdue/,
+      }),
+    ).toHaveAttribute("href", "/orders/SO-20261102-0011");
+  });
+
+  it("never counts a sample: it asks for what was sent about stored orders, and leads to the page that names the rest (#703)", async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get("*/api/v1/workflows/*", ({ request }) => {
+        const { pathname, search } = new URL(request.url);
+        asked.push(`${pathname}${search}`);
+        return answer([]);
       }),
     );
     open("SUPPORT");
@@ -77,24 +109,39 @@ describe("the bell", () => {
     );
     expect(await screen.findByText("No reminders right now.")).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "See the 15 samples" }),
+      screen.getByRole("link", { name: "Open Reminders" }),
     ).toHaveAttribute("href", "/workflows/reminders");
-    // No number on the bell: 15 is not work.
     expect(
       screen.getByRole("button", { name: "Notifications", hidden: true }),
     ).toHaveTextContent("");
-    expect(sources).toEqual(["stored"]);
+    expect(asked).toEqual([
+      "/api/v1/workflows/reminders/for-me?source=stored&pageSize=5",
+    ]);
   });
 
-  it("says plainly that a role with no inbox has nothing to be reminded of", async () => {
+  it("says so when they cannot be loaded, because one may be waiting", async () => {
+    server.use(http.get(SENT, () => HttpResponse.json({}, { status: 500 })));
+    open("FINANCE");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Notifications" }),
+    );
+    expect(
+      await screen.findByText("Could not load your reminders."),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("No reminders right now."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says plainly that a role with no part in the workflows has nothing to be reminded of", async () => {
     let asked = false;
     server.use(
-      http.get("*/api/v1/workflows/reminders", () => {
+      http.get(SENT, () => {
         asked = true;
         return HttpResponse.json({});
       }),
     );
-    open("MANAGEMENT");
+    open("SYSTEM_ADMIN");
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
     expect(
       await screen.findByText(
@@ -106,12 +153,7 @@ describe("the bell", () => {
 
   it("adds the approver's unread governance notices to the count, and lists them (#383)", async () => {
     server.use(
-      http.get("*/api/v1/workflows/reminders", () =>
-        HttpResponse.json({
-          data: [1, 2].map(reminder),
-          meta: { page: 1, pageSize: 5, total: 2, samples: 0, mock: false },
-        }),
-      ),
+      http.get(SENT, () => answer([sent(1), sent(2)])),
       http.get("*/api/v1/governance/notices", () =>
         HttpResponse.json({
           data: [
@@ -147,12 +189,7 @@ describe("the bell", () => {
   it("asks nothing about governance for a role that does not decide approvals (#383)", async () => {
     let asked = false;
     server.use(
-      http.get("*/api/v1/workflows/reminders", () =>
-        HttpResponse.json({
-          data: [],
-          meta: { page: 1, pageSize: 5, total: 0, samples: 0, mock: false },
-        }),
-      ),
+      http.get(SENT, () => answer([])),
       http.get("*/api/v1/governance/notices", () => {
         asked = true;
         return HttpResponse.json({});

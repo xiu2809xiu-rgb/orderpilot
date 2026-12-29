@@ -27,20 +27,43 @@ import OrderStepsPage from "./OrderStepsPage";
 import { renderWorkflowPage } from "./render";
 import RemindersPage from "./RemindersPage";
 
-function notices(data: unknown[]) {
-  return getWorkflowsNoticesForMeResponseMock({
-    data: data as never,
-    meta: { page: 1, pageSize: 50, total: data.length },
+/** What went out to the person, about stored orders and about samples, as the route answers for each. */
+function sentToMe({
+  stored = [],
+  sample = [],
+}: {
+  stored?: readonly unknown[];
+  sample?: readonly unknown[];
+}) {
+  return getWorkflowsNoticesForMeMockHandler(({ request }) => {
+    const source = new URL(request.url).searchParams.get("source");
+    const data = source === "sample" ? sample : stored;
+    return getWorkflowsNoticesForMeResponseMock({
+      data: data as never,
+      meta: {
+        page: 1,
+        pageSize: 200,
+        total: data.length,
+        samples: sample.length,
+        mock: source !== "stored",
+      },
+    });
   });
 }
 
 const NOTICE = {
   id: "00000000-0000-4000-8000-000000000099",
   kind: "ESCALATION",
-  orderNo: "SO-0005",
-  taskKind: "APPROVE_SPR",
+  orderNo: "SO-20261102-0005",
+  taskKind: "CONFIRM_PAYMENT",
   dueAt: "2026-11-02T01:00:00.000Z",
   sentAt: "2026-11-02T05:00:00.000Z",
+} as const;
+const SAMPLE_NOTICE = {
+  ...NOTICE,
+  id: "00000000-0000-4000-8000-000000000098",
+  orderNo: "SO-0005",
+  taskKind: "APPROVE_SPR",
 } as const;
 
 // A sample's flow, so `meta.mock` is set, not left to the generated mock's coin toss.
@@ -367,13 +390,14 @@ describe("an order's steps and timeline", () => {
 
 describe("reminders", () => {
   beforeEach(() => {
-    server.use(getWorkflowsNoticesForMeMockHandler(notices([])));
+    server.use(sentToMe({}));
   });
 
   beforeAll(async () => {
     await i18n.loadNamespaces(["workflows", "directions-home"]);
   });
 
+  /** The samples' reminders. A stored order has none in this list yet. */
   const reminders = getWorkflowsMyRemindersResponseMock({
     data: [
       {
@@ -389,24 +413,28 @@ describe("reminders", () => {
         escalatedTo: "APPROVER",
       },
     ],
-    meta: { page: 1, pageSize: 100, total: 1, samples: 0, mock: false },
+    meta: { page: 1, pageSize: 100, total: 1, samples: 1, mock: true },
+  });
+  const none = getWorkflowsMyRemindersResponseMock({
+    data: [],
+    meta: { page: 1, pageSize: 100, total: 0, samples: 0, mock: true },
   });
 
-  it("puts the samples' reminders under their own heading, and counts only the stored orders' (#703)", async () => {
+  it("counts what was sent about stored orders, as the bell does, and names the samples' reminders apart (#703, #755)", async () => {
     const [first] = reminders.data;
     if (!first) throw new Error("no reminder");
     server.use(
-      getWorkflowsMyRemindersMockHandler(({ request }) =>
-        new URL(request.url).searchParams.get("source") === "sample"
-          ? {
-              data: [
-                { ...first, id: "00000000-0000-4000-8000-0000000000b2" },
-                { ...first, id: "00000000-0000-4000-8000-0000000000b3" },
-              ],
-              meta: { ...reminders.meta, total: 2, samples: 2, mock: true },
-            }
-          : { ...reminders, meta: { ...reminders.meta, samples: 2 } },
-      ),
+      sentToMe({ stored: [NOTICE] }),
+      getWorkflowsMyRemindersMockHandler(({ request }) => {
+        expect(new URL(request.url).searchParams.get("source")).toBe("sample");
+        return {
+          data: [
+            { ...first, id: "00000000-0000-4000-8000-0000000000b2" },
+            { ...first, id: "00000000-0000-4000-8000-0000000000b3" },
+          ],
+          meta: { ...reminders.meta, total: 2, samples: 2 },
+        };
+      }),
     );
     const { container } = renderWorkflowPage(<RemindersPage />, {
       role: "LOGISTICS",
@@ -415,10 +443,8 @@ describe("reminders", () => {
     });
     const samples = await screen.findByRole("region", { name: "Samples" });
     expect(await within(samples).findAllByRole("listitem")).toHaveLength(2);
-    const work = screen.getByRole("region", {
-      name: "Reminders for Logistics",
-    });
-    expect(within(work).getAllByRole("listitem")).toHaveLength(1);
+    const sent = screen.getByRole("region", { name: "Sent to you" });
+    expect(within(sent).getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("1 record")).toBeInTheDocument();
     expect(screen.getByText("2 samples")).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
@@ -426,10 +452,8 @@ describe("reminders", () => {
 
   it("keeps the place of its numbers and its label until the reminders are there", async () => {
     server.use(
-      getWorkflowsMyRemindersMockHandler({
-        ...reminders,
-        meta: { ...reminders.meta, samples: 2 },
-      }),
+      sentToMe({ stored: [NOTICE] }),
+      getWorkflowsMyRemindersMockHandler(reminders),
     );
     const letGo = holdBack("*/api/v1/workflows/*");
     renderWorkflowPage(<RemindersPage />, {
@@ -444,6 +468,7 @@ describe("reminders", () => {
     expect(headBlocks().at(-1)?.textContent).toBe("Synthetic demo data");
     letGo();
     expect(await screen.findByText("1 record")).toBeInTheDocument();
+    expect(screen.getByText("1 sample")).toBeVisible();
     expect(headBlocks()).toEqual([]);
   });
 
@@ -501,41 +526,31 @@ describe("reminders", () => {
     // What it would buy, as the task row says it.
     expect(screen.getByText("90 × Vertiv Rack Rail Kit")).toBeInTheDocument();
     expect(screen.getByText("Under a month of stock")).toBeInTheDocument();
-    expect(
-      screen.getByRole("region", { name: "Reminders for Management approver" }),
-    ).toBeInTheDocument();
     // The message says it is a due task, so the kind is not repeated.
     expect(screen.queryByText("Task due")).toBeNull();
   });
 
-  it("has an empty state", async () => {
-    server.use(
-      getWorkflowsMyRemindersMockHandler(
-        getWorkflowsMyRemindersResponseMock({
-          data: [],
-          meta: { page: 1, pageSize: 100, total: 0, samples: 0, mock: false },
-        }),
-      ),
-    );
+  it("has an empty state, and no part for samples when there are none", async () => {
+    server.use(getWorkflowsMyRemindersMockHandler(none));
     renderWorkflowPage(<RemindersPage />, {
       role: "LOGISTICS",
       route: "/",
       path: "/",
     });
-    expect(await screen.findByText("No reminders")).toBeInTheDocument();
+    expect(await screen.findByText("0 records")).toBeInTheDocument();
+    expect(screen.getByText("No reminders")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Samples" })).toBeNull();
   });
 
   // The picker is an extra choice: it must not move a role with a list of its own off it.
-  it("opens its own reminders first for a role that holds an inbox and may read any", async () => {
+  it("opens its own samples first for a role that holds an inbox and may read any, and says so when another role has none", async () => {
     const asked: string[] = [];
     server.use(
+      sentToMe({ stored: [NOTICE] }),
       getWorkflowsMyRemindersMockHandler(reminders),
       getWorkflowsInboxRemindersMockHandler(({ params }) => {
         asked.push(params.role);
-        return getWorkflowsMyRemindersResponseMock({
-          data: [],
-          meta: { page: 1, pageSize: 100, total: 0, samples: 0, mock: false },
-        });
+        return none;
       }),
     );
     renderWorkflowPage(<RemindersPage />, {
@@ -550,8 +565,34 @@ describe("reminders", () => {
     expect(asked).toEqual([]);
     const group = screen.getByRole("group", { name: "Show the inbox of" });
     fireEvent.click(within(group).getByRole("button", { name: "Logistics" }));
-    expect(await screen.findByText("No reminders")).toBeInTheDocument();
+    const samples = screen.getByRole("region", { name: "Samples" });
+    expect(await within(samples).findByText("No reminders")).toBeVisible();
     expect(asked).toEqual(["LOGISTICS"]);
+    // What went out to the person is theirs, whichever inbox they look at.
+    expect(
+      within(screen.getByRole("region", { name: "Sent to you" })).getAllByRole(
+        "listitem",
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("says so when the samples cannot be loaded", async () => {
+    server.use(
+      http.get("*/api/v1/workflows/reminders", () =>
+        HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-samples-1"), {
+          status: 500,
+        }),
+      ),
+    );
+    renderWorkflowPage(<RemindersPage />, {
+      role: "LOGISTICS",
+      route: "/",
+      path: "/",
+    });
+    const samples = await screen.findByRole("region", { name: "Samples" });
+    expect(await within(samples).findByRole("alert")).toHaveTextContent(
+      "trace-samples-1",
+    );
   });
 });
 
@@ -561,67 +602,70 @@ describe("what has been sent to you", () => {
   });
 
   beforeEach(() => {
+    const empty = getWorkflowsMyRemindersResponseMock({
+      data: [],
+      meta: { page: 1, pageSize: 100, total: 0, samples: 0, mock: true },
+    });
     server.use(
-      getWorkflowsMyRemindersMockHandler(
-        getWorkflowsMyRemindersResponseMock({
-          data: [],
-          meta: { page: 1, pageSize: 100, total: 0, samples: 0, mock: false },
-        }),
-      ),
+      getWorkflowsMyRemindersMockHandler(empty),
+      getWorkflowsInboxRemindersMockHandler(empty),
     );
   });
 
-  const open = () =>
-    renderWorkflowPage(<RemindersPage />, {
-      role: "APPROVER",
-      route: "/",
-      path: "/",
-    });
+  const open = (role: "APPROVER" | "MANAGEMENT" = "APPROVER") =>
+    renderWorkflowPage(<RemindersPage />, { role, route: "/", path: "/" });
 
   it("shows a sent notice with its kind and a link to the order", async () => {
-    server.use(getWorkflowsNoticesForMeMockHandler(notices([NOTICE])));
+    server.use(sentToMe({ stored: [NOTICE] }));
     const { container } = open();
+    const sent = await screen.findByRole("region", { name: "Sent to you" });
+    expect(await within(sent).findByText("Escalation")).toBeInTheDocument();
     expect(
-      await screen.findByRole("region", { name: "Sent to you" }),
+      within(sent).getByText("Confirm payment for SO-20261102-0005 is overdue"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Escalation")).toBeInTheDocument();
-    expect(screen.getByText(/for SO-0005 is overdue/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "SO-0005" })).toHaveAttribute(
-      "href",
-      "/orders/SO-0005",
-    );
+    expect(
+      within(sent).getByRole("link", { name: "SO-20261102-0005" }),
+    ).toHaveAttribute("href", "/orders/SO-20261102-0005");
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  // The role's own list already shows what was sent, so this folds away below it.
-  it("folds what was sent below the role's own list", async () => {
-    server.use(getWorkflowsNoticesForMeMockHandler(notices([NOTICE])));
-    open();
-    const summary = await screen.findByText("Show the reminder sent to you");
-    expect(summary.closest("details")).not.toHaveAttribute("open");
-    const list = screen.getByRole("region", {
-      name: "Reminders for Management approver",
-    });
+  it.each(["APPROVER", "MANAGEMENT"] as const)(
+    "stands above everything else for %s, with an inbox of its own or without",
+    async (role) => {
+      server.use(sentToMe({ stored: [NOTICE] }));
+      open(role);
+      const samples = await screen.findByRole("region", { name: "Samples" });
+      const sent = screen.getByRole("region", { name: "Sent to you" });
+      const picker = screen.getByRole("group", { name: "Show the inbox of" });
+      for (const below of [picker, samples]) {
+        expect(
+          sent.compareDocumentPosition(below) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      }
+    },
+  );
+
+  it("names what went out about samples apart, never counts it, and keeps it closed until somebody asks (#755)", async () => {
+    server.use(sentToMe({ sample: [SAMPLE_NOTICE] }));
+    const { container } = open();
+    const fold = await screen.findByText("1 about a sample");
     const sent = screen.getByRole("region", { name: "Sent to you" });
+    expect(within(sent).getByText("No reminders")).toBeInTheDocument();
+    expect(screen.getByText("0 records")).toBeInTheDocument();
+    expect(fold.closest("details")).not.toHaveAttribute("open");
+    await userEvent.click(fold);
     expect(
-      list.compareDocumentPosition(sent) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+      await within(sent).findByText("Approve SPR for SO-0005 is overdue"),
+    ).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("shows nothing extra when nothing has been sent", async () => {
-    let answered = false;
-    server.use(
-      http.get("*/api/v1/workflows/reminders/for-me", () => {
-        answered = true;
-        return HttpResponse.json(notices([]));
-      }),
-    );
+  it("says nothing of samples when none went out about them", async () => {
+    server.use(sentToMe({ stored: [NOTICE] }));
     open();
-    expect(await screen.findByText("No reminders")).toBeInTheDocument();
-    await waitFor(() => {
-      expect(answered).toBe(true);
-    });
-    expect(screen.queryByText("Sent to you")).not.toBeInTheDocument();
+    expect(await screen.findByText("1 record")).toBeInTheDocument();
+    expect(screen.queryByText(/about a? ?sample/)).toBeNull();
   });
 
   it("says so when they cannot be loaded, because one may be waiting", async () => {
@@ -636,5 +680,6 @@ describe("what has been sent to you", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "trace-notices-1",
     );
+    expect(screen.queryByText("0 records")).toBeNull();
   });
 });
