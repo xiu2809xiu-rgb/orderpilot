@@ -2,14 +2,10 @@ import { ROLES } from "@orderpilot/shared";
 import { screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { GLOSSARY_KEYS } from "@/components/common/glossary";
-import i18n from "@/i18n";
 import { SettingsPage } from "../SettingsPage";
 import { loadSettingsWords, renderSettings } from "./settingsTestKit";
 
-beforeAll(async () => {
-  await loadSettingsWords();
-  await i18n.loadNamespaces("components");
-});
+beforeAll(loadSettingsWords);
 
 describe("the Help and words section", () => {
   it("is reached by ?section=help and says what the words mean, one entry for each glossary word", async () => {

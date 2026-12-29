@@ -36,9 +36,14 @@ const PANELS: Record<SectionId, ComponentType> = {
  * once.
  */
 export function SettingsPage() {
-  // The governance words are for the access card's fallback, loaded here so that
-  // no card has to wait for them.
-  const { t } = useTranslation(["common", "settings", "governance"]);
+  // Loaded here so that no card has to wait for them: the governance words are
+  // for the access card's fallback, and Spark's for the help guide's buttons.
+  const { t } = useTranslation([
+    "common",
+    "settings",
+    "governance",
+    "directions-spark",
+  ]);
   const session = useSessionStore((state) => state.session);
   const section = useSettingsSection();
   const allowed = section.visible(session);

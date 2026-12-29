@@ -21,6 +21,28 @@
     "showing": "Showing {{section}}",
     "deniedDescription": "Your role does not include this section. A system admin can change what a role may open."
   },
+  "help": {
+    "title": "What do you want to do?",
+    "search": "Search the help guide",
+    "found_one": "{{count}} page of the guide",
+    "found_other": "{{count}} pages of the guide",
+    "none": "The guide has no page on that.",
+    "groups": {
+      "documents": "Documents",
+      "orders": "Orders",
+      "tasks": "Tasks",
+      "lookup": "Look something up",
+      "spark": "Spark",
+      "around": "Getting around",
+      "account": "Your account",
+      "admin": "For admins"
+    },
+    "otherRoles": "For other roles",
+    "others": "Other roles",
+    "all": "All pages",
+    "who": "Who does this: {{roles}}.",
+    "everyOther": "every role but yours"
+  },
   "pictures": {
     "reasons": {
       "not_suitable": "It is not suitable for a workplace.",
@@ -212,24 +234,47 @@
       "footnote": "A system admin sets your name, your email and your role.",
       "everyRole": "See what every role can do",
       "groups": {
-        "orders": { "title": "Orders", "noun": "orders" },
-        "documents": { "title": "Documents", "noun": "documents" },
-        "tracking": { "title": "Tracking" },
-        "tasks": { "title": "Tasks and approvals" },
-        "spark": { "title": "Spark" },
+        "orders": {
+          "title": "Orders",
+          "noun": "orders"
+        },
+        "documents": {
+          "title": "Documents",
+          "noun": "documents"
+        },
+        "tracking": {
+          "title": "Tracking"
+        },
+        "tasks": {
+          "title": "Tasks and approvals"
+        },
+        "spark": {
+          "title": "Spark"
+        },
         "messages": {
           "title": "Customer messages",
           "noun": "customer messages"
         },
-        "payments": { "title": "Payments" },
-        "sensitive": { "title": "Sensitive data" },
-        "people": { "title": "People", "noun": "users" },
+        "payments": {
+          "title": "Payments"
+        },
+        "sensitive": {
+          "title": "Sensitive data"
+        },
+        "people": {
+          "title": "People",
+          "noun": "users"
+        },
         "roles": {
           "title": "Roles and access",
           "noun": "what each role can do"
         },
-        "system": { "title": "System and audit" },
-        "other": { "title": "Other" }
+        "system": {
+          "title": "System and audit"
+        },
+        "other": {
+          "title": "Other"
+        }
       },
       "parts": {
         "orders": {
@@ -263,7 +308,7 @@
           "read": "see the KPIs"
         },
         "spark": {
-          "use": "ask Spark about stock and orders"
+          "use": "ask Spark about orders, stock or the app"
         },
         "drafts": {
           "read": "view",
@@ -285,7 +330,7 @@
         },
         "users": {
           "read": "view",
-          "manage": "add|disable"
+          "manage": "disable|enable"
         },
         "roles": {
           "read": "view",
