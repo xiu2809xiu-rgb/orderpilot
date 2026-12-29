@@ -179,6 +179,7 @@ describe("the same words as Home for the same task", () => {
   const CASES = [
     ["REQUEST_PO_REVISION", "Mark as asked", NOTHING],
     ["SEND_PI", "Mark PI as sent", NOTHING],
+    ["PLACE_VENDOR_PO", "Mark as placed", NOTHING],
     ["PACK_ORDER", "Mark as packed", NOTHING],
     ["RECOUNT_CARTONS", "Mark as counted", NOTHING],
     ["ADD_SHIPPING_DOCUMENTS", "Mark documents as added", NOTHING],
