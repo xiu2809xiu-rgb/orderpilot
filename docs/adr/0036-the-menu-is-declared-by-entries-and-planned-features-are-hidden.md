@@ -49,12 +49,12 @@ Two other ways were left out. One endpoint for all counts would answer apart fro
 
 ## Amendment, 30 Dec 2026: the bell counts what has really gone out
 
-Story [#755](https://github.com/xiu2809xiu-rgb/orderpilot/issues/755). With the change above, the bell asked for the role's list of stored reminders. No stored order is in that list yet, so the bell could never show a number, although the sweep sends reminders and escalations: those stood on the Reminders page only, in a part of their own. For a role with no inbox the bell asked for nothing, and by default the escalation of an SPR that nobody decided in time goes to Management, which has none.
+Story [#755](https://github.com/xiu2809xiu-rgb/orderpilot/issues/755). With the change above, the bell asked for the role's list of stored reminders. No stored order is in that list yet, so the bell could never show a reminder, although the sweep sends reminders and escalations: those stood on the Reminders page only, in a part of their own. For a role with no inbox the bell asked for nothing, and by default the escalation of an SPR that nobody decided in time goes to Management, which has none.
 
-1. **The bell and the Reminders page open with one list:** what has gone out to the person or their role, on tasks still open, newest first (`GET /workflows/reminders/for-me?source=stored`). The bell shows how many there are and the newest five. The page shows the same number and the list.
+1. **The bell and the Reminders page open with one list:** what has gone out to the person or their role, on tasks still open, newest first (`GET /workflows/reminders/for-me?source=stored`). The bell counts them and shows the newest five. The page counts them alike and lists them. What an approver has not read about the administrator's role (#383) is added on the bell, as before.
 2. **It is there for every role that reads the workflows,** also for one with no inbox, because an escalation can go to any of them.
 3. **A notice is as real as the order it is about.** The state machine runs some of the samples too, and the sweep really reminds people of those. The route counts them apart (`meta.samples`). The page names them under the first list, closed until somebody opens it, and the bell leaves them out. On 30 Dec all that the live demo had sent on open tasks was about samples, 38 of them to the approvers.
 4. **The bell names no samples and links to the page.** Until now, with nothing else to show, it linked to the samples.
-5. **The samples' plan comes last on the page:** what is due, when it is sent and where it goes next. An overseer's choice of another role changes that part only.
+5. **The samples' plan comes last on the page:** what is due, when it is sent and where it goes next. An overseer's choice of another role changes that part and the number of samples beside the title, never what was sent to them.
 
 Left out: a list of what is planned for stored orders. It would tell the bell what will go out, and not what did. The page can show it when area 2's read model has it.

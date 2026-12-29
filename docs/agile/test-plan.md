@@ -506,7 +506,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | C8  | Finance has not confirmed payment (the payment gate)                                      | Packing stays blocked                                                           | Unit, integration | Today (C-2)           |
 | C9  | The sales pilot end to end (E2E #1)                                                       | Upload, two fields confirmed, stock, SPR, a reminder, the mismatch, the tracker | End-to-end        | Planned: P-14         |
 | C10 | Support marks the PI of an order entered here as sent                                     | It gets its number, the next team its task; a send that fails uses up no number | Integration       | Today (#749)          |
-| C11 | A reminder goes out, and an escalation to a role with no inbox, while a page is open      | The bell counts it, opens its order and leads to a page with the same number    | Component, API    | Today (#755)          |
+| C11 | A reminder goes out, and an escalation to a role with no inbox                            | The bell counts it and opens its order. The Reminders page starts with it       | Component, API    | Today (#755)          |
 
 ### Checks, tracker and insights (area 3)
 

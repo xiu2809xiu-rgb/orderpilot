@@ -42,7 +42,7 @@ export const SMOKE_PAGES: Readonly<Record<Role, readonly SmokePage[]>> = {
     orders,
   ],
   LOGISTICS: [home, workflows, orders],
-  // Of the roles that open Reminders, one that may choose an inbox sees all its parts.
+  // Reminders is opened as Management, which may choose an inbox: its page has every part.
   MANAGEMENT: [
     home,
     { path: "/insights", name: "Insights" },
