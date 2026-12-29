@@ -6,16 +6,21 @@ import {
   expect,
   fillOf,
   forgetFades,
+  forgetFill,
   holdAnswers,
   holdFades,
   keptBack,
   movedBetween,
+  runsOutBy,
+  sightOf,
   signInAs,
   storeNewDraft,
+  storeOrder,
+  storePackingList,
   test,
   untilQuiet,
   watchFill,
-  wordsOn,
+  type HeldAnswers,
 } from "../src/index.js";
 
 // Issue #729: a page draws grey blocks while its records are on their way.
@@ -23,16 +28,46 @@ import {
 // that was there already moves, blinks or goes. The unit tests hold the shape
 // of each placeholder; only a browser with the real styles says that it fits.
 
-const LAPTOP = { viewport: { width: 1440, height: 900 } };
-const PHONE = {
-  viewport: { width: 390, height: 844 },
-  hasTouch: true,
-  isMobile: true,
+/** The answers come as they were asked for on one, and the last one first on the other. */
+const WINDOWS = [
+  {
+    size: "laptop",
+    lastFirst: false,
+    use: { viewport: { width: 1440, height: 900 } },
+  },
+  {
+    size: "phone",
+    lastFirst: true,
+    use: {
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    },
+  },
+] as const;
+
+/** Files are sent for these, and one sign-in may send ten an hour. */
+const SENT: Readonly<Record<string, (page: Page) => Promise<string>>> = {
+  "a purchase order that was read": storeOrder,
+  "a packing list in a spreadsheet": storePackingList,
 };
 
-/** The addresses that only a running stack can name. */
 const A_DRAFT = "a stored draft";
-const AN_ITEM = "an item";
+
+/** What only a running stack can name. */
+const FOUND: typeof SENT = {
+  ...SENT,
+  [A_DRAFT]: async () => `/orders/${(await storeNewDraft()).orderNo}`,
+  "an item": async (page) => {
+    const answer = await page.request.get(
+      "/api/v1/master-data/items?pageSize=1",
+    );
+    const { data } = (await answer.json()) as { data: { no: string }[] };
+    const [item] = data;
+    if (!item) throw new Error("There is no item.");
+    return `/master-data/items/${item.no}`;
+  },
+};
 
 const PAGES: readonly (readonly [Role, string])[] = [
   ["SUPPORT", "/"],
@@ -47,12 +82,14 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SUPPORT", "/orders/new"],
   ["SUPPORT", A_DRAFT],
   ["SUPPORT", "/documents"],
+  ["SUPPORT", "a purchase order that was read"],
+  ["SUPPORT", "a packing list in a spreadsheet"],
   ["SUPPORT", "/master-data/customers"],
   ["SUPPORT", "/master-data/customers/C-0004"],
   ["SUPPORT", "/master-data/vendors"],
   ["SUPPORT", "/master-data/vendors/V-0002"],
   ["SUPPORT", "/master-data/items"],
-  ["SUPPORT", AN_ITEM],
+  ["SUPPORT", "an item"],
   ["SUPPORT", "/workflows"],
   ["SUPPORT", "/exceptions"],
   ["PRODUCT_MANAGER", "/insights"],
@@ -67,26 +104,81 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SYSTEM_ADMIN", "/settings?section=health"],
 ];
 
+const pressFirstRecord = (page: Page) =>
+  page.locator("main tbody a").first().click();
+
+/** Pages that another one leads to: the app draws them where that one stood. */
+const LED_TO: readonly (readonly [
+  from: string,
+  to: string,
+  press: (page: Page) => Promise<void>,
+])[] = [
+  [
+    "/orders",
+    "a new order",
+    (page) =>
+      page
+        .getByRole("main")
+        .getByRole("link", { name: "New order", exact: true })
+        .click(),
+  ],
+  ["/orders", "an order", pressFirstRecord],
+  ["/master-data/vendors", "a vendor", pressFirstRecord],
+];
+
 /**
  * How much of the window may be pushed about while a page fills in, by the
  * browser's own measure (Cumulative Layout Shift). 0.1 counts as good.
  */
 const PUSHED_AT_MOST = 0.01;
 
-async function addressOf(page: Page, name: string): Promise<string> {
-  if (name === A_DRAFT) return `/orders/${(await storeNewDraft()).orderNo}`;
-  if (name !== AN_ITEM) return name;
-  const answer = await page.request.get("/api/v1/master-data/items?pageSize=1");
-  const { data } = (await answer.json()) as { data: { no: string }[] };
-  const [item] = data;
-  if (!item) throw new Error("There is no item.");
-  return `/master-data/items/${item.no}`;
+/**
+ * Lets the answers come to a page that waits for them, and looks at it after
+ * each: what a person saw at one moment is there at the next, in its place.
+ */
+async function expectACalmFill(
+  page: Page,
+  answers: HeldAnswers,
+): Promise<void> {
+  // Otherwise the page has nothing to wait for, and this proves nothing.
+  expect(await page.locator(BLOCKS).count()).toBeGreaterThan(0);
+  expect
+    .soft(await runsOutBy(page), "pixels that its blocks run out of the page")
+    .toBe(0);
+
+  const waiting = await sightOf(page);
+  const moved: string[] = [];
+  let before = waiting;
+  const look = async () => {
+    const now = await sightOf(page);
+    moved.push(...movedBetween(before, now));
+    before = now;
+  };
+  await answers.come(look);
+  await look();
+
+  expect.soft(moved, "what moved or went between two answers").toEqual([]);
+  const { pushed, away, faded } = await fillOf(page);
+  const shift = pushed.reduce((sum, { by }) => sum + by, 0);
+  expect
+    .soft(shift > PUSHED_AT_MOST ? pushed : [], "what was pushed about")
+    .toEqual([]);
+  expect.soft(away, "times that the whole page went away").toBe(0);
+  expect
+    .soft(
+      cameAgain(waiting.words, faded),
+      "words that were there and came again",
+    )
+    .toEqual([]);
+  // What waited for its place has come, the note under the page too, and
+  // nothing of a placeholder is left behind.
+  await expect(page.locator(".dx-melting")).toHaveCount(0);
+  await expect(page.locator(BLOCKS)).toHaveCount(0);
+  await expect.poll(() => keptBack(page)).toEqual([]);
+  await expect(page.getByTestId("demo-mark")).toBeVisible();
 }
 
-for (const [size, use] of [
-  ["laptop", LAPTOP],
-  ["phone", PHONE],
-] as const) {
+for (const { size, lastFirst, use } of WINDOWS) {
   test.describe(`A page that fills in, on a ${size}`, () => {
     test.use({ ...use, reducedMotion: "no-preference" });
 
@@ -94,40 +186,74 @@ for (const [size, use] of [
       test(`${role} ${name}: what stands there stays where it is`, async ({
         page,
       }) => {
-        await signInAs(page, role);
-        const address = await addressOf(page, name);
+        const isSent = name in SENT;
+        if (isSent) test.slow();
+        await signInAs(page, role, { fresh: isSent });
+        const address = (await FOUND[name]?.(page)) ?? name;
         await watchFill(page);
+        const answers = await holdAnswers(page, { lastFirst });
+        await page.goto(address);
+        await answers.arePending();
+        // Its own first words come in slowly too.
+        await forgetFades(page);
+        await expectACalmFill(page, answers);
+      });
+    }
+
+    for (const [from, to, press] of LED_TO) {
+      test(`SUPPORT ${from}, then ${to}: what stands there stays where it is`, async ({
+        page,
+      }) => {
+        await signInAs(page, "SUPPORT");
+        await watchFill(page);
+        const answers = await holdAnswers(page, {
+          lastFirst,
+          letThrough: true,
+        });
+        await page.goto(from);
+        await untilQuiet(page);
+        await expect(page.locator(BLOCKS)).toHaveCount(0);
+        answers.hold();
+        await press(page);
+        await expect(page.locator(BLOCKS).first()).toBeVisible();
+        await answers.arePending();
+        await forgetFill(page);
+        await expectACalmFill(page, answers);
+      });
+    }
+  });
+
+  test.describe(`The grey rows of a list, on a ${size}`, () => {
+    test.use(use);
+
+    const heightsOfRows = (page: Page) =>
+      page
+        .locator("main tbody tr")
+        .evaluateAll((rows) =>
+          rows.map((row) => row.getBoundingClientRect().height),
+        );
+
+    for (const address of [
+      "/orders",
+      "/master-data/customers",
+      "/master-data/vendors",
+      "/master-data/items",
+    ]) {
+      test(`${address}: are as high as the usual ones`, async ({ page }) => {
+        await signInAs(page, "SUPPORT");
         const answers = await holdAnswers(page);
         await page.goto(address);
         await answers.arePending();
-        // Otherwise the page has nothing to wait for, and this proves nothing.
-        expect(await page.locator(BLOCKS).count()).toBeGreaterThan(0);
-        const before = await wordsOn(page);
-        await forgetFades(page);
+        const [grey = 0] = await heightsOfRows(page);
+        expect(grey).toBeGreaterThan(0);
         await answers.come();
-        const now = await wordsOn(page);
-        const { pushed, away, faded } = await fillOf(page);
-
-        expect
-          .soft(movedBetween(before, now), "words that moved or are gone")
-          .toEqual([]);
-        const shift = pushed.reduce((sum, { by }) => sum + by, 0);
-        expect
-          .soft(shift > PUSHED_AT_MOST ? pushed : [], "what was pushed about")
-          .toEqual([]);
-        expect.soft(away, "times that the whole page went away").toBe(0);
-        expect
-          .soft(
-            cameAgain(before, faded),
-            "words that were there and came again",
-          )
-          .toEqual([]);
-        // What waited for its place has come, the note under the page too, and
-        // nothing of a placeholder is left behind.
-        await expect(page.locator(".dx-melting")).toHaveCount(0);
-        await expect(page.locator(BLOCKS)).toHaveCount(0);
-        await expect.poll(() => keptBack(page)).toEqual([]);
-        await expect(page.getByTestId("demo-mark")).toBeVisible();
+        const rows = await heightsOfRows(page);
+        // Some rows have a line more or less, so this asks for one in three.
+        const usual = rows.filter((height) => Math.abs(height - grey) <= 2);
+        expect(
+          usual.length * 3,
+          `${String(grey)} px, and the rows ${rows.join(", ")}`,
+        ).toBeGreaterThanOrEqual(rows.length);
       });
     }
   });

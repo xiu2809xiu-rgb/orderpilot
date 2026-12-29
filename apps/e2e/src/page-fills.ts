@@ -1,66 +1,9 @@
-import type { Page, Request } from "@playwright/test";
-import { untilQuiet } from "./quiet.js";
+import type { Page } from "@playwright/test";
+import type { Card, Sight, Standing, Words } from "./sights.js";
 
 // What a person sees while a page's records are on their way, and when they
 // come (issue #729): grey blocks, which melt into the words they stood for, and
 // nothing that was there already moves or goes.
-
-/** What the app asks whatever the page is: who is signed in, how one may sign in, and to be told what is new. */
-const BEFORE_A_PAGE = /^\/api\/v1\/(?:auth\/(?:me|options)|live)$/;
-
-function asksForRecords(request: Request): boolean {
-  const { pathname } = new URL(request.url());
-  return (
-    request.method() === "GET" &&
-    pathname.startsWith("/api/") &&
-    !BEFORE_A_PAGE.test(pathname)
-  );
-}
-
-/** How much later each answer comes than the one before it. */
-const APART_MS = 80;
-
-export interface HeldAnswers {
-  /** Waits until the page has its code and its words, and only its records are missing. */
-  readonly arePending: () => Promise<void>;
-  /** Lets the answers come, one after another, and waits until the page is quiet. */
-  readonly come: () => Promise<void>;
-}
-
-/** From now on the page gets no record, until the test lets the answers come. */
-export async function holdAnswers(page: Page): Promise<HeldAnswers> {
-  const held: (() => void)[] = [];
-  let through = false;
-  await page.route("**/api/**", async (route) => {
-    if (!through && asksForRecords(route.request())) {
-      await new Promise<void>((go) => held.push(go));
-    }
-    await route.fallback();
-  });
-  return {
-    arePending: () => untilQuiet(page, { but: asksForRecords }),
-    come: async () => {
-      // An answer can lead to another question, which goes to the end of the row.
-      for (let next = held.shift(); next; next = held.shift()) {
-        next();
-        await page.waitForTimeout(APART_MS);
-      }
-      through = true;
-      await untilQuiet(page);
-    },
-  };
-}
-
-/** Where words stand, from the top left of what the page scrolls. */
-export interface Standing {
-  readonly x: number;
-  readonly y: number;
-  /** Whether some of them is in the window, where a person sees it. */
-  readonly seen: boolean;
-}
-
-/** The words on a page, each with every place it stands at. */
-export type Words = Readonly<Record<string, readonly Standing[]>>;
 
 /** What happened on a page while it filled in. */
 export interface Fill {
@@ -80,6 +23,8 @@ interface Notes {
   hold: number | null;
   /** What a person can read in these parts of the page now. */
   wordsIn: (parts: readonly Element[]) => Record<string, Standing[]>;
+  /** The cards in this part of the page now. */
+  cardsIn: (part: Element) => Card[];
 }
 
 type NotingWindow = Window & { opFill: Notes };
@@ -87,9 +32,23 @@ type NotingWindow = Window & { opFill: Notes };
 /** Notes from the first moment what happens on each page that is opened from now on. */
 export async function watchFill(page: Page): Promise<void> {
   await page.addInitScript(() => {
+    const isShown = (element: Element) =>
+      element.checkVisibility({ visibilityProperty: true });
+    const standingOf = ({ left, right, top, bottom }: DOMRect): Standing => ({
+      x: left,
+      y: top + (document.querySelector("main")?.scrollTop ?? 0),
+      seen: right > 0 && bottom > 0 && left < innerWidth && top < innerHeight,
+    });
+    const nameOf = (node: Node | null) => {
+      const element = node instanceof Element ? node : node?.parentElement;
+      if (!element) return "something that has gone";
+      const words = element.textContent.trim().replace(/\s+/g, " ");
+      const look = element.getAttribute("class")?.split(" ").slice(0, 3) ?? [];
+      return `${[element.tagName.toLowerCase(), ...look].join(".")} "${words.slice(0, 40)}"`;
+    };
+
     const wordsIn: Notes["wordsIn"] = (parts) => {
       const found: Record<string, Standing[]> = {};
-      const scrolled = document.querySelector("main")?.scrollTop ?? 0;
       for (const element of parts.flatMap((part) => [
         part,
         ...part.querySelectorAll("*"),
@@ -100,36 +59,30 @@ export async function watchFill(page: Page): Promise<void> {
             child.nodeType === Node.TEXT_NODE &&
             child.textContent?.replace("\u200b", "").trim(),
         );
-        if (!says || !element.checkVisibility({ visibilityProperty: true }))
-          continue;
+        if (!says || !isShown(element)) continue;
         if (element.closest('[data-slot="skeleton"], .dx-bone, .sr-only'))
           continue;
-        const { left, right, top, bottom } = element.getBoundingClientRect();
-        (found[`${element.tagName} ${element.textContent}`] ??= []).push({
-          x: left,
-          y: top + scrolled,
-          seen:
-            right > 0 && bottom > 0 && left < innerWidth && top < innerHeight,
-        });
+        (found[`${element.tagName} ${element.textContent}`] ??= []).push(
+          standingOf(element.getBoundingClientRect()),
+        );
       }
       return found;
     };
+    const cardsIn: Notes["cardsIn"] = (part) =>
+      [...part.querySelectorAll(".dx-card")].filter(isShown).map((card) => {
+        const box = card.getBoundingClientRect();
+        return { ...standingOf(box), width: box.width, name: nameOf(card) };
+      });
     const notes: Notes = {
       pushed: [],
       away: 0,
       faded: [],
       hold: null,
       wordsIn,
+      cardsIn,
     };
     (window as unknown as NotingWindow).opFill = notes;
 
-    const nameOf = (node: Node | null) => {
-      const element = node instanceof Element ? node : node?.parentElement;
-      if (!element) return "something that has gone";
-      const words = element.textContent.trim().replace(/\s+/g, " ");
-      const look = element.getAttribute("class")?.split(" ").slice(0, 3) ?? [];
-      return `${[element.tagName.toLowerCase(), ...look].join(".")} "${words.slice(0, 40)}"`;
-    };
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as unknown as {
         value: number;
@@ -188,7 +141,17 @@ export async function forgetFades(page: Page): Promise<void> {
   });
 }
 
-/** What has happened on the page since it was opened. */
+/** Everything until now is forgotten, for a page that another one led to. */
+export async function forgetFill(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const notes = (window as unknown as NotingWindow).opFill;
+    notes.pushed.length = 0;
+    notes.faded.length = 0;
+    notes.away = 0;
+  });
+}
+
+/** What has happened on the page since it was opened, or since it was forgotten. */
 export function fillOf(page: Page): Promise<Fill> {
   return page.evaluate(() => {
     const notes = (window as unknown as NotingWindow).opFill;
@@ -200,55 +163,12 @@ export function fillOf(page: Page): Promise<Fill> {
   });
 }
 
-/** What a person can read on the page now, and where. */
-export function wordsOn(page: Page): Promise<Words> {
-  return page.evaluate(() => {
-    const notes = (window as unknown as NotingWindow).opFill;
-    const main = document.querySelector("main");
-    if (!main) throw new Error("There is no page.");
-    return notes.wordsIn([main]);
+/** What a person sees on the page now. */
+export function sightOf(page: Page): Promise<Sight> {
+  return page.locator("main").evaluate((part) => {
+    const { wordsIn, cardsIn } = (window as unknown as NotingWindow).opFill;
+    return { words: wordsIn([part]), cards: cardsIn(part) };
   });
-}
-
-/** A hair more than the rounding of a line of text. */
-const SAME_PLACE_PX = 3;
-
-const awayFrom = (was: Standing) => (is: Standing) => ({
-  x: is.x - was.x,
-  y: is.y - was.y,
-  by: Math.max(Math.abs(is.x - was.x), Math.abs(is.y - was.y)),
-});
-
-/** The words that a person saw on the page before, and that stand somewhere else now or are gone. */
-export function movedBetween(before: Words, now: Words): string[] {
-  return Object.entries(before).flatMap(([what, places]) =>
-    places
-      .filter(({ seen }) => seen)
-      .flatMap((was) => {
-        const [nearest] = (now[what] ?? [])
-          .map(awayFrom(was))
-          .sort((one, other) => one.by - other.by);
-        if (!nearest) return [`${what}: gone`];
-        return nearest.by <= SAME_PLACE_PX
-          ? []
-          : [`${what}: x ${nearest.x.toFixed(1)}, y ${nearest.y.toFixed(1)}`];
-      }),
-  );
-}
-
-/** The words that a person saw all the time, and that came in slowly all the same, as if they were new. */
-export function cameAgain(before: Words, faded: Words): string[] {
-  return Object.entries(before)
-    .filter(([what, places]) =>
-      places.some(
-        (was) =>
-          was.seen &&
-          (faded[what] ?? []).some(
-            (is) => awayFrom(was)(is).by <= SAME_PLACE_PX,
-          ),
-      ),
-    )
-    .map(([what]) => what);
 }
 
 /** The grey blocks of the page itself, without the ones that only show what a block looks like. */
@@ -264,4 +184,11 @@ export function keptBack(page: Page): Promise<string[]> {
         .filter((part) => getComputedStyle(part).opacity !== "1")
         .map((part) => part.textContent.trim().slice(0, 60)),
     );
+}
+
+/** How far the page runs out of the room it has beside the menu, in pixels. */
+export function runsOutBy(page: Page): Promise<number> {
+  return page
+    .locator("main")
+    .evaluate((main) => main.scrollWidth - main.clientWidth);
 }
