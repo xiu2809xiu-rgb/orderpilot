@@ -17,6 +17,7 @@ import { axeViolations } from "@/test/axe";
 import { choose } from "@/test/choose";
 import { sessionFor } from "@/test/fixtures";
 import { headBlocks } from "@/test/headBlocks";
+import { pressTwice } from "@/test/pressTwice";
 import { ListPage } from "./ListPage";
 import { printer } from "./printDocument";
 import type { ListAction, ListFilter, ListResult } from "./types";
@@ -349,7 +350,7 @@ describe("the action bar", () => {
       permission: "orders.read",
       reasoned: {
         title: "Void item I-0001",
-        confirmLabel: "Void item",
+        confirmLabel: "Hold to void item",
         doneMessage: (rows) => `Voided ${rows[0]?.no ?? ""}`,
         run,
       },
@@ -361,9 +362,10 @@ describe("the action bar", () => {
       name: "Void item I-0001",
     });
 
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Void item" }),
-    );
+    const confirm = within(dialog).getByRole("button", {
+      name: "Hold to void item",
+    });
+    await userEvent.click(confirm);
     expect(await within(dialog).findByText("Enter a reason")).toBeVisible();
     expect(run).not.toHaveBeenCalled();
 
@@ -371,7 +373,7 @@ describe("the action bar", () => {
       within(dialog).getByLabelText(/Reason/),
       "Duplicate of I-0002",
     );
-    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    pressTwice(confirm);
     await waitFor(() => {
       expect(run).toHaveBeenCalledWith([FIRST], "Duplicate of I-0002");
     });

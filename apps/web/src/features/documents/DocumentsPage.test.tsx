@@ -26,6 +26,7 @@ import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
 import { choose } from "@/test/choose";
 import { errorBody, sessionFor } from "@/test/fixtures";
+import { pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
 import DocumentsPage from "./DocumentsPage";
 
@@ -409,8 +410,8 @@ describe("a delete on the review page", () => {
         screen.getByRole("button", { name: "Delete upload" }),
       );
       const dialog = await screen.findByRole("dialog");
-      await userEvent.click(
-        within(dialog).getByRole("button", { name: "Delete upload" }),
+      pressTwice(
+        within(dialog).getByRole("button", { name: "Hold to delete" }),
       );
       await waitFor(() => {
         expect(deleted).toHaveBeenCalled();

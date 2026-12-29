@@ -2,7 +2,7 @@ import { orderCancelInputSchema } from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorPanel, ProgressButton, toast } from "@/components/common";
+import { ErrorPanel, HoldButton, toast } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,7 +19,8 @@ import { workflowsCancelShortOrder } from "@/lib/api/generated/endpoints/workflo
 /**
  * Asks Support why before cancelling an order held for short stock (#251,
  * point 5). A cancel cannot be undone here, so focus starts on "Keep the
- * order", the reason is required, and the toast offers no Undo.
+ * order", the reason is required, the button is held (ADR 0124), and the toast
+ * offers no Undo.
  */
 export function CancelOrderDialog({
   orderNo,
@@ -112,15 +113,14 @@ export function CancelOrderDialog({
           >
             {t("cancel.keep")}
           </Button>
-          <ProgressButton
-            type="button"
-            variant="destructive"
+          <HoldButton
             className="min-h-11"
             progress={cancel.isPending ? "working" : "idle"}
-            onClick={confirm}
+            ready={orderCancelInputSchema.safeParse({ reason }).success}
+            onConfirm={confirm}
           >
             {t("cancel.confirm")}
-          </ProgressButton>
+          </HoldButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -11,6 +11,7 @@ import {
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
 import { held } from "@/test/held";
+import { pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
 import OrderStepsPage from "./OrderStepsPage";
@@ -125,8 +126,8 @@ describe("Support's cancel of a short-stock hold (#251, point 5)", () => {
       expect(keep).toHaveFocus();
     });
     expect(await axeViolations(dialog)).toEqual([]);
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Cancel the order" }),
+    pressTwice(
+      within(dialog).getByRole("button", { name: "Hold to cancel the order" }),
     );
     expect(within(dialog).getByRole("alert")).toHaveTextContent(
       "Say why the order is cancelled.",
@@ -157,8 +158,8 @@ describe("Support's cancel of a short-stock hold (#251, point 5)", () => {
       within(dialog).getByRole("textbox", { name: "Why is it cancelled?" }),
       { target: { value: `  ${WHY}  ` } },
     );
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Cancel the order" }),
+    pressTwice(
+      within(dialog).getByRole("button", { name: "Hold to cancel the order" }),
     );
 
     const notice = await screen.findByRole("region", {
@@ -177,7 +178,7 @@ describe("Support's cancel of a short-stock hold (#251, point 5)", () => {
     expect(toast?.undo).toBeUndefined();
   });
 
-  it("shows the ring on Cancel the order until the dialog closes, and Keep the order waits", async () => {
+  it("shows the ring on the button until the dialog closes, and Keep the order waits", async () => {
     const answer = held();
     server.use(
       getWorkflowsOrderFlowMockHandler(flow(false)),
@@ -194,10 +195,10 @@ describe("Support's cancel of a short-stock hold (#251, point 5)", () => {
     );
 
     const confirm = within(dialog).getByRole("button", {
-      name: "Cancel the order",
+      name: "Hold to cancel the order",
     });
     const seen = watchProgress(confirm);
-    fireEvent.click(confirm);
+    pressTwice(confirm);
 
     await waitFor(() => {
       expect(seen).toEqual(["at rest", "working"]);
@@ -250,8 +251,8 @@ describe("Support's cancel of a short-stock hold (#251, point 5)", () => {
       within(dialog).getByRole("textbox", { name: "Why is it cancelled?" }),
       { target: { value: WHY } },
     );
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Cancel the order" }),
+    pressTwice(
+      within(dialog).getByRole("button", { name: "Hold to cancel the order" }),
     );
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(

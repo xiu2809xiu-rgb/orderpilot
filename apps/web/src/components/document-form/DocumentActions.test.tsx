@@ -20,6 +20,7 @@ import { useZodForm } from "@/components/form";
 import { signInAs } from "@/components/form/kitHarness";
 import i18n from "@/i18n";
 import { ApiError } from "@/lib/api/errors";
+import { pressTwice } from "@/test/pressTwice";
 import { useSessionStore } from "@/stores/session";
 import { z } from "zod";
 import { DocumentActionBar } from "./DocumentActionBar";
@@ -157,7 +158,7 @@ describe("one action at a time", () => {
           permission: "orders.read",
           reasoned: {
             title: "Void this order?",
-            confirmLabel: "Void order",
+            confirmLabel: "Hold to void order",
             doneMessage: "SO-1 voided",
             run: voidRun,
           },
@@ -169,7 +170,7 @@ describe("one action at a time", () => {
       await screen.findByRole("textbox", { name: /Reason/ }),
       "Customer withdrew",
     );
-    await userEvent.click(btn("Void order"));
+    pressTwice(btn("Hold to void order"));
     await waitFor(() => {
       expect(voidRun).toHaveBeenCalled();
     });

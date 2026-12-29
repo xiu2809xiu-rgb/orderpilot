@@ -30,6 +30,7 @@
   "reason": {
     "label": "Reason",
     "hint": "Say why. The record is kept, and the reason is shown with it. Ctrl+Enter confirms.",
+    "holdHint": "Say why. The record is kept, and the reason is shown with it.",
     "description": "Give the reason for this change.",
     "cancel": "Cancel"
   },

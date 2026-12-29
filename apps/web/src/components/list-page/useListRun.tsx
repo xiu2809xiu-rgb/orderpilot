@@ -47,6 +47,7 @@ export function useListRun<Row>(clearSelection: () => void): {
         title={reasoned.title}
         {...(reasoned.description ? { description: reasoned.description } : {})}
         confirmLabel={reasoned.confirmLabel}
+        hold={asking.action.kind === "void"}
         doneMessage={reasoned.doneMessage(asking.rows)}
         onConfirm={async (reason) => {
           const result = await reasoned.run(asking.rows, reason);

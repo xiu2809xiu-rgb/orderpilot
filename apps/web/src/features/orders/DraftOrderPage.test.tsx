@@ -5,6 +5,7 @@ import i18n from "@/i18n";
 import { draftKey, writeDraft } from "@/lib/draft-store";
 import { axeViolations } from "@/test/axe";
 import { sessionFor } from "@/test/fixtures";
+import { pressTwice } from "@/test/pressTwice";
 import { fromDetail } from "./orderFormValues";
 import {
   answerWrite,
@@ -238,7 +239,7 @@ describe("a draft order's page", () => {
       await screen.findByRole("textbox", { name: /Reason/ }),
       "Customer withdrew the PO",
     );
-    await user.click(screen.getByRole("button", { name: "Void order" }));
+    pressTwice(screen.getByRole("button", { name: "Hold to void order" }));
     expect(
       await screen.findByText("This order is void. It cannot be changed."),
     ).toBeVisible();
