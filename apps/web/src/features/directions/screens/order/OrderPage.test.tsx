@@ -178,7 +178,9 @@ describe("the order page", () => {
     await user.click(within(tabs).getByRole("tab", { name: /^Checks/ }));
     expect(await screen.findByText("Rule quantity")).toBeVisible();
 
-    await user.click(within(tabs).getByRole("tab", { name: /^Activity/ }));
+    const activity = within(tabs).getByRole("tab", { name: /^Activity/ });
+    expect(activity).toHaveTextContent(/^Activity[1-9]\d*$/);
+    await user.click(activity);
     // Found by name: right after the click the Checks panel can still be the
     // visible one, and a slow runner would read it instead.
     const events = await screen.findByRole("tabpanel", { name: /^Activity/ });

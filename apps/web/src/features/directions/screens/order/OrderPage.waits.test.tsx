@@ -164,8 +164,15 @@ describe("the order page's one wait", () => {
     const session = sessionFor("MANAGEMENT");
     expect(session.permissions).not.toContain("tasks.complete");
     useSessionStore.setState({ status: "active", session });
-    open();
+    const calls = stubApi();
+    stubFlow(() => flowOf(ORDER));
+    const client = open();
     await isThere();
+    await stillAsks(client, 0);
+    // The server would refuse it, and every refusal is written down.
+    expect(calls.filter((call) => call.includes("/workflows/tasks"))).toEqual(
+      [],
+    );
   });
 
   it("does not last until the tracker's steps are there for an order entered here", async () => {
@@ -236,6 +243,15 @@ describe("the order page's one wait", () => {
       await screen.findByRole("button", { name: "Try again" }),
     ).toBeVisible();
     expect(client.isFetching()).toBe(1);
+  });
+
+  it("ends for an order that is not this person's to see, with nothing to try again", async () => {
+    refuse([THE_ORDER], 403, errorBody("FORBIDDEN"));
+    open();
+    expect(
+      await screen.findByText("You do not have access to this"),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("is made again for the next try, which asks for all that failed", async () => {
@@ -313,6 +329,21 @@ describe("the order page's one wait", () => {
     expect(screen.queryByText(WAITS)).toBeNull();
     letGo();
     expect(await screen.findByText(WAITS)).toBeVisible();
+  });
+
+  it("ends with no word of a document to confirm when only another order has one", async () => {
+    const calls = stubApi({ toConfirm: ["SO-0002"] });
+    stubFlow(() => flowOf(ORDER));
+    const client = open(undefined, "?tab=documents");
+    await isThere();
+    await stillAsks(client, 0);
+    expect(screen.queryByText(WAITS)).toBeNull();
+    // Only the first few come back, so the question has to name the order.
+    const asked = calls.filter((call) =>
+      call.includes("documentToConfirm=true"),
+    );
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain(`search=${ORDER}`);
   });
 
   it("is over for good: a part that is asked for again takes nothing away", async () => {
