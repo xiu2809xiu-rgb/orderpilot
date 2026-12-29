@@ -229,8 +229,9 @@ test.describe("The button that is held, under a finger", () => {
     const before = await top();
     const finger = await fingerOn(page, button);
     await finger.down();
-    await finger.move(6, 12);
-    await finger.move(-6, -12);
+    // Further than a page waits for before it scrolls, and still on the button.
+    await finger.move(10, 18);
+    await finger.move(-10, -18);
     await expect(button).toHaveAccessibleName(LET_GO);
     await expect(confirmed(page)).toHaveCount(0);
     await finger.up();
