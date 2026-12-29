@@ -29,9 +29,15 @@ describe("the arguments of the demo reset (#731)", () => {
     expect(parseDemoResetArgs(argv)).toEqual({ ok: false });
   });
 
-  it("says each exit code", () => {
-    for (const code of Object.values(EXIT)) {
-      expect(USAGE).toMatch(new RegExp(`\\b${String(code)} `));
+  it("ends each way with the code that its usage line gives for it", () => {
+    for (const [code, words] of [
+      [EXIT.done, "done"],
+      [EXIT.usage, "usage error"],
+      [EXIT.refused, "refused"],
+      [EXIT.failed, "could not run and changed nothing"],
+      [EXIT.leftOver, "reset, with something left over"],
+    ] as const) {
+      expect(USAGE).toContain(`${String(code)} ${words}`);
     }
   });
 });

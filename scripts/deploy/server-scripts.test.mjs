@@ -464,7 +464,7 @@ docker() {
     assert.deepEqual(copies(), [COPY]);
   });
 
-  it("keeps the copies of a week, and nothing that a failed one left behind", () => {
+  it("removes what is more than a week old, also what a failed copy left behind", () => {
     for (const [name, days] of [
       ["db-2026-12-20.dump", 8.5],
       ["db-2026-12-20.dump.partial", 8.5],

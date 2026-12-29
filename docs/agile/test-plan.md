@@ -567,6 +567,8 @@ Each row is a case some test must cover. The story is the one that brings the te
 | L9  | The first release that works, on a server started by hand        | It records the version that ran as the one to go back to, and keeps its images          | Script | Today (#721) |
 | L10 | A release on a server where nothing answers yet                  | It records that there is nothing to go back to                                          | Script | Today (#721) |
 | L11 | A release whose images or migrations fail                        | What runs is not restarted, and the tag of the last release is back in `.env`           | Script | Today (#721) |
+| L12 | Somebody goes back to the release before by hand                 | It runs again, and the record says that the two changed places                          | Script | Today (#731) |
+| L13 | The release before does not start, or there is none              | An error that says so. The tag in use stays in `.env`                                   | Script | Today (#731) |
 
 ### The demo starts fresh every night (platform, #731)
 
@@ -597,6 +599,7 @@ The whole of it was also rehearsed on a GitHub machine, with the production comp
 | N21 | The demo starts fresh while a page is open, or while somebody types                                                       | A dialog says so and has one button, to the sign-in page. What was typed is gone                                             | Component, end-to-end | Today (#731) |
 | N22 | A session only ran out                                                                                                    | The page and what was typed in it stay                                                                                       | End-to-end            | Today (#731) |
 | N23 | The sentence on the sign-in page that the demo starts fresh                                                               | It stands there only while the last reset is less than 36 hours old                                                          | Component, unit       | Today (#731) |
+| N24 | A copy on the server, or what a failed one left there, is more than a week old                                            | The next copy removes it. What is younger stays                                                                              | Script                | Today (#731) |
 
 ### Platform and UI
 
