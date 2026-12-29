@@ -5,7 +5,13 @@ import {
 } from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { API, call, demoSignIn, type Browser } from "../support/auth.js";
+import {
+  API,
+  adminByPassword,
+  call,
+  demoSignIn,
+  type Browser,
+} from "../support/auth.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 
@@ -86,6 +92,7 @@ describe("the tracker list's order values, masked by the caller's role (#291)", 
     for (const role of [...PRICES, ...NO_PRICES, "SYSTEM_ADMIN"] as const) {
       sessions.set(role, await demoSignIn(t, role));
     }
+    sessions.set("SYSTEM_ADMIN", await adminByPassword(t));
   });
   afterAll(async () => {
     await t.close();
