@@ -193,6 +193,32 @@ test.describe("The button that is held, with a mouse and a keyboard", () => {
     }
     expect(seen.at(-1)).toMatchObject({ covers: 1, opacity: 1 });
   });
+
+  test("fills a bar at its foot in a contrast theme, where a tint is lost", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    const button = await openKitSheet(page);
+    await button.click();
+    await expect(button).toHaveAccessibleName(AGAIN);
+    const { ground, bar, high, wide } = await button.evaluate((el) => {
+      const fill = el.querySelector(".hold-fill");
+      if (!fill) throw new Error("The button has no fill.");
+      const { width, height } = fill.getBoundingClientRect();
+      return {
+        ground: getComputedStyle(el).backgroundColor,
+        bar: getComputedStyle(fill).backgroundColor,
+        high: height,
+        wide: width / el.getBoundingClientRect().width,
+      };
+    });
+    const rgb = (colour: string) => colour.match(/[\d.]+/g)?.slice(0, 3);
+    // A solid colour has three numbers, and one that is seen through has a fourth.
+    expect(bar).toMatch(/^rgb\(/);
+    expect(rgb(bar)).not.toEqual(rgb(ground));
+    expect(high).toBe(4);
+    expect(wide).toBeCloseTo(0.5, 2);
+  });
 });
 
 test.describe("The same button with motion on", () => {
