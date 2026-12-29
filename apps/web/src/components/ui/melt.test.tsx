@@ -13,6 +13,7 @@ import {
   vi,
 } from "vitest";
 import { Bone } from "@/app/shell/skeletons/Bone";
+import { StandIn } from "@/components/common/StandIn";
 import { fakeMotion, type FakeRun } from "@/test/fakeMotion";
 import { must } from "@/test/must";
 import { melt } from "./placeholderRef";
@@ -28,12 +29,16 @@ const clock = performance.now.bind(performance);
 let runs: FakeRun[];
 /** How much later it is than the clock says. */
 let later = 0;
+/** Not in the page: a block is measured while it goes, and its colour must stand till then. */
+const sheet = document.createElement("style");
+sheet.textContent = `.dx-bone, [data-slot="skeleton"] { background-color: ${GREY}; }`;
 
 beforeAll(async () => {
   await melt.load();
 });
 
 beforeEach(() => {
+  document.head.append(sheet);
   runs = fakeMotion();
   later = 0;
   vi.spyOn(performance, "now").mockImplementation(() => clock() + later);
@@ -41,16 +46,14 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  sheet.remove();
 });
 
 /** A page as the shell draws it: one child of `main` holds it. */
 const page = (children: ReactNode) => (
-  <>
-    <style>{`.dx-bone, [data-slot="skeleton"] { background-color: ${GREY}; }`}</style>
-    <main>
-      <div data-testid="page">{children}</div>
-    </main>
-  </>
+  <main>
+    <div data-testid="page">{children}</div>
+  </main>
 );
 
 /** Draws a page that waits and then, some time later, what it waited for. */
@@ -59,7 +62,7 @@ async function fills(waiting: ReactNode, there: ReactNode, after = 60) {
   const stood = [
     ...document.querySelectorAll('[data-slot="skeleton"], .dx-bone'),
   ].map(placeOf);
-  later = after;
+  later += after;
   rerender(page(there));
   await Promise.resolve();
   return stood;
@@ -129,7 +132,10 @@ describe("a placeholder that goes", () => {
       expect(options.easing).toBe(token("ease-out"));
     }
     const melting = must(runs.find(({ entry }) => entry === layerOf()));
-    expect(melting.first).toEqual({ opacity: 1 });
+    expect([melting.first, melting.last]).toEqual([
+      { opacity: 1 },
+      { opacity: 0 },
+    ]);
     // Until it is taken away, it stays as it ended.
     expect(melting.options.fill).toBe("forwards");
     melting.finish();
@@ -137,11 +143,15 @@ describe("a placeholder that goes", () => {
     expect(screen.getByText("10 days late")).toBeVisible();
   });
 
-  it("takes the card around it along, which stands under its blocks", async () => {
+  it("takes the card around it along as it was drawn, under its blocks", async () => {
     await fills(
       <section
         key="waiting"
-        style={{ border: "1px solid", borderRadius: "16px" }}
+        style={{
+          border: "1px dashed rgb(1, 2, 3)",
+          borderRadius: "16px",
+          boxShadow: "rgb(4, 5, 6) 0px 1px 2px",
+        }}
       >
         <Skeleton />
       </section>,
@@ -151,12 +161,35 @@ describe("a placeholder that goes", () => {
       "1px",
       "0px",
     ]);
-    expect(must(pictures()[0]).style.borderRadius).toBe("16px");
+    const { style } = must(pictures()[0]);
+    expect(style.borderColor).toBe("rgb(1, 2, 3)");
+    expect(style.borderStyle).toBe("dashed");
+    expect(style.borderRadius).toBe("16px");
+    expect(style.boxShadow).toBe("rgb(4, 5, 6) 0px 1px 2px");
+  });
+
+  it.each([
+    ["a colour", { backgroundColor: "rgb(1, 2, 3)" }],
+    ["a gradient", { backgroundImage: "linear-gradient(red, blue)" }],
+  ])("takes a card along that is drawn only with %s", async (_, style) => {
+    await fills(
+      <section key="waiting" style={style}>
+        <Skeleton />
+      </section>,
+      <section key="there">10 days late</section>,
+    );
+    expect(pictures()).toHaveLength(2);
+    for (const [name, value] of Object.entries(style)) {
+      expect(must(pictures()[0]).style).toHaveProperty(
+        name,
+        value.replace("red, blue", "rgb(255, 0, 0), rgb(0, 0, 255)"),
+      );
+    }
   });
 
   it("is drawn as strongly as it was, and only as far as its card let it be seen", async () => {
     const [stood] = await fills(
-      <div style={{ opacity: "0.5", overflowY: "auto" }}>
+      <div style={{ opacity: "0.5", overflow: "auto" }}>
         <Skeleton />
       </div>,
       <p>10 days late</p>,
@@ -193,6 +226,28 @@ describe("a placeholder that goes", () => {
     expect(pictures().map(({ style }) => style.borderWidth)).toEqual(["0px"]);
   });
 
+  it.each([
+    ["under", "innerHeight", "top"],
+    ["beside", "innerWidth", "left"],
+  ] as const)(
+    "leaves no picture of what stood %s the window, and one of a single pixel in it",
+    async (_, size, edge) => {
+      const picturesWith = async (pixels: number) => {
+        const { rerender, unmount } = render(page(<Skeleton />));
+        const block = must(document.querySelector('[data-slot="skeleton"]'));
+        vi.stubGlobal(size, placeOf(block)[edge] + pixels);
+        later += 60;
+        rerender(page(<p>10 days late</p>));
+        await Promise.resolve();
+        const { length } = pictures();
+        unmount();
+        return length;
+      };
+      expect(await picturesWith(0)).toBe(0);
+      expect(await picturesWith(1)).toBe(1);
+    },
+  );
+
   it("melts in its dialog, not in the page behind it", async () => {
     const dialog = (children: ReactNode) =>
       createPortal(<div role="dialog">{children}</div>, document.body);
@@ -214,6 +269,13 @@ describe("a placeholder that goes", () => {
     await fills(<Skeleton />, <p>10 days late</p>);
     expect(runs).toEqual([]);
     expect(layerOf()).toBeNull();
+  });
+
+  it("is gone at once in a browser that cannot animate", async () => {
+    Reflect.deleteProperty(Element.prototype, "animate");
+    await fills(<Skeleton />, <p>10 days late</p>);
+    expect(layerOf()).toBeNull();
+    expect(screen.getByText("10 days late")).toBeVisible();
   });
 
   it("is gone at once when it was hardly drawn, for that would only flicker", async () => {
@@ -277,6 +339,17 @@ describe("what comes in the place of a placeholder", () => {
     });
   });
 
+  it("is nothing where nothing came: only the block melts away", async () => {
+    await fills(
+      <p>
+        <Skeleton />
+      </p>,
+      <p />,
+    );
+    expect(pictures()).toHaveLength(1);
+    expect(fadingIn()).toEqual([]);
+  });
+
   it("fades in with its place when it is only words", async () => {
     await fills(
       <p>
@@ -311,6 +384,34 @@ describe("what comes in the place of a placeholder", () => {
     expect(pictures().map(({ style }) => style.borderWidth)).toEqual(["0px"]);
   });
 
+  it("does not fade either where words under the block are drawn again by themselves", async () => {
+    await fills(
+      <>
+        <Skeleton />
+        <p key="waiting">Synthetic demo data</p>
+      </>,
+      <>
+        <h2>3 lines</h2>
+        <p key="there">Synthetic demo data</p>
+      </>,
+    );
+    expect(fadingIn()).toEqual(["3 lines"]);
+  });
+
+  it("fades in as one card, though it holds a line or a drawing with no words, as the placeholder did", async () => {
+    await fills(
+      <article key="waiting">
+        <hr />
+        <Skeleton />
+      </article>,
+      <article key="there">
+        <hr />
+        <p>10 days late</p>
+      </article>,
+    );
+    expect(must(runs.at(-1)).entry.tagName).toBe("ARTICLE");
+  });
+
   it.each([
     [
       "lay under a block",
@@ -337,15 +438,15 @@ describe("what comes in the place of a placeholder", () => {
     expect(fadingIn()).toEqual(["Mock"]);
   });
 
-  it("fades in though another block still waits beside it", async () => {
+  it("fades in though another block still waits beside it, which stays as it is", async () => {
     await fills(
       <>
         <Skeleton key="first" />
-        <Skeleton key="second" />
+        <StandIn key="second">Synthetic demo data</StandIn>
       </>,
       <>
         <p key="there">10 days late</p>
-        <Skeleton key="second" />
+        <StandIn key="second">Synthetic demo data</StandIn>
       </>,
     );
     expect(pictures()).toHaveLength(1);

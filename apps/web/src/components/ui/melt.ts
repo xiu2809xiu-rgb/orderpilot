@@ -70,13 +70,12 @@ function note(element: Element, noted: Map<Element, Seen>): Seen {
     bottom: window.innerHeight,
   };
   const box = both(outer, element.getBoundingClientRect());
-  const cuts = style.overflowX !== "visible" || style.overflowY !== "visible";
   const seen = {
     element,
     holder,
     children: new Set(element.children),
     box,
-    opening: cuts ? box : outer,
+    opening: style.overflow === "visible" ? outer : box,
     strength: (holder?.strength ?? 1) * Number(style.opacity),
     drawn: Object.fromEntries(
       DRAWN.map((name) => [name, style[name]]),
@@ -140,7 +139,6 @@ function meltIn(
     (box) =>
       wasDrawn(box) && !wordsIn(box.element).some((words) => again.has(words)),
   );
-  if (boxes.length === 0) return;
   const layer = document.createElement("div");
   layer.className = "dx-melting";
   layer.setAttribute("aria-hidden", "true");
@@ -214,7 +212,6 @@ export function meltWhatGoes(standing: ReadonlyMap<HTMLElement, number>): void {
     const seen = note(block, noted);
     if (wasDrawn(seen)) rooms.set(seen, room);
   }
-  if (rooms.size === 0) return;
   noting = true;
   queueMicrotask(() => {
     noting = false;

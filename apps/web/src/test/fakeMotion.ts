@@ -4,6 +4,7 @@ import { onTestFinished, vi } from "vitest";
 export interface FakeRun {
   entry: Element;
   first: Keyframe;
+  last: Keyframe;
   options: KeyframeAnimationOptions;
   cancelled: boolean;
   /** How far it has come, from 0 to 1, and null once it is over. */
@@ -14,10 +15,10 @@ export interface FakeRun {
 
 /**
  * jsdom lays nothing out and animates nothing. With this every element stands
- * 10 px under the one before it in the page, 100 px wide and 36 px high, and
- * every animation is noted, so a test sees where a thing sets off and says when
- * it arrives. Returns the runs so far. All of it goes when the test ends, also
- * when it fails.
+ * 10 px under the one before it in the page and 7 px from its left edge, 100 px
+ * wide and 36 px high, and every animation is noted, so a test sees where a
+ * thing sets off and says when it arrives. Returns the runs so far. All of it
+ * goes when the test ends, also when it fails.
  */
 export function fakeMotion(): FakeRun[] {
   const runs: FakeRun[] = [];
@@ -25,13 +26,14 @@ export function fakeMotion(): FakeRun[] {
     .spyOn(HTMLElement.prototype, "getBoundingClientRect")
     .mockImplementation(function (this: HTMLElement) {
       const at = [...document.querySelectorAll("*")].indexOf(this);
-      return at < 0 ? new DOMRect() : new DOMRect(0, at * 10, 100, 36);
+      return at < 0 ? new DOMRect() : new DOMRect(7, at * 10, 100, 36);
     });
   Element.prototype.animate = function (this: Element, frames, options) {
     const ends: (() => void)[] = [];
     const run: FakeRun = {
       entry: this,
       first: (frames as Keyframe[])[0] ?? {},
+      last: (frames as Keyframe[]).at(-1) ?? {},
       options: options as KeyframeAnimationOptions,
       cancelled: false,
       progress: 0,
