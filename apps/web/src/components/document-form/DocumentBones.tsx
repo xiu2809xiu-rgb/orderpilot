@@ -19,7 +19,7 @@ function FieldBones({ hint, wide }: { hint?: string; wide?: boolean }) {
 /** What the form says first, in a frame of its own: a name and a few lines. */
 function NoticeBones() {
   return (
-    <div className="grid gap-s2 rounded-md border px-s2 py-s2">
+    <div className="grid grid-cols-1 gap-s2 rounded-md border px-s2 py-s2">
       <Skeleton className="h-5 w-28" />
       <Skeleton className="h-5 w-xl max-w-full" />
       <Skeleton className="h-5 w-md max-w-full" />

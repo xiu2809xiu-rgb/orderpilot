@@ -68,11 +68,20 @@ export function OrderSkeleton() {
             </div>
             <div className="od-fact od-status-held">
               <Skeleton className="h-4 w-12" />
-              <Skeleton className="mt-0.5 h-5 w-28" />
+              <Skeleton className="mt-0.5 h-5 w-20" />
             </div>
           </div>
+          {/* Most orders have a reason here, of two lines. */}
+          <div className="od-status-sentence flex flex-col">
+            <Skeleton className="my-0.5 h-4" />
+            <Skeleton className="my-0.5 h-4 w-3/5" />
+          </div>
           <div className="od-latest">
-            <Skeleton className="h-5 w-96 max-w-full" />
+            {/* One line, or two on a phone. */}
+            <div className="flex w-96 max-w-full flex-col">
+              <Skeleton className="my-0.5 h-4" />
+              <Skeleton className="my-0.5 h-4 w-1/3 sm:hidden" />
+            </div>
             <Skeleton className="h-8 w-20 pointer-coarse:h-11" />
           </div>
         </div>
@@ -97,7 +106,7 @@ export function OrderSkeleton() {
             <Skeleton className="h-6 w-48 max-w-full" />
           </div>
           <div className="od-rail-scroll overflow-hidden">
-            <div className="jr min-h-26" data-size="full">
+            <div className="jr min-h-25.5 max-md:min-h-30" data-size="full">
               {Array.from({ length: STEPS }, (_, index) => (
                 <div key={index} className="jr-step">
                   <Skeleton className="size-6.5 rounded-full" />

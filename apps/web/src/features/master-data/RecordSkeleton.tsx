@@ -1,19 +1,45 @@
 import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import "@/components/common/page-header.css";
 import "./record.css";
 
-/** The rows a record's list is drawn with while it loads. */
-const ROWS = 3;
-
-/** What one kind of record has that another has not. */
+/** What one kind of record usually has, where another has something else. */
 export interface RecordShape {
   /** A line under the name. */
   line?: boolean;
   /** A button of its own. */
   button?: boolean;
+  /** The lines that the sentence of its first card takes on a phone. */
+  sentence: 1 | 2;
+  /** The lines that the note under that sentence takes on a phone, 0 for none. */
+  note: 0 | 1 | 2;
+  /** What stands under the other figure of that card. */
+  under?: "bar" | "note";
+  /** The rows of its list. */
+  rows: number;
   /** How many lines are folded at its foot. */
   folds: number;
+}
+
+/** One line of words, or on a phone, where there is less room, two. */
+function Words({
+  lines,
+  className,
+  second,
+}: {
+  lines: 1 | 2;
+  className: string;
+  second: string;
+}) {
+  return (
+    <div className="flex flex-col">
+      <Skeleton className={className} />
+      {lines === 2 ? (
+        <Skeleton className={cn(className, second, "sm:hidden")} />
+      ) : null}
+    </div>
+  );
 }
 
 /** One row of the record's list. A table is still while it loads, like every other. */
@@ -35,7 +61,15 @@ function Row() {
  * name with its badges, what matters now, the one list, and the folded lines.
  * What comes takes the place of the block that stood for it.
  */
-export function RecordSkeleton({ line, button, folds }: RecordShape) {
+export function RecordSkeleton({
+  line,
+  button,
+  sentence,
+  note,
+  under,
+  rows,
+  folds,
+}: RecordShape) {
   const { t } = useTranslation("components");
   return (
     <div role="status" aria-busy="true" className="dx-sheet dx-page rec-sheet">
@@ -65,12 +99,24 @@ export function RecordSkeleton({ line, button, folds }: RecordShape) {
       </div>
       <div className="rec-lead dx-card" aria-hidden="true">
         <div className="rec-lead-words">
-          <Skeleton className="h-8.5 w-52" />
-          <Skeleton className="mt-1.5 h-6 w-96 max-w-full" />
+          <Words lines={sentence} className="my-0.5 h-7.5 w-52" second="w-32" />
+          {note === 0 ? null : (
+            <div className="mt-1.5">
+              <Words
+                lines={note}
+                className="my-0.5 h-5 w-96 max-w-full"
+                second="w-44"
+              />
+            </div>
+          )}
         </div>
         <div className="rec-side">
           <Skeleton className="h-4 w-20" />
           <Skeleton className="mt-1 h-6 w-48" />
+          {under === "bar" ? <Skeleton className="mt-3 h-1.5" /> : null}
+          {under === "note" ? (
+            <Skeleton className="mt-1 mb-0.5 h-4 w-56 max-w-full" />
+          ) : null}
         </div>
       </div>
       <div className="rec-list dx-card overflow-hidden" aria-hidden="true">
@@ -81,7 +127,7 @@ export function RecordSkeleton({ line, button, folds }: RecordShape) {
           <Skeleton still className="h-4 w-12" />
           <Skeleton still className="h-4 w-12" />
         </div>
-        {Array.from({ length: ROWS }, (_, index) => (
+        {Array.from({ length: rows }, (_, index) => (
           <Row key={index} />
         ))}
       </div>
@@ -89,7 +135,7 @@ export function RecordSkeleton({ line, button, folds }: RecordShape) {
         {Array.from({ length: folds }, (_, index) => (
           <div
             key={index}
-            className="flex h-12 items-center border-b border-border"
+            className="flex h-12.25 items-center border-b border-border"
           >
             <Skeleton className="h-5 w-44" />
           </div>

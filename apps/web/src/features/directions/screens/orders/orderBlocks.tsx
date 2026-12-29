@@ -5,27 +5,51 @@ import type { Fit } from "./orderFit";
 /** The number, which is a link of 44 px for a finger. */
 const NUMBER = "h-5 w-16 pointer-coarse:my-3";
 
+/** A fact under the number. The next ones stand closer to it than it to the number. */
+const FACT = "h-4 w-24";
+const NEXT = "-mt-0.5 h-4 w-24";
+
+const PILL = "h-6 w-18 rounded-(--radius-pill)";
+
+/**
+ * In a narrow window the word about the documents stands under the number too,
+ * before the facts. On a phone it is beside the number, two facts share a line,
+ * and the customer and the stage follow under them, as they do in a row.
+ */
+const NARROW = [
+  "h-4.5 w-24 max-md:hidden",
+  `${FACT} max-md:mt-1 max-md:w-44`,
+  `${NEXT} max-md:w-48`,
+  `${NEXT} max-md:hidden`,
+  `${NEXT} max-md:hidden`,
+  "mt-1 h-3.5 w-42 md:hidden",
+  "mt-0.5 h-4.5 w-36 md:hidden",
+  `${PILL} mt-0.5 md:hidden`,
+];
+
+/** The lines under the number, by how much of the table fits the window. */
+const UNDER: Readonly<Record<Fit, readonly string[]>> = {
+  dots: [FACT, NEXT],
+  full: [FACT, NEXT],
+  mid: [FACT, NEXT, NEXT, NEXT],
+  small: NARROW,
+  tiny: NARROW,
+};
+
 /**
  * What stands for the cells of more than one line while the orders are on
- * their way: as many lines as a usual row has at this width, so that the rows
- * that come are about as high as their blocks. On a phone the customer and the
- * stage stand under the number too, as they do in a row.
+ * their way: the lines a usual row has at this width, each as high and as far
+ * from the next one, so that most rows that come are as high as their blocks.
  */
 export function orderBlocks(fit: Fit): Record<"orderNo" | "step", ReactNode> {
-  const facts =
-    fit === "dots" || fit === "full"
-      ? ["h-4 w-24", "h-4 w-24"]
-      : fit === "tiny"
-        ? ["h-4 w-44", "h-4 w-48", "h-4 w-32 md:hidden", "h-5 w-40 md:hidden"]
-        : ["h-4 w-24", "h-4 w-24", "h-4 w-20", "h-4 w-20"];
   return {
-    orderNo: <BlockLines lines={[NUMBER, ...facts]} />,
+    orderNo: <BlockLines lines={[NUMBER, ...UNDER[fit]]} />,
     step: (
       <BlockLines
         lines={[
-          ...(fit === "dots" ? ["h-2.5 w-24"] : []),
-          "h-4 w-40",
-          "h-5.5 w-18 rounded-(--radius-pill)",
+          ...(fit === "dots" ? ["mt-1.25 mb-1.5 h-2.5 w-24"] : []),
+          "my-0.5 h-4 w-40",
+          PILL,
         ]}
       />
     ),

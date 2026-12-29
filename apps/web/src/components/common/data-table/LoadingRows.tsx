@@ -22,7 +22,7 @@ interface LoadingRowsProps<Row> {
 /**
  * One cell of a row that is on its way: a block, or what its column says. The
  * first cell holds a record's link, which is 44 px high for a finger, and on a
- * phone the next columns stand under it, a line each.
+ * phone the next columns stand under it, a line each: mostly a name and a badge.
  */
 function LoadingCell<Row>({
   columns,
@@ -43,7 +43,10 @@ function LoadingCell<Row>({
       />
     );
   }
-  const under = ["h-4 w-40 md:hidden", "h-4 w-20 md:hidden"];
+  const under = [
+    "-mt-0.5 h-4 w-40 md:hidden",
+    "h-6 w-18 rounded-(--radius-pill) md:hidden",
+  ];
   return (
     <BlockLines
       lines={[

@@ -95,7 +95,14 @@ export default function CustomerDetailPage() {
   return (
     <RecordState
       query={query}
-      shape={{ button: mayOrder, folds: 1 }}
+      shape={{
+        button: mayOrder,
+        sentence: 1,
+        note: 2,
+        under: "bar",
+        rows: 1,
+        folds: 1,
+      }}
       back={
         <BackToList to="/master-data/customers" label={t("customer.back")} />
       }
