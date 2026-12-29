@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-01
+- **Amended:** 30 Dec 2026 ([#756](https://github.com/xiu2809xiu-rgb/orderpilot/issues/756)): decision 4. An action that ends in `-refused` is a refusal too, because the document routes write such names (`document.upload-refused`). A test of the API reads its source for a refusal whose name the rule does not know.
 - **Story:** F-2
 
 ## Context
