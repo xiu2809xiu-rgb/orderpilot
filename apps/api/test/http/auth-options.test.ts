@@ -1,9 +1,15 @@
-import { authOptionsSchema } from "@orderpilot/shared";
+import {
+  authOptionsSchema,
+  COOKIES,
+  errorEnvelopeSchema,
+} from "@orderpilot/shared";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AuditEventRepository } from "../../src/audit/audit-event.repository.js";
+import { AuditService } from "../../src/audit/audit.service.js";
 import { offeredAccounts } from "../../src/auth/demo-accounts.js";
 import { UserRepository } from "../../src/users/user.repository.js";
-import { API } from "../support/auth.js";
+import { adminByPassword, API, call, withCookies } from "../support/auth.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 
@@ -12,6 +18,61 @@ async function optionsOf(t: TestApp) {
   expect(res.status).toBe(200);
   return authOptionsSchema.parse((res.body as { data: unknown }).data);
 }
+
+/** What the nightly reset writes last (#731). */
+async function noteReset(t: TestApp, night: string): Promise<void> {
+  await t.app.get(AuditService).record({
+    actor: { kind: "system", name: "demo reset" },
+    action: "demo.reset",
+    entityType: "System",
+    entityId: "database",
+    summary: "The demo went back to its sample data",
+    changes: { backup: `db-${night}.dump` },
+    traceId: `reset-${night}`,
+  });
+}
+
+describe("when the demo went back to its sample data (#731, ADR 0126)", () => {
+  it("is the time of the last reset, and is left out before there was one", async () => {
+    await resetTestData();
+    const t = await createTestApp({ DEMO_MODE: "true" });
+    try {
+      expect(await optionsOf(t)).not.toHaveProperty("demoResetAt");
+      await noteReset(t, "2026-12-28");
+      const first = (await optionsOf(t)).demoResetAt ?? "";
+      await noteReset(t, "2026-12-29");
+      const last = (await optionsOf(t)).demoResetAt ?? "";
+      expect(Date.parse(last)).toBeGreaterThan(Date.parse(first));
+      const stored = await t.app
+        .get(AuditEventRepository)
+        .lastTimeOf("demo.reset");
+      expect(last).toBe(stored?.toISOString());
+    } finally {
+      await t.close();
+    }
+  });
+
+  it("is not said outside demo mode, neither here nor to a sign-in nobody knows", async () => {
+    await resetTestData();
+    const t = await createTestApp({ DEMO_MODE: "false" });
+    try {
+      await noteReset(t, "2026-12-29");
+      expect(await optionsOf(t)).toEqual({ demoMode: false, demoRoles: [] });
+      const unknown = withCookies(await adminByPassword(t), {
+        [COOKIES.refresh]: "not-a-token-we-issued",
+      });
+      const res = await call(t, unknown, "post", `${API}/auth/refresh`, {
+        csrf: true,
+      });
+      expect(res.status).toBe(401);
+      expect(errorEnvelopeSchema.parse(res.body).error.code).toBe(
+        "UNAUTHENTICATED",
+      );
+    } finally {
+      await t.close();
+    }
+  });
+});
 
 describe("the sign-in options carry the demo accounts' ids (ADR 0070)", () => {
   describe("in demo mode", () => {

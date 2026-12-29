@@ -77,6 +77,8 @@ describe("sessions", () => {
       });
       const res = await refresh(t, browser);
       expect(res.status).toBe(401);
+      // This demo never went back to its sample data, so nothing is said of it.
+      expect(codeOf(res.body)).toBe("UNAUTHENTICATED");
     });
 
     it("revokes the whole family when a used token comes back, and audits it", async () => {

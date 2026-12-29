@@ -23,8 +23,8 @@ export function testConfig(): AppConfig {
 /**
  * Empties every table of the test database. The audit table refuses TRUNCATE
  * on purpose, so its triggers are switched off for this one statement, in a
- * transaction, by the table's owner. Production code can never do this: it
- * needs the owner's rights and lives only in the test harness.
+ * transaction, by the table's owner. The app itself never does this. Only the
+ * nightly reset of the demo does it too, in a script of its own (#731).
  */
 export async function resetDatabase(): Promise<void> {
   assertSafeToReset();

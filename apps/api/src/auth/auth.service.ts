@@ -8,11 +8,13 @@ import {
   type Session,
 } from "@orderpilot/shared";
 import type { Request } from "express";
+import { AuditEventRepository } from "../audit/audit-event.repository.js";
 import { AuditService } from "../audit/audit.service.js";
 import { DomainError } from "../common/domain-error.js";
 import { requestIdOf } from "../common/request-id.js";
 import { AppConfig } from "../config/app-config.js";
 import { Database } from "../database/database.js";
+import { DEMO_RESET_ACTION } from "../database/demo-reset/demo-reset-event.js";
 import { RefreshTokenRepository } from "../sessions/refresh-token.repository.js";
 import { UserRepository, type UserRecord } from "../users/user.repository.js";
 import type { AuthContext } from "./auth-context.js";
@@ -79,6 +81,8 @@ export class AuthService {
     @Inject(AccessTokens) private readonly access: AccessTokens,
     @Inject(CsrfTokens) private readonly csrf: CsrfTokens,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(AuditEventRepository)
+    private readonly trail: AuditEventRepository,
     @Inject(AuthAuditor) private readonly auditor: AuthAuditor,
     @Inject(TwoStepSignInService)
     private readonly twoStep: TwoStepSignInService,
@@ -91,6 +95,9 @@ export class AuthService {
    * already sign in as any of them and read the id from the session. Outside
    * demo mode there are no accounts to offer and no id. An account that is not
    * seeded, or is disabled, is offered without one.
+   *
+   * It also says when the demo last went back to its sample data (#731), so a
+   * page can tell a visitor that what they enter does not stay.
    */
   async options(): Promise<AuthOptions> {
     if (!this.config.demoMode) return { demoMode: false, demoRoles: [] };
@@ -98,7 +105,9 @@ export class AuthService {
     const ids = await this.users.idsByEmails(
       offered.map((account) => account.email),
     );
+    const resetAt = await this.lastDemoReset();
     return {
+      ...(resetAt === null ? {} : { demoResetAt: resetAt.toISOString() }),
       demoMode: true,
       demoRoles: offered.map(({ role, displayName, email }) => {
         const userId = ids.get(email.toLowerCase());
@@ -297,7 +306,14 @@ export class AuthService {
         reason: "unknown-token",
         summary: "A refresh token that does not exist was presented",
       });
-      return fail("UNAUTHENTICATED", "Sign in to continue.");
+      // Every sign-in goes with the demo's data. The page says so, instead of
+      // letting somebody look for what they had entered.
+      return (await this.lastDemoReset()) === null
+        ? fail("UNAUTHENTICATED", "Sign in to continue.")
+        : fail(
+            "DEMO_RESET",
+            "The demo went back to its sample data. Sign in again.",
+          );
     }
     const user = await this.users.findById(token.userId);
 
@@ -419,6 +435,13 @@ export class AuthService {
       },
       cookies: { accessToken, refreshToken, csrfToken: this.csrf.issue() },
     };
+  }
+
+  /** When the demo last went back to its sample data. Null when it never did, and outside a demo. */
+  private async lastDemoReset(): Promise<Date | null> {
+    return this.config.demoMode
+      ? this.trail.lastTimeOf(DEMO_RESET_ACTION)
+      : null;
   }
 
   /** What the role holds, less what a demo sign-in never does (#730). */
