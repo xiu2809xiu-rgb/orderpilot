@@ -531,7 +531,7 @@ At 03:30 Singapore time the live demo goes back to its sample data ([ADR 0126](.
 - **The audit trail starts again.** It begins with the seed's events. The event `demo.reset` says how many events went and names the copy that holds them. The append-only trigger is off inside that one transaction only, and only where the settings and the database both say that this is the demo (`database/demo-reset/demo-only.ts`). `test/http/demo-reset.test.ts` checks the chain afterwards, and that no row can be changed or deleted.
 - **Accounts, two-step, profile pictures and the role matrix** are as the seed makes them, every morning.
 - **What real AI providers were asked stays** in `AiUsageRecord`, because the daily limit counts it. The mock's rows go.
-- **A new table of yours** is emptied with the others, and you have nothing to add. If it names a stored file, add it to `DemoResetRepository.fileKeys()`. A test fails until you do.
+- **A new table of yours** is emptied with the others, and you have nothing to add. If it names a stored file, call the field `objectKey`, as the others do, and add the table to `DemoResetRepository.fileKeys()`. A test finds the field and fails until you do.
 
 ## Task and flow amounts (#275)
 

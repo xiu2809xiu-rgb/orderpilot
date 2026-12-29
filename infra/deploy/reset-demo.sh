@@ -6,9 +6,9 @@
 #   backup.sh          at night, by the timer
 #   backup.sh reset    by hand, at any hour
 #
-# DEMO_RESET=off in .env holds it. The site is away for about a minute. It is
-# stopped only when nothing speaks against the reset, and it starts again whatever
-# happens. The reset itself is one transaction: it happens whole or not at all.
+# DEMO_RESET=off in .env holds it. The site is away for some seconds. It is
+# stopped only when nothing speaks against the reset, and it starts again whether
+# that worked or not. The reset is one transaction: it happens whole or not at all.
 set -euo pipefail
 
 # Bash reads a script while it runs it, and a release copies a new file over this
@@ -49,7 +49,7 @@ docker rm -f "$NAME" >/dev/null 2>&1 || true
 "${RESET[@]}" check --backup "$copy" \
   || { echo "Not reset. The site was not touched." >&2; exit 1; }
 
-# From here on the site starts again, however this ends.
+# From here on the site starts again, also when this fails or is stopped.
 bring_back() {
   code=$?
   set +e
