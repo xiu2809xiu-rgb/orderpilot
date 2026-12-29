@@ -44,6 +44,7 @@ import {
   taskParamsSchema,
   tasksQuerySchema,
   type InboxRole,
+  type NoticesQuery,
   type OrderCancelInput,
   type OrderSource,
   type PageQuery,
@@ -284,16 +285,15 @@ export class WorkflowsController {
   @RequirePermission("workflows.read")
   @ApiOperation({
     summary:
-      "The reminders and escalations that have gone out to the caller or their role, on tasks still open",
+      "The reminders and escalations that have gone out to the caller or their role, on tasks still open: those about stored orders and about the samples, or one of the two (source)",
   })
   @openApiQuery(noticesQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(noticeListResponseSchema) })
   async noticesForMe(
     @Auth() auth: AuthContext,
-    @Query(new ZodValidationPipe(noticesQuerySchema)) query: PageQuery,
+    @Query(new ZodValidationPipe(noticesQuerySchema)) query: NoticesQuery,
   ) {
-    const page = await this.slas.noticesFor(auth, query);
-    return { data: page.items, meta: page.meta };
+    return bySource(await this.slas.noticesFor(auth, query), query);
   }
 
   @Get("sla-settings")

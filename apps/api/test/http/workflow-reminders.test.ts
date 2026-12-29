@@ -1,4 +1,11 @@
-import { ROLES, TASK_KINDS, type Role } from "@orderpilot/shared";
+import {
+  ROLES,
+  TASK_KINDS,
+  orderSourceOf,
+  salesOrderResponseSchema,
+  type OrderSource,
+  type Role,
+} from "@orderpilot/shared";
 import { syntheticDataset } from "@orderpilot/synthetic-data";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AuditService } from "../../src/audit/audit.service.js";
@@ -27,7 +34,8 @@ import { createTestApp, type TestApp } from "../support/test-app.js";
 
 const W = `${API}/workflows`;
 const HOUR = 3_600_000;
-const SPRS = syntheticDataset().sprs.filter((s) => s.status === "submitted");
+const DATA = syntheticDataset();
+const SPRS = DATA.sprs.filter((s) => s.status === "submitted");
 
 describe("reminders and escalations (C-4), with the seeded settings: due in 24 h, reminded 4 h before, and at 24 h the management team is told, as Spectra asked", () => {
   let t: TestApp;
@@ -98,12 +106,12 @@ describe("reminders and escalations (C-4), with the seeded settings: due in 24 h
       where: { taskId },
       orderBy: { createdAt: "asc" },
     });
-  const noticesFor = async (role: Role) => {
+  const noticesFor = async (role: Role, source?: OrderSource) => {
     const res = await call(
       t,
       as(role),
       "get",
-      `${W}/reminders/for-me?pageSize=200`,
+      `${W}/reminders/for-me?pageSize=200${source ? `&source=${source}` : ""}`,
     );
     expect(res.status).toBe(200);
     return noticeListResponseSchema.parse(res.body);
@@ -737,6 +745,80 @@ describe("reminders and escalations (C-4), with the seeded settings: due in 24 h
           .removeJobScheduler(SWEEP_SCHEDULER);
       }
     }, 30_000);
+  });
+
+  describe("what went out to me, about stored orders and about the samples (#755)", () => {
+    /** An order entered here and submitted: its stock is now the Product manager's to check. */
+    async function storedOrder(externalDocumentNo: string) {
+      const [customer] = DATA.customers;
+      const [item] = DATA.items;
+      if (!customer || !item) throw new Error("the set is empty");
+      const send = (path: string, body: object) =>
+        call(t, as("SUPPORT"), "post", `${API}${path}`, { csrf: true, body });
+      const made = await send("/orders", {
+        customerNo: customer.no,
+        externalDocumentNo,
+        orderDate: "2026-11-10",
+        shipmentDate: null,
+        prepaymentPercent: "30",
+        lines: [{ itemNo: item.no, quantity: "5", unitPrice: "12.50" }],
+      });
+      expect(made.status, made.text).toBe(201);
+      const { orderNo } = salesOrderResponseSchema.parse(made.body).data;
+      const sent = await send(`/orders/${orderNo}/submit`, { version: 1 });
+      expect(sent.status, sent.text).toBe(200);
+      return orderNo;
+    }
+
+    it("lists each apart, and says how many are about samples", async () => {
+      const orderNo = await storedOrder("PO-REMINDERS-1");
+      const sample = await openTask();
+      // The stock check is due after 8 h and passes up to the approvers 8 h
+      // later. The approval of the sample's SPR is reminded of at 20 h.
+      await sweep(sample.at(20));
+
+      expect((await noticesFor("PRODUCT_MANAGER", "stored")).data).toEqual([
+        expect.objectContaining({
+          kind: "REMINDER",
+          taskKind: "CHECK_STOCK",
+          orderNo,
+        }),
+      ]);
+      const stored = await noticesFor("APPROVER", "stored");
+      const samples = await noticesFor("APPROVER", "sample");
+      const both = await noticesFor("APPROVER");
+
+      expect(stored.data).toEqual([
+        expect.objectContaining({
+          kind: "ESCALATION",
+          taskKind: "CHECK_STOCK",
+          orderNo,
+        }),
+      ]);
+      const about = samples.data.map((notice) => notice.orderNo);
+      expect(about).toContain(sample.spr.orderNo);
+      expect(about.filter((no) => orderSourceOf(no) !== "sample")).toEqual([]);
+      expect(samples.meta.total).toBe(samples.data.length);
+      expect(both.meta.total).toBe(1 + samples.meta.total);
+      for (const { meta } of [stored, samples, both])
+        expect(meta.samples).toBe(samples.meta.total);
+      // Only a list of stored orders alone holds nothing made up.
+      expect([stored, samples, both].map(({ meta }) => meta.mock)).toEqual([
+        false,
+        true,
+        true,
+      ]);
+    });
+
+    it("refuses a source it does not know", async () => {
+      const res = await call(
+        t,
+        as("APPROVER"),
+        "get",
+        `${W}/reminders/for-me?source=mock`,
+      );
+      expect(res.status).toBe(400);
+    });
   });
 
   it("needs a signed-in caller", async () => {

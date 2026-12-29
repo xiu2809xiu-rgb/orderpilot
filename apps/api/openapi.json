@@ -3329,6 +3329,15 @@
               "minimum": 1,
               "maximum": 200
             }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
+            }
           }
         ],
         "responses": {
@@ -3412,9 +3421,23 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9007199254740991
+                        },
+                        "mock": {
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
-                      "required": ["page", "pageSize", "total"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -3425,7 +3448,7 @@
             }
           }
         },
-        "summary": "The reminders and escalations that have gone out to the caller or their role, on tasks still open",
+        "summary": "The reminders and escalations that have gone out to the caller or their role, on tasks still open: those about stored orders and about the samples, or one of the two (source)",
         "tags": ["Workflows"]
       }
     },
