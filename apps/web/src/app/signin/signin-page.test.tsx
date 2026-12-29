@@ -4,7 +4,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
 import { axeViolations } from "@/test/axe";
-import { errorBody } from "@/test/fixtures";
+import { errorBody, json, optionsFixture } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
 const signinCss = readFileSync(
@@ -209,8 +209,32 @@ describe("the sign-in page with demo mode on", () => {
 
   it("says the AI and Business Central are stand-ins", async () => {
     renderApp("/login", { demoMode: true });
-    expect(await screen.findByText(/stand-ins/)).toBeInTheDocument();
+    expect(await screen.findByText(/stand-ins/)).toHaveTextContent(
+      /every record is made up\.$/,
+    );
   });
+
+  it.each([
+    ["after a night with a reset", 5, true],
+    ["when no night has had one lately", 40, false],
+  ])(
+    "says that the demo starts fresh every night only when it does: %s",
+    async (_when, hoursAgo, says) => {
+      const demoResetAt = new Date(
+        Date.now() - hoursAgo * 60 * 60_000,
+      ).toISOString();
+      renderApp("/login", {
+        answer: (route) =>
+          route === "GET /auth/options"
+            ? json(200, { data: { ...optionsFixture(true), demoResetAt } })
+            : undefined,
+      });
+      const note = await screen.findByText(/stand-ins/);
+      expect(
+        note.textContent.endsWith("The demo starts fresh every night."),
+      ).toBe(says);
+    },
+  );
 
   it("draws the theme control in a box that gives it the app bar's two sizes", async () => {
     renderApp("/login", { demoMode: true });

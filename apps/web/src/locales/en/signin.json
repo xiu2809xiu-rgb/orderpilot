@@ -17,11 +17,17 @@
     "emailToggle": "Sign in with email",
     "loadingRoles": "Loading the demo roles",
     "demoNote": "In this demo the AI and Business Central are stand-ins, and every record is made up.",
+    "demoFresh": "The demo starts fresh every night.",
     "optionsFailed": "The demo sign-in could not be checked. You can still sign in with your email."
   },
   "sessionEnded": {
     "title": "Your session ended",
     "description": "Sign in again to carry on. This page stays as you left it, and anything you typed is kept."
+  },
+  "startedFresh": {
+    "title": "The demo started fresh",
+    "description": "It goes back to its sample data every night, so what was entered before is gone.",
+    "signIn": "Sign in again"
   },
   "hero": {
     "lead": "One place for every order, from the customer's PO to the goods leaving.",
