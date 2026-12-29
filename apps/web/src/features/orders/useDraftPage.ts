@@ -30,15 +30,9 @@ export function useDraftPage(
   const needed = draft !== null;
   useEffect(() => {
     if (!needed) return;
-    let here = true;
     draftPage.load().catch((error: unknown) => {
-      if (here) {
-        setFailed(error instanceof Error ? error : new Error("not loaded"));
-      }
+      setFailed(error instanceof Error ? error : new Error("not loaded"));
     });
-    return () => {
-      here = false;
-    };
   }, [needed]);
 
   const coming = useLineFactsComing({
@@ -50,7 +44,7 @@ export function useDraftPage(
   // change and a save makes them ask for other items.
   const [open, setOpen] = useState<string | null>(null);
   const orderNo = draft?.orderNo ?? null;
-  if (page && !coming && orderNo !== open) setOpen(orderNo);
+  if (!coming && orderNo !== open) setOpen(orderNo);
 
   if (!needed) return undefined;
   if (failed) throw failed;

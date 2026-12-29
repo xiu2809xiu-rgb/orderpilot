@@ -37,6 +37,7 @@ type Over = Partial<
   Pick<
     DocumentFormProps<Input, Input, unknown>,
     | "description"
+    | "sectionTitles"
     | "actions"
     | "onSave"
     | "onSaved"

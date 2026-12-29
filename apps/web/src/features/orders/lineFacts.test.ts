@@ -85,6 +85,12 @@ describe("the values a form opens with", () => {
     });
   });
 
+  it("hold the last price when only that is known", () => {
+    const client = new QueryClient();
+    client.setQueryData(PRICES_KEY, PRICES);
+    expect(lineOf(client)).toEqual({ ...values.lines[0], lastPrice: LAST });
+  });
+
   it("say nothing of a price that only the stock is known for", () => {
     const client = new QueryClient();
     client.setQueryData(STOCK_KEY, STOCK);

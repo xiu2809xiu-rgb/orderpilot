@@ -10,17 +10,12 @@ export function DocumentRecordStatePanel({
   titles,
 }: {
   state: DocumentRecordState;
-  titles?: SectionTitles | undefined;
+  titles: SectionTitles | undefined;
 }) {
   const { t } = useTranslation("document-form");
   switch (state.kind) {
     case "loading":
-      return (
-        <DocumentBones
-          notices={state.notices ?? false}
-          {...(titles ? { titles } : {})}
-        />
-      );
+      return <DocumentBones notices={state.notices ?? false} titles={titles} />;
     case "error":
       return (
         <ErrorPanel

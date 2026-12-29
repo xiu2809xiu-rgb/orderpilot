@@ -43,6 +43,17 @@ describe("a document that is on its way", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("names them as the form itself will", () => {
+    signInAs("SUPPORT");
+    const { container } = renderDocument({
+      sectionTitles: { header: "Order header", lines: "Order lines" },
+      state: { kind: "loading" },
+    });
+    expect(
+      [...container.querySelectorAll("h2")].map((title) => title.textContent),
+    ).toEqual(["Order header", "Order lines"]);
+  });
+
   it("does not guess at the status of one that is stored", () => {
     loading();
     expect(screen.queryByText(STATUS)).toBeNull();

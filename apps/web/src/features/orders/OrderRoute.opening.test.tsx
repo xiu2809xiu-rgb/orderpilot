@@ -3,10 +3,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { CrumbProvider } from "@/app/shell/pageCrumb";
-import {
-  FLOW,
-  loadNamespaces,
-} from "@/features/directions/screens/orders/ordersTestKit";
+import { loadNamespaces } from "@/features/directions/screens/orders/ordersTestKit";
 import i18n from "@/i18n";
 import { getOrdersOneQueryKey } from "@/lib/api/generated/endpoints/orders/orders";
 import { createQueryClient } from "@/lib/query";
@@ -21,9 +18,10 @@ import OrderRoute from "./OrderRoute";
 import {
   draftDetail,
   errorBody,
-  fakeServer,
+  fakeOrderPage,
   http,
   HttpResponse,
+  maskedPrice,
   NEW_ORDER_NO,
   server,
 } from "./orderTestKit";
@@ -44,20 +42,6 @@ const stockAnswer = () =>
     data: [{ itemNo: "I-0001", availableStock: "40.000", unit: "PCS" }],
     meta: { mock: true },
   });
-
-/** Answers for what the order page asks beside the order. */
-function serve() {
-  const page = { data: [], meta: { page: 1, pageSize: 5, total: 0 } };
-  const kit = fakeServer();
-  server.use(
-    http.get("*/api/v1/tracker/orders", () => HttpResponse.json(page)),
-    http.get("*/api/v1/tracker/flow", () =>
-      HttpResponse.json({ data: FLOW, meta: { mock: true } }),
-    ),
-    http.get("*/api/v1/workflows/tasks", () => HttpResponse.json(page)),
-  );
-  return kit;
-}
 
 const askingTwice = () =>
   new QueryClient({
@@ -89,7 +73,7 @@ const quantity = () =>
 
 describe("opening a stored draft", () => {
   it("shows one placeholder from the first moment until the form is there with what is known of its lines", async () => {
-    const { requests } = serve();
+    const { requests } = fakeOrderPage();
     const stock = held();
     server.use(
       http.get("*/api/v1/master-data/available-stock", async () => {
@@ -123,8 +107,31 @@ describe("opening a stored draft", () => {
     expect(requests.lastPriceReads).toBe(1);
   });
 
+  it("asks for no last price when the person may see none", async () => {
+    const [line] = draftDetail().lines;
+    const { requests } = fakeOrderPage({
+      detail: () =>
+        draftDetail({
+          amount: maskedPrice,
+          lines: [
+            {
+              ...must(line),
+              unitPrice: maskedPrice,
+              lineAmount: maskedPrice,
+            },
+          ],
+        }),
+      masked: true,
+    });
+    open();
+    expect(
+      await screen.findByRole("textbox", { name: "Quantity, line 1" }),
+    ).toHaveValue("2");
+    expect(requests.lastPriceReads).toBe(0);
+  });
+
   it("does not wait for a look-up that has failed once", async () => {
-    serve();
+    fakeOrderPage();
     server.use(
       http.get("*/api/v1/master-data/available-stock", () =>
         HttpResponse.json(errorBody("INTERNAL_ERROR"), { status: 500 }),
@@ -138,7 +145,7 @@ describe("opening a stored draft", () => {
   });
 
   it("leaves the form on the screen when its lines come to hold another item", async () => {
-    serve();
+    fakeOrderPage();
     const client = open();
     await waitFor(() => {
       expect(quantity()).toBeVisible();

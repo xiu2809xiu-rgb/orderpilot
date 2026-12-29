@@ -37,10 +37,10 @@ function NoticeBones() {
  */
 export function DocumentBones({
   titles,
-  notices = false,
+  notices,
 }: {
-  titles?: SectionTitles;
-  notices?: boolean;
+  titles: SectionTitles | undefined;
+  notices: boolean;
 }) {
   const { t } = useTranslation("document-form");
   const { t: tc } = useTranslation("components");
