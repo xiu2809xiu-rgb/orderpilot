@@ -212,9 +212,9 @@ test.describe("The fade of a placeholder", () => {
       await go("Customers");
       expect((await blocksOf(page)).length).toBeGreaterThan(20);
       await holdFades(page, 60);
-      const { faded: before } = await fillOf(page);
+      await forgetFades(page);
       await go("Vendors");
-      expect((await fillOf(page)).faded).toEqual(before);
+      expect((await fillOf(page)).faded).toEqual({});
       await expect(page.locator(".dx-melting")).toHaveCount(0);
       await answers.come();
     });
@@ -231,7 +231,7 @@ test.describe("The fade of a placeholder", () => {
     await holdFades(page, 60);
     await answers.come();
     await expect(page.locator("main tbody a").first()).toBeVisible();
-    expect((await fillOf(page)).faded).toEqual([]);
+    expect((await fillOf(page)).faded).toEqual({});
     await expect(page.locator(".dx-melting")).toHaveCount(0);
   });
 });
