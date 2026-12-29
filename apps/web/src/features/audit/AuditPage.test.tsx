@@ -203,6 +203,32 @@ describe("AuditPage", () => {
     expect(screen.getByText("42 records")).toBeInTheDocument();
   });
 
+  it("keeps the rows until the next page is there, as every other list does", async () => {
+    const next = held();
+    const asked: (string | null)[] = [];
+    server.use(
+      getAuditViewerListMockHandler(async (info) => {
+        const which = new URL(info.request.url).searchParams.get("page");
+        asked.push(which);
+        if (which !== "2") return page([event()], 42);
+        await next.promise;
+        return page([event({ sequence: 11, actorName: "Wei Warehouse" })], 42);
+      }),
+    );
+    const user = userEvent.setup();
+    const { container } = renderAt();
+    await screen.findByText("Farah Finance");
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => {
+      expect(asked).toContain("2");
+    });
+    expect(screen.getByText("Farah Finance")).toBeVisible();
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
+    next.release();
+    expect(await screen.findByText("Wei Warehouse")).toBeVisible();
+    expect(screen.queryByText("Farah Finance")).toBeNull();
+  });
+
   it("sends the filters from the address bar to the server", async () => {
     const seen: URL[] = [];
     server.use(

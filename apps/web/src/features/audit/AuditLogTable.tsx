@@ -25,7 +25,9 @@ export function AuditLogTable({
   const { query, setQuery, openEvent } = useAuditQuery();
   const { params, problem } = toListRequest(query);
   const columns = useAuditColumns(openEvent, params.around);
-  const list = useAuditViewerList(params, { query: { enabled: !problem } });
+  const list = useAuditViewerList(params, {
+    query: { enabled: !problem, placeholderData: (previous) => previous },
+  });
 
   // The count in the page's title row must not blink out while a new filter
   // or page loads: keep the last answer, and drop it only on a bad filter or
