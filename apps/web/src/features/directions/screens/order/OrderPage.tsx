@@ -107,8 +107,7 @@ export function OrderPage({
           <OrderAction
             task={action.task}
             orderNo={orderNo}
-            pending={action.isPending}
-            hasInbox={action.hasInbox}
+            isKnown={action.isKnown}
           />
         }
       />

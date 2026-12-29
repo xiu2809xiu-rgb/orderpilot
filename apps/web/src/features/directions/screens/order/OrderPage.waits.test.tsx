@@ -19,6 +19,7 @@ import {
   renderAt,
   SPECS,
   stubApi,
+  taskOn,
 } from "../orders/ordersTestKit";
 import { OrderPage } from "./OrderPage";
 import { flowOf, stubFlow } from "./orderPageTestKit";
@@ -34,6 +35,7 @@ const TRACKER = /\/tracker\/orders\/SO-0001$/;
 const STEPS = /\/tracker\/flow$/;
 const LATEST_ACT = /\/workflows\/orders\/SO-0001\/flow$/;
 const TASKS = /\/workflows\/tasks$/;
+const TO_CONFIRM = /\/tracker\/orders$/;
 
 const PARTS = [
   ["the order", THE_ORDER],
@@ -84,9 +86,9 @@ function refuse(
   };
 }
 
-const open = (page = <OrderPage orderNo={ORDER} />) => {
+const open = (page = <OrderPage orderNo={ORDER} />, query = "") => {
   const client = createQueryClient();
-  renderAt(page, `/orders/${ORDER}`, client);
+  renderAt(page, `/orders/${ORDER}${query}`, client);
   return client;
 };
 const placeholder = () => document.querySelector(".od-order[aria-busy]");
@@ -95,6 +97,9 @@ const isThere = () =>
   waitFor(() => {
     expect(title()).toBeVisible();
   });
+/** What the Documents tab says of a document that nobody has confirmed. */
+const WAITS =
+  "A document of this order waits for a person to confirm its fields";
 /** Until so many questions are left without an answer. */
 const stillAsks = (client: ReturnType<typeof open>, questions: number) =>
   waitFor(() => {
@@ -235,8 +240,13 @@ describe("the order page's one wait", () => {
 
   it("is made again for the next try, which asks for all that failed", async () => {
     const user = userEvent.setup();
-    const allow = refuse([THE_ORDER, TRACKER, STEPS, LATEST_ACT], 400);
-    const client = open();
+    stubApi({ tasks: [taskOn(ORDER, "SEND_PI")], toConfirm: [ORDER] });
+    stubFlow(() => flowOf(ORDER));
+    const allow = refuse(
+      [THE_ORDER, TRACKER, STEPS, LATEST_ACT, TASKS, TO_CONFIRM],
+      400,
+    );
+    const client = open(undefined, "?tab=documents");
     const again = await screen.findByRole("button", { name: "Try again" });
     await stillAsks(client, 0);
     allow();
@@ -257,6 +267,26 @@ describe("the order page's one wait", () => {
     expect(
       screen.getByRole("list", { name: "Sales order journey" }),
     ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Mark PI as sent" }),
+    ).toBeVisible();
+    expect(screen.getByText(WAITS)).toBeVisible();
+  });
+
+  it("ends without the person's tasks when they cannot be read, and does not say that there is none", async () => {
+    const none = "You have no open task on this order.";
+    const allow = refuse([TASKS], 400);
+    const client = open();
+    await isThere();
+    await stillAsks(client, 0);
+    expect(screen.queryByText(none)).toBeNull();
+    allow();
+    act(() => {
+      void client.refetchQueries({
+        predicate: ({ state }) => state.status === "error",
+      });
+    });
+    expect(await screen.findByText(none)).toBeVisible();
   });
 
   it("says why the tracker could not be read, and Try again asks it again", async () => {
@@ -276,20 +306,13 @@ describe("the order page's one wait", () => {
   it("is over before it is known whether a document waits to be confirmed, and says nothing of one", async () => {
     stubApi({ toConfirm: [ORDER] });
     stubFlow(() => flowOf(ORDER));
-    const letGo = hold(/\/tracker\/orders$/);
-    const client = createQueryClient();
-    renderAt(
-      <OrderPage orderNo={ORDER} />,
-      `/orders/${ORDER}?tab=documents`,
-      client,
-    );
+    const letGo = hold(TO_CONFIRM);
+    const client = open(undefined, "?tab=documents");
     await isThere();
     await stillAsks(client, 1);
-    const waits =
-      "A document of this order waits for a person to confirm its fields";
-    expect(screen.queryByText(waits)).toBeNull();
+    expect(screen.queryByText(WAITS)).toBeNull();
     letGo();
-    expect(await screen.findByText(waits)).toBeVisible();
+    expect(await screen.findByText(WAITS)).toBeVisible();
   });
 
   it("is over for good: a part that is asked for again takes nothing away", async () => {

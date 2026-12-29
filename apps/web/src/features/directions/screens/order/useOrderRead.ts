@@ -13,8 +13,8 @@ const isMissing = (error: unknown) =>
   error instanceof ApiError && error.code === "NOT_FOUND";
 
 /**
- * All that an order's page asks the server for, and the one wait before the
- * page is drawn.
+ * What an order's page asks the server for before it is drawn, and its one wait
+ * for the answers. Its tabs ask for the rest when they are opened.
  */
 export function useOrderRead(orderNo: string) {
   const detail = useOrdersOne(orderNo);
@@ -69,11 +69,12 @@ export function useOrderRead(orderNo: string) {
     refused: isForbidden(detail.error),
     /** Why there is nothing to show, once `waiting` is over and `events` is null. */
     error: detailFailed ? detail.error : (timeline.error ?? detail.error),
-    /** Asks again for all that failed: what the next try brings is waited for too. */
+    /** Asks again for all of it that failed: what the next try brings is waited for too. */
     askAgain: () => {
-      for (const part of [detail, timeline, steps, flow]) {
+      for (const part of [detail, timeline, steps, flow, unconfirmed]) {
         if (part.isError) void part.refetch();
       }
+      action.askAgain();
     },
     journey,
     trackerRefused,
