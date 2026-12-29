@@ -472,6 +472,102 @@ describe("reminders", () => {
     expect(headBlocks()).toEqual([]);
   });
 
+  it.each([
+    [
+      "the samples are",
+      "reminders",
+      "Confirm payment for SO-20261102-0005 is overdue",
+    ],
+    [
+      "what was sent is",
+      "reminders/for-me",
+      "The air waybill for SO-0008 is still missing.",
+    ],
+  ])(
+    "keeps that place while %s still on the way",
+    async (_what, late, inAlready) => {
+      server.use(
+        sentToMe({ stored: [NOTICE] }),
+        getWorkflowsMyRemindersMockHandler(reminders),
+      );
+      const letGo = holdBack(`*/api/v1/workflows/${late}`);
+      renderWorkflowPage(<RemindersPage />, {
+        role: "LOGISTICS",
+        route: "/",
+        path: "/",
+      });
+      expect(await screen.findByText(inAlready)).toBeVisible();
+      expect(headBlocks()).toHaveLength(3);
+      letGo();
+      expect(await screen.findByText("1 record")).toBeInTheDocument();
+      expect(headBlocks()).toEqual([]);
+    },
+  );
+
+  it("asks for the most of each list, so that a long one is not cut at the usual page", async () => {
+    const asked = new Map<string, string | null>();
+    server.use(
+      sentToMe({ stored: [NOTICE], sample: [SAMPLE_NOTICE] }),
+      getWorkflowsMyRemindersMockHandler(reminders),
+    );
+    server.use(
+      // The newest is asked first. It answers nothing, so the others are asked next.
+      http.get("*/api/v1/workflows/*", ({ request }) => {
+        const { pathname, searchParams } = new URL(request.url);
+        const list = pathname.split("/workflows/")[1] ?? "";
+        asked.set(
+          `${list} ${searchParams.get("source") ?? "both"}`,
+          searchParams.get("pageSize"),
+        );
+      }),
+    );
+    renderWorkflowPage(<RemindersPage />, {
+      role: "LOGISTICS",
+      route: "/",
+      path: "/",
+    });
+    await screen.findByText("1 about a sample");
+    await waitFor(() => {
+      expect(Object.fromEntries(asked)).toEqual({
+        "reminders sample": "100",
+        "reminders/for-me stored": "200",
+        "reminders/for-me sample": "200",
+      });
+    });
+  });
+
+  // A list it may not read would come back refused, and stand in the audit trail.
+  it.each([
+    ["one that may open any opens Support's", "MANAGEMENT", ["SUPPORT"]],
+    ["one that may open none opens none", "SYSTEM_ADMIN", []],
+  ] as const)(
+    "asks for no list of its own for a role without an inbox: %s",
+    async (_what, role, opened) => {
+      const own: string[] = [];
+      const others: string[] = [];
+      server.use(
+        sentToMe({ stored: [NOTICE] }),
+        getWorkflowsMyRemindersMockHandler(({ request }) => {
+          own.push(request.url);
+          return none;
+        }),
+        getWorkflowsInboxRemindersMockHandler(({ params }) => {
+          others.push(params.role);
+          return none;
+        }),
+      );
+      renderWorkflowPage(<RemindersPage />, {
+        role,
+        route: "/",
+        path: "/",
+        extraPermissions: ["workflows.read"],
+      });
+      expect(await screen.findByText("1 record")).toBeInTheDocument();
+      expect(own).toEqual([]);
+      expect(others).toEqual(opened);
+    },
+  );
+
   it("shows what is due, its stage and where it was passed up to", async () => {
     server.use(getWorkflowsMyRemindersMockHandler(reminders));
     const { container } = renderWorkflowPage(<RemindersPage />, {
@@ -539,6 +635,11 @@ describe("reminders", () => {
     });
     expect(await screen.findByText("0 records")).toBeInTheDocument();
     expect(screen.getByText("No reminders")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Reminders appear here when a task is close to its due date.",
+      ),
+    ).toBeVisible();
     expect(screen.queryByRole("region", { name: "Samples" })).toBeNull();
   });
 
@@ -615,28 +716,42 @@ describe("what has been sent to you", () => {
   const open = (role: "APPROVER" | "MANAGEMENT" = "APPROVER") =>
     renderWorkflowPage(<RemindersPage />, { role, route: "/", path: "/" });
 
-  it("shows a sent notice with its kind and a link to the order", async () => {
+  it("shows a sent notice with its kind, its dates and a link to the order", async () => {
     server.use(sentToMe({ stored: [NOTICE] }));
     const { container } = open();
     const sent = await screen.findByRole("region", { name: "Sent to you" });
-    expect(await within(sent).findByText("Escalation")).toBeInTheDocument();
+    const kind = await within(sent).findByText("Escalation");
+    expect(kind.closest("[data-tone]")).toHaveAttribute("data-tone", "danger");
     expect(
       within(sent).getByText("Confirm payment for SO-20261102-0005 is overdue"),
     ).toBeInTheDocument();
+    expect(within(sent).getByText("Due 2 Nov 2026")).toBeVisible();
+    expect(within(sent).getByText(/^Sent 2 Nov 2026, 1:00\spm$/)).toBeVisible();
+    expect(
+      within(sent).getByText(
+        "Reminders and escalations on tasks still open. They clear when the task is done.",
+      ),
+    ).toBeVisible();
     expect(
       within(sent).getByRole("link", { name: "SO-20261102-0005" }),
     ).toHaveAttribute("href", "/orders/SO-20261102-0005");
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it.each(["APPROVER", "MANAGEMENT"] as const)(
-    "stands above everything else for %s, with an inbox of its own or without",
-    async (role) => {
+  it.each([
+    ["APPROVER", "Management approver"],
+    ["MANAGEMENT", "Support"],
+  ] as const)(
+    "stands above everything else for %s, whose picker starts on %s",
+    async (role, picked) => {
       server.use(sentToMe({ stored: [NOTICE] }));
       open(role);
       const samples = await screen.findByRole("region", { name: "Samples" });
       const sent = screen.getByRole("region", { name: "Sent to you" });
       const picker = screen.getByRole("group", { name: "Show the inbox of" });
+      expect(
+        within(picker).getByRole("button", { pressed: true }),
+      ).toHaveTextContent(picked);
       for (const below of [picker, samples]) {
         expect(
           sent.compareDocumentPosition(below) &

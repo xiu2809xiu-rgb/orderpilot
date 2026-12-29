@@ -810,6 +810,56 @@ describe("reminders and escalations (C-4), with the seeded settings: due in 24 h
       ]);
     });
 
+    it("leaves out what the seed made up, what has not gone yet and what went to one other person", async () => {
+      const { taskId, spr, at } = await openTask();
+      const { instanceId } =
+        await database.client.workflowTask.findUniqueOrThrow({
+          where: { id: taskId },
+        });
+      const before = await noticesFor("FINANCE", "sample");
+      const toFinance = {
+        kind: "REMINDER",
+        instanceId,
+        taskId,
+        orderRef: spr.orderNo,
+        recipientRole: "FINANCE",
+        message: "A reminder",
+        scheduledFor: at(0),
+        sentAt: at(0),
+      } as const;
+      await database.client.workflowNotification.createMany({
+        data: [
+          toFinance,
+          { ...toFinance, dedupeKey: "755:not-gone", sentAt: null },
+          {
+            ...toFinance,
+            dedupeKey: "755:to-another",
+            recipientUserId: await idOf("WAREHOUSE"),
+          },
+          { ...toFinance, dedupeKey: "755:to-the-role" },
+          {
+            ...toFinance,
+            dedupeKey: "755:to-this-person",
+            recipientRole: "WAREHOUSE",
+            recipientUserId: await idOf("FINANCE"),
+          },
+        ],
+      });
+
+      const shown = await database.client.workflowNotification.findMany({
+        where: {
+          dedupeKey: { in: ["755:to-the-role", "755:to-this-person"] },
+        },
+      });
+      const after = await noticesFor("FINANCE", "sample");
+      const known = new Set(before.data.map((notice) => notice.id));
+      expect(
+        after.data.map((notice) => notice.id).filter((id) => !known.has(id)),
+      ).toEqual(expect.arrayContaining(shown.map((row) => row.id)));
+      expect(after.meta.total).toBe(before.meta.total + 2);
+      expect(after.data).toHaveLength(after.meta.total);
+    });
+
     it("refuses a source it does not know", async () => {
       const res = await call(
         t,
