@@ -1,0 +1,120 @@
+import type { Page } from "@playwright/test";
+import {
+  callAs,
+  expect,
+  expectNoAxeFaults,
+  holdNewOrderForStock,
+  signInAs,
+  test,
+  untilQuiet,
+} from "../src/index.js";
+
+// One look with the accessibility rules at the bell, its list and the opened
+// part about samples, in both themes and at both widths (#755). Not kept: the
+// worker looks once a minute, so it is slow.
+
+const DAY = 24 * 60;
+async function setTimes(kind: string, times: Record<string, number | string>) {
+  const set = await callAs(
+    "SYSTEM_ADMIN",
+    "PUT",
+    `/workflows/sla-settings/${kind}`,
+    {
+      dueAfterMinutes: DAY,
+      remindBeforeMinutes: 4 * 60,
+      escalateAfterMinutes: DAY,
+      escalateToRole: "APPROVER",
+      ...times,
+    },
+  );
+  expect(set.status, kind).toBe(200);
+}
+
+let orderNo = "";
+test.beforeAll(async () => {
+  await setTimes("REQUEST_PO_REVISION", { remindBeforeMinutes: DAY - 1 });
+  await setTimes("APPROVE_SPR", {
+    dueAfterMinutes: 2,
+    remindBeforeMinutes: 1,
+    escalateAfterMinutes: 0,
+    escalateToRole: "MANAGEMENT",
+  });
+  orderNo = await holdNewOrderForStock();
+});
+
+const SENT = { timeout: 170_000 };
+/** The dots of an empty state lie over its words, so axe would not judge them. */
+const withoutDots = (page: Page) =>
+  page.addStyleTag({
+    content: ".st-panel > svg { display: none !important; }",
+  });
+const sideways = (page: Page) =>
+  page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+
+for (const theme of ["light", "dark"]) {
+  for (const { name, screen } of [
+    { name: "1440", screen: { viewport: { width: 1440, height: 900 } } },
+    {
+      name: "390",
+      screen: {
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+      },
+    },
+  ]) {
+    test.describe(`${theme} ${name}`, () => {
+      test.use(screen);
+      test.beforeEach(async ({ page }) => {
+        await page.addInitScript((value) => {
+          localStorage.setItem("op-theme", value);
+        }, theme);
+      });
+
+      test("the bell and the page it opens", async ({ page }) => {
+        test.setTimeout(240_000);
+        await signInAs(page, "SUPPORT");
+        await page.goto("/orders");
+        const bell = page.getByRole("button", {
+          name: /^Notifications: \d+ reminders?$/,
+        });
+        await expect(bell).toBeVisible(SENT);
+        await bell.click();
+        // The list is open meanwhile: what is sent next stands in it by itself.
+        await expect(
+          page.getByRole("dialog").getByRole("link").filter({ hasText: orderNo }),
+        ).toBeVisible(SENT);
+        await untilQuiet(page);
+        await expectNoAxeFaults(page, '[role="dialog"]');
+        await page.getByRole("link", { name: /^See all \(\d+\)$/ }).click();
+        await expect(page).toHaveURL("/workflows/reminders");
+        await expect(
+          page
+            .getByRole("region", { name: "Sent to you" })
+            .getByRole("link", { name: orderNo }),
+        ).toBeVisible();
+        await untilQuiet(page);
+        expect(await sideways(page)).toBeLessThanOrEqual(0);
+        await withoutDots(page);
+        await expectNoAxeFaults(page, "main");
+      });
+
+      test("what went out about samples, opened", async ({ page }) => {
+        test.setTimeout(240_000);
+        await signInAs(page, "MANAGEMENT");
+        await page.goto("/workflows/reminders");
+        const part = page.getByRole("region", { name: "Sent to you" });
+        const about = part.getByText(/^\d+ about samples?$/);
+        await expect(about).toBeVisible(SENT);
+        await about.click();
+        await expect(part.getByRole("listitem").first()).toBeVisible();
+        await untilQuiet(page);
+        expect(await sideways(page)).toBeLessThanOrEqual(0);
+        await withoutDots(page);
+        await expectNoAxeFaults(page, "main");
+      });
+    });
+  }
+}
