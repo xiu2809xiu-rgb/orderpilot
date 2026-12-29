@@ -67,7 +67,7 @@ function AboutSamples({ count }: { count: number }) {
   const { t } = useTranslation("workflows");
   const query = useSentToMe("sample");
   return (
-    <Fold summary={t("forYou.aboutSamples", { count })}>
+    <Fold summary={t("forYou.aboutSamples", { count })} className="mt-s2">
       <QueryBoundary query={query}>
         <ul className="divide-y divide-border">
           {query.data?.data.map((notice) => (
