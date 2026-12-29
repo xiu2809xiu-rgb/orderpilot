@@ -1,0 +1,303 @@
+[
+ {
+  "id": 11,
+  "file": "apps/web/src/lib/demo-reset.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/demo-reset.test.ts"
+  ],
+  "from": 696,
+  "to": 762,
+  "put": "(now - Date.parse(lastReset) < LATELY_MS)",
+  "line": 23,
+  "what": "left half gone",
+  "was": "lastReset !== undefined && now - Date.parse(lastReset) < LATELY_MS"
+ },
+ {
+  "id": 18,
+  "file": "apps/web/src/app/SessionEndedDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1830,
+  "to": 1848,
+  "put": "",
+  "line": 53,
+  "what": "attribute gone",
+  "was": "idPrefix=\"expired\""
+ },
+ {
+  "id": 19,
+  "file": "apps/web/src/app/SessionEndedDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1863,
+  "to": 1883,
+  "put": "",
+  "line": 54,
+  "what": "attribute gone",
+  "was": "defaultEmail={email}"
+ },
+ {
+  "id": 20,
+  "file": "apps/web/src/app/SessionEndedDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1898,
+  "to": 2052,
+  "put": "",
+  "line": 55,
+  "what": "attribute gone",
+  "was": "onSignedIn={() => { // Whatever failed with a 401 is fetched again. void queryClient.invalidateQueries(); }}"
+ },
+ {
+  "id": 21,
+  "file": "apps/web/src/app/SessionEndedDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1998,
+  "to": 2035,
+  "put": ";",
+  "line": 57,
+  "what": "statement gone",
+  "was": "void queryClient.invalidateQueries();"
+ },
+ {
+  "id": 23,
+  "file": "apps/web/src/stores/session.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/stores/session.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1092,
+  "to": 1115,
+  "put": "",
+  "line": 30,
+  "what": "property gone",
+  "was": "startedFresh: false, "
+ },
+ {
+  "id": 25,
+  "file": "apps/web/src/stores/session.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/stores/session.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1106,
+  "to": 1111,
+  "put": "true",
+  "line": 30,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 29,
+  "file": "apps/web/src/stores/session.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/stores/session.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1179,
+  "to": 1194,
+  "put": "",
+  "line": 32,
+  "what": "property gone",
+  "was": "problem: null, "
+ },
+ {
+  "id": 34,
+  "file": "apps/web/src/stores/session.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/stores/session.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1290,
+  "to": 1311,
+  "put": "",
+  "line": 37,
+  "what": "property gone",
+  "was": "session: null, "
+ },
+ {
+  "id": 35,
+  "file": "apps/web/src/stores/session.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/stores/session.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1311,
+  "to": 1332,
+  "put": "",
+  "line": 38,
+  "what": "property gone",
+  "was": "problem: null, "
+ },
+ {
+  "id": 45,
+  "file": "apps/web/src/stores/session.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/stores/session.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1911,
+  "to": 2016,
+  "put": ";",
+  "line": 56,
+  "what": "statement gone",
+  "was": "set({ status: \"unreachable\", session: null, problem, startedFresh: false, });"
+ },
+ {
+  "id": 46,
+  "file": "apps/web/src/stores/session.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/stores/session.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1923,
+  "to": 1952,
+  "put": "",
+  "line": 57,
+  "what": "property gone",
+  "was": "status: \"unreachable\", "
+ },
+ {
+  "id": 47,
+  "file": "apps/web/src/stores/session.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/stores/session.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1952,
+  "to": 1973,
+  "put": "",
+  "line": 58,
+  "what": "property gone",
+  "was": "session: null, "
+ },
+ {
+  "id": 48,
+  "file": "apps/web/src/stores/session.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/stores/session.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1973,
+  "to": 1988,
+  "put": "",
+  "line": 59,
+  "what": "property gone",
+  "was": "problem, "
+ },
+ {
+  "id": 49,
+  "file": "apps/web/src/stores/session.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/stores/session.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 1980,
+  "to": 2007,
+  "put": "",
+  "line": 59,
+  "what": "property gone",
+  "was": ", startedFresh: false"
+ },
+ {
+  "id": 50,
+  "file": "apps/web/src/stores/session.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/stores/session.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx"
+  ],
+  "from": 2002,
+  "to": 2007,
+  "put": "true",
+  "line": 60,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 57,
+  "file": "apps/web/src/lib/api/auth.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/auth.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx",
+   "src/app/shell/useSignOut.test.tsx"
+  ],
+  "from": 1623,
+  "to": 1652,
+  "put": ";",
+  "line": 46,
+  "what": "statement gone",
+  "was": "apiClient.markSessionEnded();"
+ },
+ {
+  "id": 59,
+  "file": "apps/web/src/lib/api/auth.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/auth.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx",
+   "src/app/shell/useSignOut.test.tsx"
+  ],
+  "from": 1994,
+  "to": 2028,
+  "put": ";",
+  "line": 52,
+  "what": "statement gone",
+  "was": "await queryClient.cancelQueries();"
+ },
+ {
+  "id": 60,
+  "file": "apps/web/src/lib/api/auth.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/auth.test.ts",
+   "src/app/DemoStartedFresh.test.tsx",
+   "src/app/app.test.tsx",
+   "src/app/shell/useSignOut.test.tsx"
+  ],
+  "from": 1994,
+  "to": 2000,
+  "put": "",
+  "line": 52,
+  "what": "await gone",
+  "was": "await "
+ }
+]

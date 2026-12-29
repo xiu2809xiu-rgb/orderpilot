@@ -1,0 +1,569 @@
+[
+ {
+  "id": 12,
+  "file": "apps/api/src/database/demo-reset/demo-reset-args.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset-args.test.ts"
+  ],
+  "from": 111,
+  "to": 122,
+  "put": "",
+  "line": 5,
+  "what": "property gone",
+  "was": "done: 0, "
+ },
+ {
+  "id": 13,
+  "file": "apps/api/src/database/demo-reset/demo-reset-args.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset-args.test.ts"
+  ],
+  "from": 122,
+  "to": 134,
+  "put": "",
+  "line": 6,
+  "what": "property gone",
+  "was": "usage: 2, "
+ },
+ {
+  "id": 14,
+  "file": "apps/api/src/database/demo-reset/demo-reset-args.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset-args.test.ts"
+  ],
+  "from": 134,
+  "to": 148,
+  "put": "",
+  "line": 7,
+  "what": "property gone",
+  "was": "refused: 3, "
+ },
+ {
+  "id": 15,
+  "file": "apps/api/src/database/demo-reset/demo-reset-args.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset-args.test.ts"
+  ],
+  "from": 148,
+  "to": 161,
+  "put": "",
+  "line": 8,
+  "what": "property gone",
+  "was": "failed: 4, "
+ },
+ {
+  "id": 16,
+  "file": "apps/api/src/database/demo-reset/demo-reset-args.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset-args.test.ts"
+  ],
+  "from": 157,
+  "to": 172,
+  "put": "",
+  "line": 8,
+  "what": "property gone",
+  "was": ", leftOver: 5"
+ },
+ {
+  "id": 17,
+  "file": "apps/api/src/database/demo-reset/demo-reset-args.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset-args.test.ts"
+  ],
+  "from": 129,
+  "to": 130,
+  "put": "3",
+  "line": 6,
+  "what": "number plus one",
+  "was": "2"
+ },
+ {
+  "id": 18,
+  "file": "apps/api/src/database/demo-reset/demo-reset-args.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset-args.test.ts"
+  ],
+  "from": 143,
+  "to": 144,
+  "put": "4",
+  "line": 7,
+  "what": "number plus one",
+  "was": "3"
+ },
+ {
+  "id": 19,
+  "file": "apps/api/src/database/demo-reset/demo-reset-args.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset-args.test.ts"
+  ],
+  "from": 156,
+  "to": 157,
+  "put": "5",
+  "line": 8,
+  "what": "number plus one",
+  "was": "4"
+ },
+ {
+  "id": 49,
+  "file": "apps/api/src/database/demo-reset/demo-reset-report.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset-report.test.ts"
+  ],
+  "from": 1318,
+  "to": 1359,
+  "put": "(error instanceof Error)",
+  "line": 31,
+  "what": "right half gone",
+  "was": "error instanceof Error && \"code\" in error"
+ },
+ {
+  "id": 54,
+  "file": "apps/api/src/database/demo-reset/demo-reset-report.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset-report.test.ts"
+  ],
+  "from": 1395,
+  "to": 1458,
+  "put": "(/^[A-Z][A-Z0-9_]{2,30}$/.test(code))",
+  "line": 32,
+  "what": "left half gone",
+  "was": "typeof code === \"string\" && /^[A-Z][A-Z0-9_]{2,30}$/.test(code)"
+ },
+ {
+  "id": 83,
+  "file": "apps/api/src/database/demo-reset/direct-url.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/direct-url.test.ts"
+  ],
+  "from": 1146,
+  "to": 1185,
+  "put": "(!URL.canParse(url))",
+  "line": 31,
+  "what": "left half gone",
+  "was": "url === undefined || !URL.canParse(url)"
+ },
+ {
+  "id": 94,
+  "file": "apps/api/src/database/demo-reset/direct-url.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/direct-url.test.ts"
+  ],
+  "from": 1419,
+  "to": 1453,
+  "put": "(pathname.length < 2)",
+  "line": 35,
+  "what": "left half gone",
+  "was": "host === \"\" || pathname.length < 2"
+ },
+ {
+  "id": 96,
+  "file": "apps/api/src/database/demo-reset/direct-url.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/direct-url.test.ts"
+  ],
+  "from": 1450,
+  "to": 1451,
+  "put": "<=",
+  "line": 35,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 97,
+  "file": "apps/api/src/database/demo-reset/direct-url.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/direct-url.test.ts"
+  ],
+  "from": 1452,
+  "to": 1453,
+  "put": "3",
+  "line": 35,
+  "what": "number plus one",
+  "was": "2"
+ },
+ {
+  "id": 101,
+  "file": "apps/api/src/database/demo-reset/demo-reset.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.service.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 752,
+  "to": 753,
+  "put": "6",
+  "line": 13,
+  "what": "number plus one",
+  "was": "5"
+ },
+ {
+  "id": 102,
+  "file": "apps/api/src/database/demo-reset/demo-reset.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.service.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 948,
+  "to": 950,
+  "put": "11",
+  "line": 17,
+  "what": "number plus one",
+  "was": "10"
+ },
+ {
+  "id": 109,
+  "file": "apps/api/src/database/demo-reset/demo-reset.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.service.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 2826,
+  "to": 2857,
+  "put": "",
+  "line": 69,
+  "what": "property gone",
+  "was": "timeoutMs: TRANSACTION_LIMIT_MS"
+ },
+ {
+  "id": 118,
+  "file": "apps/api/src/database/demo-reset/demo-reset.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.service.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 3200,
+  "to": 3206,
+  "put": "",
+  "line": 84,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 132,
+  "file": "apps/api/src/database/demo-reset/demo-reset.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.service.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 3677,
+  "to": 3705,
+  "put": "",
+  "line": 95,
+  "what": "property gone",
+  "was": "entityType: \"System\", "
+ },
+ {
+  "id": 133,
+  "file": "apps/api/src/database/demo-reset/demo-reset.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.service.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 3705,
+  "to": 3733,
+  "put": "",
+  "line": 96,
+  "what": "property gone",
+  "was": "entityId: \"database\", "
+ },
+ {
+  "id": 134,
+  "file": "apps/api/src/database/demo-reset/demo-reset.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.service.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 3733,
+  "to": 3861,
+  "put": "",
+  "line": 97,
+  "what": "property gone",
+  "was": "summary: \"The demo went back to its sample data\", // Where the state from before can be found, and how much it"
+ },
+ {
+  "id": 136,
+  "file": "apps/api/src/database/demo-reset/demo-reset.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.service.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 3900,
+  "to": 3916,
+  "put": "",
+  "line": 100,
+  "what": "property gone",
+  "was": "ip: null, "
+ },
+ {
+  "id": 137,
+  "file": "apps/api/src/database/demo-reset/demo-reset.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.service.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 3908,
+  "to": 3948,
+  "put": "",
+  "line": 100,
+  "what": "property gone",
+  "was": ", traceId: `reset-${randomUUID()}`"
+ },
+ {
+  "id": 151,
+  "file": "apps/api/src/database/demo-reset/demo-reset.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.service.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 4451,
+  "to": 4471,
+  "put": ";",
+  "line": 119,
+  "what": "statement gone",
+  "was": "clearTimeout(timer);"
+ },
+ {
+  "id": 156,
+  "file": "apps/api/src/database/demo-reset/demo-reset.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.service.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 4908,
+  "to": 4909,
+  "put": "<=",
+  "line": 132,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 158,
+  "file": "apps/api/src/database/demo-reset/demo-reset.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.service.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 4952,
+  "to": 4958,
+  "put": "",
+  "line": 133,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 165,
+  "file": "apps/api/src/database/demo-reset/demo-reset.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.repository.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 1352,
+  "to": 1376,
+  "put": "",
+  "line": 37,
+  "what": "property gone",
+  "was": "select: { email: true },"
+ },
+ {
+  "id": 169,
+  "file": "apps/api/src/database/demo-reset/demo-reset.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.repository.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 1659,
+  "to": 1687,
+  "put": "",
+  "line": 46,
+  "what": "property gone",
+  "was": "select: { objectKey: true },"
+ },
+ {
+  "id": 173,
+  "file": "apps/api/src/database/demo-reset/demo-reset.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.repository.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 1762,
+  "to": 1802,
+  "put": "",
+  "line": 49,
+  "what": "property gone",
+  "was": "where: { objectDeletedAt: null }, "
+ },
+ {
+  "id": 174,
+  "file": "apps/api/src/database/demo-reset/demo-reset.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.repository.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 1794,
+  "to": 1829,
+  "put": "",
+  "line": 49,
+  "what": "property gone",
+  "was": ", select: { objectKey: true }"
+ },
+ {
+  "id": 175,
+  "file": "apps/api/src/database/demo-reset/demo-reset.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.repository.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 1771,
+  "to": 1792,
+  "put": "",
+  "line": 49,
+  "what": "property gone",
+  "was": "objectDeletedAt: null"
+ },
+ {
+  "id": 183,
+  "file": "apps/api/src/database/demo-reset/demo-reset.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.repository.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 2014,
+  "to": 2020,
+  "put": "",
+  "line": 58,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 184,
+  "file": "apps/api/src/database/demo-reset/demo-reset.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.repository.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 2064,
+  "to": 2070,
+  "put": "",
+  "line": 59,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 185,
+  "file": "apps/api/src/database/demo-reset/demo-reset.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/database/demo-reset/demo-reset.repository.test.ts",
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 2114,
+  "to": 2120,
+  "put": "",
+  "line": 60,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 196,
+  "file": "apps/api/src/database/seed/run-seed.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 592,
+  "to": 645,
+  "put": ";",
+  "line": 15,
+  "what": "statement gone",
+  "was": "log(`seed ${seeder.name}: ${await seeder.run(app)}`);"
+ },
+ {
+  "id": 197,
+  "file": "apps/api/src/database/seed/run-seed.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 620,
+  "to": 626,
+  "put": "",
+  "line": 15,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 198,
+  "file": "apps/api/src/database/seed/run-seed.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 1098,
+  "to": 1123,
+  "put": ";",
+  "line": 32,
+  "what": "statement gone",
+  "was": "await seedWith(app, log);"
+ },
+ {
+  "id": 199,
+  "file": "apps/api/src/database/seed/run-seed.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/demo-reset.test.ts"
+  ],
+  "from": 1098,
+  "to": 1104,
+  "put": "",
+  "line": 32,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 203,
+  "file": "apps/api/src/audit/audit-event.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/demo-reset.test.ts",
+   "test/http/auth-options.test.ts"
+  ],
+  "from": 7264,
+  "to": 7300,
+  "put": "",
+  "line": 215,
+  "what": "property gone",
+  "was": ", select: { occurredAt: true }"
+ }
+]
