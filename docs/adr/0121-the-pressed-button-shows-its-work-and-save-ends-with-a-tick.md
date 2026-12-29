@@ -2,6 +2,7 @@
 
 - **Status:** Accepted for [#729](https://github.com/xiu2809xiu-rgb/orderpilot/issues/729). That Save shows progress and then a tick, and that less motion is respected, is Richie's, of 27 Dec 2026.
 - **Date:** 2026-12-29
+- **Amended:** 29 Dec 2026 ([#729](https://github.com/xiu2809xiu-rgb/orderpilot/issues/729)) by [ADR 0122](0122-a-long-wait-has-a-bar-that-fills-only-by-what-is-done.md): Read with Spark, Check again on the upload page and Print have the ring too, and Print no longer counts its rows in its words.
 - **Story:** #729 (area 1, M1), its second pull request, after the highlight that glides ([ADR 0120](0120-the-highlight-glides-to-the-entry-a-person-picks.md)). Waiting, and the steps that are hard to undo, follow.
 
 ## Context
