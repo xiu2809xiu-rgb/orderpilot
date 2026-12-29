@@ -16,6 +16,7 @@ import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
 import { choose } from "@/test/choose";
 import { sessionFor } from "@/test/fixtures";
+import { headBlocks } from "@/test/headBlocks";
 import { ListPage } from "./ListPage";
 import { printer } from "./printDocument";
 import type { ListAction, ListFilter, ListResult } from "./types";
@@ -557,6 +558,22 @@ describe("Print", () => {
 });
 
 describe("the states", () => {
+  it("keeps room for the count beside its title while the rows are on their way, and only then", () => {
+    const failed = new ApiError("INTERNAL_ERROR", "boom", 500, "trace-list-0");
+    const blocks = (list: ListResult<Row>) => {
+      const { unmount } = renderList({ list });
+      const { length } = headBlocks();
+      unmount();
+      return length;
+    };
+    const none = { isPending: false, isError: false, error: null };
+    const refetch = vi.fn();
+    // The count, and the label that stands behind it.
+    expect(blocks({ ...none, isPending: true, refetch })).toBe(2);
+    expect(blocks(ok)).toBe(0);
+    expect(blocks({ ...none, isError: true, error: failed, refetch })).toBe(0);
+  });
+
   it("shows the error with its trace id and a retry", async () => {
     const refetch = vi.fn();
     renderList({

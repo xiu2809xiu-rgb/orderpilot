@@ -26,7 +26,7 @@ const SORTABLE: readonly string[] = [];
  * no link ever lands on a refusal or a missing page.
  */
 export default function DocumentsPage() {
-  const { t } = useTranslation("documents");
+  const { t } = useTranslation(["documents", "list-page", "form"]);
   const navigate = useNavigate();
   const session = useSessionStore((state) => state.session);
   const mayUpload = hasPermission(session, "documents.upload");

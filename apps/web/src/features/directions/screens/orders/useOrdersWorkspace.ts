@@ -5,6 +5,7 @@ import { useRowSelection } from "@/components/list-page/useRowSelection";
 import { todayInSingapore } from "@/lib/format";
 import { clampPage } from "@/lib/paging";
 import { tableStatusOf } from "@/lib/query-status";
+import { useFirstWait } from "@/lib/useFirstWait";
 import { useSessionStore } from "@/stores/session";
 import { customersOf } from "./filters/CustomerFilter";
 import { orderColumns } from "./orderColumns";
@@ -141,7 +142,12 @@ export function useOrdersWorkspace() {
   // A page number past the end (`?page=99`) opens the last page, and the
   // address is rewritten so that a reload stays there. It waits for the list:
   // before the rows arrive there is no end to measure against.
-  const status = tableStatusOf(data.orders);
+  // It also waits for what puts the rows in order, so the list comes in one
+  // piece and no row moves under a hand. Only the first time: a question that
+  // has failed is asked again now and then, and must not take the rows away.
+  const listed = tableStatusOf(data.orders);
+  const settling = useFirstWait(data.settling);
+  const status = listed === "ready" && settling ? "loading" : listed;
   const ready = status === "ready";
   const page = ready
     ? clampPage(query.page, filtered.length, query.pageSize)

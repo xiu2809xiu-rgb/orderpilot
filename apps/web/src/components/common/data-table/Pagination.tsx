@@ -14,6 +14,11 @@ interface PaginationProps {
   onPageSize: (pageSize: number) => void;
   /** Says nothing about the count: the rows have not arrived, or could not. */
   quiet?: boolean;
+  /**
+   * The first rows are on their way, so nobody knows how long the list above
+   * is: the foot keeps its room and comes with them (`.dx-late`, motion.css).
+   */
+  held?: boolean;
 }
 
 /** Page buttons, the page size, and a spoken "Showing 1 to 10 of 42". */
@@ -25,6 +30,7 @@ export function Pagination({
   onPage,
   onPageSize,
   quiet = false,
+  held = false,
 }: PaginationProps) {
   const { t } = useTranslation("components");
   const sizeId = useId();
@@ -37,7 +43,7 @@ export function Pagination({
   const to = Math.min(total, shown * pageSize);
 
   return (
-    <div className="dt-foot">
+    <div className="dt-foot dx-late" data-held={held ? "yes" : "no"}>
       <p role="status" className="text-muted-foreground" data-numeric>
         {quiet
           ? ""

@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel } from "@/components/common";
 import { Section } from "@/components/parts/Section";
-import { SettingList } from "@/components/parts/SettingRow";
+import { SettingList, SettingRow } from "@/components/parts/SettingRow";
 import { ResetNotice } from "@/features/governance/ResetNotice";
 import { Bone } from "../../shell/skeletons/Bone";
 import { SignOutRow } from "./SignOutRow";
@@ -59,21 +59,25 @@ export function SignInCard() {
             <TwoStepMainRow status={data} open={setDialog} />
             <TwoStepCodesRow status={data} open={setDialog} />
           </>
-        ) : (
-          <li className="pb-s3">
-            {status.isPending ? (
+        ) : status.isPending ? (
+          <SettingRow
+            label={t("account.twoStep.row.label")}
+            waiting
+            control={
               <div role="status">
                 <span className="sr-only">{t("account.twoStep.loading")}</span>
-                <Bone className="h-10 w-full" />
+                <Bone className="h-9 w-32 pointer-coarse:h-11" />
               </div>
-            ) : (
-              <ErrorPanel
-                error={status.error}
-                onRetry={() => {
-                  void status.refetch();
-                }}
-              />
-            )}
+            }
+          />
+        ) : (
+          <li className="pb-s3">
+            <ErrorPanel
+              error={status.error}
+              onRetry={() => {
+                void status.refetch();
+              }}
+            />
           </li>
         )}
         <SignOutRow />

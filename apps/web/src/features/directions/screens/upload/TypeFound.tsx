@@ -106,7 +106,11 @@ export function TypeFound({
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
         <div className="lg:sticky lg:top-[calc(var(--review-bar,5rem)+0.75rem)]">
           {sheet ? (
-            <SheetSummary documentId={document.id} name={document.name} />
+            <SheetSummary
+              documentId={document.id}
+              name={document.name}
+              sheets={document.counts?.pages ?? 1}
+            />
           ) : (
             <PageView
               documentId={document.id}

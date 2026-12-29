@@ -20,7 +20,7 @@ export function SystemHealth() {
 
   return (
     <HomePart title={t("health.title")}>
-      <HomeQuery query={query} loading={<LeadBones />}>
+      <HomeQuery query={query} loading={<LeadBones manyFacts />}>
         <HomeLead
           sentence={
             down === 0

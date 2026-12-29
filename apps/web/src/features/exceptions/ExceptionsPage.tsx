@@ -213,6 +213,7 @@ export default function ExceptionsPage() {
         title={t("title")}
         description={t("description")}
         meta={<DemoBadge kind="mock" />}
+        waiting={list.isPending ? "samples" : undefined}
         {...(count ?? {})}
       />
       <DataTable

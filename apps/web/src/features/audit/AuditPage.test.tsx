@@ -17,6 +17,7 @@ import { axeViolations } from "@/test/axe";
 import { choose, rowsOf } from "@/test/choose";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { held } from "@/test/held";
+import { must } from "@/test/must";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
@@ -124,6 +125,9 @@ describe("AuditPage", () => {
   it("lists events with the synthetic label, no export, and no axe violations", async () => {
     const { container } = renderAt();
     expect(await screen.findByText("Farah Finance")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Audit log" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Synthetic demo data")).toBeInTheDocument();
     expect(screen.getByText("Refused")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /export/i })).toBeNull();
@@ -146,6 +150,43 @@ describe("AuditPage", () => {
     expect(seen).toHaveLength(1);
   });
 
+  it("keeps the places of the count and of the label in the head until the first answer", async () => {
+    const answer = held();
+    server.use(
+      getAuditViewerListMockHandler(async () => {
+        await answer.promise;
+        return page([event()], 42);
+      }),
+    );
+    const { container } = renderAt();
+    const head = must(container.querySelector("header.dx-page-head"));
+    const blocks = () => head.querySelectorAll('[data-slot="skeleton"]');
+    expect(blocks()).toHaveLength(2);
+    // The label keeps its own size: its words lie in the block, unseen.
+    expect(must(blocks()[1])).toHaveTextContent("Synthetic demo data");
+    answer.release();
+    expect(
+      await within(head as HTMLElement).findByText("42 records"),
+    ).toBeVisible();
+    expect(blocks()).toHaveLength(0);
+  });
+
+  it("keeps no place for a count that nobody can say", async () => {
+    server.use(
+      http.get("*/api/v1/audit/events", () =>
+        HttpResponse.json(errorBody("FORBIDDEN"), { status: 403 }),
+      ),
+    );
+    const { container } = renderAt();
+    const head = must(container.querySelector("header.dx-page-head"));
+    await waitFor(() => {
+      expect(head.querySelector('[data-slot="skeleton"]')).toBeNull();
+    });
+    expect(
+      within(head as HTMLElement).getByText("Synthetic demo data"),
+    ).toBeVisible();
+  });
+
   it("keeps the count in the title row while a changed filter loads", async () => {
     const seen: URL[] = [];
     server.use(
@@ -163,6 +204,32 @@ describe("AuditPage", () => {
       expect(seen.length).toBeGreaterThan(1);
     });
     expect(screen.getByText("42 records")).toBeInTheDocument();
+  });
+
+  it("keeps the rows until the next page is there, as every other list does", async () => {
+    const next = held();
+    const asked: (string | null)[] = [];
+    server.use(
+      getAuditViewerListMockHandler(async (info) => {
+        const which = new URL(info.request.url).searchParams.get("page");
+        asked.push(which);
+        if (which !== "2") return page([event()], 42);
+        await next.promise;
+        return page([event({ sequence: 11, actorName: "Wei Warehouse" })], 42);
+      }),
+    );
+    const user = userEvent.setup();
+    const { container } = renderAt();
+    await screen.findByText("Farah Finance");
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => {
+      expect(asked).toContain("2");
+    });
+    expect(screen.getByText("Farah Finance")).toBeVisible();
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
+    next.release();
+    expect(await screen.findByText("Wei Warehouse")).toBeVisible();
+    expect(screen.queryByText("Farah Finance")).toBeNull();
   });
 
   it("sends the filters from the address bar to the server", async () => {

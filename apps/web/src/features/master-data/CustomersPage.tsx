@@ -83,7 +83,7 @@ const ACTIONS = readOnlyActions<CustomerRow>();
 
 /** Every customer, the ones with a late order first until the viewer sorts them. Read-only. */
 export default function CustomersPage() {
-  const { t } = useTranslation("master-data");
+  const { t } = useTranslation(["master-data", "list-page", "form"]);
   const [query, setQuery] = useUrlQuery(URL_FILTERS, { pageSize: 25 });
   const params: MasterDataCustomersParams = apiParams(
     query,

@@ -88,7 +88,13 @@ describe("the Availability row", () => {
   );
 
   it("is loading: a skeleton, a spoken line, and the button off", () => {
-    row({ status: "loading" });
+    const { container } = row({ status: "loading" });
+    // As large as what it says for nearly everybody, so the button beside it
+    // does not move when the answer comes.
+    const block = container.querySelector('[data-slot="skeleton"]');
+    expect(block).toHaveTextContent("Available");
+    expect(block).toHaveClass("fs-14");
+    expect(screen.getByText("Available")).toHaveClass("invisible");
     expect(screen.getByRole("status")).toHaveTextContent(
       "Loading your availability",
     );

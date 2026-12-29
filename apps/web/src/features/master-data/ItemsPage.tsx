@@ -40,7 +40,7 @@ const ACTIONS = readOnlyActions<ItemRow>();
  * Read-only, because Business Central stays the system of record.
  */
 export default function ItemsPage() {
-  const { t } = useTranslation("master-data");
+  const { t } = useTranslation(["master-data", "list-page", "form"]);
   const [asked, setQuery] = useUrlQuery(URL_FILTERS, { pageSize: 25 });
   // The server ignores a price sort for a role that cannot see prices, so the
   // first request may carry it. Once the rows say prices are masked, the page

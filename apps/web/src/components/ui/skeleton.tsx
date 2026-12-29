@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { placeholderRef } from "./placeholderRef";
 
 interface SkeletonProps extends React.ComponentProps<"div"> {
   /**
@@ -15,6 +16,7 @@ interface SkeletonProps extends React.ComponentProps<"div"> {
 function Skeleton({ className, still = false, ...props }: SkeletonProps) {
   return (
     <div
+      ref={placeholderRef}
       data-slot="skeleton"
       className={cn(
         "rounded-md bg-accent",

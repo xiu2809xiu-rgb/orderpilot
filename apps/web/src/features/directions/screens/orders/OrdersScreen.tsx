@@ -23,10 +23,15 @@ import { useOrdersWorkspace } from "./useOrdersWorkspace";
  * refusal, and nothing to filter.
  */
 export default function OrdersScreen() {
-  // The rows' timers, tags and masked amounts read "directions-parts". Loaded
-  // here, it arrives while the page first loads; left to the rows, it would
-  // suspend a page already on screen and flash its skeleton after the rows.
-  const { t } = useTranslation(["directions-orders", "directions-parts"]);
+  // The rows' timers, tags and masked amounts read "directions-parts", and the
+  // printout reads "list-page". Loaded here, they arrive while the page first
+  // loads; left to the rows, they would take a page already on screen away and
+  // flash its skeleton after the rows (app/pageWords.test.ts).
+  const { t } = useTranslation([
+    "directions-orders",
+    "directions-parts",
+    "list-page",
+  ]);
   const { t: tc } = useTranslation("common");
   const w = useOrdersWorkspace();
   const navigate = useNavigate();
@@ -54,8 +59,12 @@ export default function OrdersScreen() {
         {...(status === "ready"
           ? { total: w.shown.stored, samples: w.shown.samples }
           : {})}
+        waiting={status === "loading" ? "samples" : undefined}
         meta={
-          status === "ready" ? (
+          status === "loading" ? (
+            // As large as the past-due pill below.
+            <span className="block h-6 w-36 pointer-coarse:h-11" />
+          ) : status === "ready" ? (
             <PastDueBadge
               count={w.late.stored}
               samples={w.late.samples}

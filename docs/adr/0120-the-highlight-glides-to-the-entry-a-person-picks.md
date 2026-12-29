@@ -2,7 +2,7 @@
 
 - **Status:** Accepted for [#729](https://github.com/xiu2809xiu-rgb/orderpilot/issues/729). That the highlight of a tab glides, and that less motion is respected, is Richie's, of 27 Dec 2026.
 - **Date:** 2026-12-29
-- **Story:** #729 (area 1, M1), its first of four pull requests. The others are for saving, for waiting and for the steps that are hard to undo. It leaves the look of the tabs and of the menus as it is.
+- **Story:** #729 (area 1, M1), its first of five pull requests. The others are for saving, for long waits, for what fills in and for the steps that are hard to undo. It leaves the look of the tabs and of the menus as it is.
 
 ## Context
 

@@ -1,11 +1,30 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { WordBlock } from "@/components/common/WordBlock";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTrackerFlow } from "@/lib/api/generated/endpoints/tracker/tracker";
 import { HomeQuery } from "./HomeQuery";
 import { useHomeAccess } from "./homeAccess";
 import { useOrderLinks } from "./homeLinks";
+
+const STEPS = 9;
+
+/** The row itself while its figures are on their way, with a block for each figure and name. */
+function StepBones() {
+  return (
+    <div className="home-steps" aria-hidden="true">
+      {Array.from({ length: STEPS }, (_, index) => (
+        <div key={index} className="home-step">
+          <div className="home-step-link">
+            <Skeleton className="my-1 h-5 w-8" />
+            <Skeleton className="my-0.5 h-4 w-20 max-w-full" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /**
  * The orders at each of the nine steps of the sales flow, as one slim row from
@@ -29,7 +48,7 @@ export function StepRow() {
   const busiest = steps.find((step) => step.count > 0 && step.count === most);
 
   return (
-    <section aria-labelledby={id}>
+    <section aria-labelledby={id} className="dx-late">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id={id} className="home-label">
           {t("flows.title")}
@@ -38,12 +57,13 @@ export function StepRow() {
           <p className="fs-14 text-muted-foreground tabular-nums">
             {t("flows.samples", { count: flow.data.data.openOrders })}
           </p>
+        ) : flow.isPending ? (
+          <div className="fs-14">
+            <WordBlock className="w-32" />
+          </div>
         ) : null}
       </div>
-      <HomeQuery
-        query={flow}
-        loading={<Skeleton className="mt-3 h-16" aria-hidden="true" />}
-      >
+      <HomeQuery query={flow} loading={<StepBones />}>
         <ol className="home-steps">
           {steps.map((step) => {
             const href = links.step(step.id);

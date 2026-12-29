@@ -9,6 +9,18 @@ export { changeDraft, storeNewDraft, submitNewOrder } from "./orders.js";
 export { expect, test, type E2eOptions } from "./fixtures.js";
 export { glideAt, holdGlides, letGlide, seenOf, type Place } from "./glides.js";
 export { testWithNetwork } from "./network.js";
+export { holdAnswers, type HeldAnswers } from "./held-answers.js";
+export {
+  BLOCKS,
+  fillOf,
+  forgetFades,
+  forgetFill,
+  holdFades,
+  keptBack,
+  runsOutBy,
+  sightOf,
+  watchFill,
+} from "./page-fills.js";
 export { expectNoAxeFaults } from "./no-axe-faults.js";
 export { untilQuiet } from "./quiet.js";
 export {
@@ -24,4 +36,10 @@ export {
 export { expectNoButton, expectRefused, type Method } from "./refusals.js";
 export { SMOKE_PAGES, type SmokePage } from "./roles.js";
 export { signInAs, type SignInOptions } from "./session.js";
+export { cameAgain, cardsMoved, wordsMoved } from "./sights.js";
+export {
+  storeOrder,
+  storeOrderToStart,
+  storePackingList,
+} from "./stored-documents.js";
 export { expectRealPage } from "./real-page.js";

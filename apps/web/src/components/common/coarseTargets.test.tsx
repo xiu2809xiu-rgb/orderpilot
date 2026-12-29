@@ -85,6 +85,7 @@ describe("touch targets on a coarse pointer", () => {
               }}
               sort={null}
               onSort={vi.fn()}
+              waiting={false}
             />
           </tr>
         </thead>

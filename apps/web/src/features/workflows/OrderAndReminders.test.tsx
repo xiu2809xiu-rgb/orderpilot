@@ -16,6 +16,8 @@ import {
 } from "@/lib/api/generated/endpoints/workflows/workflows.msw";
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
+import { headBlocks } from "@/test/headBlocks";
+import { holdBack } from "@/test/holdBack";
 import { useToastStore } from "@/components/common/toast";
 import { anyFormDirty } from "@/lib/dirty-forms";
 import { choose, rowsOf } from "@/test/choose";
@@ -109,6 +111,22 @@ function openOrder(role: "FINANCE" | "SUPPORT" | "WAREHOUSE") {
 describe("an order's steps and timeline", () => {
   beforeAll(async () => {
     await i18n.loadNamespaces(["workflows", "directions-home"]);
+  });
+
+  it("names the order at once, and keeps the place of its label and its line", async () => {
+    server.use(getWorkflowsOrderFlowMockHandler(FLOW));
+    const letGo = holdBack("*/api/v1/workflows/*");
+    openOrder("SUPPORT");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      "SO-0004",
+    );
+    const [label, line, ...more] = headBlocks();
+    expect(label?.textContent).toBe("Synthetic demo data");
+    expect(line).toHaveClass("dx-page-intro");
+    expect(more).toEqual([]);
+    letGo();
+    expect(await screen.findByText("Payment confirmed")).toBeInTheDocument();
+    expect(headBlocks()).toEqual([]);
   });
 
   it("shows the steps, the current one marked, the timeline and the payment", async () => {
@@ -404,6 +422,29 @@ describe("reminders", () => {
     expect(screen.getByText("1 record")).toBeInTheDocument();
     expect(screen.getByText("2 samples")).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("keeps the place of its numbers and its label until the reminders are there", async () => {
+    server.use(
+      getWorkflowsMyRemindersMockHandler({
+        ...reminders,
+        meta: { ...reminders.meta, samples: 2 },
+      }),
+    );
+    const letGo = holdBack("*/api/v1/workflows/*");
+    renderWorkflowPage(<RemindersPage />, {
+      role: "LOGISTICS",
+      route: "/",
+      path: "/",
+    });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Reminders" }),
+    ).toBeVisible();
+    expect(headBlocks()).toHaveLength(3);
+    expect(headBlocks().at(-1)?.textContent).toBe("Synthetic demo data");
+    letGo();
+    expect(await screen.findByText("1 record")).toBeInTheDocument();
+    expect(headBlocks()).toEqual([]);
   });
 
   it("shows what is due, its stage and where it was passed up to", async () => {

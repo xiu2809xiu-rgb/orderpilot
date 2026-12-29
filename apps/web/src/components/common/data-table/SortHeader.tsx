@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { TableHead } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { StandIn } from "../StandIn";
 import { headClass, type Sticky } from "./cells";
 import { alignsEnd, type DataTableColumn, type TableSort } from "./types";
 
@@ -11,6 +12,11 @@ interface SortHeaderProps<Row> {
   onSort: (columnId: string) => void;
   /** The first column stays in view when the table scrolls sideways. */
   first?: Sticky | boolean;
+  /**
+   * A grey block stands for the heading: the rows, which decide how wide the
+   * column is, are on their way, and the words would move when they come.
+   */
+  waiting: boolean;
   className?: string | undefined;
 }
 
@@ -24,6 +30,7 @@ export function SortHeader<Row>({
   sort,
   onSort,
   first = false,
+  waiting,
   className,
 }: SortHeaderProps<Row>) {
   const { t } = useTranslation("components");
@@ -35,6 +42,19 @@ export function SortHeader<Row>({
     : column.sortable
       ? "none"
       : undefined;
+  if (waiting) {
+    return (
+      <TableHead
+        scope="col"
+        className={cn(headClass(column, first), className)}
+      >
+        <span className="sr-only">{column.header}</span>
+        <StandIn className={cn("leading-4", alignsEnd(column) && "ml-auto")}>
+          {column.header}
+        </StandIn>
+      </TableHead>
+    );
+  }
   const Icon =
     active === "asc" ? ArrowUp : active === "desc" ? ArrowDown : ChevronsUpDown;
 

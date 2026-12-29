@@ -14,7 +14,9 @@ import { axeViolations } from "@/test/axe";
 import { useToastStore } from "@/components/common/toast";
 import { anyFormDirty } from "@/lib/dirty-forms";
 import { errorBody, sessionFor } from "@/test/fixtures";
+import { headBlocks } from "@/test/headBlocks";
 import { held } from "@/test/held";
+import { holdBack } from "@/test/holdBack";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
 import { renderWorkflowPage } from "./render";
@@ -122,6 +124,24 @@ function open(role: "APPROVER" | "PRODUCT_MANAGER" | "MANAGEMENT") {
 describe("the SPR approval page", () => {
   beforeAll(async () => {
     await i18n.loadNamespaces(["workflows", "directions-home"]);
+  });
+
+  it("names the requisition at once, and keeps the place of its label and its line", async () => {
+    server.use(getWorkflowsSprMockHandler(spr(null)));
+    const letGo = holdBack("*/api/v1/workflows/*");
+    open("APPROVER");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      "SPR-20261102-0001",
+    );
+    const [label, line, ...more] = headBlocks();
+    expect(label?.textContent).toBe("Synthetic demo data");
+    expect(line).toHaveClass("dx-page-intro");
+    expect(more).toEqual([]);
+    letGo();
+    expect(
+      await screen.findByText("Overdue since 3 Nov 2026"),
+    ).toBeInTheDocument();
+    expect(headBlocks()).toEqual([]);
   });
 
   it("marks the suggested fields and shows both numbers, the stock basis and the approver", async () => {

@@ -8,13 +8,20 @@ import { getDocumentsReadQueryKey } from "@/lib/api/generated/endpoints/document
 import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
+import { holdBack } from "@/test/holdBack";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
+import { serveFields } from "./fieldsHarness";
 import { ReadingStage } from "./ReadingStage";
 import { documentView, signInAsSupport, STORED_ID } from "./uploadHarness";
 
 beforeAll(async () => {
-  await i18n.loadNamespaces(["components", "directions-intake"]);
+  await i18n.loadNamespaces([
+    "components",
+    "directions",
+    "directions-intake",
+    "form",
+  ]);
 });
 
 afterEach(() => {
@@ -218,6 +225,43 @@ describe("the end of a reading", () => {
   it("is not said of a document that was read before the page opened", () => {
     card({ documentId: STORED_ID }, { status: "READ" });
     expect(said()).toBe("");
+  });
+});
+
+describe("the buttons under a document", () => {
+  it("come once everything above them has its place", async () => {
+    serveFields();
+    const come = holdBack("*/api/v1/documents/:id/fields");
+    card({ documentId: STORED_ID }, { status: "NEEDS_REVIEW" });
+    // Left out of sight by the shared rule for as long as a grey block stands
+    // before them (styles/motion.css).
+    const row = must(
+      screen
+        .getByRole("button", { name: "Add another file" })
+        .closest(".dx-late"),
+    );
+    expect(row).toContainElement(
+      screen.getByRole("button", { name: "Delete upload" }),
+    );
+    const above = must(row.previousElementSibling);
+    expect(above.querySelector('[data-slot="skeleton"]')).not.toBeNull();
+    come();
+    await screen.findByRole("group", { name: "Fields found" });
+    await waitFor(() => {
+      expect(above.querySelector('[data-slot="skeleton"]')).toBeNull();
+    });
+  });
+
+  it("wait for nothing while the file is sent or read", () => {
+    const { container, now } = card(
+      { sending: sending(0) },
+      { status: "READING" },
+    );
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
+    now({ documentId: STORED_ID });
+    expect(screen.getByRole("button", { name: "Delete upload" })).toBeVisible();
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
   });
 });
 

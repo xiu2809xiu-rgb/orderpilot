@@ -45,8 +45,11 @@ export function GalleryFeedback() {
             {t("feedback.showFailed")}
           </Button>
         </div>
-        <PageHeaderSkeleton />
-        <TableSkeleton columns={4} rows={3} />
+        {/* Shown as blocks: the page is not waiting for anything. */}
+        <div data-sample="" className="space-y-s3">
+          <PageHeaderSkeleton />
+          <TableSkeleton columns={4} rows={3} />
+        </div>
       </div>
     </SectionCard>
   );

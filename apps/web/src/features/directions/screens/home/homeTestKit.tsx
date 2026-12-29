@@ -13,6 +13,7 @@ import { Toaster } from "@/components/common/Toaster";
 import i18n from "@/i18n";
 import { useSessionStore } from "@/stores/session";
 import { errorBody, sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
 import HomeScreen from "./HomeScreen";
 
@@ -317,6 +318,19 @@ export function serveHome(api: HomeApi = {}): Served {
     }),
   );
   return served;
+}
+
+/** Holds one answer of the tasks list back until the test lets it go. */
+export function holdBack(source: "stored" | "sample"): () => void {
+  const { promise, release } = held();
+  server.use(
+    http.get("*/api/v1/workflows/tasks", async ({ request }) => {
+      const asked = new URL(request.url).searchParams.get("source");
+      if (asked === source) await promise;
+      // Nothing returned: the handler before this one answers.
+    }),
+  );
+  return release;
 }
 
 /**

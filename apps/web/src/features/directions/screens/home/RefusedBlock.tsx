@@ -4,9 +4,10 @@ import { Link } from "react-router";
 import { RelativeTime } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { BlockPart } from "./BlockPart";
+import { LeadBones, LineBones } from "./HomeBones";
 import { HomeLead } from "./HomeLead";
 import { HomeLine } from "./HomeLine";
-import type { useBlockQueries } from "./useBlockQueries";
+import { BLOCK_ROWS, type useBlockQueries } from "./useBlockQueries";
 
 const ALL = "/audit?refusals=1";
 
@@ -66,6 +67,16 @@ export function RefusedBlock({
           when={<RelativeTime value={event.occurredAt} />}
         />
       )}
+      waiting={
+        lead ? (
+          <>
+            <LeadBones long />
+            <LineBones rows={BLOCK_ROWS - 1} className="mt-4" more />
+          </>
+        ) : (
+          <LineBones rows={BLOCK_ROWS} more />
+        )
+      }
       empty={{
         title: tHome("refused.emptyTitle"),
         description: tHome("refused.emptyDescription"),

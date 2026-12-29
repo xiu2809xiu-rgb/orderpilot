@@ -135,7 +135,7 @@ describe("Done today on Home", () => {
     });
     serveHome({ tasks: [] });
     const page = renderWithToasts(
-      <OrderAction task={PI} orderNo="SO-0084" pending={false} hasInbox />,
+      <OrderAction task={PI} orderNo="SO-0084" isKnown />,
       "/orders/SO-0084",
     );
     await user.click(
