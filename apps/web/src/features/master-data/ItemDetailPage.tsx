@@ -58,6 +58,7 @@ export default function ItemDetailPage() {
   return (
     <RecordState
       query={query}
+      shape={{ line: true, folds: 3 }}
       back={<BackToList to="/master-data/items" label={t("item.back")} />}
       notFoundTitle={t("item.notFoundTitle")}
       notFoundDescription={t("item.notFoundDescription", { no })}

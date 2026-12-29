@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/errors";
 import { useOrdersOne } from "@/lib/api/generated/endpoints/orders/orders";
 import { useTrackerList } from "@/lib/api/generated/endpoints/tracker/tracker";
 import { isForbidden } from "@/lib/query-status";
+import { useFirstWait } from "@/lib/useFirstWait";
 import { OrderAction } from "./OrderAction";
 import { OrderBack } from "./OrderBack";
 import { OrderFacts } from "./OrderFacts";
@@ -56,7 +57,7 @@ export function OrderPage({ orderNo }: { orderNo: string }) {
   const known = detail.data?.data;
   const asksTracker = !detail.isPending && !(known && isUntracked(known));
   const asksFlow = asksTracker || (known !== undefined && isInFlowHere(known));
-  const { timeline, order, journey } = useOrderJourney(
+  const { timeline, order, journey, coming } = useOrderJourney(
     asksTracker ? orderNo : null,
   );
   const waiting = useTrackerList({
@@ -69,6 +70,14 @@ export function OrderPage({ orderNo }: { orderNo: string }) {
   const toConfirm =
     waiting.data?.data.some((row) => row.orderNo === orderNo) ?? false;
 
+  // The steps, the latest act and the person's own task stand above the rest,
+  // which they would push down if they came after it. So the page waits for
+  // them too, once, but never for one that has failed or may not be read.
+  const lacksOrder = (asksTracker && timeline.isPending) || detail.isPending;
+  const settling = useFirstWait(
+    lacksOrder || coming || flow.isLoading || action.coming,
+  );
+
   const back = <OrderBack />;
   // The tracker is where the journey, checks and events come from. An order it
   // does not know (a draft entered here) or a role it refuses still has its
@@ -78,9 +87,7 @@ export function OrderPage({ orderNo }: { orderNo: string }) {
     trackerRefused ||
     (timeline.error instanceof ApiError && timeline.error.code === "NOT_FOUND");
 
-  if ((asksTracker && timeline.isPending) || detail.isPending) {
-    return <OrderSkeleton />;
-  }
+  if (lacksOrder || settling) return <OrderSkeleton />;
   if (isForbidden(detail.error)) {
     return (
       <div className="dx-sheet">

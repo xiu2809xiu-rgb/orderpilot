@@ -1,18 +1,11 @@
 import { ArrowLeft, FileQuestion } from "lucide-react";
 import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import {
-  ErrorPanel,
-  PageHeaderSkeleton,
-  PermissionDenied,
-  SectionCardSkeleton,
-  StatePanel,
-} from "@/components/common";
+import { ErrorPanel, PermissionDenied, StatePanel } from "@/components/common";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/errors";
 import { isForbidden } from "@/lib/query-status";
+import { RecordSkeleton, type RecordShape } from "./RecordSkeleton";
 import "./record.css";
 
 /** Back to the list the record belongs to. */
@@ -37,22 +30,6 @@ export function RecordSheet({ children }: { children: ReactNode }) {
   return <div className="dx-sheet dx-page rec-sheet">{children}</div>;
 }
 
-/** Shaped like a record's page: its header, what matters now, its list, then the folded lines. */
-export function RecordSkeleton() {
-  const { t } = useTranslation("components");
-  return (
-    <RecordSheet>
-      <div role="status" aria-busy="true" className="contents">
-        <span className="sr-only">{t("states.loading")}</span>
-        <PageHeaderSkeleton />
-        <Skeleton className="h-28 w-full rounded-xl" aria-hidden="true" />
-        <SectionCardSkeleton lines={4} />
-        <Skeleton className="h-12 w-full" aria-hidden="true" />
-      </div>
-    </RecordSheet>
-  );
-}
-
 interface RecordStateProps {
   query: {
     isPending: boolean;
@@ -60,6 +37,8 @@ interface RecordStateProps {
     error: unknown;
     refetch: () => unknown;
   };
+  /** What this kind of record has, for its shape while it loads. */
+  shape: RecordShape;
   /** The list to go back to, shown when the number is unknown. */
   back: ReactNode;
   notFoundTitle: string;
@@ -74,12 +53,13 @@ interface RecordStateProps {
  */
 export function RecordState({
   query,
+  shape,
   back,
   notFoundTitle,
   notFoundDescription,
   children,
 }: RecordStateProps) {
-  if (query.isPending) return <RecordSkeleton />;
+  if (query.isPending) return <RecordSkeleton {...shape} />;
   if (query.isError) {
     if (isForbidden(query.error)) {
       return (
