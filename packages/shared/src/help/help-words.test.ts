@@ -103,6 +103,22 @@ describe("helpWords", () => {
     expect(words("2 step sign in")).toEqual(words("two-step sign in"));
   });
 
+  it("finds nothing to look up in what only carries on from the last answer", () => {
+    for (const text of [
+      "Tell me more",
+      "another one?",
+      "And the first one",
+      "one more time please",
+      "what else",
+      "The last two of them",
+      "What about yesterday?",
+    ]) {
+      expect(helpWords(text), text).toEqual([]);
+    }
+    expect(helpWords("What do I do first?")).toEqual(["first"]);
+    expect(helpWords("send it again")).toEqual(["send", "again"]);
+  });
+
   it("names each word once", () => {
     expect(helpWords("order, orders and ordered")).toHaveLength(1);
   });

@@ -102,7 +102,7 @@ describe("helpSearch", () => {
 
   it("asks more of a page that answers than of one that comes close", () => {
     expect(HELP_ANSWERS).toBeGreaterThan(HELP_IS_CLOSE);
-    const close = best("print the document of an order")?.score ?? 0;
+    const close = best("print the document")?.score ?? 0;
     expect(close).toBeGreaterThanOrEqual(HELP_IS_CLOSE);
     expect(close).toBeLessThan(HELP_ANSWERS);
   });

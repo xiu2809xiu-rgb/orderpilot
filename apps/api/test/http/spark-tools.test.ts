@@ -193,7 +193,7 @@ describe("Spark's tools, answering through the offline mock", () => {
     expect(answer.sources).toEqual([]);
   });
 
-  it("says what it can do for a question it has no tool for, with no step and no source", async () => {
+  it("says what it can do for a question that no tool and no page of the guide is for, with no source", async () => {
     const id = await startConversation(t, support);
     const { answer } = await askOk(
       t,
@@ -205,7 +205,7 @@ describe("Spark's tools, answering through the offline mock", () => {
       status: "OK",
       // Support may upload, so what Spark says it can do names the uploads too.
       text: SPARK_CANNOT_REPLY_WITH_UPLOADS,
-      steps: [],
+      steps: [{ tool: "search_help", status: "ran" }],
       sources: [],
     });
   });

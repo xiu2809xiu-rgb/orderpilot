@@ -100,6 +100,7 @@ describe("offer_to_open, what a model may send", () => {
       { place: "orders", url: "https://example.test/" },
       { place: "order", id: "SO-0001", tab: "payments" },
       { place: "document", id: ID, page: 0 },
+      { place: "settings", section: "secrets" },
       {},
     ]) {
       expect(takes(input), JSON.stringify(input)).toBe(false);
@@ -157,7 +158,33 @@ describe("offer_to_open, a page", () => {
   it("keeps the page alone when a model adds a record's parts to it", async () => {
     const t = setup();
     await t.offer({ place: "orders", id: "SO-0001", tab: "checks", page: 2 });
-    expect(t.run.opens).toEqual([{ place: "orders" }]);
+    await t.offer({ place: "home", section: "health" });
+    expect(t.run.opens).toEqual([{ place: "orders" }, { place: "home" }]);
+    expect(t.refusals).toEqual([]);
+  });
+
+  it("offers a section of Settings by its name, and a second one beside it", async () => {
+    const t = setup("WAREHOUSE");
+    expect(await t.offer({ place: "settings", section: "help" })).toMatchObject(
+      { offered: true, label: "Help and words in Settings" },
+    );
+    await t.offer({ place: "settings", section: "appearance" });
+    await t.offer({ place: "settings", section: "help" });
+    expect(t.run.opens).toEqual([
+      { place: "settings", section: "help" },
+      { place: "settings", section: "appearance" },
+    ]);
+  });
+
+  it("refuses and audits a section of Settings that is not the role's", async () => {
+    const t = setup("SUPPORT");
+    expect(
+      await t.offer({ place: "settings", section: "health" }),
+    ).toMatchObject({ offered: false, reason: "no_access" });
+    expect(t.run.opens).toEqual([]);
+    expect(t.refusals.map((refusal) => refusal.permission)).toEqual([
+      "settings.manage",
+    ]);
   });
 });
 

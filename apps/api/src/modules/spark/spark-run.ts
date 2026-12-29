@@ -87,6 +87,7 @@ export class SparkRun {
         have.place === place.place &&
         have.id === place.id &&
         have.tab === place.tab &&
+        have.section === place.section &&
         have.page === place.page,
     );
     if (known) return "kept";

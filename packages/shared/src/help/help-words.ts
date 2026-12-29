@@ -101,6 +101,13 @@ const SAID_ANOTHER_WAY: readonly (readonly [form: RegExp, instead: string])[] =
     [/^ (?:who|what) are you /, " spark "],
   ];
 
+/**
+ * What only carries on from the last answer: "tell me more", "the first one".
+ * It names nothing to look up, although "first" alone would find a page.
+ */
+const CARRIES_ON =
+  /^ (?:(?:and|then|now|show|tell|give|me|us|the|what|about|one|once) )*(?:more|again|another|else|next|first|second|third|last|others?|today|yesterday|tomorrow)(?: (?:one|ones|two|three|time|of|them|please|then))* $/;
+
 /** Words that mean the same in this app. The first of each row stands for the others. */
 const SAME: readonly (readonly [string, ...string[]])[] = [
   ["po", "pos"],
@@ -227,6 +234,7 @@ export function helpWords(text: string): readonly string[] {
     .filter((word) => word !== "" && !LONG_NUMBER.test(word));
   const start = words.findIndex((word) => !GREETINGS.has(word));
   let line = ` ${words.slice(start === -1 ? 0 : start).join(" ")} `;
+  if (CARRIES_ON.test(line)) return [];
   for (const [form, instead] of SAID_ANOTHER_WAY) {
     line = line.replace(form, instead);
   }

@@ -147,14 +147,15 @@ describe("asking Spark a question, with the offline mock", () => {
 
   it("stores the question and a scripted answer, says it is the mock, and keeps the thread in order", async () => {
     const id = await start(t, support);
-    const res = await ask(t, support, id, "Which suppliers are late?");
+    const asked = "What is the weather in Colombo?";
+    const res = await ask(t, support, id, asked);
     expect(res.status, res.text).toBe(201);
     const { question, answer } = sparkAskResponseSchema.parse(res.body).data;
     expect(question).toMatchObject({
       seq: 1,
       role: "USER",
       status: "OK",
-      text: "Which suppliers are late?",
+      text: asked,
       provider: null,
       errorCode: null,
     });
@@ -165,7 +166,8 @@ describe("asking Spark a question, with the offline mock", () => {
       // Support may upload, so what Spark says it can do names the uploads too.
       text: SPARK_CANNOT_REPLY_WITH_UPLOADS,
       sources: [],
-      steps: [],
+      // It looked into the help guide first, and found no page.
+      steps: [{ tool: "search_help", status: "ran" }],
       provider: { provider: "mock", model: MOCK_MODEL, mock: true },
       errorCode: null,
     });
@@ -235,7 +237,7 @@ describe("asking Spark a question, with the offline mock", () => {
   it("audits the question and the answer with a hash and a length and never the text", async () => {
     const id = await start(t, support);
     const requestId = nextId("audit");
-    const question = "A distinctive question about marker-order-7731";
+    const question = "A distinctive wish about marker-order-7731";
     const res = await ask(t, support, id, question, requestId);
     const { answer } = sparkAskResponseSchema.parse(res.body).data;
 
@@ -264,7 +266,7 @@ describe("asking Spark a question, with the offline mock", () => {
       model: MOCK_MODEL,
       mock: true,
       finishReason: "stop",
-      tools: [],
+      tools: ["search_help"],
       sourceCount: 0,
       messageId: answer.id,
     });
@@ -351,6 +353,7 @@ describe("a question and its answer, with a provider the test controls", () => {
         "check_stock",
         "find_orders",
         "get_order",
+        "search_help",
         "offer_to_open",
         "find_documents",
         "get_document",

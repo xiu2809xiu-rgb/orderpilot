@@ -2,7 +2,9 @@ import {
   isSparkPage,
   SPARK_ORDER_TABS,
   SPARK_PLACE_NAMES,
+  SPARK_SETTINGS_SECTIONS,
   sparkPlaceNeeds,
+  type SparkPageName,
   type SparkPlace,
   type SparkRecordName,
 } from "@orderpilot/shared";
@@ -50,6 +52,10 @@ const inputSchema = z.strictObject({
     .enum(SPARK_ORDER_TABS)
     .optional()
     .describe("For an order only: the tab of its page."),
+  section: z
+    .enum(SPARK_SETTINGS_SECTIONS)
+    .optional()
+    .describe("For settings only: the section of it. The help guide is help."),
   page: z
     .int()
     .min(1)
@@ -114,7 +120,7 @@ export function offerToOpenTool(
         return refusedOpen("too_many");
       }
       const found = isSparkPage(name)
-        ? { place: name }
+        ? pageOf(name, input.section)
         : await recordOf(deps, actor, name, input, context);
       if (typeof found === "string") return refusedOpen(found);
       const kept = run.addPlace(found);
@@ -125,6 +131,15 @@ export function offerToOpenTool(
     },
   });
 }
+
+/** A page, and only for Settings its section: a model may send one with any page. */
+const pageOf = (
+  name: SparkPageName,
+  section: OfferInput["section"],
+): SparkPlace =>
+  name === "settings" && section !== undefined
+    ? { place: name, section }
+    : { place: name };
 
 /** The place of one record, read as the person, or the word for why there is none. */
 async function recordOf(

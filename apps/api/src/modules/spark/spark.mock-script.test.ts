@@ -413,6 +413,63 @@ describe("the uploads", () => {
   });
 });
 
+describe("the help guide", () => {
+  const offered = ["check_stock", "search_help"];
+  const guide = (value: unknown) => [resultOf("search_help", value)];
+  const page = {
+    id: "cancel-order",
+    title: "Cancel an order",
+    doneBy: null,
+    doneByAsker: true,
+    intro: null,
+    steps: ["Press **Cancel order**."],
+    note: null,
+  };
+
+  it("looks up in the guide what no other tool is for, and says what the guide has", () => {
+    const question = [user("How do I cancel an order?")];
+    expect(sparkMockScript(contextOf(question, [], offered))).toEqual({
+      kind: "tool-calls",
+      calls: [
+        {
+          name: "search_help",
+          input: { question: "How do I cancel an order?" },
+        },
+      ],
+    });
+    const after = contextOf(
+      question,
+      guide({ covered: true, words: [], pages: [page] }),
+      offered,
+    );
+    expect(textOf(sparkMockScript(after))).toBe(
+      "**Cancel an order**\n\nPress **Cancel order**.",
+    );
+  });
+
+  it("says that it does nothing itself, read from the last question and not from an earlier one", () => {
+    const result = guide({ covered: true, words: [], pages: [page] });
+    const told = [user("Cancel SO-0006")];
+    expect(textOf(sparkMockScript(contextOf(told, result, offered)))).toContain(
+      "I cannot do that for you",
+    );
+    const asked = [...told, assistant("I cannot."), user("How is it done?")];
+    expect(
+      textOf(sparkMockScript(contextOf(asked, result, offered))),
+    ).not.toContain("I cannot do that for you");
+  });
+
+  it("names uploads in what it can do only to a person offered them", () => {
+    const nothing = guide({ covered: false, words: [], pages: [] });
+    const reply = (tools: string[]) =>
+      textOf(sparkMockScript(contextOf([user("Hello")], nothing, tools)));
+    expect(reply(offered)).toBe(SPARK_CANNOT_REPLY);
+    expect(reply([...offered, "find_documents"])).toBe(
+      SPARK_CANNOT_REPLY_WITH_UPLOADS,
+    );
+  });
+});
+
 describe("asked to open a place", () => {
   const offered = ["offer_to_open"];
   const withUploads = ["offer_to_open", "find_documents", "get_document"];
@@ -450,6 +507,31 @@ describe("asked to open a place", () => {
     for (const [question, place] of pages) {
       expect(input(question), question).toEqual({ place });
     }
+  });
+
+  it("asks for a section of Settings by its name, the help guide among them", () => {
+    const sections: [string, string][] = [
+      ["Open the help guide", "help"],
+      ["Take me to help", "help"],
+      ["Open keyboard shortcuts", "shortcuts"],
+      ["Go to appearance", "appearance"],
+      ["Open privacy", "privacy"],
+      ["Open my account", "account"],
+      ["Open the AI settings", "ai"],
+      ["Open system health", "health"],
+      ["Open profile pictures", "pictures"],
+    ];
+    for (const [question, section] of sections) {
+      expect(input(question), question).toEqual({
+        place: "settings",
+        section,
+      });
+    }
+    // A record or the page itself stays what it was.
+    expect(input("Open customer C-0001 and its account settings")).toEqual({
+      place: "customer",
+      id: "C-0001",
+    });
   });
 
   it("asks for a record by its number, and an order's tab by its name", () => {

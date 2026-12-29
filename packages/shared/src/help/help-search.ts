@@ -8,7 +8,7 @@ import { helpWords } from "./help-words.js";
  */
 export const HELP_ANSWERS = 0.5;
 /** From this score on, a page is worth naming to a person who may pick another one. */
-export const HELP_IS_CLOSE = 0.25;
+export const HELP_IS_CLOSE = 0.3;
 
 /** A word that is one slip away counts, but less than the word itself. */
 const SLIP_COUNTS = 0.8;

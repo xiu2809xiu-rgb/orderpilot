@@ -11,6 +11,7 @@ import { SPARK_FEATURE } from "./domain/spark-instructions.js";
 import {
   SPARK_CANNOT_REPLY,
   SPARK_CANNOT_REPLY_WITH_UPLOADS,
+  cannotReply,
   documentSentenceOf,
   documentsSentenceOf,
   firstReadableDocumentId,
@@ -21,6 +22,7 @@ import {
   stockSentenceOf,
   unfenced,
 } from "./spark-mock-answers.js";
+import { helpSentenceOf } from "./spark-mock-help.js";
 import {
   SPARK_CANNOT_OPEN,
   SPARK_CANNOT_OPEN_WITH_UPLOADS,
@@ -29,12 +31,14 @@ import {
   openTargetOf,
   type OpenTarget,
 } from "./spark-mock-open.js";
+import { asksToAct, callFor } from "./spark-mock-questions.js";
 import { CHECK_STOCK } from "./tools/check-stock.tool.js";
 import { FIND_DOCUMENTS } from "./tools/find-documents.tool.js";
 import { FIND_ORDERS } from "./tools/find-orders.tool.js";
 import { GET_DOCUMENT } from "./tools/get-document.tool.js";
 import { GET_ORDER } from "./tools/get-order.tool.js";
 import { OFFER_TO_OPEN } from "./tools/offer-to-open.tool.js";
+import { SEARCH_HELP } from "./tools/search-help.tool.js";
 
 export { SPARK_CANNOT_REPLY, SPARK_CANNOT_REPLY_WITH_UPLOADS };
 
@@ -73,59 +77,12 @@ function openCallFor(
     : { name: OFFER_TO_OPEN, input: { place: "document" } };
 }
 
-/** The tool a question asks for, or null when Spark has none for it. */
-function callFor(
+/** The sentence for what a tool returned. Anything but our own tools reads as nothing. */
+function sentenceFor(
+  result: AiToolResultPart,
   question: string,
   offered: ReadonlySet<string>,
-): MockToolCallScript | null {
-  if (/\bhp\b[^.?!]*\bmonitors?\b/i.test(question)) {
-    return { name: CHECK_STOCK, input: { search: "HP Monitor" } };
-  }
-  const order = /\bSO-[0-9-]{3,20}\b/i.exec(question)?.[0];
-  if (order !== undefined) {
-    return { name: GET_ORDER, input: { orderNo: order.toUpperCase() } };
-  }
-  const item = /\bI-\d{4}\b/i.exec(question)?.[0];
-  if (item !== undefined) {
-    return { name: CHECK_STOCK, input: { search: item.toUpperCase() } };
-  }
-  const customer = /\bC-\d{4}\b/i.exec(question)?.[0];
-  if (customer !== undefined && /\borders?\b/i.test(question)) {
-    return {
-      name: FIND_ORDERS,
-      input: { customerNo: customer.toUpperCase() },
-    };
-  }
-  if (/\b(short|waiting)\b[^.?!]*\bstock\b/i.test(question)) {
-    return { name: FIND_ORDERS, input: { waitingForStock: true } };
-  }
-  if (/\b(latest|recent|newest)\s+orders\b/i.test(question)) {
-    return { name: FIND_ORDERS, input: {} };
-  }
-  // A tool the person was not offered is never asked for: it would only be refused.
-  if (!offered.has(FIND_DOCUMENTS)) return null;
-  const document =
-    /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i.exec(
-      question,
-    )?.[0];
-  if (document !== undefined) {
-    const page = /\bpage\s+(\d{1,4})\b/i.exec(question)?.[1];
-    return {
-      name: GET_DOCUMENT,
-      input: {
-        documentId: document.toLowerCase(),
-        ...(page === undefined ? {} : { page: Number(page) }),
-      },
-    };
-  }
-  if (/\b(uploads?|uploaded|documents?)\b/i.test(question)) {
-    return { name: FIND_DOCUMENTS, input: {} };
-  }
-  return null;
-}
-
-/** The sentence for what a tool returned. Anything but our own tools reads as nothing. */
-function sentenceFor(result: AiToolResultPart): string {
+): string {
   if (result.isError) return SPARK_REFUSED_REPLY;
   const data = unfenced(result.output);
   switch (result.name) {
@@ -139,6 +96,11 @@ function sentenceFor(result: AiToolResultPart): string {
       return documentsSentenceOf(data);
     case GET_DOCUMENT:
       return documentSentenceOf(data);
+    case SEARCH_HELP:
+      return helpSentenceOf(data, {
+        toAct: asksToAct(question),
+        uploads: offered.has(FIND_DOCUMENTS),
+      });
     case OFFER_TO_OPEN:
       return openSentenceOf(data);
     default:
@@ -149,9 +111,9 @@ function sentenceFor(result: AiToolResultPart): string {
 /**
  * Spark's script for the offline mock. A plain function of the request, as
  * every script is, so the same question gives the same answer. It asks for a
- * tool when the question is one of the few it knows, then says what the tool
- * returned; for any other question it says what it can do. It never lets a
- * missing script or an unknown question surface as an error.
+ * tool when the question is one of the few it knows and looks any other one up
+ * in the help guide, then says what the tool returned. It never lets a missing
+ * script or an unknown question surface as an error.
  */
 export const sparkMockScript: MockScript = (context) => {
   const question = lastQuestionOf(context);
@@ -179,7 +141,7 @@ export const sparkMockScript: MockScript = (context) => {
         }
       }
     }
-    return mockText(sentenceFor(last));
+    return mockText(sentenceFor(last, question, offered));
   }
   if (opening?.kind === "unknown") {
     return mockText(
@@ -193,12 +155,7 @@ export const sparkMockScript: MockScript = (context) => {
       ? callFor(question, offered)
       : openCallFor(opening, offered);
   if (call !== null) return mockToolCalls([call]);
-  // What it can do is what it was offered: a role that may not upload is not told of uploads.
-  return mockText(
-    offered.has(FIND_DOCUMENTS)
-      ? SPARK_CANNOT_REPLY_WITH_UPLOADS
-      : SPARK_CANNOT_REPLY,
-  );
+  return mockText(cannotReply(offered.has(FIND_DOCUMENTS)));
 };
 
 /** Registers the script once, when the API starts, in the registry the mock provider reads. */

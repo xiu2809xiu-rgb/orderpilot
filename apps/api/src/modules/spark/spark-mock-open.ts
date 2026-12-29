@@ -1,4 +1,8 @@
-import type { SparkPageName, SparkPlaceName } from "@orderpilot/shared";
+import type {
+  SparkPageName,
+  SparkPlaceName,
+  SparkSettingsSection,
+} from "@orderpilot/shared";
 import { SPARK_UNREADABLE_REPLY } from "./spark-mock-answers.js";
 import {
   openResultSchema,
@@ -35,6 +39,18 @@ const RECORD_NUMBERS: readonly (readonly [SparkPlaceName, RegExp])[] = [
   ["vendor", /\bV-\d{4}\b/i],
 ];
 
+/** The sections of Settings, read before the pages: "help on orders" is the guide. */
+const SECTION_WORDING: readonly (readonly [SparkSettingsSection, RegExp])[] = [
+  ["help", /\b(?:help|guide|glossary)\b/i],
+  ["shortcuts", /\bshortcuts\b/i],
+  ["appearance", /\bappearance\b/i],
+  ["privacy", /\bprivacy\b/i],
+  ["account", /\bmy account\b|\baccount settings\b/i],
+  ["ai", /\bai (?:assistant|settings)\b/i],
+  ["health", /\bsystem health\b/i],
+  ["pictures", /\bprofile pictures\b/i],
+];
+
 /** The first that matches wins, so "orders" comes after the pages said with it. */
 const PAGE_WORDING: readonly (readonly [SparkPageName, RegExp])[] = [
   ["tasks", /\btasks?\b/i],
@@ -59,6 +75,7 @@ export interface OpenInput {
   readonly place: SparkPlaceName;
   readonly id?: string;
   readonly tab?: string;
+  readonly section?: SparkSettingsSection;
   readonly page?: number;
 }
 
@@ -100,6 +117,10 @@ export function openTargetOf(question: string): OpenTarget | null {
     }
   }
   if (LATEST_UPLOAD.test(named)) return { kind: "latest-upload" };
+  const section = SECTION_WORDING.find(([, pattern]) => pattern.test(named));
+  if (section !== undefined) {
+    return place({ place: "settings", section: section[0] });
+  }
   const page = PAGE_WORDING.find(([, pattern]) => pattern.test(named));
   return page === undefined ? { kind: "unknown" } : place({ place: page[0] });
 }
