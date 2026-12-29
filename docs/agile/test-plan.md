@@ -493,6 +493,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | C7  | An approval or payment is overdue                                                         | A reminder, then an escalation, and the overdue flag in the tracker             | Unit              | Partly: C-4 (area 2)  |
 | C8  | Finance has not confirmed payment (the payment gate)                                      | Packing stays blocked                                                           | Unit, integration | Today (C-2)           |
 | C9  | The sales pilot end to end (E2E #1)                                                       | Upload, two fields confirmed, stock, SPR, a reminder, the mismatch, the tracker | End-to-end        | Planned: P-14         |
+| C10 | Support marks the PI of an order entered here as sent                                     | It gets its number, the next team its task; a send that fails uses up no number | Integration       | Today (#749)          |
 
 ### Checks, tracker and insights (area 3)
 
