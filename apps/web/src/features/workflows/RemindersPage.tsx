@@ -116,7 +116,7 @@ function useSampleReminders({ role, other }: InboxChoice) {
 
 /**
  * What has gone out to this person or their role about stored orders. It comes
- * first and is the page's number, which is the number on the bell. Below it
+ * first and is the page's number, and the bell counts the same list. Below it
  * stand the samples' reminders: what is due, who has been told and where it
  * goes next, of the person's own role or of the one they opened. The API lists
  * no such plan for a stored order yet.

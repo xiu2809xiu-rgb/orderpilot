@@ -39,12 +39,12 @@ async function sentToMe(signal: AbortSignal) {
 /**
  * The reminders and escalations that have gone out to this person or their
  * role about stored orders, on tasks still open: a count on the bell and the
- * newest five in its popover. It is the list the Reminders page opens with, so
- * the two numbers are one. It asks for every role that reads the workflows,
- * also one with no inbox, because an escalation can go to any of them. What
- * went out about a sample is not counted: that page names it apart. For a
- * person who decides approvals, also what the administrator's role gained
- * (#383), counted while unread.
+ * newest five in its popover. It is the list the Reminders page opens with, and
+ * they are counted alike. It asks for every role that reads the workflows, also
+ * one with no inbox, because an escalation can go to any of them. What went out
+ * about a sample is not counted: that page names it apart. For a person who
+ * decides approvals the bell also shows what the administrator's role gained
+ * (#383), and adds what they have not read to its number.
  */
 export function Notifications() {
   const { t } = useTranslation(["common", "workflows"]);
