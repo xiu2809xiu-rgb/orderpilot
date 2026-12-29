@@ -16,6 +16,7 @@ import {
   signInAs,
   storeNewDraft,
   storeOrder,
+  storeOrderToStart,
   storePackingList,
   tellTheReading,
   test,
@@ -52,6 +53,7 @@ const WINDOWS = [
 const SENT: Readonly<Record<string, (page: Page) => Promise<string>>> = {
   "a purchase order that was read": storeOrder,
   "a packing list in a spreadsheet": storePackingList,
+  "an order from a purchase order": storeOrderToStart,
 };
 
 const A_DRAFT = "a stored draft";
@@ -83,6 +85,7 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SUPPORT", "/orders/SO-0082?tab=documents"],
   ["SUPPORT", "/orders/SO-0001?tab=checks"],
   ["SUPPORT", "/orders/new"],
+  ["SUPPORT", "an order from a purchase order"],
   ["SUPPORT", A_DRAFT],
   ["SUPPORT", "/documents"],
   ["SUPPORT", "a purchase order that was read"],
