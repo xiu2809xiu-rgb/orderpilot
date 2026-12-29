@@ -25,7 +25,7 @@ export function useOrderRead(orderNo: string) {
   const found = detail.data?.data;
   const asksTracker = !detail.isPending && !(found && isUntracked(found));
   const asksFlow = asksTracker || (found !== undefined && isInFlowHere(found));
-  const { timeline, order, journey, coming } = useOrderJourney(
+  const { timeline, steps, order, journey, coming } = useOrderJourney(
     asksTracker ? orderNo : null,
   );
   const unconfirmed = useTrackerList({
@@ -69,9 +69,11 @@ export function useOrderRead(orderNo: string) {
     refused: isForbidden(detail.error),
     /** Why there is nothing to show, once `waiting` is over and `events` is null. */
     error: detailFailed ? detail.error : (timeline.error ?? detail.error),
+    /** Asks again for all that failed: what the next try brings is waited for too. */
     askAgain: () => {
-      void timeline.refetch();
-      void detail.refetch();
+      for (const part of [detail, timeline, steps, flow]) {
+        if (part.isError) void part.refetch();
+      }
     },
     journey,
     trackerRefused,

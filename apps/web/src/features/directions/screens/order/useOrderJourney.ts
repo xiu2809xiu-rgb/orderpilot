@@ -25,7 +25,8 @@ import { useOrderFlow } from "./useOrderFlow";
  * A role that may not read the record, or an order it does not know, keeps
  * the tracker's time. `settling` is true while that record is on its way: the
  * steps are known and what they say of people and days is not. `coming` is
- * true while the steps themselves are, until the first answer or failure.
+ * true while the steps themselves (`steps`) are, until the first answer or
+ * failure.
  */
 export function useOrderJourney(orderNo: string | null) {
   const timeline = useTrackerTimeline(orderNo ?? "", {
@@ -49,5 +50,12 @@ export function useOrderJourney(orderNo: string | null) {
   }, [order, flow.data, recordSteps, recordLoading]);
   const coming =
     order !== undefined && flow.isPending && flow.failureCount === 0;
-  return { timeline, order, journey, settling: recordLoading, coming };
+  return {
+    timeline,
+    steps: flow,
+    order,
+    journey,
+    settling: recordLoading,
+    coming,
+  };
 }

@@ -13,7 +13,13 @@ import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { held } from "@/test/held";
-import { loadNamespaces, renderAt, stubApi } from "../orders/ordersTestKit";
+import {
+  loadNamespaces,
+  nth,
+  renderAt,
+  SPECS,
+  stubApi,
+} from "../orders/ordersTestKit";
 import { OrderPage } from "./OrderPage";
 import { flowOf, stubFlow } from "./orderPageTestKit";
 
@@ -23,12 +29,18 @@ import { flowOf, stubFlow } from "./orderPageTestKit";
 
 const ORDER = "SO-0001";
 
+const THE_ORDER = /\/v1\/orders\/SO-0001$/;
+const TRACKER = /\/tracker\/orders\/SO-0001$/;
+const STEPS = /\/tracker\/flow$/;
+const LATEST_ACT = /\/workflows\/orders\/SO-0001\/flow$/;
+const TASKS = /\/workflows\/tasks$/;
+
 const PARTS = [
-  ["the order", /\/v1\/orders\/SO-0001$/],
-  ["what the tracker says of it", /\/tracker\/orders\/SO-0001$/],
-  ["its steps", /\/tracker\/flow$/],
-  ["its latest act", /\/workflows\/orders\/SO-0001\/flow$/],
-  ["the person's own task", /\/workflows\/tasks$/],
+  ["the order", THE_ORDER],
+  ["what the tracker says of it", TRACKER],
+  ["its steps", STEPS],
+  ["its latest act", LATEST_ACT],
+  ["the person's own task", TASKS],
 ] as const;
 
 const pathOf = (input: RequestInfo | URL) =>
@@ -51,14 +63,18 @@ function hold(address: RegExp): () => void {
   return release;
 }
 
-/** Refuses the order itself with `status`, until the test lets it be read. */
-function refuseOrder(status: number, body: unknown = null): () => void {
+/** Refuses what is asked of these addresses, until the test lets them be read. */
+function refuse(
+  addresses: readonly RegExp[],
+  status: number,
+  body: unknown = null,
+): () => void {
   const answer = globalThis.fetch;
   let refused = true;
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
-      refused && pathOf(input).endsWith("/v1/orders/SO-0001")
+      refused && addresses.some((address) => address.test(pathOf(input)))
         ? Promise.resolve(Response.json(body, { status }))
         : answer(input, init),
     ),
@@ -75,6 +91,15 @@ const open = (page = <OrderPage orderNo={ORDER} />) => {
 };
 const placeholder = () => document.querySelector(".od-order[aria-busy]");
 const title = () => screen.queryByRole("heading", { level: 1, name: ORDER });
+const isThere = () =>
+  waitFor(() => {
+    expect(title()).toBeVisible();
+  });
+/** Until so many questions are left without an answer. */
+const stillAsks = (client: ReturnType<typeof open>, questions: number) =>
+  waitFor(() => {
+    expect(client.isFetching()).toBe(questions);
+  });
 
 beforeAll(loadNamespaces);
 
@@ -97,16 +122,71 @@ describe("the order page's one wait", () => {
     const client = open();
     const first = placeholder();
     expect(first).not.toBeNull();
-    await waitFor(() => {
-      expect(client.isFetching()).toBe(1);
-    });
+    await stillAsks(client, 1);
     expect(placeholder()).toBe(first);
     expect(title()).toBeNull();
     letGo();
-    await waitFor(() => {
-      expect(title()).toBeVisible();
-    });
+    await isThere();
     expect(placeholder()).toBeNull();
+  });
+
+  it.each([
+    ["the order", "its latest act", THE_ORDER, LATEST_ACT],
+    ["what the tracker says of it", "its steps", TRACKER, STEPS],
+  ])(
+    "goes on though %s came after all else but %s",
+    async (_, __, late, last) => {
+      const letLast = hold(last);
+      const letLate = hold(late);
+      const client = open();
+      const first = placeholder();
+      await waitFor(() => {
+        const answered = client
+          .getQueryCache()
+          .findAll({ predicate: ({ state }) => state.status === "success" });
+        expect(answered.length).toBeGreaterThan(1);
+        expect(client.isFetching()).toBeLessThan(3);
+      });
+      letLate();
+      await stillAsks(client, 1);
+      expect(placeholder()).toBe(first);
+      letLast();
+      await isThere();
+    },
+  );
+
+  it("is over for a role that holds no tasks and is asked for none", async () => {
+    const session = sessionFor("MANAGEMENT");
+    expect(session.permissions).not.toContain("tasks.complete");
+    useSessionStore.setState({ status: "active", session });
+    open();
+    await isThere();
+  });
+
+  it("does not last until the tracker's steps are there for an order entered here", async () => {
+    stubApi({
+      specs: [
+        {
+          ...nth(SPECS, 0),
+          entered: "submitted",
+          workflowLabel: "Waiting for payment",
+          workflowOwner: "FINANCE",
+        },
+      ],
+    });
+    stubFlow(() => flowOf(ORDER));
+    hold(STEPS);
+    const client = open();
+    await isThere();
+    expect(client.isFetching()).toBe(1);
+  });
+
+  it("does not last until an order that nobody knows has said its latest act", async () => {
+    refuse([THE_ORDER, TRACKER], 404, errorBody("NOT_FOUND"));
+    hold(LATEST_ACT);
+    const client = open();
+    expect(await screen.findByText("That order was not found")).toBeVisible();
+    expect(client.isFetching()).toBe(1);
   });
 
   it("is not made longer by a part that has failed and is asked again", async () => {
@@ -120,36 +200,47 @@ describe("the order page's one wait", () => {
       ),
     );
     const client = open();
-    await waitFor(() => {
-      expect(title()).toBeVisible();
-    });
+    await isThere();
     // Both are between two tries.
     expect(client.isFetching()).toBe(2);
   });
 
   it("lasts as long for an order that only the tracker knows", async () => {
-    refuseOrder(404, errorBody("NOT_FOUND"));
-    const letGo = hold(/\/workflows\/orders\/SO-0001\/flow$/);
+    refuse([THE_ORDER], 404, errorBody("NOT_FOUND"));
+    const letGo = hold(LATEST_ACT);
     const client = open();
     const first = placeholder();
-    await waitFor(() => {
-      expect(client.isFetching()).toBe(1);
-    });
+    await stillAsks(client, 1);
     expect(placeholder()).toBe(first);
     letGo();
-    await waitFor(() => {
-      expect(title()).toBeVisible();
-    });
+    await isThere();
   });
 
-  it("gives way at once to an order that cannot be read, and is there for the next try", async () => {
+  it("is over for a sample order that the tracker does not know: it has facts of its own", async () => {
+    refuse([TRACKER], 404, errorBody("NOT_FOUND"));
+    open();
+    await isThere();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("gives way at once to an order that cannot be read, though its latest act is on its way", async () => {
+    refuse([THE_ORDER], 400);
+    hold(LATEST_ACT);
+    const client = open();
+    expect(
+      await screen.findByRole("button", { name: "Try again" }),
+    ).toBeVisible();
+    expect(client.isFetching()).toBe(1);
+  });
+
+  it("is made again for the next try, which asks for all that failed", async () => {
     const user = userEvent.setup();
-    const allow = refuseOrder(400);
-    const letGo = hold(/\/workflows\/orders\/SO-0001\/flow$/);
+    const allow = refuse([THE_ORDER, TRACKER, STEPS, LATEST_ACT], 400);
     const client = open();
     const again = await screen.findByRole("button", { name: "Try again" });
-    expect(client.isFetching()).toBeGreaterThan(0);
+    await stillAsks(client, 0);
     allow();
+    const letGo = hold(LATEST_ACT);
     await user.click(again);
     await waitFor(() => {
       const [order] = client.getQueryCache().findAll({
@@ -162,16 +253,48 @@ describe("the order page's one wait", () => {
     expect(placeholder()).not.toBeNull();
     expect(title()).toBeNull();
     letGo();
-    await waitFor(() => {
-      expect(title()).toBeVisible();
-    });
+    await isThere();
+    expect(
+      screen.getByRole("list", { name: "Sales order journey" }),
+    ).toBeVisible();
+  });
+
+  it("says why the tracker could not be read, and Try again asks it again", async () => {
+    const user = userEvent.setup();
+    const allow = refuse(
+      [TRACKER],
+      400,
+      errorBody("VALIDATION_FAILED", "trace-tracker"),
+    );
+    open();
+    expect(await screen.findByText(/trace-tracker/)).toBeVisible();
+    allow();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await isThere();
+  });
+
+  it("is over before it is known whether a document waits to be confirmed, and says nothing of one", async () => {
+    stubApi({ toConfirm: [ORDER] });
+    stubFlow(() => flowOf(ORDER));
+    const letGo = hold(/\/tracker\/orders$/);
+    const client = createQueryClient();
+    renderAt(
+      <OrderPage orderNo={ORDER} />,
+      `/orders/${ORDER}?tab=documents`,
+      client,
+    );
+    await isThere();
+    await stillAsks(client, 1);
+    const waits =
+      "A document of this order waits for a person to confirm its fields";
+    expect(screen.queryByText(waits)).toBeNull();
+    letGo();
+    expect(await screen.findByText(waits)).toBeVisible();
   });
 
   it("is over for good: a part that is asked for again takes nothing away", async () => {
     const client = open();
-    await waitFor(() => {
-      expect(title()).toBeVisible();
-    });
+    await isThere();
     const heading = title();
     hold(/\/workflows\/orders\/SO-0001\/flow$|\/workflows\/tasks$/);
     act(() => {
@@ -181,9 +304,7 @@ describe("the order page's one wait", () => {
           String(queryKey[0]).includes("/workflows/"),
       });
     });
-    await waitFor(() => {
-      expect(client.isFetching()).toBe(2);
-    });
+    await stillAsks(client, 2);
     expect(title()).toBe(heading);
     expect(placeholder()).toBeNull();
   });
