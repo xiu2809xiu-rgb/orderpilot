@@ -11,7 +11,7 @@ export function rolesInWords(
   language: string,
 ): string {
   if (roles.length === ROLES.length - 1) return t("settings:help.everyOther");
-  return new Intl.ListFormat(language, { type: "conjunction" }).format(
+  return new Intl.ListFormat(language).format(
     roles.map((role) => t(`common:roles.${role}`)),
   );
 }

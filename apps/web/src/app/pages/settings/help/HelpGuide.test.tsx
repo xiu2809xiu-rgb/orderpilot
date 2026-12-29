@@ -39,6 +39,9 @@ describe("the way into the help guide", () => {
   it("begins with one search, and every page folded away by subject", async () => {
     const { card, field } = await guide();
     expect(field).toHaveAttribute("placeholder", "Search the help guide");
+    expect(within(card).getByRole("search")).toContainElement(field);
+    // Nothing was looked for yet, so no empty line stands under the field.
+    expect(within(card).getByRole("status")).toHaveClass("sr-only");
     // The slash key goes to it, as on a list.
     expect(field).toHaveAttribute("data-quick-search");
     const groups = Array.from(card.querySelectorAll("details"));
@@ -115,6 +118,12 @@ describe("the way into the help guide", () => {
     expect(rowOf("Mark an order as packed")).toHaveTextContent(
       /^Mark an order as packed$/,
     );
+    await user.clear(field);
+    await user.type(field, "enter an order by hand");
+    expect(rowOf("Enter an order by hand")).toHaveTextContent(
+      /^Enter an order by handProduct manager and Support$/,
+    );
+    // More than two would be longer than the title.
     await user.clear(field);
     await user.type(field, "see the kpis");
     expect(rowOf("See the KPIs")).toHaveTextContent(

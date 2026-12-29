@@ -66,13 +66,11 @@ export function sourceLink(
 
 /** Where a source's link goes, for a screen reader: the link itself is named by the source. */
 export function openSourceWords(t: Translate, source: SparkSource): string {
-  const { kind, id, label: name, page } = source;
+  const { kind, id } = source;
   if (kind === "help") return t("answer.openHelp");
   if (kind === "order") return t("answer.openOrder", { no: id });
   if (kind === "item") return t("answer.openItem", { no: id });
-  return page === undefined
-    ? t("answer.openDocumentNoPage", { name })
-    : t("answer.openDocument", { name, page });
+  return t("answer.openDocument");
 }
 
 /**

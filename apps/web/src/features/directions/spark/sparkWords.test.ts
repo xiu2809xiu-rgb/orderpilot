@@ -51,13 +51,10 @@ describe("what a source's link says it opens", () => {
       { kind: "help", id: "theme", label: "Change between light and dark" },
       "Open this page of the help guide",
     ],
+    // The chip itself says the file and the page.
     [
-      { kind: "document", id: "x", label: "po.pdf", page: 2 },
-      "Open the review page of po.pdf, page 2",
-    ],
-    [
-      { kind: "document", id: "x", label: "po.pdf" },
-      "Open the review page of po.pdf",
+      { kind: "document", id: "x", label: "Document po.pdf, page 2", page: 2 },
+      "Open its review page",
     ],
   ] as const)("%o: %j", (source, words) => {
     expect(openSourceWords(t, source)).toBe(words);

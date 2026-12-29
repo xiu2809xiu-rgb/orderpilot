@@ -222,8 +222,7 @@
     "openOrder": "Open order {{no}}",
     "openItem": "Open item {{no}}",
     "openHelp": "Open this page of the help guide",
-    "openDocument": "Open the review page of {{name}}, page {{page}}",
-    "openDocumentNoPage": "Open the review page of {{name}}"
+    "openDocument": "Open its review page"
   },
   "opens": {
     "label": "Places Spark offered",
