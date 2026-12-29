@@ -111,6 +111,7 @@ describe("signing out", () => {
   it("leaves none even when the server could not be reached", async () => {
     stubAuth({ signOutFails: true });
     useSessionStore.getState().setSession(sessionFor("FINANCE"));
+    apiClient.markSessionStarted();
     queryClient.setQueryData(["vendor", "V-0007"], {
       accountNo: "000000000007",
     });
@@ -119,6 +120,8 @@ describe("signing out", () => {
 
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
     expect(useSessionStore.getState().status).toBe("anonymous");
+    // So nothing tries to renew what is over.
+    expect(apiClient.hasSession()).toBe(false);
   });
 });
 

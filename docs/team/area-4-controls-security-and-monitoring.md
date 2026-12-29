@@ -524,6 +524,15 @@ Anybody may take a demo sign-in, so it sees the matrix and never changes it ([AD
 - **On screen** whoever only reads sees a tick or nothing in a cell (`MatrixCell.tsx`), and the line under the title says why nothing can be changed. Pictures: [the demo's System admin](../design/screenshots/area-4/roles-demo-admin-1440-light.png), [on a phone](../design/screenshots/area-4/roles-demo-admin-390-light.png) and [the auditor](../design/screenshots/area-4/roles-auditor-1440-light.png). The set `roles` of the pictures workflow takes them.
 - **Tests:** `governance-permission-policy.test.ts`, `matrix-permission-policy.test.ts`, `test/http/governance.test.ts` (each change refused and audited, and the session does not list the right), `GovernancePage.test.tsx` and `governance.spec.ts`.
 
+## The live demo starts fresh every night (#731)
+
+At 03:30 Singapore time the live demo goes back to its sample data ([ADR 0126](../adr/0126-the-demo-goes-back-to-its-sample-data-every-night.md)). For this area that means:
+
+- **The audit trail starts again.** It begins with the seed's events. The event `demo.reset` says how many events went and names the copy that holds them. The append-only trigger is off inside that one transaction only, and only where the settings and the database both say that this is the demo (`database/demo-reset/demo-only.ts`). `test/http/demo-reset.test.ts` checks the chain afterwards, and that no row can be changed or deleted.
+- **Accounts, two-step, profile pictures and the role matrix** are as the seed makes them, every morning.
+- **What real AI providers were asked stays** in `AiUsageRecord`, because the daily limit counts it. The mock's rows go.
+- **A new table of yours** is emptied with the others, and you have nothing to add. If it names a stored file, call the field `objectKey`, as the others do, and add the table to `DemoResetRepository.fileKeys()`. A test finds the field and fails until you do.
+
 ## Task and flow amounts (#275)
 
 Warehouse and Logistics could read an order's amount on a task and in an order's flow while the Orders page hid it. The rule is one: an amount built from the selling price follows `item.unitPrice`'s rule, whichever page shows it.

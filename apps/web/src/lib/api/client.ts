@@ -100,8 +100,8 @@ export interface ApiClientOptions {
   fetch?: typeof fetch;
   readCookie?: (name: string) => string | undefined;
   newRequestId?: () => string;
-  /** The server refused to renew: the session is over. */
-  onSessionEnded?: () => void;
+  /** The server refused to renew, and this is what it said: the session is over. */
+  onSessionEnded?: (refusal: unknown) => void;
   /** The session was renewed, here or in another tab, so the store can take the new expiry. */
   onSessionRefreshed?: (session: Session) => void;
   /** Lets one tab at a time renew the session. A test gives its own. */
@@ -334,7 +334,7 @@ export class ApiClient {
     } catch (error) {
       if (!endsSession(error)) return { outcome: "failed", error };
       this.markSessionEnded();
-      this.#options.onSessionEnded?.();
+      this.#options.onSessionEnded?.(error);
       return { outcome: "ended" };
     }
   }

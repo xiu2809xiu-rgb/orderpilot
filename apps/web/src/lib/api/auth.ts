@@ -35,22 +35,29 @@ export async function login(body: LoginRequest): Promise<Session> {
   return finishSignIn((await apiClient.call(authRoutes.login, body)).data);
 }
 
+/**
+ * Nobody is signed in at this tab any more. The person is done, or their
+ * account went when the demo started fresh, so their drafts go too. A session
+ * that only ran out never comes through here, and its drafts stay.
+ */
+export async function forgetSession(): Promise<void> {
+  const viewerId = useSessionStore.getState().session?.user.id;
+  if (viewerId !== undefined) removeDraftsOf(viewerId);
+  apiClient.markSessionEnded();
+  useSessionStore.getState().setAnonymous();
+  // The server masks by role, but an answer the browser already keeps is
+  // drawn again without asking. So every kept answer goes with the session:
+  // the next person to sign in at this tab starts with none. Requests still
+  // on their way are stopped first, so none can land afterwards.
+  await queryClient.cancelQueries();
+  queryClient.clear();
+}
+
 export async function logout(): Promise<void> {
   try {
     await apiClient.call(authRoutes.logout);
   } finally {
-    // An explicit sign-out: the person is done, so their drafts go too. An
-    // expired session never comes through here, and its drafts stay.
-    const viewerId = useSessionStore.getState().session?.user.id;
-    if (viewerId !== undefined) removeDraftsOf(viewerId);
-    apiClient.markSessionEnded();
-    useSessionStore.getState().setAnonymous();
-    // The server masks by role, but an answer the browser already keeps is
-    // drawn again without asking. So every kept answer goes with the session:
-    // the next person to sign in at this tab starts with none. Requests still
-    // on their way are stopped first, so none can land afterwards.
-    await queryClient.cancelQueries();
-    queryClient.clear();
+    await forgetSession();
   }
 }
 

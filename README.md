@@ -2,7 +2,7 @@
 
 **AI reads, rules decide, people approve.**
 
-**Live demo:** [orderpilotapp.com](https://orderpilotapp.com). Choose a role to sign in. All its data is synthetic.
+**Live demo:** [orderpilotapp.com](https://orderpilotapp.com). Choose a role to sign in. All its data is synthetic, and it starts fresh every night.
 
 OrderPilot is an AI-assisted order-automation layer beside Microsoft Dynamics 365 Business Central, never instead of it.
 
@@ -62,7 +62,7 @@ Which folders belong to each of the four areas:
 
 ## Deployment
 
-The live demo has been at [orderpilotapp.com](https://orderpilotapp.com) since 26 Dec 2026. Every merge to `main` deploys it once CI passes, and a release that does not become healthy starts the previous one again. The decisions are in [ADR 0086](docs/adr/0086-the-deployment.md), and the steps are in [docs/deploy.md](docs/deploy.md).
+The live demo has been at [orderpilotapp.com](https://orderpilotapp.com) since 26 Dec 2026. Every merge to `main` deploys it once CI passes, and a release that does not become healthy starts the previous one again. Every night at 03:30 Singapore time the server saves the database, and then the demo goes back to its sample data ([ADR 0126](docs/adr/0126-the-demo-goes-back-to-its-sample-data-every-night.md)). The other decisions are in [ADR 0086](docs/adr/0086-the-deployment.md), and the steps are in [docs/deploy.md](docs/deploy.md).
 
 | Part      | Choice                                                     |
 | --------- | ---------------------------------------------------------- |

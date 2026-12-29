@@ -224,7 +224,8 @@
       "PASSWORD_INCORRECT": "The password is not right.",
       "DRAFT_CONTENT_REFUSED": "A message may not carry bank details, and a text the AI writes may not carry a link or an amount.",
       "DRAFT_NOT_AVAILABLE": "No message can be drafted for this record yet.",
-      "MAIL_DISABLED": "Sending is switched off here. Your draft is kept."
+      "MAIL_DISABLED": "Sending is switched off here. Your draft is kept.",
+      "DEMO_RESET": "The demo started fresh. Sign in again."
     },
     "notFound": {
       "title": "Page not found",

@@ -1,12 +1,16 @@
 // Runs the server's shell scripts in a folder of their own, as bash runs them there.
 
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -56,6 +60,19 @@ function run(name, args = [], env = {}) {
 
 const envFile = () => readFileSync(`${folder}/.env`, "utf8");
 
+/** Every call of docker, less the words that all of them start with. */
+const allCalls = () =>
+  readFileSync(`${folder}/calls`, "utf8")
+    .split("\n")
+    .filter((call) => call !== "")
+    .map((call) =>
+      call
+        .replace(/^compose .*?docker-compose\.prod\.yml /, "")
+        .replace(/^--profile tools /, "")
+        .replace("run --rm --no-deps ", "run ")
+        .replace(/--user \d+:\d+ /, ""),
+    );
+
 describe("init-env.sh", () => {
   it("writes the file once, names what is empty and shows no secret", () => {
     const first = run("init-env.sh");
@@ -85,8 +102,9 @@ describe("deploy.sh", () => {
   // What bash reads before the script. Docker notes every call, and the call that
   // holds the words in FAILS fails. The worker of the tag in BAD never beats, and
   // the API of the tag in DOWN never answers. The server holds the images named in
-  // IMAGES. Sleep does not wait: sixty tries end at once.
-  const STAND_INS = `docker() {
+  // IMAGES. Sleep does not wait: sixty tries end at once. The turn is always free.
+  const STAND_INS = `flock() { :; }
+docker() {
   echo "$*" >> calls
   case "$*" in
     *"$FAILS"*) return 1 ;;
@@ -108,12 +126,13 @@ sleep() { :; }
       );
   const tagInUse = () => /^IMAGE_TAG=(.*)$/m.exec(envFile())?.[1];
   const recorded = () => readFileSync(`${folder}/.release`, "utf8");
+  /** @typedef {{ bad?: string, down?: string, images?: string, fails?: string }} Server */
   /**
-   * @param {string} tag
-   * @param {{ bad?: string, down?: string, images?: string, fails?: string }} [server]
+   * @param {string[]} args
+   * @param {Server} [server]
    */
-  const release = (tag, { bad, down, images, fails } = {}) =>
-    run("deploy.sh", ["release", tag], {
+  const deploy = (args, { bad, down, images, fails } = {}) =>
+    run("deploy.sh", args, {
       BASH_ENV: `${folder}/stand-ins.sh`,
       GHCR_USER: "someone",
       BAD: bad ?? "none-of-them",
@@ -121,6 +140,11 @@ sleep() { :; }
       IMAGES: images ?? "",
       FAILS: fails ?? "no such call",
     });
+  /**
+   * @param {string} tag
+   * @param {Server} [server]
+   */
+  const release = (tag, server) => deploy(["release", tag], server);
 
   before(() => {
     writeFileSync(`${folder}/stand-ins.sh`, STAND_INS);
@@ -178,6 +202,61 @@ sleep() { :; }
     });
   }
 
+  it("changes nothing when it may not read the images, and signs out", () => {
+    const done = release("new", { fails: "login ghcr.io" });
+    assert.equal(done.status, 1);
+    assert.deepEqual(allCalls(), [
+      "login ghcr.io -u someone --password-stdin",
+      "logout ghcr.io",
+    ]);
+    assert.equal(tagInUse(), "old");
+  });
+
+  it("does nothing for a word it does not know", () => {
+    const done = deploy(["roll-back"]);
+    assert.equal(done.status, 2);
+    assert.match(done.err, /^Usage:/);
+    assert.equal(existsSync(`${folder}/calls`), false);
+  });
+
+  describe("rollback", () => {
+    it("starts the release before, and records that they changed places", () => {
+      const done = deploy(["rollback"]);
+      assert.equal(done.status, 0, done.err);
+      assert.deepEqual(calls(), [
+        "up -d --remove-orphans api worker",
+        "exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready",
+        WORKER_CHECK,
+        "up -d --remove-orphans",
+      ]);
+      assert.equal(tagInUse(), "older");
+      assert.equal(recorded(), "older\nold\n");
+    });
+
+    it("leaves the tag in use when the release before does not start", () => {
+      const done = deploy(["rollback"], { bad: "older" });
+      assert.equal(done.status, 1);
+      assert.match(done.err, /Roll-back to older failed\./);
+      assert.equal(tagInUse(), "old");
+      assert.equal(recorded(), "old\nolder\n");
+    });
+
+    for (const [what, record] of [
+      ["the first release", "old\nnone\n"],
+      ["the same commit released twice", "old\nold\n"],
+      ["one line", "old\n"],
+    ]) {
+      it(`has nothing to go back to after ${String(what)}`, () => {
+        writeFileSync(`${folder}/.release`, String(record));
+        const done = deploy(["rollback"]);
+        assert.equal(done.status, 1);
+        assert.match(done.err, /No previous release is recorded\./);
+        assert.equal(existsSync(`${folder}/calls`), false);
+        assert.equal(tagInUse(), "old");
+      });
+    }
+  });
+
   describe("with no release recorded", () => {
     beforeEach(() => {
       rmSync(`${folder}/.release`);
@@ -217,11 +296,339 @@ sleep() { :; }
   });
 });
 
+describe("the turns of a release, a backup and a reset", () => {
+  it("starts nothing while another one is at work", () => {
+    writeFileSync(`${folder}/.env`, "BACKUP_S3_BUCKET=copies\nIMAGE_TAG=a\n");
+    writeFileSync(
+      `${folder}/busy.sh`,
+      'flock() { return 1; }\ndocker() { echo "docker $*"; }\n',
+    );
+    for (const [name, ...args] of [
+      ["backup.sh"],
+      ["backup.sh", "reset"],
+      ["deploy.sh", "rollback"],
+      ["deploy.sh", "start"],
+      ["deploy.sh", "release", "new"],
+    ]) {
+      const done = run(name ?? "", args, {
+        BASH_ENV: `${folder}/busy.sh`,
+        GHCR_USER: "someone",
+      });
+      assert.equal(done.status, 1, `${String(name)} ${args.join(" ")}`);
+      assert.match(done.err, /for half an hour\./);
+      assert.equal(done.out, "");
+    }
+  });
+
+  for (const [name, args, first] of [
+    ["deploy.sh", ["start"], / start api worker$/],
+    ["backup.sh", [], / backup sh -c pg_dump /],
+  ]) {
+    // Windows has no flock.
+    it(
+      `waits for the other one to end, and then goes on: ${String(name)}`,
+      { skip: process.platform === "win32" },
+      async () => {
+        writeFileSync(
+          `${folder}/.env`,
+          "BACKUP_S3_BUCKET=copies\nIMAGE_TAG=a\nDEMO_RESET=off\n",
+        );
+        writeFileSync(
+          `${folder}/turns.sh`,
+          `docker() { echo "$*" >> "${folder}/order"; }\n`,
+        );
+        rmSync(`${folder}/order`, { force: true });
+        const other = spawn(
+          BASH,
+          [
+            "-c",
+            'cd "$1" && exec 9<. && flock 9 && echo mine && sleep 1 && echo "the other one ends" >> order',
+            "other",
+            folder,
+          ],
+          { stdio: ["ignore", "pipe", "inherit"] },
+        );
+        await once(other.stdout, "data");
+        const done = run(String(name), /** @type {string[]} */ (args), {
+          BASH_ENV: `${folder}/turns.sh`,
+          BACKUP_DIR: folder,
+        });
+        assert.equal(done.status, 0, done.err);
+        const order = readFileSync(`${folder}/order`, "utf8").split("\n");
+        assert.equal(order[0], "the other one ends");
+        assert.match(order[1] ?? "", /** @type {RegExp} */ (first));
+      },
+    );
+  }
+});
+
 describe("backup.sh", () => {
+  // What bash reads before the scripts. NOW is the time, and a call of docker that
+  // holds the words in FAILS fails. SIGNAL comes during the reset, and once more
+  // while the site is being started again.
+  const STAND_INS = `flock() { :; }
+sleep() { :; }
+timeout() { shift; "$@"; }
+date() { shift; command date -u -d "$NOW" "$@"; }
+cut_off() { if [ -n "$SIGNAL" ]; then kill -s "$SIGNAL" $$; fi; }
+docker() {
+  echo "$*" >> calls
+  case "$*" in
+    *"$FAILS"*) return "\${CODE:-1}" ;;
+    *pg_dump*) touch "$BACKUP_DIR/$(grep -o 'db-[-0-9T]*\\.dump' <<<"$*" | head -n1)" ;;
+    *"ps --services"*) printf '%s\\n' $RUNNING ;;
+    *"demo-reset.js run"*) cut_off ;;
+    "rm -f"*) if grep -q "demo-reset.js run" calls; then cut_off; fi ;;
+  esac
+}
+`;
+  const NIGHT = "2026-12-29 19:30:05Z";
+  const DAY = "2026-12-29 02:00:00Z";
+  const COPY = "db-2026-12-29.dump";
+  const RESET =
+    "run --name orderpilot-demo-reset migrate node dist/database/demo-reset/demo-reset.js";
+  const copies = () => readdirSync(`${folder}/copies`).sort();
+  /** @param {string} file */
+  const saved = (file) => [
+    `run backup sh -c pg_dump --format=custom --no-owner --file=/backups/${file}.partial "$DIRECT_URL" && mv /backups/${file}.partial /backups/${file}`,
+    `run backup-upload s3 cp /backups/${file} s3://copies/db/${file} --only-show-errors`,
+  ];
+  const API =
+    "exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready";
+  const WORKER = "exec -T worker node dist/worker/healthcheck.js";
+  /** The site starts: the container of the reset is gone first. */
+  const STARTED = [
+    "rm -f orderpilot-demo-reset",
+    "start api worker",
+    API,
+    WORKER,
+  ];
+  /** Up to the moment the site stops. @param {string} [file] */
+  const looked = (file = COPY) => [
+    ...saved(file),
+    `run backup pg_restore --file=/dev/null /backups/${file}`,
+    "ps --services --status running",
+    "rm -f orderpilot-demo-reset",
+    `${RESET} check --backup ${file}`,
+  ];
+  const stopped = (file = COPY) => [
+    ...looked(file),
+    "stop api worker",
+    `${RESET} run --backup ${file}`,
+  ];
+  /**
+   * @param {string[]} [args]
+   * @param {{ now?: string, fails?: string, code?: number, running?: string, signal?: string, env?: string }} [server]
+   */
+  const backup = (args = [], server = {}) => {
+    writeFileSync(
+      `${folder}/.env`,
+      `BACKUP_S3_BUCKET=copies\n${server.env ?? ""}`,
+    );
+    return run("backup.sh", args, {
+      BASH_ENV: `${folder}/night.sh`,
+      BACKUP_DIR: `${folder}/copies`,
+      NOW: server.now ?? NIGHT,
+      FAILS: server.fails ?? "no such call",
+      CODE: String(server.code ?? 1),
+      RUNNING: server.running ?? "api caddy redis web worker",
+      SIGNAL: server.signal ?? "",
+    });
+  };
+
+  before(() => {
+    writeFileSync(`${folder}/night.sh`, STAND_INS);
+    // reset-demo.sh and deploy.sh stand beside backup.sh on the server.
+    for (const name of ["reset-demo.sh", "deploy.sh"]) {
+      writeFileSync(`${folder}/${name}`, readFileSync(script(name)));
+    }
+  });
+  beforeEach(() => {
+    rmSync(`${folder}/calls`, { force: true });
+    rmSync(`${folder}/copies`, { recursive: true, force: true });
+    mkdirSync(`${folder}/copies`);
+  });
+
   it("names the bucket setting when its line is missing", () => {
     writeFileSync(`${folder}/.env`, "DEPLOY_DOMAIN=example.test\n");
     const done = run("backup.sh");
     assert.notEqual(done.status, 0);
     assert.match(done.err, /BACKUP_S3_BUCKET is empty in \.env/);
+  });
+
+  it("makes a copy by day and leaves the demo alone", () => {
+    const done = backup([], { now: DAY });
+    assert.equal(done.status, 0, done.err);
+    assert.match(done.out, /^Backup db-2026-12-29\.dump done\.$/m);
+    assert.deepEqual(allCalls(), saved(COPY));
+    assert.deepEqual(copies(), [COPY]);
+  });
+
+  it("removes what is more than a week old, also what a failed copy left behind", () => {
+    for (const [name, days] of [
+      ["db-2026-12-20.dump", 8.5],
+      ["db-2026-12-20.dump.partial", 8.5],
+      ["db-2026-12-21.dump", 7.5],
+      ["notes.txt", 100],
+    ]) {
+      const file = `${folder}/copies/${String(name)}`;
+      writeFileSync(file, "");
+      const then = Date.now() / 1000 - Number(days) * 86_400;
+      utimesSync(file, then, then);
+    }
+    assert.equal(backup([], { now: DAY }).status, 0);
+    assert.deepEqual(copies(), ["db-2026-12-21.dump", COPY, "notes.txt"]);
+  });
+
+  it("only says where to read how a copy is put back", () => {
+    const done = backup(["restore", COPY]);
+    assert.equal(done.status, 2);
+    assert.match(done.out, /docs\/deploy\.md, section 'Restore a backup'/);
+    assert.equal(existsSync(`${folder}/calls`), false);
+  });
+
+  it("keeps the first copy of a day and gives the second one the time", () => {
+    writeFileSync(`${folder}/copies/${COPY}`, "from before the reset");
+    const second = "db-2026-12-29T020000.dump";
+    const done = backup([], { now: DAY });
+    assert.equal(done.status, 0, done.err);
+    assert.deepEqual(allCalls(), saved(second));
+    assert.deepEqual(copies(), [COPY, second]);
+    assert.equal(
+      readFileSync(`${folder}/copies/${COPY}`, "utf8"),
+      "from before the reset",
+    );
+  });
+
+  it("does nothing for a word it does not know", () => {
+    const done = backup(["rest"]);
+    assert.equal(done.status, 2);
+    assert.match(done.err, /^Usage:/);
+    assert.equal(existsSync(`${folder}/calls`), false);
+  });
+
+  describe("and then the reset of the demo", () => {
+    for (const [when, args, now] of [
+      ["at 03:30", [], NIGHT],
+      ["at 04:59", [], "2026-12-29 20:59:59Z"],
+      ["by hand at noon", ["reset"], "2026-12-29 04:00:00Z"],
+    ]) {
+      it(`looks first, stops the site, resets and starts it again: ${String(when)}`, () => {
+        const done = backup(/** @type {string[]} */ (args), {
+          now: String(now),
+        });
+        assert.equal(done.status, 0, done.err);
+        assert.deepEqual(allCalls(), [...stopped(), ...STARTED]);
+        assert.match(done.out, /The demo is fresh, and the site runs\./);
+      });
+    }
+
+    for (const now of ["2026-12-29 18:59:59Z", "2026-12-29 21:00:00Z"]) {
+      it(`does not come at ${now.slice(11, 19)} UTC`, () => {
+        assert.equal(backup([], { now }).status, 0);
+        assert.deepEqual(allCalls(), saved(COPY));
+      });
+    }
+
+    for (const word of ["off", "false", "On"]) {
+      it(`is held by DEMO_RESET=${word}`, () => {
+        const done = backup([], { env: `DEMO_RESET=${word}\n` });
+        assert.equal(done.status, 0, done.err);
+        assert.deepEqual(allCalls(), saved(COPY));
+        assert.match(done.out, /so the demo keeps its data/);
+      });
+    }
+
+    it("is not held by DEMO_RESET=on", () => {
+      assert.equal(backup([], { env: "DEMO_RESET=on\n" }).status, 0);
+      assert.deepEqual(allCalls(), [...stopped(), ...STARTED]);
+    });
+
+    for (const [what, server, count, words] of [
+      ["the copy fails", { fails: "pg_dump" }, 1, /^$/],
+      ["the upload fails", { fails: "backup-upload" }, 2, /^$/],
+      [
+        "the copy cannot be read",
+        { fails: "pg_restore" },
+        3,
+        /cannot be read\. Not reset\./,
+      ],
+      [
+        "somebody took the site down",
+        { running: "caddy redis" },
+        4,
+        /somebody may be at work here/,
+      ],
+      [
+        "it is refused",
+        { fails: "demo-reset.js check", code: 3 },
+        6,
+        /The site was not touched\./,
+      ],
+    ]) {
+      it(`never stops the site when ${String(what)}`, () => {
+        const done = backup([], /** @type {object} */ (server));
+        assert.equal(done.status, 1);
+        assert.deepEqual(allCalls(), looked().slice(0, Number(count)));
+        assert.match(done.err, /** @type {RegExp} */ (words));
+      });
+    }
+
+    it("starts the site again when the reset fails, and ends with its code", () => {
+      const done = backup([], { fails: "demo-reset.js run", code: 4 });
+      assert.equal(done.status, 4);
+      assert.deepEqual(allCalls(), [...stopped(), ...STARTED]);
+      assert.match(done.err, /ended with code 4.* The site runs\./);
+    });
+
+    it("goes on when there is no container of an earlier reset to remove", () => {
+      const done = backup([], { fails: "rm -f orderpilot-demo-reset" });
+      assert.equal(done.status, 0, done.err);
+      assert.deepEqual(allCalls(), [...stopped(), ...STARTED]);
+    });
+
+    it("starts the site again when it cannot be stopped", () => {
+      const done = backup([], { fails: "stop api worker" });
+      assert.equal(done.status, 1);
+      assert.deepEqual(allCalls(), [
+        ...looked(),
+        "stop api worker",
+        ...STARTED,
+      ]);
+    });
+
+    for (const [signal, code] of [
+      ["TERM", 143],
+      ["HUP", 129],
+      ["INT", 130],
+    ]) {
+      it(`starts the site again when it is cut off by ${String(signal)}, also when that comes twice`, () => {
+        const done = backup([], { signal: String(signal) });
+        assert.equal(done.status, code);
+        assert.deepEqual(allCalls(), [...stopped(), ...STARTED]);
+      });
+    }
+
+    it("says so when the site does not come back", () => {
+      const done = backup([], { fails: "start api worker" });
+      assert.equal(done.status, 1);
+      assert.match(done.err, /The API or the worker does not answer\./);
+      assert.doesNotMatch(done.out, /the site runs/);
+    });
+
+    it("needs the copy of backup.sh", () => {
+      /** @type {(args: string[], env: Record<string, string>) => void} */
+      const refuses = (args, env) => {
+        const done = run("reset-demo.sh", args, {
+          BASH_ENV: `${folder}/night.sh`,
+          ...env,
+        });
+        assert.equal(done.status, 2);
+        assert.match(done.err, /bash backup\.sh reset/);
+        assert.equal(existsSync(`${folder}/calls`), false);
+      };
+      refuses([COPY], {});
+      refuses([], { HAS_TURN: "yes" });
+    });
   });
 });

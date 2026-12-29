@@ -2,7 +2,7 @@
 
 Status: **live since 26 Dec 2026** at [orderpilotapp.com](https://orderpilotapp.com). Every merge to `main` deploys it. The decisions are in [ADR 0086](adr/0086-the-deployment.md), the files in [`infra/deploy/`](../infra/deploy/README.md).
 
-The live demo holds synthetic data only. Never put a real Spectra document, a real bank detail or a key in Git, a chat or a workflow log. The screens of AWS, Neon, Cloudflare and GitHub change from time to time, so a button may be named a little differently from the one here.
+The live demo holds synthetic data only, and it goes back to its sample data every night ([how, and how to hold it](#the-demo-starts-fresh-every-night)). Never put a real Spectra document, a real bank detail or a key in Git, a chat or a workflow log. The screens of AWS, Neon, Cloudflare and GitHub change from time to time, so a button may be named a little differently from the one here.
 
 ## What you will have
 
@@ -125,7 +125,7 @@ The new values count once the `api` and the `worker` have been made again: with 
    | `DEPLOY_KNOWN_HOSTS` | the line `ssh-keyscan` printed in section 2                                   |
 
 3. Repository **Settings, Secrets and variables, Actions, Variables**: `DEPLOY_DOMAIN` = the name from section 5 (no `https://`). It is a repository variable, not an environment one, because the weekly ZAP scan reads it too, and it is not a secret.
-4. In the same place: `DEPLOY_ENABLED` = `true`. Do this last: until it is `true`, Deploy and the ZAP scan skip.
+4. In the same place: `DEPLOY_ENABLED` = `true`. Do this last: until it is `true`, Deploy, the ZAP scan and the nightly look at the reset skip.
 5. GHCR: the first run makes the images private packages of the repository's owner. The images carry a source label that links each package to the repository, so the run's own token can push and pull them: the first run did both. If a push or a pull is ever refused, open the package's settings on GitHub and add the repository under Manage Actions access.
 
 ### 8. The first deploy
@@ -149,7 +149,7 @@ The new values count once the `api` and the `worker` have been made again: with 
 
 ### 9. Check the nightly backup
 
-On the server, `sudo systemctl start orderpilot-backup.service`, then `systemctl status orderpilot-backup.service` and `ls -l /var/backups/orderpilot`. The dump should also be in the backup bucket under `db/`.
+On the server, `sudo systemctl start orderpilot-backup.service`, then `systemctl status orderpilot-backup.service` and `ls -l /var/backups/orderpilot`. The dump should also be in the backup bucket under `db/`. By day this makes a copy and nothing else. Between 03:00 and 04:59 Singapore time it also puts the demo back to its sample data.
 
 ## Every day
 
@@ -157,7 +157,7 @@ On the server, `sudo systemctl start orderpilot-backup.service`, then `systemctl
 
 Merge to `main`. When CI passes, Deploy runs by itself, so **every merge reaches the live site**. By hand: **Actions, Deploy, Run workflow, release**. When two merges come close together, only the newest is deployed, and it holds both.
 
-**To hold releases for a while,** set the repository variable `DEPLOY_ENABLED` to `false`. Merges then change nothing on the live site, and the weekly ZAP scan is skipped. When it is `true` again, run Deploy by hand once: it releases everything merged in between.
+**To hold releases for a while,** set the repository variable `DEPLOY_ENABLED` to `false`. Merges then change nothing on the live site, and the weekly ZAP scan and the nightly look at the reset are skipped. The reset itself goes on. When it is `true` again, run Deploy by hand once: it releases everything merged in between.
 
 The run's last step is the smoke test. It opens the live site from outside, checks that Swagger is closed, and signs in with a demo user. A red smoke test does not take the site down, and nothing is rolled back because of it: read its log and fix what it names.
 
@@ -172,6 +172,56 @@ A release pulls the images, applies the migrations to Neon and records the audit
 Fastest: **Actions, Deploy, Run workflow, action: rollback**. Or on the server: `bash /opt/orderpilot/deploy.sh rollback`. `deploy.sh status` shows the current and previous tags. A release removes every other image tag, so the server keeps two releases. Now and then run `docker system df` on the server: if the disk is filling, say so.
 
 The server reboots by itself at 03:00 Singapore time when an update needs it, and the containers start again.
+
+### The demo starts fresh every night
+
+At 03:30 Singapore time the server makes its nightly copy. Then the demo goes back to the clean sample data ([ADR 0126](adr/0126-the-demo-goes-back-to-its-sample-data-every-night.md)). The site is away for some seconds (7 and 8 in two rehearsals, on a faster machine), and everybody has to sign in again.
+
+- **Gone:** the orders that people entered, their uploads and pictures, every change to an account, a role or a task time, and the audit trail.
+- **Kept:** the copy from just before, with all of that in it except the files. Those stay as old versions in the documents bucket. The numbers of the calls to a real AI provider stay in the database, because the daily limit counts them.
+
+It can only happen to the demo, and never without a fresh copy. The script refuses the settings of anything else, and any database that the seed did not start or that holds an account of somebody else.
+
+**To keep what is entered,** for example the evening before an assessment, hold it in two places:
+
+1. On the server, as `deploy`. Nothing has to be restarted:
+
+   ```
+   cd /opt/orderpilot && sed -i '/^DEMO_RESET=/d' .env && printf '\nDEMO_RESET=off\n' >>.env
+   ```
+
+2. On GitHub, **Settings, Secrets and variables, Actions, Variables**: `DEMO_RESET` = `off`. Otherwise the look from outside is red the next morning.
+
+The nightly copy is still made. To let the reset run again, do both once more with `on`.
+
+**By hand, at any hour,** as `deploy` on the server. It makes a copy first. Whoever is on the site at that moment loses what they typed:
+
+```
+bash /opt/orderpilot/backup.sh reset
+```
+
+**A red run of Demo reset on GitHub** (every night at 04:20, and GitHub mails it) means that the live site was not reset that night, so maybe there is no copy either. Sign in as `ubuntu` and read what the server said:
+
+```
+sudo journalctl -u orderpilot-backup.service --since yesterday --no-pager
+```
+
+| It says                                                  | What happened                                                                                                 | What to do                                                                                                                    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `The demo is fresh, and the site runs.`                  | All is well                                                                                                   | Nothing                                                                                                                       |
+| `DEMO_RESET is "off" in .env`                            | Somebody holds it                                                                                             | Set it to `on` in both places when it is no longer needed                                                                     |
+| `The copy ... cannot be read. Not reset.`                | The copy is broken, so there would be no way back                                                             | Look at the disk (`df -h /`), then run it by hand                                                                             |
+| `The API does not run, so somebody may be at work here.` | The site was down before, and was left alone                                                                  | Read the logs of the `api`, start it with `bash /opt/orderpilot/deploy.sh start`, then run it by hand                         |
+| `Not reset. The site was not touched.`                   | The line above it says why: a setting or a database that is not the demo's, or a version from before this one | Set right what it names. After a roll-back to an old version it is right to refuse                                            |
+| `The reset ended with code 4`                            | It broke off, and nothing was changed                                                                         | Run it by hand. If it breaks off again, read the line above                                                                   |
+| `The reset ended with code 5`                            | The demo is fresh, and some old files or old jobs are left                                                    | Nothing points at the files: delete them in the documents bucket, or leave them. Old jobs find no document and end themselves |
+| `The API or the worker does not answer. Read the logs.`  | The site is down                                                                                              | Read the logs, then roll back                                                                                                 |
+| `The reset ended with code 124`                          | It took a quarter of an hour and was ended                                                                    | Run the workflow **Demo reset** by hand: it says when the last reset was. If there was none, run the reset by hand            |
+| `pg_dump: error` or `upload failed`                      | The copy or its upload failed, so there was no reset                                                          | Look at the disk (`df -h /`) and at the bucket's key, then run it by hand                                                     |
+| `No copy was made.`                                      | A release or another copy had run for half an hour                                                            | See what hangs (`docker ps`), then run it by hand                                                                             |
+| Nothing at all, or only the lines of a night before      | The timer did not run                                                                                         | `systemctl list-timers orderpilot-backup.timer`, and `sudo systemctl enable --now orderpilot-backup.timer` if it is missing   |
+
+**To get back what a night took away,** find its copy. Each has its day in its name. The Audit log of the live site names the one from before the last reset, in the event "The demo went back to its sample data", and the server's log names the others. Then follow [Restore a backup](#restore-a-backup), but only as far as the new branch, and look there.
 
 ### Read logs
 
@@ -195,9 +245,10 @@ Logs hold about 30 MB per container. Record `docker stats` after the first busy 
 
 ### Restore a backup
 
-1. Find the dump: `ls /var/backups/orderpilot`, or in the backup bucket under `db/`.
-2. In Neon make a **new branch** or project to restore into. Never restore over the live one without a fresh dump first.
-3. On the server, run `pg_restore` from the same image as the backup, with the direct URL of the target exported as `RESTORE_URL` (typed into the shell, not saved):
+1. Hold the nightly reset ([how](#the-demo-starts-fresh-every-night)), or the next night takes away what you put back.
+2. Find the dump: `ls /var/backups/orderpilot`, or in the backup bucket under `db/`. A day with more than one has the time (UTC) in the later names.
+3. In Neon make a **new branch** or project to restore into. Never restore over the live one without a fresh dump first.
+4. On the server, run `pg_restore` from the same image as the backup, with the direct URL of the target exported as `RESTORE_URL` (typed into the shell, not saved):
 
    ```
    read -rs RESTORE_URL && export RESTORE_URL
@@ -210,8 +261,8 @@ Logs hold about 30 MB per container. Record `docker stats` after the first busy 
      sh -c 'pg_restore --no-owner --clean --if-exists --dbname="$RESTORE_URL" /backups/db-YYYY-MM-DD.dump'
    ```
 
-4. Point `DATABASE_URL` and `DIRECT_URL` at the restored branch and `up -d api worker`.
-5. Documents: the documents bucket keeps old versions. In the bucket's page, show versions and restore the one you want.
+5. Point `DATABASE_URL` and `DIRECT_URL` at the restored branch and `up -d api worker`. Both, because the reset refuses two different databases.
+6. Documents: the documents bucket keeps old versions. In the bucket's page, show versions and restore the one you want.
 
 ## Shut everything down after the module
 

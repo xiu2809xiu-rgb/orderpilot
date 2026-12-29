@@ -25,6 +25,8 @@ if [ ! -f "$ENV_FILE" ]; then
     echo "APPROVER_GROUP=on"
     echo "APPROVAL_LIMITS=off"
     echo "SWAGGER_ENABLED=false"
+    echo "# off keeps what visitors enter: the demo is not reset at night. See docs/deploy.md."
+    echo "DEMO_RESET=on"
     echo "S3_REGION=ap-southeast-1"
     echo "REGISTRY_PREFIX=ghcr.io/xiu2809xiu-rgb/orderpilot"
     echo "IMAGE_TAG=none"

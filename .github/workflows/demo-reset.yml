@@ -1,0 +1,43 @@
+# Looks from outside whether the live demo went back to its sample data last night
+# (#731, ADR 0126). The server does that itself after its nightly backup, at 03:30
+# Singapore time, and a server on which nothing ran says nothing. So this is a check
+# of the backup too: without a copy there is no reset.
+#
+# GitHub mails a red run to whoever last changed the schedule below. The repository
+# variables DEPLOY_ENABLED and DEPLOY_DOMAIN turn it on, as they do the deploy, and
+# DEMO_RESET=off keeps it quiet while the reset is held on the server (docs/deploy.md).
+name: Demo reset
+
+on:
+  schedule:
+    # 04:20 Singapore time.
+    - cron: "20 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-reset
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: The demo started fresh last night
+    if: vars.DEPLOY_ENABLED == 'true' && vars.DEPLOY_DOMAIN != '' && vars.DEMO_RESET != 'off'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # From a variable, through the environment, never into the script's text.
+      DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Ask the live site when it was last reset
+        run: node scripts/deploy/check-demo-reset.mjs "https://${DEPLOY_DOMAIN}"

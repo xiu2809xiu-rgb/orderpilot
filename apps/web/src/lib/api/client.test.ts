@@ -298,18 +298,20 @@ describe("ApiClient when a renewal does not work", () => {
   );
 
   it.each([
-    ["401", () => reply(401, errorBody("REFRESH_REUSED"))],
-    ["403", () => reply(403, errorBody("CSRF_INVALID"))],
+    ["401", "REFRESH_REUSED", () => reply(401, errorBody("REFRESH_REUSED"))],
+    ["403", "CSRF_INVALID", () => reply(403, errorBody("CSRF_INVALID"))],
   ])(
-    "ends the session when the server itself answers %s",
-    async (_status, refusal) => {
+    "ends the session when the server itself answers %s, and says what it said",
+    async (_status, code, refusal) => {
       const { client, onSessionEnded } = setup([expired, refusal], {
         op_csrf: "tok",
       });
       client.markSessionStarted();
       const error = await client.call(authRoutes.me).catch((e: unknown) => e);
       expect(error).toMatchObject({ code: "SESSION_EXPIRED" });
-      expect(onSessionEnded).toHaveBeenCalledTimes(1);
+      expect(onSessionEnded).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ code }),
+      );
       expect(client.hasSession()).toBe(false);
     },
   );

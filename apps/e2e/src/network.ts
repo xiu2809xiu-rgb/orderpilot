@@ -1,5 +1,5 @@
 import { createServer, request } from "node:http";
-import type { AddressInfo, Socket } from "node:net";
+import { connect, type AddressInfo, type Socket } from "node:net";
 import type { BrowserContext } from "@playwright/test";
 import { test } from "./fixtures.js";
 
@@ -25,6 +25,18 @@ async function openNetwork(): Promise<Network & { close: () => void }> {
     onward.on("error", () => answer.destroy());
     answer.on("close", () => onward.destroy());
     asked.pipe(onward);
+  });
+  // What a test asks for itself, with `route.fetch()`, comes through a tunnel, also over plain HTTP.
+  proxy.on("connect", (asked, near, head) => {
+    const [host, port] = (asked.url ?? "").split(":");
+    const far = connect(Number(port), host, () => {
+      near.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+      far.write(head);
+      near.pipe(far).pipe(near);
+    });
+    far.on("error", () => near.destroy());
+    near.on("error", () => far.destroy());
+    near.on("close", () => far.destroy());
   });
   proxy.on("connection", (connection) => {
     connections.add(connection);

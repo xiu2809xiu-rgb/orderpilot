@@ -29,7 +29,7 @@ flowchart TB
       a_worker["worker"]
       a_redis[("Redis<br/>64 MB limit, append-only")]
       a_migrate["migrate<br/>migrate deploy, never seeds"]
-      a_backup["nightly backup<br/>03:30 Singapore"]
+      a_backup["nightly backup, then the<br/>demo's reset, 03:30 Singapore"]
     end
     neon[("Neon PostgreSQL<br/>aws-ap-southeast-1")]
     docs3[("S3 bucket for documents<br/>versioning on")]
@@ -44,7 +44,7 @@ flowchart TB
   a_worker --> neon
   a_worker --> a_redis
   a_migrate --> neon
-  a_backup -->|"pg_dump"| neon
+  a_backup -->|"pg_dump, then seed"| neon
   a_backup --> bak3
   gha -->|"ssh"| vm
   ghcr -->|"pull"| vm
