@@ -115,7 +115,8 @@ test.describe("The button that is held, with a mouse and a keyboard", () => {
 
   test("takes a double-click for one press", async ({ page }) => {
     const button = await openKitSheet(page);
-    await button.dblclick();
+    // With no time between its presses it would be one press for any button.
+    await button.dblclick({ delay: 80 });
     await expect(button).toHaveAccessibleName(AGAIN);
     await expect(confirmed(page)).toHaveCount(0);
   });

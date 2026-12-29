@@ -77,12 +77,12 @@
 }
 
 /* A contrast theme paints every ground in its own colour, and a tint of black is
-   lost in it. There the fill is a bar at the foot of the button. */
+   lost in it. There the fill is a bar at the foot of the button, in a colour of
+   the theme itself, which it leaves alone. */
 @media (forced-colors: active) {
   .hold-fill {
     top: auto;
     height: 4px;
     background: Highlight;
-    forced-color-adjust: none;
   }
 }
