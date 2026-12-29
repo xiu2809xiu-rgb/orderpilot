@@ -10,14 +10,19 @@ export { expect, test, type E2eOptions } from "./fixtures.js";
 export { glideAt, holdGlides, letGlide, seenOf, type Place } from "./glides.js";
 export { testWithNetwork } from "./network.js";
 export {
+  BLOCKS,
+  cameAgain,
   fillOf,
+  forgetFades,
   holdAnswers,
   holdFades,
+  keptBack,
   movedBetween,
   watchFill,
   wordsOn,
   type Fill,
   type Standing,
+  type Words,
 } from "./page-fills.js";
 export { expectNoAxeFaults } from "./no-axe-faults.js";
 export { untilQuiet } from "./quiet.js";

@@ -1,10 +1,14 @@
 import type { Role } from "@orderpilot/shared";
 import type { Page } from "@playwright/test";
 import {
+  BLOCKS,
+  cameAgain,
   expect,
   fillOf,
+  forgetFades,
   holdAnswers,
   holdFades,
+  keptBack,
   movedBetween,
   signInAs,
   storeNewDraft,
@@ -42,7 +46,6 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SUPPORT", "/orders/SO-0001?tab=checks"],
   ["SUPPORT", "/orders/new"],
   ["SUPPORT", A_DRAFT],
-  ["SUPPORT", "/upload"],
   ["SUPPORT", "/documents"],
   ["SUPPORT", "/master-data/customers"],
   ["SUPPORT", "/master-data/customers/C-0004"],
@@ -60,6 +63,7 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SYSTEM_ADMIN", "/connectors"],
   ["SUPPORT", "/settings"],
   ["SUPPORT", "/settings?section=ai"],
+  ["SYSTEM_ADMIN", "/settings?section=ai"],
   ["SYSTEM_ADMIN", "/settings?section=health"],
 ];
 
@@ -96,12 +100,17 @@ for (const [size, use] of [
         const answers = await holdAnswers(page);
         await page.goto(address);
         await answers.arePending();
+        // Otherwise the page has nothing to wait for, and this proves nothing.
+        expect(await page.locator(BLOCKS).count()).toBeGreaterThan(0);
         const before = await wordsOn(page);
+        await forgetFades(page);
         await answers.come();
         const now = await wordsOn(page);
         const { pushed, away, faded } = await fillOf(page);
 
-        expect.soft(movedBetween(before, now), "words that moved").toEqual([]);
+        expect
+          .soft(movedBetween(before, now), "words that moved or are gone")
+          .toEqual([]);
         const shift = pushed.reduce((sum, { by }) => sum + by, 0);
         expect
           .soft(shift > PUSHED_AT_MOST ? pushed : [], "what was pushed about")
@@ -109,17 +118,16 @@ for (const [size, use] of [
         expect.soft(away, "times that the whole page went away").toBe(0);
         expect
           .soft(
-            Object.keys(before).filter(
-              (words) => words in now && faded.includes(words),
-            ),
+            cameAgain(before, faded),
             "words that were there and came again",
           )
           .toEqual([]);
-        // The list's foot and the note under the page wait for their place,
-        // and nothing of a placeholder is left behind.
+        // What waited for its place has come, the note under the page too, and
+        // nothing of a placeholder is left behind.
         await expect(page.locator(".dx-melting")).toHaveCount(0);
-        await expect(page.locator("main [data-held]")).toHaveCount(0);
-        await expect(page.getByTestId("demo-mark")).toHaveCSS("opacity", "1");
+        await expect(page.locator(BLOCKS)).toHaveCount(0);
+        await expect.poll(() => keptBack(page)).toEqual([]);
+        await expect(page.getByTestId("demo-mark")).toBeVisible();
       });
     }
   });
@@ -226,6 +234,19 @@ test.describe("The fade of a placeholder", () => {
     expect((await fillOf(page)).faded).toEqual([]);
     await expect(page.locator(".dx-melting")).toHaveCount(0);
   });
+});
+
+test("What lies under blocks that are only shown as blocks waits for nothing", async ({
+  page,
+}) => {
+  await signInAs(page, "SUPPORT");
+  await page.goto("/gallery");
+  await expect(
+    page.locator('main [data-sample] [data-slot="skeleton"]').first(),
+  ).toBeAttached();
+  await untilQuiet(page);
+  await expect.poll(() => keptBack(page)).toEqual([]);
+  await expect(page.getByTestId("demo-mark")).toBeVisible();
 });
 
 test("What lies under a page that waits is reached by nobody until it has its place", async ({

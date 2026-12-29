@@ -5,8 +5,8 @@ import { untilQuiet } from "./quiet.js";
 // come (issue #729): grey blocks, which melt into the words they stood for, and
 // nothing that was there already moves or goes.
 
-/** What the app asks before it draws a page: who is signed in, and what is new. */
-const BEFORE_A_PAGE = /^\/api\/v1\/(?:auth|live|health)/;
+/** What the app asks whatever the page is: who is signed in, how one may sign in, and to be told what is new. */
+const BEFORE_A_PAGE = /^\/api\/v1\/(?:auth\/(?:me|options)|live)$/;
 
 function asksForRecords(request: Request): boolean {
   const { pathname } = new URL(request.url());
@@ -51,14 +51,25 @@ export async function holdAnswers(page: Page): Promise<HeldAnswers> {
   };
 }
 
+/** Where words stand, from the top left of what the page scrolls. */
+export interface Standing {
+  readonly x: number;
+  readonly y: number;
+  /** Whether some of them is in the window, where a person sees it. */
+  readonly seen: boolean;
+}
+
+/** The words on a page, each with every place it stands at. */
+export type Words = Readonly<Record<string, readonly Standing[]>>;
+
 /** What happened on a page while it filled in. */
 export interface Fill {
   /** What the browser saw pushed about, and by how much of the window. */
   readonly pushed: readonly { by: number; what: string[] }[];
   /** How often the whole page went away again for a placeholder. */
   readonly away: number;
-  /** What came in slowly, by its words, as `wordsOn` names them. */
-  readonly faded: readonly string[];
+  /** What came in slowly, by its words. */
+  readonly faded: Words;
 }
 
 interface Notes {
@@ -67,6 +78,8 @@ interface Notes {
   faded: Element[];
   /** Where the fades that begin from now on stop and wait, in milliseconds. */
   hold: number | null;
+  /** What a person can read in these parts of the page now. */
+  wordsIn: (parts: readonly Element[]) => Record<string, Standing[]>;
 }
 
 type NotingWindow = Window & { opFill: Notes };
@@ -74,7 +87,40 @@ type NotingWindow = Window & { opFill: Notes };
 /** Notes from the first moment what happens on each page that is opened from now on. */
 export async function watchFill(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const notes: Notes = { pushed: [], away: 0, faded: [], hold: null };
+    const wordsIn: Notes["wordsIn"] = (parts) => {
+      const found: Record<string, Standing[]> = {};
+      const scrolled = document.querySelector("main")?.scrollTop ?? 0;
+      for (const element of parts.flatMap((part) => [
+        part,
+        ...part.querySelectorAll("*"),
+      ])) {
+        // The space without a width that gives a block its line says nothing.
+        const says = [...element.childNodes].some(
+          (child) =>
+            child.nodeType === Node.TEXT_NODE &&
+            child.textContent?.replace("\u200b", "").trim(),
+        );
+        if (!says || !element.checkVisibility({ visibilityProperty: true }))
+          continue;
+        if (element.closest('[data-slot="skeleton"], .dx-bone, .sr-only'))
+          continue;
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        (found[`${element.tagName} ${element.textContent}`] ??= []).push({
+          x: left,
+          y: top + scrolled,
+          seen:
+            right > 0 && bottom > 0 && left < innerWidth && top < innerHeight,
+        });
+      }
+      return found;
+    };
+    const notes: Notes = {
+      pushed: [],
+      away: 0,
+      faded: [],
+      hold: null,
+      wordsIn,
+    };
     (window as unknown as NotingWindow).opFill = notes;
 
     const nameOf = (node: Node | null) => {
@@ -109,7 +155,7 @@ export async function watchFill(page: Page): Promise<void> {
     new MutationObserver(() => {
       const standsIn = document.querySelector("main .dx-skeleton") !== null;
       if (standsIn && there) notes.away += 1;
-      there = !standsIn && document.querySelector("main .dx-page") !== null;
+      there = !standsIn && document.querySelector("main > div > *") !== null;
     }).observe(document, { childList: true, subtree: true });
 
     const animate = Reflect.get(Element.prototype, "animate");
@@ -135,72 +181,87 @@ export async function holdFades(page: Page, atMs: number): Promise<void> {
   }, atMs);
 }
 
+/** The fades until now are forgotten: from here on `fillOf` tells only of what came in after. */
+export async function forgetFades(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    (window as unknown as NotingWindow).opFill.faded.length = 0;
+  });
+}
+
 /** What has happened on the page since it was opened. */
 export function fillOf(page: Page): Promise<Fill> {
   return page.evaluate(() => {
-    const { pushed, away, faded } = (window as unknown as NotingWindow).opFill;
+    const notes = (window as unknown as NotingWindow).opFill;
     return {
-      pushed,
-      away,
-      faded: faded
-        .flatMap((root) => [root, ...root.querySelectorAll("*")])
-        .map(({ tagName, textContent }) => `${tagName} ${textContent}`),
+      pushed: notes.pushed,
+      away: notes.away,
+      faded: notes.wordsIn(notes.faded),
     };
   });
 }
 
-/** Where words stand, from the top left of what the page scrolls. */
-export interface Standing {
-  readonly x: number;
-  readonly y: number;
-}
-
-/**
- * What a person can read on the page now, and where. Words that stand there
- * more than once are left out: nobody could say which is which later.
- */
-export function wordsOn(page: Page): Promise<Record<string, Standing>> {
+/** What a person can read on the page now, and where. */
+export function wordsOn(page: Page): Promise<Words> {
   return page.evaluate(() => {
+    const notes = (window as unknown as NotingWindow).opFill;
     const main = document.querySelector("main");
     if (!main) throw new Error("There is no page.");
-    const found = new Map<string, Standing | null>();
-    for (const element of main.querySelectorAll("*")) {
-      // The space without a width that gives a block its line says nothing.
-      const says = [...element.childNodes].some(
-        (child) =>
-          child.nodeType === Node.TEXT_NODE &&
-          child.textContent?.replace("\u200b", "").trim(),
-      );
-      if (!says || !element.checkVisibility({ visibilityProperty: true }))
-        continue;
-      if (element.closest('[data-slot="skeleton"], .dx-bone, .sr-only'))
-        continue;
-      const { x, y } = element.getBoundingClientRect();
-      const what = `${element.tagName} ${element.textContent}`;
-      found.set(what, found.has(what) ? null : { x, y: y + main.scrollTop });
-    }
-    return Object.fromEntries(
-      [...found].filter(
-        (entry): entry is [string, Standing] => entry[1] !== null,
-      ),
-    );
+    return notes.wordsIn([main]);
   });
 }
 
 /** A hair more than the rounding of a line of text. */
 const SAME_PLACE_PX = 3;
 
-/** The words that stood on the page before and stand somewhere else now. */
-export function movedBetween(
-  before: Readonly<Record<string, Standing>>,
-  now: Readonly<Record<string, Standing>>,
-): string[] {
-  return Object.entries(before).flatMap(([what, was]) => {
-    const is = now[what];
-    if (!is) return [];
-    const [x, y] = [is.x - was.x, is.y - was.y];
-    return Math.max(Math.abs(x), Math.abs(y)) <= SAME_PLACE_PX
-      ? []
-      : [`${what}: x ${x.toFixed(1)}, y ${y.toFixed(1)}`];
-  });
+const awayFrom = (was: Standing) => (is: Standing) => ({
+  x: is.x - was.x,
+  y: is.y - was.y,
+  by: Math.max(Math.abs(is.x - was.x), Math.abs(is.y - was.y)),
+});
+
+/** The words that a person saw on the page before, and that stand somewhere else now or are gone. */
+export function movedBetween(before: Words, now: Words): string[] {
+  return Object.entries(before).flatMap(([what, places]) =>
+    places
+      .filter(({ seen }) => seen)
+      .flatMap((was) => {
+        const [nearest] = (now[what] ?? [])
+          .map(awayFrom(was))
+          .sort((one, other) => one.by - other.by);
+        if (!nearest) return [`${what}: gone`];
+        return nearest.by <= SAME_PLACE_PX
+          ? []
+          : [`${what}: x ${nearest.x.toFixed(1)}, y ${nearest.y.toFixed(1)}`];
+      }),
+  );
+}
+
+/** The words that a person saw all the time, and that came in slowly all the same, as if they were new. */
+export function cameAgain(before: Words, faded: Words): string[] {
+  return Object.entries(before)
+    .filter(([what, places]) =>
+      places.some(
+        (was) =>
+          was.seen &&
+          (faded[what] ?? []).some(
+            (is) => awayFrom(was)(is).by <= SAME_PLACE_PX,
+          ),
+      ),
+    )
+    .map(([what]) => what);
+}
+
+/** The grey blocks of the page itself, without the ones that only show what a block looks like. */
+export const BLOCKS =
+  'main :is([data-slot="skeleton"], .dx-bone):not([data-sample] *)';
+
+/** What waits on the page for its place (`.dx-late`) and has not come, by its words. */
+export function keptBack(page: Page): Promise<string[]> {
+  return page
+    .locator("main .dx-late")
+    .evaluateAll((parts) =>
+      parts
+        .filter((part) => getComputedStyle(part).opacity !== "1")
+        .map((part) => part.textContent.trim().slice(0, 60)),
+    );
 }
