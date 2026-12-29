@@ -68,7 +68,8 @@
 
 /* A part whose words are known but not its place, because what stands above it
    is still on its way: the foot of a list, the note under a page. It keeps its
-   room and is not seen until then, so nobody sees it pushed along; then it
+   room, and until then it is hidden from everybody: nobody sees it pushed
+   along, no screen reader reads it and the Tab key does not reach it. Then it
    fades in where it stays. `data-sample` is a block that is shown as a block. */
 .dx-late {
   transition: opacity var(--motion-slow) var(--ease-out);
@@ -76,6 +77,7 @@
 .dx-late[data-held],
 .dx-main:has(:is([data-slot="skeleton"], .dx-bone):not([data-sample] *))
   > .dx-late {
+  visibility: hidden;
   opacity: 0;
   transition: none;
 }

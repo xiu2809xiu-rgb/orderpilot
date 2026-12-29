@@ -95,6 +95,7 @@
 }
 .home-line-detail {
   flex: 1 1 100%;
+  min-width: 0;
   max-width: var(--dx-measure);
 }
 .home-line-link::after {

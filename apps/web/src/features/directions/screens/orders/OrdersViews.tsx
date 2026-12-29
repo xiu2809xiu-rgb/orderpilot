@@ -61,11 +61,12 @@ export function OrdersViews({
               {id === "stage" ? null : counts ? (
                 <span className="od-view-count numeral">{counts[id]}</span>
               ) : waiting ? (
-                // All holds the most orders, so its count is the widest.
+                // As wide as the count will be: three digits for All, two for
+                // the others, 7 px each.
                 <Skeleton
                   still
                   aria-hidden="true"
-                  className={id === "all" ? "h-3 w-6" : "h-3 w-4"}
+                  className={id === "all" ? "h-3 w-5.25" : "h-3 w-3.5"}
                 />
               ) : null}
             </TabsTrigger>

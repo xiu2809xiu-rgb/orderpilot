@@ -51,7 +51,7 @@ export function Pagination({
             ? t("table.rangeNone")
             : t("table.range", { from, to, total })}
       </p>
-      <div className="flex flex-wrap items-center gap-s2" inert={held}>
+      <div className="flex flex-wrap items-center gap-s2">
         <div className="flex items-center gap-2">
           <label htmlFor={sizeId} className="text-muted-foreground">
             {t("table.pageSize")}

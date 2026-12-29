@@ -54,8 +54,6 @@ const table = (status: TableStatus) => (
 );
 
 const foot = () => must(document.querySelector(".dt-foot"));
-const nextPage = () =>
-  screen.getByRole("button", { name: "Next page", hidden: true });
 const sortButtons = () =>
   screen
     .getAllByRole("columnheader")
@@ -79,13 +77,14 @@ describe("a table whose first rows are on their way", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("holds its foot back, and nothing in it can be reached", () => {
+  // What the held foot looks like, and that nothing in it can be reached, is
+  // the style sheet's: motion.css.test.ts reads the rule.
+  it("holds its foot back until the rows are there", () => {
     const { rerender } = render(table("loading"));
+    expect(foot()).toHaveClass("dx-late");
     expect(foot()).toHaveAttribute("data-held");
-    expect(nextPage().closest("[inert]")).not.toBeNull();
     rerender(table("ready"));
     expect(foot()).not.toHaveAttribute("data-held");
-    expect(nextPage().closest("[inert]")).toBeNull();
   });
 
   it("stands for a cell of two lines as its column says", () => {

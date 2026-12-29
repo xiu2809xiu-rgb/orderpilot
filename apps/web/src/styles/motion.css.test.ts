@@ -22,6 +22,27 @@ function block(header: string, from = 0): string {
   throw new Error(`${header} is never closed`);
 }
 
+describe("a part held back in motion.css", () => {
+  const held = block(".dx-late[data-held],");
+
+  it("is hidden from everybody, not only from sight", () => {
+    // At an opacity of 0 alone a screen reader would still read it, and the
+    // Tab key would still reach the buttons in it.
+    expect(held).toContain("visibility: hidden;");
+    expect(held).toContain("opacity: 0;");
+  });
+
+  it("goes at once and comes slowly", () => {
+    expect(held).toContain("transition: none;");
+    expect(block(".dx-late {")).toMatch(/transition:\s*opacity\s+var\(/);
+  });
+
+  it("is also what lies under a page that still shows a block", () => {
+    expect(held).toContain('[data-slot="skeleton"], .dx-bone');
+    expect(held).toContain(":not([data-sample] *)");
+  });
+});
+
 describe("the skeleton shimmer in motion.css", () => {
   const band = block(".dx-shimmer::after {");
 

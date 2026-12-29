@@ -60,8 +60,11 @@ export function SettingRow({
 }: {
   label: ReactNode;
   description?: string;
-  /** The line about it is still on its way: a grey block stands for it. */
-  waiting?: boolean;
+  /**
+   * The line about it is still on its way: a grey block stands for it, two
+   * lines high on a phone unless the line is `short`.
+   */
+  waiting?: boolean | "short";
   descriptionTone?: "quiet" | "warning";
   control?: ReactNode | ((ids: RowIds) => ReactNode);
   /** A read-only answer, drawn where a control would be. */
@@ -88,10 +91,12 @@ export function SettingRow({
           {label}
         </p>
         {waiting ? (
-          // Most of these lines take two on a phone.
           <Skeleton
             aria-hidden="true"
-            className="h-10 w-72 max-w-full sm:h-5"
+            className={cn(
+              "h-5 w-72 max-w-full",
+              waiting !== "short" && "max-sm:h-10",
+            )}
           />
         ) : description ? (
           <p

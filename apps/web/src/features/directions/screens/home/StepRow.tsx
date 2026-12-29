@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { WordBlock } from "@/components/common/WordBlock";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTrackerFlow } from "@/lib/api/generated/endpoints/tracker/tracker";
 import { HomeQuery } from "./HomeQuery";
@@ -57,7 +58,9 @@ export function StepRow() {
             {t("flows.samples", { count: flow.data.data.openOrders })}
           </p>
         ) : flow.isPending ? (
-          <Skeleton aria-hidden="true" className="h-5 w-32" />
+          <div className="fs-14">
+            <WordBlock className="w-32" />
+          </div>
         ) : null}
       </div>
       <HomeQuery query={flow} loading={<StepBones />}>

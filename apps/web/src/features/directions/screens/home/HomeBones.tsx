@@ -1,12 +1,13 @@
 import { useTranslation } from "react-i18next";
+import { WordBlock } from "@/components/common/WordBlock";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
  * The shape of the large thing of a part while it loads: a sentence, its facts
- * and a button. Each bar lies in the box the words will have (the zero-width
- * space gives the box its line), so nothing moves when they come. On a narrow
- * page the words need more lines, and the button takes the whole width.
+ * and a button. Each block lies in the box the words will have, so nothing
+ * moves when they come. On a narrow page the words need more lines, and the
+ * button takes the whole width.
  */
 export function LeadBones({
   long = false,
@@ -26,13 +27,11 @@ export function LeadBones({
       <span className="sr-only">{t("states.loading")}</span>
       <div aria-hidden="true">
         <div className="home-lead">
-          {"\u200b"}
-          <Skeleton className="inline-block h-6 w-3/4 max-w-xl align-middle" />
+          <WordBlock className="h-6 w-3/4 max-w-xl" />
         </div>
         {long ? (
           <div className="home-lead @2xl:hidden">
-            {"\u200b"}
-            <Skeleton className="inline-block h-6 w-1/2 align-middle" />
+            <WordBlock className="h-6 w-1/2" />
           </div>
         ) : null}
         <div className="home-facts">
@@ -79,22 +78,28 @@ export function LineBones({
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className={cn("home-line", entry)}>
           <div className="home-line-title">
-            <Skeleton still className="my-1 h-4 w-64 max-w-full" />
+            <WordBlock still className="w-64 max-w-full" />
           </div>
-          <Skeleton still className="my-1 h-4 w-16" />
+          <div>
+            <WordBlock still className="w-16" />
+          </div>
           {detail ? (
             <div className="home-line-detail">
               <Skeleton still className="my-1 h-4 w-lg max-w-full" />
               <Skeleton still className="my-1 h-4 w-1/2 @2xl:hidden" />
             </div>
           ) : (
-            <Skeleton still className="my-1 h-4 w-28" />
+            <div>
+              <WordBlock still className="w-28" />
+            </div>
           )}
         </div>
       ))}
       {more ? (
         <div className={cn("home-more", entry)}>
-          <Skeleton still className="my-1 h-4 w-32 pointer-coarse:my-3.5" />
+          <div className="home-fact-link">
+            <WordBlock still className="w-32" />
+          </div>
         </div>
       ) : null}
     </div>

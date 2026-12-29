@@ -33,7 +33,7 @@ export function HealthPanel() {
           <SettingList>
             <SettingRow
               label={<Bone className="h-6 w-44" />}
-              waiting
+              waiting="short"
               control={
                 <div role="status">
                   <span className="sr-only">{t("health.loading")}</span>
