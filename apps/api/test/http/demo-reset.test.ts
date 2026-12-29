@@ -401,6 +401,24 @@ describe("a reset that must not happen, or that breaks off", () => {
     );
   });
 
+  it("stops at a table that is not the app's and points at one that is, and empties neither", async () => {
+    await sql.query(
+      `CREATE TABLE "NotOurs" ("userId" UUID NOT NULL REFERENCES "User" ("id"))`,
+    );
+    try {
+      await sql.query(`INSERT INTO "NotOurs" SELECT "id" FROM "User" LIMIT 1`);
+      const withIt = await everything();
+      expect(withIt.NotOurs).toHaveLength(1);
+      await expect(resetWith(site.config)).rejects.toThrow(
+        /cannot truncate a table referenced in a foreign key constraint/,
+      );
+      expect(await everything()).toEqual(withIt);
+    } finally {
+      await sql.query(`DROP TABLE "NotOurs"`);
+    }
+    await nothingChanged();
+  });
+
   it("refuses a database that the seed did not start", async () => {
     await resetTestData({ seed: false });
     await expect(resetWith(site.config)).rejects.toThrow(
