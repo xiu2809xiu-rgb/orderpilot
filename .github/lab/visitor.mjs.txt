@@ -1,0 +1,100 @@
+// A visitor of the demo, by the API alone (#731):
+//   node lab-visitor.mjs <base> visit|kept|gone <state file>
+// visit: signs in as Support, enters and submits an order, uploads a PDF.
+// kept:  the same sign-in still opens both.
+// gone:  a new sign-in finds neither, and the old one is told that the demo was reset.
+// back:  a new sign-in finds the order of a restored copy.
+import { readFileSync, writeFileSync } from "node:fs";
+
+const [base, mode, file] = process.argv.slice(2);
+let wrong = 0;
+const expect = (what, wanted, got) => {
+  const fine = wanted === got;
+  if (!fine) wrong += 1;
+  console.log(`${fine ? "OK    " : "WRONG "} visitor: ${what}${fine ? `: ${got}` : `: expected '${wanted}', got '${got}'`}`);
+};
+
+class Visitor {
+  constructor(jar = {}) { this.jar = jar; }
+  async ask(method, route, { json, raw, headers = {} } = {}) {
+    const answer = await fetch(`${base}/api/v1${route}`, {
+      method,
+      headers: {
+        Origin: base,
+        Cookie: Object.entries(this.jar).map(([k, v]) => `${k}=${v}`).join("; "),
+        ...(method === "GET" ? {} : { "X-CSRF-Token": this.jar.op_csrf ?? "" }),
+        ...(json === undefined ? {} : { "Content-Type": "application/json" }),
+        ...headers,
+      },
+      body: json === undefined ? raw : JSON.stringify(json),
+      signal: AbortSignal.timeout(30_000),
+    });
+    for (const line of answer.headers.getSetCookie()) {
+      const [pair] = line.split(";");
+      const cut = pair.indexOf("=");
+      const value = pair.slice(cut + 1);
+      if (value === "") delete this.jar[pair.slice(0, cut)];
+      else this.jar[pair.slice(0, cut)] = value;
+    }
+    const text = await answer.text();
+    let body = null;
+    try { body = JSON.parse(text); } catch { body = text.slice(0, 200); }
+    return { status: answer.status, body };
+  }
+  signIn(role) { return this.ask("POST", "/auth/demo-login", { json: { role } }); }
+}
+
+const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Singapore" });
+
+if (mode === "visit") {
+  const me = new Visitor();
+  expect("signs in as Support", 200, (await me.signIn("SUPPORT")).status);
+  const po = `REHEARSAL-${Date.now()}`;
+  const draft = await me.ask("POST", "/orders", {
+    json: {
+      customerNo: "C-0001", externalDocumentNo: po, orderDate: today, shipmentDate: null, prepaymentPercent: "100",
+      lines: [{ itemNo: "I-0001", quantity: "2", unitPrice: "857.00" }],
+    },
+  });
+  expect("enters an order", 201, draft.status);
+  const orderNo = draft.body?.data?.orderNo;
+  expect("submits it", 200, (await me.ask("POST", `/orders/${orderNo}/submit`, { json: { version: draft.body?.data?.version } })).status);
+  const paper = await me.ask("POST", "/documents", {
+    raw: readFileSync("apps/web/public/demo-documents/po-table-so-0041.pdf"),
+    headers: { "Content-Type": "application/pdf", "X-File-Name": "rehearsal.pdf", "X-Synthetic-Attested": "true" },
+  });
+  expect("uploads a PDF", 202, paper.status);
+  writeFileSync(file, JSON.stringify({ jar: me.jar, orderNo, po, documentId: paper.body?.data?.id }));
+  console.log(`       ${orderNo}, ${po}`);
+} else if (mode === "kept") {
+  const { jar, orderNo, po, documentId } = JSON.parse(readFileSync(file, "utf8"));
+  const me = new Visitor(jar);
+  if ((await me.ask("GET", "/auth/me")).status === 401) await me.ask("POST", "/auth/refresh");
+  const order = await me.ask("GET", `/orders/${orderNo}`);
+  expect("the order is still there", `200 ${po}`, `${order.status} ${order.body?.data?.externalDocumentNo}`);
+  expect("the upload is still there", 200, (await me.ask("GET", `/documents/${documentId}`)).status);
+  writeFileSync(file, JSON.stringify({ jar: me.jar, orderNo, po, documentId }));
+} else if (mode === "back") {
+  const { orderNo, po } = JSON.parse(readFileSync(file, "utf8"));
+  const me = new Visitor();
+  expect("signs in as Support", 200, (await me.signIn("SUPPORT")).status);
+  const order = await me.ask("GET", `/orders/${orderNo}`);
+  expect("the order is back", `200 ${po}`, `${order.status} ${order.body?.data?.externalDocumentNo}`);
+} else if (mode === "gone") {
+  const { jar, orderNo, documentId } = JSON.parse(readFileSync(file, "utf8"));
+  const old = new Visitor(jar);
+  const read = await old.ask("GET", `/orders/${orderNo}`);
+  expect("the old sign-in opens nothing", 401, read.status);
+  const renewal = await old.ask("POST", "/auth/refresh");
+  expect("the old sign-in is told why", "401 DEMO_RESET", `${renewal.status} ${renewal.body?.error?.code}`);
+  const me = new Visitor();
+  expect("signs in again as Support", 200, (await me.signIn("SUPPORT")).status);
+  expect("the order is gone", 404, (await me.ask("GET", `/orders/${orderNo}`)).status);
+  expect("the upload is gone", 404, (await me.ask("GET", `/documents/${documentId}`)).status);
+  const list = await me.ask("GET", "/orders?source=stored&pageSize=50");
+  expect("no order that somebody entered", "200 0", `${list.status} ${list.body?.data?.length}`);
+  const options = await me.ask("GET", "/auth/options");
+  const at = Date.parse(options.body?.data?.demoResetAt ?? "");
+  expect("the sign-in page is told when", true, Date.now() - at < 5 * 60_000 && Date.now() >= at);
+}
+process.exit(wrong === 0 ? 0 : 1);
