@@ -38,9 +38,18 @@ describe("a part held back in motion.css", () => {
   });
 
   it("waits for each block in what stands before it, unless it knows better", () => {
-    expect(held).toContain(':has(:is([data-slot="skeleton"], .dx-bone)');
-    expect(held).toContain(":not([data-sample] *)");
-    expect(held).toContain("~ .dx-late:not([data-held])");
+    expect(held).toMatch(
+      /:has\(\[data-slot="skeleton"\], \.dx-bone\):not\(:has\(\[data-sample\]\)\)\s*~ \.dx-late:not\(\[data-held\], :focus-within\)/,
+    );
+  });
+
+  it("asks of a block only what it is, not what it stands in", () => {
+    // A condition on an ancestor inside of :has() is right on the page that
+    // opens first and wrong on the next one: Chromium does not look again when
+    // the element in front is a new one (page-fills.spec.ts presses its way).
+    const asked = [...held.matchAll(/:has\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)];
+    expect(asked).toHaveLength(2);
+    for (const [, inside] of asked) expect(inside).not.toMatch(/ \*|:not\(|>/);
   });
 });
 

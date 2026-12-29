@@ -10,7 +10,9 @@ import type { Sending } from "./useDocumentUpload";
  * What a person can do with the document of the card. A file on its way can be
  * stopped until all of it has left: from then on the server stores it, and once
  * it has, Delete upload stands in the same place. The row keeps its height in
- * between, so that nothing under the bar moves.
+ * between, so that nothing under the bar moves. Under a document whose fields
+ * are on their way it waits for them, because they push it down (`.dx-late`,
+ * styles/motion.css).
  */
 export function ReadingActions({
   sending,
@@ -28,7 +30,7 @@ export function ReadingActions({
 }) {
   const { t } = useTranslation("directions-intake");
   return (
-    <div className="flex min-h-9 flex-wrap items-center gap-3 pointer-coarse:min-h-11">
+    <div className="dx-late flex min-h-9 flex-wrap items-center gap-3 pointer-coarse:min-h-11">
       {document && !isStillWorking(document.status) ? (
         <Button
           type="button"

@@ -1,14 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http } from "msw";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
 import { createQueryClient } from "@/lib/query";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
-import { held } from "@/test/held";
+import { holdBack as holdBackAt } from "@/test/holdBack";
 import { must } from "@/test/must";
-import { server } from "@/test/server";
 import { FieldsFound } from "./FieldsFound";
 import { fieldsView, serveFields } from "./fieldsHarness";
 import { payeeView, servePayee, serveVendors } from "./payeeHarness";
@@ -32,16 +30,9 @@ afterEach(() => {
   signIn(null);
 });
 
-/** Keeps one answer back, whatever the stand-in would say, until the test lets it come. */
-function holdBack(path: "fields" | "payee" | "pages"): () => void {
-  const answer = held();
-  server.use(
-    http.get(`*/api/v1/documents/:id/${path}`, async () => {
-      await answer.promise;
-    }),
-  );
-  return answer.release;
-}
+/** Keeps one of the document's answers back until the test lets it come. */
+const holdBack = (path: "fields" | "payee" | "pages") =>
+  holdBackAt(`*/api/v1/documents/:id/${path}`);
 
 const A_BLOCK = '[data-slot="skeleton"]';
 
