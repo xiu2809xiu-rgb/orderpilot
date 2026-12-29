@@ -58,6 +58,21 @@ export const ALWAYS_FOR_SYSTEM_ADMIN = [
   "roles.manage",
 ] as const satisfies readonly Permission[];
 
+/**
+ * What a demo sign-in never does, whatever its role holds (#730, ADR 0125).
+ * Anybody may take that sign-in, so what the roles may do is for a person who
+ * has proved who they are, and whoever comes next finds the demo as it was.
+ */
+export const NEVER_IN_A_DEMO_SESSION = [
+  "roles.manage",
+] as const satisfies readonly Permission[];
+
+export function isNeverInADemoSession(permission: Permission): boolean {
+  return (NEVER_IN_A_DEMO_SESSION as readonly Permission[]).includes(
+    permission,
+  );
+}
+
 /** A cell of the matrix that cannot be changed, and why. */
 export const lockedCellSchema = z.object({
   role: roleSchema,

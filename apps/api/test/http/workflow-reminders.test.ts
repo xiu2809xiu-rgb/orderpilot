@@ -15,7 +15,13 @@ import { noticeListResponseSchema } from "../../src/modules/workflows/workflows.
 import { QueueService } from "../../src/queue/queue.service.js";
 import { Prisma } from "../../src/generated/prisma/client.js";
 import { UserRepository } from "../../src/users/user.repository.js";
-import { API, call, demoSignIn, type Browser } from "../support/auth.js";
+import {
+  API,
+  adminByPassword,
+  call,
+  demoSignIn,
+  type Browser,
+} from "../support/auth.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 
@@ -109,6 +115,7 @@ describe("reminders and escalations (C-4), with the seeded settings: due in 24 h
     t = await createTestApp({ APPROVER_GROUP: "on" });
     database = t.app.get(Database);
     for (const role of ROLES) sessions.set(role, await demoSignIn(t, role));
+    sessions.set("SYSTEM_ADMIN", await adminByPassword(t));
     const rows = await database.client.workflowInstance.findMany({
       where: { status: "AwaitingSpr" },
       select: { orderRef: true },

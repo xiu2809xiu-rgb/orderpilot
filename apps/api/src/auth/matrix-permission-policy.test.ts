@@ -9,13 +9,19 @@ const everything = {
   has: () => Promise.resolve(true),
 } as unknown as RolePermissionRepository;
 
-const ask = (role: Role, permission: Permission) =>
+/** By a person who signed in with their password, unless it says otherwise. */
+const ask = (
+  role: Role,
+  permission: Permission,
+  how: { demo?: boolean } = { demo: false },
+) =>
   new MatrixPermissionPolicy(everything).decide({
     user: { role } as AuthUser,
     permission,
     method: "POST",
     path: "/",
     params: {},
+    ...how,
   });
 
 describe("matrix permission policy", () => {
@@ -29,6 +35,17 @@ describe("matrix permission policy", () => {
       expect(decision.allowed, permission).toBe(false);
       expect(decision.reason).toBeTruthy();
     }
+  });
+
+  it("denies a demo sign-in the change of the roles, and whoever does not say", async () => {
+    for (const how of [{ demo: true }, {}]) {
+      expect(await ask("SYSTEM_ADMIN", "roles.manage", how)).toEqual({
+        allowed: false,
+        reason: "a demo sign-in never holds this permission",
+      });
+    }
+    const other = await ask("SYSTEM_ADMIN", "users.manage", { demo: true });
+    expect(other.allowed).toBe(true);
   });
 
   it("follows the table for every other pair", async () => {

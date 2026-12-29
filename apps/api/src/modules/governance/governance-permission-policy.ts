@@ -25,6 +25,7 @@ export class GovernancePermissionPolicy extends PermissionPolicy {
   async decide({
     user,
     permission,
+    demo,
     method,
     path,
   }: AccessRequest): Promise<AccessDecision> {
@@ -34,6 +35,7 @@ export class GovernancePermissionPolicy extends PermissionPolicy {
       action: `${method} ${path}`,
       permission,
       roleHoldsPermission: await this.matrix.has(user.role, permission),
+      demoSession: demo,
     });
     return decision.outcome === "allowed"
       ? { allowed: true }

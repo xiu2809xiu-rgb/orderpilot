@@ -14814,7 +14814,7 @@
             }
           },
           "403": {
-            "description": "The role does not hold the permission. Audited.",
+            "description": "The role does not hold the permission, or a demo sign-in asks for a change. Audited.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15050,7 +15050,7 @@
             }
           },
           "403": {
-            "description": "The role does not hold the permission. Audited.",
+            "description": "The role does not hold the permission, or a demo sign-in asks for a change. Audited.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15247,7 +15247,7 @@
             }
           },
           "403": {
-            "description": "The role does not hold the permission. Audited.",
+            "description": "The role does not hold the permission, or a demo sign-in asks for a change. Audited.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15448,7 +15448,7 @@
             }
           },
           "403": {
-            "description": "The role does not hold the permission. Audited.",
+            "description": "The role does not hold the permission, or a demo sign-in asks for a change. Audited.",
             "content": {
               "application/json": {
                 "schema": {

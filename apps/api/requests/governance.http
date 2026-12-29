@@ -1,8 +1,9 @@
 ### Area 4: the role-permission matrix, masking and the rules for data sent to AI.
 ### Sign in first (requests/auth.http), then paste the op_csrf cookie value below.
 ### Reading the matrix needs roles.read; changing it needs roles.manage (SYSTEM_ADMIN
-### holds both, AUDITOR holds roles.read). Any other role gets 403 FORBIDDEN with a
-### traceId, and the refusal is audited.
+### holds both, AUDITOR holds roles.read). A change also needs a sign-in with a
+### password: a demo sign-in never changes the roles (#730). Whoever may not gets 403
+### FORBIDDEN with a traceId, and the refusal is audited.
 @baseUrl = http://localhost:3000
 @csrf = paste the op_csrf cookie value here after signing in
 

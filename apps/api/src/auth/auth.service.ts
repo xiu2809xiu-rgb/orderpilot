@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import type { AuthOptions, Role, Session } from "@orderpilot/shared";
+import {
+  isNeverInADemoSession,
+  type AuthOptions,
+  type Permission,
+  type Role,
+  type Session,
+} from "@orderpilot/shared";
 import type { Request } from "express";
 import { AuditService } from "../audit/audit.service.js";
 import { DomainError } from "../common/domain-error.js";
@@ -199,7 +205,7 @@ export class AuthService {
         email: auth.user.email,
         role: auth.user.role,
       },
-      permissions: await this.matrix.permissionsOf(auth.user.role),
+      permissions: await this.permissionsFor(auth.user.role, auth.demo),
       expiresAt: auth.expiresAt.toISOString(),
       demo: auth.demo,
     };
@@ -407,12 +413,21 @@ export class AuthService {
           email: user.email,
           role: user.role,
         },
-        permissions: await this.matrix.permissionsOf(user.role),
+        permissions: await this.permissionsFor(user.role, demo),
         expiresAt: expiresAt.toISOString(),
         demo,
       },
       cookies: { accessToken, refreshToken, csrfToken: this.csrf.issue() },
     };
+  }
+
+  /** What the role holds, less what a demo sign-in never does (#730). */
+  private async permissionsFor(
+    role: Role,
+    demo: boolean,
+  ): Promise<Permission[]> {
+    const held = await this.matrix.permissionsOf(role);
+    return demo ? held.filter((one) => !isNeverInADemoSession(one)) : held;
   }
 
   private async refuseLogin(
