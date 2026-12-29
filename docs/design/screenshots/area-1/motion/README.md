@@ -72,7 +72,7 @@ Where words take one line more than most, what comes under them stands lower tha
 
 Taken on 29 Dec 2026 by the pictures workflow from a Docker build of 10d2ed50, with the seeded synthetic data ([run 52509082014](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52509082014)).
 
-For the picture of a hold the browser stopped the fill at 600 of its 1,000 ms. None of the steps was confirmed. It also changed the list of users on its way to the page, so that one person has two-step on. A script then put the moments and the steps together, with the words above them, and cut a laptop's page of the proforma invoice to its card.
+For the picture of a hold the browser stopped the fill at 600 of its 1,000 ms. None of the steps was confirmed. It also changed the list of users on its way to the page, so that one person has two-step on. A script then put the stages of the button, and the other five steps, side by side with a caption over each, and cut a laptop's page of the proforma invoice to its card.
 
 | The step                                         | Window      | Picture                                                              |
 | ------------------------------------------------ | ----------- | -------------------------------------------------------------------- |
