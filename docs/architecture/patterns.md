@@ -376,6 +376,10 @@ The decision is recorded in [ADR 0119](../adr/0119-sparks-panel-stands-under-the
 | One shape for two senders      | `lib/api/send-with-progress.ts`, `client.ts`              | Only an XMLHttpRequest says how much of a file has left. It is put behind the shape of fetch, and the client takes it for one call, so errors and sessions are handled in one place  |
 | What a wait is, worked out     | `features/directions/screens/upload/readingWait.ts`       | Two functions without a page turn a file on its way, or the server's own steps, into one shape. The card draws only that shape, so its bar never says more than is known             |
 | The keyboard keeps its place   | `lib/useKeepFocus.ts`                                     | A button that goes with its step would leave the keyboard at the top of the page. Its card notes where the focus is, and its title takes it once that button has left the page       |
+| A ref that sees a block go     | `components/ui/placeholderRef.ts`, `melt.ts`              | React calls the clean-up of a ref while its element is still in the page. So the first block that goes notes where all of them stood, and no page needs code of its own to fade      |
+| What waits for its place       | `styles/motion.css` (`.dx-late`)                          | CSS itself sees whether anything before a part still holds a grey block. A part needs one class; only the foot of a table, which decides for itself, is told by its code             |
+| A wait that ends once          | `lib/useFirstWait.ts`                                     | A question that failed with no answer yet counts as pending when it is asked again. A page that was seen must not go back to its blocks then, so the end of its first wait is noted  |
+| A page's words, from its code  | `app/pageWords.test.ts`                                   | A word file that a part asks for late takes the whole page away. The test follows the imports of each page, gathers its word files and names those that the page does not ask for    |
 
 ## The AI gateway (P-17)
 

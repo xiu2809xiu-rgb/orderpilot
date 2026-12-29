@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-31
+- **Amended:** 29 Dec 2026 ([#729](https://github.com/xiu2809xiu-rgb/orderpilot/issues/729)) by [ADR 0123](0123-a-page-waits-in-its-own-shape-and-its-blocks-melt-into-the-words.md): the shell loads the namespace of every feature, and a page asks at its start for all the others that the parts it is built from use, because React takes the page away while one of them asks for a file later. Only a part with a placeholder of its own may do that.
 - **Story:** P-11
 
 ## Context

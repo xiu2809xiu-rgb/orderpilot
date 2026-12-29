@@ -48,3 +48,22 @@ The file goes over a line that the browser slows, so its bytes are real. The Moc
 | The same on a phone                                                         | 390 by 844  | [light](wait-export-390-light.png), [dark](wait-export-390-dark.png)     |
 
 The paler part of a bar is the step that runs: a light goes through it, which a picture cannot show. With reduced motion there is no light, and the bar fills the same way.
+
+## Grey blocks melt into the words
+
+Taken on 29 Dec 2026 by the pictures workflow from a Docker build of 424e0926, with the seeded synthetic data ([run 52483388501](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52483388501)).
+
+The browser held back every answer that the page asked for, and then held the fade 34 ms after they had come, when the blocks and the words can both be seen. A script then put the three moments on one picture, with the words above them, and cut a laptop's page to what stands beside the side menu.
+
+| The page                       | Window      | Picture                                                                    |
+| ------------------------------ | ----------- | -------------------------------------------------------------------------- |
+| Home, as Support               | 1440 by 900 | [light](fill-home-1440-light.png), [dark](fill-home-1440-dark.png)         |
+| The same on a phone            | 390 by 844  | [light](fill-home-390-light.png), [dark](fill-home-390-dark.png)           |
+| Orders                         | 1440 by 900 | [light](fill-orders-1440-light.png), [dark](fill-orders-1440-dark.png)     |
+| The same on a phone            | 390 by 844  | [light](fill-orders-390-light.png), [dark](fill-orders-390-dark.png)       |
+| The page of an order           | 1440 by 900 | [light](fill-order-1440-light.png), [dark](fill-order-1440-dark.png)       |
+| The same on a phone            | 390 by 844  | [light](fill-order-390-light.png), [dark](fill-order-390-dark.png)         |
+| A purchase order that was read | 1440 by 900 | [light](fill-document-1440-light.png), [dark](fill-document-1440-dark.png) |
+| The same on a phone            | 390 by 844  | [light](fill-document-390-light.png), [dark](fill-document-390-dark.png)   |
+
+Where words take one line more than most, what comes under them stands lower than its block did. With reduced motion the words are there at once.
