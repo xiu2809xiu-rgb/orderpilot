@@ -124,6 +124,15 @@ export async function watchFill(page: Page): Promise<void> {
       }
       return run;
     };
+    // What stood hidden until its place was known comes by a transition.
+    document.addEventListener("transitionrun", ({ target }) => {
+      if (notes.hold === null || !(target instanceof Element)) return;
+      if (!target.matches(".dx-late")) return;
+      for (const run of target.getAnimations()) {
+        run.pause();
+        run.currentTime = notes.hold;
+      }
+    });
   });
 }
 
