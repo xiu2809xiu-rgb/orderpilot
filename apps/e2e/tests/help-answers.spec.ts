@@ -86,9 +86,12 @@ for (const { where, use } of SIZES) {
         name: titleOf("cancel-order"),
       });
       await expect(own).toBeVisible();
-      // What other roles do stands under it, quieter.
+      // What other roles do stands under it, quieter. The closed subjects have such a line too.
       await expect(
-        guide(page).getByText("For other roles").first(),
+        guide(page)
+          .getByText("For other roles")
+          .filter({ visible: true })
+          .first(),
       ).toBeVisible();
       await expectNoAxeFaults(page, "#main", own);
 

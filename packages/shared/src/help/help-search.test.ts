@@ -120,6 +120,8 @@ describe("helpSearch", () => {
     // Two letters swapped in a word of five, and one too many.
     expect(best("stokc")?.topic.id).toBe("stock");
     expect(best("stoock")?.topic.id).toBe("stock");
+    // It may have been another word, so it says less than the word itself.
+    expect(best("stoock")?.score).toBeLessThan(best("stock")?.score ?? 0);
     // People slip inside a word, not at its first letter: a sprint is not a print.
     expect(search("sprint")).toEqual([]);
     // One changed letter in a short word makes another word: "stuck" is not "stock".

@@ -222,9 +222,9 @@ describe("Spark reads a person's own uploads", () => {
           "offer_to_open",
         ]);
       }
-      // Without those tools the question goes to the help guide, which knows no upload.
+      // Without those tools the question goes to the help guide, which has pages about uploads and reads none.
       expect(answer.steps).toEqual([{ tool: "search_help", status: "ran" }]);
-      expect(answer.sources).toEqual([]);
+      expect(answer.sources.filter(({ kind }) => kind !== "help")).toEqual([]);
     }
   });
 
