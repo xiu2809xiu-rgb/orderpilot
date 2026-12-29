@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ProgressButton } from "@/components/common/ProgressButton";
+import { HoldButton } from "@/components/common/HoldButton";
 import { SelectMenu } from "@/components/common/SelectMenu";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,7 +29,8 @@ interface CopyRoleDialogProps {
 /**
  * Copies one role's permissions onto another, and leaves the target's data
  * scope as it was, as no list reads it yet (#268). A copy replaces
- * what the target held and has no Undo, so a second step says so first. It
+ * what the target held and has no Undo, so a second step says so first, and its
+ * button is held (ADR 0124). It
  * opens with no roles chosen, so no click can overwrite a role by default,
  * and says how many permissions the target gains and loses (#276).
  */
@@ -117,14 +118,14 @@ export function CopyRoleDialog({ roles, busy, onCopy }: CopyRoleDialogProps) {
               >
                 {t("matrix.copy.back")}
               </Button>
-              <ProgressButton
+              <HoldButton
                 progress={copying ? "working" : "idle"}
                 // An undone switch can be on its way while this question stands.
                 disabled={busy && !copying}
-                onClick={() => void submit()}
+                onConfirm={() => void submit()}
               >
                 {t("matrix.copy.confirm")}
-              </ProgressButton>
+              </HoldButton>
             </DialogFooter>
           </>
         ) : (

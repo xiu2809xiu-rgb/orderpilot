@@ -16,6 +16,7 @@ import { apiClient } from "@/lib/api/instance";
 import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
 import { errorBody, sessionFor } from "@/test/fixtures";
+import { pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
 import { DeleteUpload } from "./DeleteUpload";
 import { ReadingError } from "./ReadingError";
@@ -105,7 +106,7 @@ describe("Delete upload", () => {
     expect(await screen.findByText(/still being read/)).toBeVisible();
   });
 
-  it("deletes on the second press, shows that it works while it waits, and tells the page", async () => {
+  it("deletes once it is confirmed, shows that it works while it waits, and tells the page", async () => {
     const user = userEvent.setup();
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
@@ -127,14 +128,12 @@ describe("Delete upload", () => {
     const onDeleted = mount();
     await user.click(screen.getByRole("button", { name: "Delete upload" }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(
-      Array.from(dialog.querySelectorAll("button")).find(
-        (button) => button.textContent === "Delete upload",
-      ) as HTMLElement,
-    );
-    expect(
-      within(dialog).getByRole("button", { name: "Delete upload" }),
-    ).toHaveAttribute("aria-busy", "true");
+    pressTwice(within(dialog).getByRole("button", { name: "Hold to delete" }));
+    await waitFor(() => {
+      expect(
+        within(dialog).getByRole("button", { name: "Hold to delete" }),
+      ).toHaveAttribute("aria-busy", "true");
+    });
     expect(onDeleted).not.toHaveBeenCalled();
     release();
     await waitFor(() => {
@@ -164,11 +163,7 @@ describe("Delete upload", () => {
     const onDeleted = mount();
     await user.click(screen.getByRole("button", { name: "Delete upload" }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(
-      Array.from(dialog.querySelectorAll("button")).find(
-        (button) => button.textContent === "Delete upload",
-      ) as HTMLElement,
-    );
+    pressTwice(within(dialog).getByRole("button", { name: "Hold to delete" }));
     await waitFor(() => {
       expect(onDeleted).toHaveBeenCalledTimes(1);
     });
@@ -211,20 +206,19 @@ describe("Delete upload", () => {
     const onDeleted = mount();
     await user.click(screen.getByRole("button", { name: "Delete upload" }));
     const dialog = await screen.findByRole("dialog");
-    const confirm = () =>
-      Array.from(dialog.querySelectorAll("button")).find(
-        (button) =>
-          button.textContent === "Delete upload" ||
-          button.textContent === "Try again",
-      ) as HTMLElement;
-    await user.click(confirm());
+    pressTwice(within(dialog).getByRole("button", { name: "Hold to delete" }));
     expect(await screen.findByText("trace-500")).toBeVisible();
     expect(onDeleted).not.toHaveBeenCalled();
-    await user.click(confirm());
+    const again = await within(dialog).findByRole("button", {
+      name: "Hold to try again",
+    });
+    pressTwice(again);
+    await waitFor(() => {
+      expect(again).toHaveAttribute("aria-busy", "true");
+    });
     // The error is gone meanwhile, and the words under the pointer stay.
     expect(screen.queryByText("trace-500")).toBeNull();
-    expect(confirm()).toHaveAttribute("aria-busy", "true");
-    expect(confirm()).toHaveTextContent("Try again");
+    expect(again).toHaveAccessibleName("Hold to try again");
     release();
     await waitFor(() => {
       expect(onDeleted).toHaveBeenCalledTimes(1);
@@ -246,15 +240,17 @@ describe("Delete upload", () => {
     const opener = screen.getByRole("button", { name: "Delete upload" });
     await user.click(opener);
     const first = within(await screen.findByRole("dialog"));
-    await user.click(first.getByRole("button", { name: "Delete upload" }));
+    pressTwice(first.getByRole("button", { name: "Hold to delete" }));
     expect(
-      await first.findByRole("button", { name: "Try again" }),
+      await first.findByRole("button", { name: "Hold to try again" }),
     ).toBeVisible();
     await user.click(first.getByRole("button", { name: "Cancel" }));
 
     await user.click(opener);
     const second = within(await screen.findByRole("dialog"));
-    expect(second.getByRole("button", { name: "Delete upload" })).toBeVisible();
+    expect(
+      second.getByRole("button", { name: "Hold to delete" }),
+    ).toBeVisible();
     expect(second.queryByRole("alert")).toBeNull();
   });
 
@@ -279,11 +275,7 @@ describe("Delete upload", () => {
     mount();
     await user.click(screen.getByRole("button", { name: "Delete upload" }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(
-      Array.from(dialog.querySelectorAll("button")).find(
-        (button) => button.textContent === "Delete upload",
-      ) as HTMLElement,
-    );
+    pressTwice(within(dialog).getByRole("button", { name: "Hold to delete" }));
     expect(
       await screen.findByText("Reopen this document before deleting it."),
     ).toBeVisible();

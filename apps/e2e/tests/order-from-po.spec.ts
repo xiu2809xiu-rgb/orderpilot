@@ -11,6 +11,8 @@ import {
   checkPage,
   decideTheFields,
   expect,
+  holdButton,
+  holdDown,
   signInAs,
   test,
 } from "../src/index.js";
@@ -197,7 +199,9 @@ test("Support makes an order from a confirmed PO, and another role sees only tha
     await page.goto(`/orders/${orderNo}`);
     await page.getByRole("button", { name: "Void", exact: true }).click();
     await page.getByRole("textbox", { name: /Reason/ }).fill("E2E clean-up");
-    await page.getByRole("button", { name: "Void order" }).click();
+    await holdDown(
+      await holdButton(page.getByRole("dialog"), "Hold to void order"),
+    );
     await expect(page.getByText(`Order ${orderNo} voided`)).toBeVisible();
   });
 });

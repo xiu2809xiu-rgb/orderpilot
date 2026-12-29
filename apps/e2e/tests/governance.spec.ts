@@ -15,6 +15,7 @@ import {
   expect,
   expectNoButton,
   expectRefused,
+  holdButton,
   signInAs,
   test,
 } from "../src/index.js";
@@ -348,6 +349,10 @@ test.describe("Reset two-step on the Users tab (#388)", () => {
       await expect(dialog).toContainText("Every session of theirs ends now.");
       const cancel = dialog.getByRole("button", { name: "Cancel" });
       await expect(cancel).toBeFocused();
+      // One press resets nothing: it asks for another.
+      const confirm = await holdButton(dialog, "Hold to reset two-step");
+      await confirm.click();
+      await expect(confirm).toHaveAccessibleName("Press again to confirm");
       await cancel.click();
       await expect(dialog).toHaveCount(0);
 

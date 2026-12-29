@@ -49,6 +49,7 @@ export { OperationLog, type OperationLogRow } from "./OperationLog";
 export { Money } from "./Money";
 export { PageHeader } from "./PageHeader";
 export { ProgressBar } from "./ProgressBar";
+export { HoldButton } from "./HoldButton";
 export { ProgressButton } from "./ProgressButton";
 export { RecordLink, type RecordLinkProps } from "./RecordLink";
 export {

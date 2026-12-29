@@ -26,7 +26,6 @@ export const KIT_ITEMS: readonly {
   { key: "statusMark", vendor: "bits" },
   { key: "latticeLoader", vendor: "bits" },
   { key: "thoughtLine", vendor: "bits" },
-  { key: "holdButton", vendor: "bits" },
   { key: "aurora", vendor: "bits" },
   { key: "stepper", vendor: "reui" },
   { key: "timeline", vendor: "reui" },

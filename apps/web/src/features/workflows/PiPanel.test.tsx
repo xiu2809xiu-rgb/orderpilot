@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/generated/endpoints/workflows/workflows.msw";
 import { axeViolations } from "@/test/axe";
 import { held } from "@/test/held";
+import { pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
 import OrderStepsPage from "./OrderStepsPage";
 import { renderWorkflowPage } from "./render";
@@ -113,7 +114,7 @@ describe("the PI on an order's steps page (#251, point 6)", () => {
       await screen.findByRole("button", { name: "Reverse and reissue" }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Reverse and send issue 3" }),
+      screen.getByRole("button", { name: "Hold to send issue 3" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("Say why");
     expect(sent).toBeNull();
@@ -125,9 +126,9 @@ describe("the PI on an order's steps page (#251, point 6)", () => {
     // Nothing takes the reason away without a question.
     expect(anyFormDirty()).toBe(true);
     const confirm = screen.getByRole("button", {
-      name: "Reverse and send issue 3",
+      name: "Hold to send issue 3",
     });
-    fireEvent.click(confirm);
+    pressTwice(confirm);
     await waitFor(() => {
       expect(confirm).toHaveAttribute("data-progress", "working");
     });

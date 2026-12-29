@@ -59,6 +59,12 @@
     "dismiss": "Close message",
     "working": "Working on it"
   },
+  "hold": {
+    "how": "Or press it twice.",
+    "again": "Press again to confirm",
+    "notYet": "Not done yet. Press again to confirm.",
+    "letGo": "Let go to confirm"
+  },
   "work": {
     "step": "Step {{step}} of {{steps}}",
     "rows_one": "{{done, number}} of {{total, number}} row",

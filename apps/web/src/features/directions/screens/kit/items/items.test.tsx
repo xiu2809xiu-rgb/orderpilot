@@ -48,8 +48,6 @@ const ITEM_FILES: Record<string, RegExp> = {
     /React Bits \/ LatticeLoader\. Licence: MIT with the Commons Clause\./,
   ThoughtLine:
     /React Bits \/ ThoughtLine\. Licence: MIT with the Commons Clause\./,
-  HoldButton:
-    /React Bits \/ HoldButton\. Licence: MIT with the Commons Clause\./,
   Aurora: /React Bits \/ Aurora\. Licence: MIT with the Commons Clause\./,
   Stepper: /ReUI \/ stepper\. Licence: MIT\./,
   Timeline: /ReUI \/ timeline\. Licence: MIT\./,
@@ -106,16 +104,16 @@ describe("the kit items", () => {
       </>,
     );
     const figures = screen.getAllByRole("figure");
-    // Twenty-seven items; the dot pattern is shown once, among the grounds.
-    expect(figures.length).toBe(27);
+    // Twenty-six items; the dot pattern is shown once, among the grounds.
+    expect(figures.length).toBe(26);
     const names = figures.map(
       (figure) => figure.querySelector("figcaption span")?.textContent,
     );
-    expect(new Set(names).size).toBe(27);
+    expect(new Set(names).size).toBe(26);
     expect(screen.getAllByText("Magic UI, MIT").length).toBe(8);
     expect(
       screen.getAllByText("React Bits, MIT with the Commons Clause").length,
-    ).toBe(11);
+    ).toBe(10);
     expect(screen.getAllByText("ReUI, MIT").length).toBe(7);
     expect(screen.getAllByText("github.com/LerSent001/orb, MIT").length).toBe(
       1,
@@ -163,7 +161,7 @@ describe("the kit items", () => {
       </MemoryRouter>,
     );
     expect(
-      screen.getByText(/27 items from three kits and one orb/),
+      screen.getByText(/26 items from three kits and one orb/),
     ).toBeInTheDocument();
     expect(screen.getByText("Magic UI, MIT")).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Jump to a section" });

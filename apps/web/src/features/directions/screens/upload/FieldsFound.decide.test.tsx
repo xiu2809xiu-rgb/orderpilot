@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { anyFormDirty } from "@/lib/dirty-forms";
 import { axeViolations } from "@/test/axe";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
+import { held } from "@/test/held";
 import {
   button,
   fieldList,
@@ -244,16 +245,20 @@ describe("the edit", () => {
   it("keeps Cancel and Escape out of the way while a save is on its way", async () => {
     const user = userEvent.setup();
     const stand = serveReview();
-    stand.delay = 300;
+    const answer = held();
+    stand.until = answer.promise;
     mountReview();
     await user.click(await button("Edit PO number"));
     await user.type(screen.getByRole("textbox"), "-B{Enter}");
     const cancel = screen.getByRole("button", {
       name: "Cancel the edit of PO number",
     });
-    expect(cancel).toBeDisabled();
+    await waitFor(() => {
+      expect(cancel).toBeDisabled();
+    });
     await user.keyboard("{Escape}");
     expect(screen.getByRole("textbox")).toBeInTheDocument();
+    answer.release();
     await screen.findByText(/^Corrected by you,/);
   });
 
@@ -377,13 +382,17 @@ describe("one press, one request, and what a refusal leaves", () => {
   it("sends one request for a double press, and turns every button off while it is on its way", async () => {
     const user = userEvent.setup();
     const stand = serveReview();
-    stand.delay = 150;
+    const answer = held();
+    stand.until = answer.promise;
     mountReview();
     const confirm = await button("Confirm PO number");
     await user.dblClick(confirm);
-    expect(
-      screen.getByRole("button", { name: "Confirm currency" }),
-    ).toBeDisabled();
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Confirm currency" }),
+      ).toBeDisabled();
+    });
+    answer.release();
     await screen.findByText(/^Confirmed by you,/);
     expect(stand.calls.field).toBe(1);
   });

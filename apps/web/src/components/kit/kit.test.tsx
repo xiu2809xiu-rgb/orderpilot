@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Alert, AlertDescription, AlertTitle } from "./Alert";
 import { AnimatedList } from "./AnimatedList";
@@ -13,7 +13,6 @@ import { extensionOf, FileType } from "./FileType";
 import { Frame, FramePanel, FrameTitle } from "./Frame";
 import { GlassSurface } from "./GlassSurface";
 import { GradientText } from "./GradientText";
-import { HoldButton } from "./HoldButton";
 import { LatticeLoader } from "./LatticeLoader";
 import { NumberTicker } from "./NumberTicker";
 import { ShineBorder } from "./ShineBorder";
@@ -199,67 +198,6 @@ describe("React Bits items", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Read 14 fields")).toBeVisible();
-  });
-
-  it("hold button runs its action only after the full hold", () => {
-    vi.useFakeTimers();
-    const onHold = vi.fn();
-    render(
-      <HoldButton onHold={onHold} holdTime={900} doneLabel="Approved">
-        Hold to approve
-      </HoldButton>,
-    );
-    const button = screen.getByRole("button", { name: "Hold to approve" });
-
-    fireEvent.pointerDown(button);
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
-    fireEvent.pointerUp(button);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(onHold).not.toHaveBeenCalled();
-
-    fireEvent.pointerDown(button);
-    act(() => {
-      vi.advanceTimersByTime(900);
-    });
-    expect(onHold).toHaveBeenCalledTimes(1);
-    expect(
-      screen.getByRole("button", { name: "Approved" }),
-    ).toBeInTheDocument();
-  });
-
-  it("hold button can be held from the keyboard", () => {
-    vi.useFakeTimers();
-    const onHold = vi.fn();
-    render(
-      <HoldButton onHold={onHold} holdTime={500} doneLabel="Done">
-        Hold to approve
-      </HoldButton>,
-    );
-    const button = screen.getByRole("button");
-    fireEvent.keyDown(button, { key: " " });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
-    expect(onHold).toHaveBeenCalledTimes(1);
-  });
-
-  it("a disabled hold button does nothing", () => {
-    vi.useFakeTimers();
-    const onHold = vi.fn();
-    render(
-      <HoldButton disabled onHold={onHold} doneLabel="Done">
-        Hold to approve
-      </HoldButton>,
-    );
-    fireEvent.pointerDown(screen.getByRole("button"));
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
-    expect(onHold).not.toHaveBeenCalled();
   });
 
   it("aurora falls back to plain CSS where there is no WebGL", () => {
