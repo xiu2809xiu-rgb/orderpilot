@@ -79,7 +79,7 @@ export function HomeTimeline({
             event.stopPropagation();
           }}
         >
-          <HomeQuery query={home.list} loading={<LeadBones />}>
+          <HomeQuery query={home.list} loading={<LeadBones long linked />}>
             {now ? (
               <NowTask
                 key={now.id}
@@ -103,9 +103,7 @@ export function HomeTimeline({
       {follows ? (
         <HomePart group title={t("timeline.next")}>
           {home.list.isPending ? (
-            <div className="home-entry" data-mark="none">
-              <LineBones rows={NEXT_SHOWN} />
-            </div>
+            <LineBones rows={NEXT_SHOWN} entries more />
           ) : (
             <NextTasks tasks={next} more={moreThan(shown, home)} />
           )}

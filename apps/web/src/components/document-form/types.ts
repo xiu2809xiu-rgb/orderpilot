@@ -124,13 +124,23 @@ export interface DocumentTarget {
   label: string;
 }
 
+/** Titles of the two cards, where "Header" and "Lines" are too general. */
+export interface SectionTitles {
+  header?: string;
+  lines?: string;
+}
+
 /**
  * What a screen passes while its record is not in hand. The template draws the
  * state under the title and mounts the form only once none is passed, so a
  * draft is never restored over values that have not loaded.
  */
 export type DocumentRecordState =
-  | { kind: "loading" }
+  /**
+   * `fresh` is a document that starts here: what its head says is known, so it
+   * is said at once. What a stored one says waits for the record.
+   */
+  | { kind: "loading"; fresh?: boolean }
   | {
       kind: "error";
       /** Any thrown value: the words and the trace id come from it. */

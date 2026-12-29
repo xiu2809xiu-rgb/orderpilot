@@ -1,5 +1,6 @@
 import { TriangleAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /** The ids a control uses to be named and described by its row. */
@@ -50,6 +51,7 @@ export function SettingList({
 export function SettingRow({
   label,
   description,
+  waiting = false,
   descriptionTone = "quiet",
   control,
   value,
@@ -58,6 +60,8 @@ export function SettingRow({
 }: {
   label: ReactNode;
   description?: string;
+  /** The line about it is still on its way: a grey block stands for it. */
+  waiting?: boolean;
   descriptionTone?: "quiet" | "warning";
   control?: ReactNode | ((ids: RowIds) => ReactNode);
   /** A read-only answer, drawn where a control would be. */
@@ -83,7 +87,13 @@ export function SettingRow({
         <p id={labelId} className="fs-14 font-medium">
           {label}
         </p>
-        {description ? (
+        {waiting ? (
+          // Most of these lines take two on a phone.
+          <Skeleton
+            aria-hidden="true"
+            className="h-10 w-72 max-w-full sm:h-5"
+          />
+        ) : description ? (
           <p
             id={descriptionId}
             className={cn(

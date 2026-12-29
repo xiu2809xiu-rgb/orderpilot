@@ -188,7 +188,7 @@
   display: none;
 }
 /* `:where` keeps this rule weaker than the two after it, which fill a dot. */
-.home-timeline :where(.home-entry:not(.home-more, [data-mark="none"]))::after {
+.home-timeline :where(.home-entry:not(.home-more))::after {
   content: "";
   position: absolute;
   inset-block-start: calc(var(--home-dot) - 5px);

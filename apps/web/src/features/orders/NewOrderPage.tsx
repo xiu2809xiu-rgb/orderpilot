@@ -44,7 +44,7 @@ export default function NewOrderPage() {
   let state: DocumentRecordState | undefined;
   if (!allowed) state = { kind: "denied", description: t("form.denied") };
   else if (items.isPending || (startsWith && !start.isFetched)) {
-    state = { kind: "loading" };
+    state = { kind: "loading", fresh: true };
   } else if (items.isError) {
     state = {
       kind: "error",

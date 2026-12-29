@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { cn } from "@/lib/utils";
-import { LeadBones, LineBones } from "./HomeBones";
 import { HomeLead } from "./HomeLead";
 import { HomePart } from "./HomePart";
 import { HomeQuery } from "./HomeQuery";
@@ -20,6 +19,8 @@ interface BlockPartProps<T> {
   lead?: (item: T) => ReactNode;
   /** One entry as a line, with its own key. */
   line: (item: T) => ReactNode;
+  /** The shape of what comes, for while it is on its way (`HomeBones`). */
+  waiting: ReactNode;
   empty: { title: string; description: string };
   /** The whole list, when there is more than the rows shown. `samples` says that is all it holds. */
   viewAll?: { to: string; total: number; samples?: boolean };
@@ -37,6 +38,7 @@ export function BlockPart<T>({
   items,
   lead,
   line,
+  waiting,
   empty,
   viewAll,
 }: BlockPartProps<T>) {
@@ -46,15 +48,7 @@ export function BlockPart<T>({
   const lines = large ? items.slice(1) : items;
   return (
     <HomePart title={title}>
-      <HomeQuery
-        query={query}
-        loading={
-          <>
-            {lead ? <LeadBones /> : null}
-            <LineBones />
-          </>
-        }
-      >
+      <HomeQuery query={query} loading={waiting}>
         {items.length === 0 ? (
           lead ? (
             <HomeLead sentence={empty.title} facts={empty.description} />

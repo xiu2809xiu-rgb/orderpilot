@@ -86,7 +86,7 @@ export function SeededOrderPage({
       />
     );
   }
-  let state: DocumentRecordState = { kind: "loading" };
+  let state: DocumentRecordState = { kind: "loading", fresh: true };
   if (query.isError) {
     if (error instanceof ApiError && error.status === 404) {
       state = { kind: "notFound", description: t("fromPo.states.notFound") };

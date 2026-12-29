@@ -49,7 +49,7 @@ export function AvailabilityRow({
       <div className="flex flex-wrap items-center gap-s3 sm:justify-end">
         {status === "loading" ? (
           <>
-            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-5 w-16" />
             <span className="sr-only" role="status">
               {t("account.availability.loading")}
             </span>

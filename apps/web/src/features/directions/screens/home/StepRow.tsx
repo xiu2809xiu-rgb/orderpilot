@@ -7,6 +7,24 @@ import { HomeQuery } from "./HomeQuery";
 import { useHomeAccess } from "./homeAccess";
 import { useOrderLinks } from "./homeLinks";
 
+const STEPS = 9;
+
+/** The row itself while its figures are on their way, with a block for each figure and name. */
+function StepBones() {
+  return (
+    <div className="home-steps" aria-hidden="true">
+      {Array.from({ length: STEPS }, (_, index) => (
+        <div key={index} className="home-step">
+          <div className="home-step-link">
+            <Skeleton className="my-1 h-5 w-8" />
+            <Skeleton className="my-0.5 h-4 w-20 max-w-full" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
  * The orders at each of the nine steps of the sales flow, as one slim row from
  * left to right. The step that holds the most is in the accent colour, because
@@ -38,12 +56,11 @@ export function StepRow() {
           <p className="fs-14 text-muted-foreground tabular-nums">
             {t("flows.samples", { count: flow.data.data.openOrders })}
           </p>
+        ) : flow.isPending ? (
+          <Skeleton aria-hidden="true" className="h-5 w-32" />
         ) : null}
       </div>
-      <HomeQuery
-        query={flow}
-        loading={<Skeleton className="mt-3 h-16" aria-hidden="true" />}
-      >
+      <HomeQuery query={flow} loading={<StepBones />}>
         <ol className="home-steps">
           {steps.map((step) => {
             const href = links.step(step.id);

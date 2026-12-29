@@ -1,7 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { BlockPart } from "./BlockPart";
+import { LineBones } from "./HomeBones";
 import { HomeLine } from "./HomeLine";
 import type { useBlockQueries } from "./useBlockQueries";
+
+/** The rules there are today, for their shape while they load. */
+const RULES = 6;
 
 /**
  * The list of a role that manages settings: the business rules, what Spectra
@@ -21,6 +25,7 @@ export function RulesBlock({
       title={tHome("rules.title")}
       query={query}
       items={query.data?.data ?? []}
+      waiting={<LineBones rows={RULES} detail />}
       line={(rule) => (
         <HomeLine
           key={rule.id}
