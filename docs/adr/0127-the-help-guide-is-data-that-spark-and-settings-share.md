@@ -22,7 +22,7 @@ A guide has a fault of its own. It is wrong as soon as somebody renames a button
 7. **For another role's job the answer says whose it is,** and gives no steps that the person cannot take. The roles come from the permissions that OrderPilot sets up. A System admin may change those, so the guide says whose job something is and decides nothing: the server does that at each request.
 8. **Told to do something, Spark says that it only looks things up,** and shows how a person does it.
 9. **What a word such as SPR means comes from the glossary in Settings,** the same lines, held together by a test.
-10. **Settings has the same guide without Spark,** under Help and words: one search field, the subjects folded under it, and one page at a time, each with an address of its own. A person's own work stands first.
+10. **Settings has the same guide without Spark,** under Help and words: one search field, the subjects folded under it, and one page at a time, each with an address of its own. A search lists at most eight pages that come close, and none that fits less than two fifths as well as the best one. A person's own work stands first.
 11. **It describes what is there today.** A thing that OrderPilot cannot do is named only when that is a lasting decision, such as paying a vendor, or when many people will ask for it, such as a map with the trucks on it. Anything else that is planned is "not covered".
 
 ## How the guide stays true

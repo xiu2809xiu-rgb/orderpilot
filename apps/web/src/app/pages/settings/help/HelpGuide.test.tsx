@@ -104,6 +104,19 @@ describe("the way into the help guide", () => {
     expect(await axeViolations(card)).toEqual([]);
   });
 
+  it("lists what comes near the best page, and not what only shares a word with it", async () => {
+    const user = userEvent.setup();
+    const { field, titles } = await guide();
+    await user.type(field, "send a pi");
+    expect(titles()[0]).toBe("Mark a proforma invoice as sent");
+    expect(titles()).toContain("Reverse a proforma invoice and issue it again");
+    // Close enough to be named when nothing fits better, as for "my upload".
+    expect(titles()).not.toContain("Find a document you uploaded");
+    await user.clear(field);
+    await user.type(field, "my upload");
+    expect(titles()).toContain("Find a document you uploaded");
+  });
+
   it("says whose work it is beside a page of another role, and nothing beside one's own", async () => {
     const user = userEvent.setup();
     const { card, field } = await guide("WAREHOUSE");

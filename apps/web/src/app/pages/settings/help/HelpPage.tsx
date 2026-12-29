@@ -49,7 +49,8 @@ export function HelpPage({
         asChild
         variant="ghost"
         size="sm"
-        className="-ml-3 pointer-coarse:h-11"
+        // Up and out by its own room, so its words stand where a card's title does.
+        className="-mt-2 -ml-3 pointer-coarse:-mt-3.5 pointer-coarse:h-11"
       >
         <Link to={settingsAddress("help")}>
           <ArrowLeft aria-hidden="true" />

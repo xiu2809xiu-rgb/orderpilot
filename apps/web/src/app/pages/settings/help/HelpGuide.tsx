@@ -19,14 +19,20 @@ import { HelpTopicLinks } from "./HelpTopicLinks";
 
 /** The most pages a search lists. Past these, another word finds more than another row. */
 const MOST = 8;
+/** A page that fits less than this much as well as the best one is only in the way. */
+const BESIDE_THE_BEST = 0.4;
 /** How long after the last key the outcome is said. */
 const SETTLE_MS = 500;
 
-const pagesFor = (typed: string): readonly HelpTopic[] =>
-  searchHelp(typed, true)
-    .filter(({ score }) => score >= HELP_IS_CLOSE)
+function pagesFor(typed: string): readonly HelpTopic[] {
+  const matches = searchHelp(typed, true);
+  const best = matches.at(0)?.score ?? 0;
+  const least = Math.max(HELP_IS_CLOSE, best * BESIDE_THE_BEST);
+  return matches
+    .filter(({ score }) => score >= least)
     .slice(0, MOST)
     .map(({ topic }) => topic);
+}
 
 /**
  * The way into the help guide: one search, and under it every page by subject.

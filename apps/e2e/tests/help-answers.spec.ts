@@ -81,17 +81,12 @@ for (const { where, use } of SIZES) {
       await untilQuiet(page);
       await expectNoAxeFaults(page, "#main");
 
-      await guide(page).getByText("Orders", { exact: true }).click();
-      const own = guide(page).getByRole("link", {
-        name: titleOf("cancel-order"),
-      });
+      await guide(page).getByText("Tasks", { exact: true }).click();
+      const own = guide(page).getByRole("link", { name: titleOf("pi-sent") });
       await expect(own).toBeVisible();
       // What other roles do stands under it, quieter. The closed subjects have such a line too.
       await expect(
-        guide(page)
-          .getByText("For other roles")
-          .filter({ visible: true })
-          .first(),
+        guide(page).getByText("For other roles").filter({ visible: true }),
       ).toBeVisible();
       await expectNoAxeFaults(page, "#main", own);
 

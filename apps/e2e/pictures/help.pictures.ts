@@ -48,8 +48,10 @@ for (const { size, use } of [
 
     test("a subject opened", async ({ page, picture }) => {
       await openGuide(page);
-      await guide(page).getByText("Orders", { exact: true }).click();
-      await expect(guide(page).getByText("Cancel an order")).toBeVisible();
+      await guide(page).getByText("Tasks", { exact: true }).click();
+      await expect(
+        guide(page).getByText("For other roles").filter({ visible: true }),
+      ).toBeVisible();
       await page.mouse.move(1, 1);
       await picture(`help-subject-${size}`);
     });
