@@ -125,6 +125,9 @@ describe("AuditPage", () => {
   it("lists events with the synthetic label, no export, and no axe violations", async () => {
     const { container } = renderAt();
     expect(await screen.findByText("Farah Finance")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Audit log" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Synthetic demo data")).toBeInTheDocument();
     expect(screen.getByText("Refused")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /export/i })).toBeNull();

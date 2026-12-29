@@ -66,6 +66,10 @@ describe("a stored document while its fields are on their way", () => {
     const come = holdBack("fields");
     mountReview();
     const title = await screen.findByText(READ);
+    // Beside words that are there already, the blocks do not shimmer.
+    expect(
+      title.closest('[data-slot="alert"]')?.querySelectorAll(".dx-shimmer"),
+    ).toHaveLength(0);
     const [note] = TRUE_OF_ALL.map((words) => screen.getByText(words));
     // Whether anything is decided is not known either, so nothing is said of it.
     expect(linesOf(title)).toEqual([
@@ -106,7 +110,9 @@ describe("a stored document while its fields are on their way", () => {
     expect(linesOf(title)).toEqual(known);
     come();
     await fieldList();
-    expect(linesOf(title)).toHaveLength(6);
+    const told = linesOf(title);
+    expect(told).toHaveLength(6);
+    expect(told[5]).toBe("Nothing is confirmed yet, and no order is made.");
   });
 
   it("keeps the line of the time on a confirmed document, and says the rest at once", async () => {

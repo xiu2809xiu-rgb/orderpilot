@@ -1,7 +1,7 @@
 // What a person sees of a page at one moment, and what two such moments tell
 // about each other: whether something they saw has moved, gone or come again.
 
-/** Where something stands, from the top left of what the page scrolls. */
+/** Where something stands in the window, as if nothing had been scrolled. */
 export interface Standing {
   readonly x: number;
   readonly y: number;
@@ -56,7 +56,10 @@ export function wordsMoved(before: Words, now: Words): string[] {
   });
 }
 
-/** The cards that a person saw before, and that stand higher or lower now or are gone. */
+/**
+ * The cards that a person saw before, and that stand higher or lower now. One
+ * that moved across, or is wider or narrower, counts as gone.
+ */
 export function cardsMoved(
   before: readonly Card[],
   now: readonly Card[],

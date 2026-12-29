@@ -36,14 +36,14 @@ export function FieldsHead({
   sheet = false,
   canDecide = true,
   result,
-  waiting = false,
+  waiting,
 }: {
   counts: Counts;
   sheet?: boolean;
   canDecide?: boolean;
   result: DocumentsFields200Data | undefined;
   /** The fields are asked for the first time, and have not come. */
-  waiting?: boolean;
+  waiting: boolean;
 }) {
   const { t } = useTranslation("directions-intake");
   const tally = result ? countFields(result.fields) : null;

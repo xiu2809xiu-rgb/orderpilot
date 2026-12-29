@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import "@/components/common/page-header.css";
 import "./record.css";
 
-/** What one kind of record usually has, where another has something else. */
+/** Where the pages of the kinds of record differ: what most records of a kind have. */
 export interface RecordShape {
   /** A line under the name. */
   line?: boolean;

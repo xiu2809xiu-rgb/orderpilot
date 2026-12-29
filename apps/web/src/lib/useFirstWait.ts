@@ -10,5 +10,5 @@ export function useFirstWait(loading: boolean): boolean {
   // Set while drawing, not in an effect: what was held back comes in the same
   // step as what it waited for.
   if (waiting && !loading) setWaiting(false);
-  return waiting && loading;
+  return waiting;
 }

@@ -38,8 +38,8 @@ function Line() {
  */
 export function OrderSkeleton() {
   const { t } = useTranslation("components");
-  // A role that holds tasks is told about its own, on a line that a phone has
-  // above the cards.
+  // A role that holds tasks is told about its own beside the title. On a phone
+  // that is a line more above the cards.
   const hasInbox = hasPermission(
     useSessionStore((state) => state.session),
     "tasks.complete",

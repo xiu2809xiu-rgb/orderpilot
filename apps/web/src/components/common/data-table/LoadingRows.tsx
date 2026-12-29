@@ -2,13 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { BlockLines } from "../BlockLines";
-import {
-  absorbedOnPhone,
-  ACTIONS_CELL,
-  cellClass,
-  SELECT_CELL,
-  SUMMARY_COLUMNS,
-} from "./cells";
+import { absorbedOnPhone, ACTIONS_CELL, cellClass, SELECT_CELL } from "./cells";
 import { firstSticky } from "./DataTableHead";
 import { alignsEnd, type DataTableColumn } from "./types";
 
@@ -49,7 +43,7 @@ function LoadingCell<Row>({
     );
   }
   const under = columns
-    .slice(1, 1 + SUMMARY_COLUMNS)
+    .slice(1)
     .flatMap(({ placeholder }, index) =>
       placeholder === null ? [] : (UNDER[index] ?? []),
     );

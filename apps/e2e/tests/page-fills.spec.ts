@@ -132,7 +132,7 @@ const LED_TO: readonly (readonly [
         .click(),
   ],
   ["/orders", AN_ORDER, pressRecord(0)],
-  // The first ones have a late delivery to tell of.
+  // Not one of the first: those have a late delivery to tell of.
   ["/master-data/vendors", "a vendor", pressRecord(4)],
 ];
 

@@ -82,6 +82,8 @@ export function OrdersTable({
           }}
           selection={selection}
           rowActions={{ header: t("table.actions"), cell: () => null }}
+          // The columns have their widths from the start.
+          waiting={false}
         />
         <DataTableBody
           columns={columns}
