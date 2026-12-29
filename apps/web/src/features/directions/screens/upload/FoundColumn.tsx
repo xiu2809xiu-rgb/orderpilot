@@ -39,6 +39,7 @@ export function FoundColumn({
   documentId,
   query,
   result,
+  waiting,
   retry,
   selection,
   onChoose,
@@ -52,6 +53,8 @@ export function FoundColumn({
   documentId: string;
   query: { isError: boolean; error: unknown };
   result: DocumentsFields200Data | undefined;
+  /** Something that stands above the list is on its way, for the first time. */
+  waiting: boolean;
   retry: () => void;
   selection: Selection | null;
   onChoose: (field: FoundField) => void;
@@ -67,7 +70,7 @@ export function FoundColumn({
   const { t } = useTranslation("directions-intake");
   if (query.isError)
     return <FieldsFailed error={query.error} onRetry={retry} />;
-  if (!result) return <FieldsLoading />;
+  if (!result || waiting) return <FieldsLoading />;
   // The fields are served only while the type to act on is the type they were read as, so that type is the one that stands.
   const readType = result.classification
     ? effectiveType(result.classification)

@@ -300,6 +300,11 @@ describe("a document with a type and no fields to show", () => {
         "It was confirmed before OrderPilot read the fields of a customer PO, so it has none.",
       ),
     ).toBeVisible();
+    // Nobody is asked who confirmed it and when, so no line waits for that.
+    const message = screen
+      .getByRole("heading", { name: "Confirmed" })
+      .closest('[data-slot="alert"]');
+    expect(message?.querySelector('[data-slot="skeleton"]')).toBeNull();
     expect(screen.getByRole("button", { name: "Reopen" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Change type" })).toBeNull();
     expect(

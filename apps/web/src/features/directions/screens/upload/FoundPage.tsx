@@ -19,6 +19,7 @@ import type { Selection } from "./useFieldSelection";
 export function FoundPage({
   documentId,
   name,
+  sheets,
   result,
   page,
   onPage,
@@ -29,6 +30,8 @@ export function FoundPage({
 }: {
   documentId: string;
   name: string;
+  /** How many sheets a spreadsheet or CSV has. */
+  sheets: number;
   result: DocumentsFields200Data | undefined;
   page: number;
   onPage: (page: number) => void;
@@ -41,7 +44,7 @@ export function FoundPage({
   // The same ask as the page's own: asked once, shared by the query cache.
   const layout = useDocumentsPages(documentId).data?.data.pages ?? [];
   if (isSheetName(name)) {
-    return <SheetSummary documentId={documentId} name={name} />;
+    return <SheetSummary documentId={documentId} name={name} sheets={sheets} />;
   }
   const picture = isPictureName(name);
   const fields = result?.fields ?? [];

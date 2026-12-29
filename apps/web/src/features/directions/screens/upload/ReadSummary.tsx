@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { AlertDescription } from "@/components/kit/Alert";
-import { Button } from "@/components/ui/button";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
+import { OpenDemoReview } from "./OpenDemoReview";
 import { PageView } from "./pdf/PageView";
 import { ReadAlert } from "./ReadAlert";
 import { SheetSummary } from "./SheetSummary";
@@ -36,7 +36,11 @@ export function ReadSummary({
         </AlertDescription>
       </ReadAlert>
       {sheet ? (
-        <SheetSummary documentId={document.id} name={document.name} />
+        <SheetSummary
+          documentId={document.id}
+          name={document.name}
+          sheets={document.counts.pages}
+        />
       ) : (
         <PageView
           documentId={document.id}
@@ -44,17 +48,7 @@ export function ReadSummary({
           initialPage={startPage}
         />
       )}
-      {demo ? (
-        <div>
-          <Button
-            type="button"
-            onClick={onDemo}
-            className="pointer-coarse:h-11"
-          >
-            {t("readText.demoOpen")}
-          </Button>
-        </div>
-      ) : null}
+      {demo ? <OpenDemoReview onDemo={onDemo} /> : null}
     </div>
   );
 }

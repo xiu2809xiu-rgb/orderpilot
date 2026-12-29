@@ -9,6 +9,7 @@ import { ProgressButton } from "@/components/common/ProgressButton";
 import { formatDayTime } from "@/lib/format";
 import { useSessionStore } from "@/stores/session";
 import { OrderFromDocument } from "./OrderFromDocument";
+import { WaitingLine } from "./WaitingLine";
 import {
   CONFIRMED_HEADING_ID,
   REOPEN_DOCUMENT_ID,
@@ -22,7 +23,8 @@ import {
  * focus when the person has just confirmed, and the list below is read-only
  * with its final values. Once an order is made from the document Reopen is gone
  * and the order is named. Reopen asks nothing: it takes the document back to
- * review with every decision kept, and the page says so.
+ * review with every decision kept, and the page says so. While the fields are on
+ * their way, who and when are not known yet: the line of the time keeps its place.
  */
 export function ConfirmedHead({
   documentId,
@@ -30,6 +32,7 @@ export function ConfirmedHead({
   isCustomerPo,
   by,
   at,
+  waiting = false,
   running,
   canReopen,
   refusal,
@@ -41,6 +44,8 @@ export function ConfirmedHead({
   isCustomerPo: boolean;
   by: string | null;
   at: string | null;
+  /** The time is on its way, for the first time. Not for a document that has none to tell. */
+  waiting?: boolean;
   running: Running;
   canReopen: boolean;
   refusal: React.ReactNode;
@@ -67,6 +72,8 @@ export function ConfirmedHead({
         <AlertDescription>
           {t("found.confirmedView.when", { time: formatDayTime(at) })}
         </AlertDescription>
+      ) : waiting ? (
+        <WaitingLine width="w-36" />
       ) : null}
       <OrderFromDocument
         documentId={documentId}
