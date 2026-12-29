@@ -1,0 +1,268 @@
+// Only for the lab (#729, the fades), the wider round: every page and every press, looked at after each answer.
+import { randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import type { Role } from "@orderpilot/shared";
+import type { Browser, Page } from "@playwright/test";
+import { decideTheFields, expect, runsOutBy, signInAs, storeNewDraft, submitNewOrder, test, untilQuiet } from "../src/index.js";
+import { BLOCKS, cameAgain, fillOf, forgetFades, framesMovedBetween, holdAnswers, holdFades, keptBack, movedBetween, sightOf, watchFill, type Sight } from "../src/wide-fills.js";
+import { vendorPaper } from "../src/vendor-paper.js";
+
+const DEMO_PDF = path.resolve(import.meta.dirname, "../../web/public/demo-documents/po-boxed-so-0102.pdf");
+const OUT = path.resolve(import.meta.dirname, "../pictures-out");
+mkdirSync(OUT, { recursive: true });
+
+function typedFor(label: string): string {
+  if (label.includes("customer")) return "Spectra Demo Pte Ltd";
+  if (/date|valid/.test(label)) return "2026-12-01";
+  if (label.includes("currency")) return "USD";
+  if (label.includes("quantity")) return "12";
+  if (/price|amount|total|subtotal|tax|freight|balance/.test(label)) return "10.00";
+  return "Checked by a person";
+}
+
+const csv = (rows: string[][]) => Buffer.from(`${rows.map((row) => row.join(",")).join("\r\n")}\r\n`);
+const packingList = () => csv([
+  ["PACKING LIST"], ["Packing list number", `PL-${randomUUID().slice(0, 8)}`], ["PO number", "PO-4501"], ["Synthetic demo data"],
+  ["Part number", "Description", "Qty", "Cartons"], ["SYN-A1", "Demo cable", "10", "2"], ["SYN-B2", "Demo switch", "7", "1"], ["Total quantity", "17"],
+]);
+const demoPo = () => Buffer.concat([readFileSync(DEMO_PDF), Buffer.from(`\n% the lab ${randomUUID()}\n`)]);
+const PDF = { name: "customer order - lab.pdf", mimeType: "application/pdf" };
+const SHEET = { name: "rows - lab.csv", mimeType: "text/csv" };
+
+/** The papers this round stores, each up to the state that is looked at. */
+const PAPERS: Record<string, { file: (browser: Browser) => Promise<{ name: string; mimeType: string; buffer: Buffer }>; decideType?: boolean; confirm?: boolean; seeds?: boolean }> = {
+  STORED: { file: async () => ({ ...PDF, buffer: demoPo() }) },
+  CONFIRMED: { file: async () => ({ ...PDF, buffer: demoPo() }), decideType: true, confirm: true },
+  SEEDED: { file: async () => ({ ...PDF, buffer: demoPo() }), decideType: true, confirm: true, seeds: true },
+  SHEET: { file: async () => ({ ...SHEET, buffer: csv([["Part", "Qty"], ["SYN-9", String(Math.floor(Math.random() * 1e9))], ["Synthetic demo data"]]) }) },
+  TYPE: { file: async () => ({ ...SHEET, buffer: packingList() }) },
+  SHEETFIELDS: { file: async () => ({ ...SHEET, buffer: packingList() }), decideType: true },
+  SHEETCONFIRMED: { file: async () => ({ ...SHEET, buffer: packingList() }), decideType: true, confirm: true },
+  PI: {
+    file: async (browser) => ({
+      name: "vendor proforma - lab.pdf", mimeType: "application/pdf",
+      buffer: Buffer.concat([await vendorPaper(browser, { vendor: "Halvorn Components Ltd", number: `PI-DEMO-${randomUUID().slice(0, 6)}`, accountNo: "0000 0000 7702", swiftCode: "DEMOZZ00", iban: "ZZ00 DEMO 0000 0000 0077 02" }), Buffer.from(`\n% the lab ${randomUUID()}\n`)]),
+    }),
+    decideType: true,
+  },
+};
+
+/** Waits until nobody reads the document any more, and says where it stands. */
+async function isRead(page: Page, id: string): Promise<string> {
+  let status = "";
+  await expect.poll(async () => {
+    const answer = await page.request.get(`/api/v1/documents/${id}`);
+    const { data } = (await answer.json()) as { data: { status: string } };
+    ({ status } = data);
+    return ["READ", "NEEDS_REVIEW", "CONFIRMED", "FAILED", "UNSUPPORTED"].includes(status);
+  }, { timeout: 60_000, intervals: [400] }).toBe(true);
+  return status;
+}
+
+async function store(page: Page, browser: Browser, name: string): Promise<string> {
+  const paper = PAPERS[name];
+  if (!paper) throw new Error(name);
+  await page.goto("/upload");
+  await page.locator('input[type="file"]').setInputFiles(await paper.file(browser));
+  await page.getByRole("radio", { name: "Synthetic demo data: I made this file" }).click();
+  await page.getByRole("button", { name: "Read with Spark" }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("document"), { timeout: 30_000 }).not.toBeNull();
+  const id = new URL(page.url()).searchParams.get("document") ?? "";
+  let status = await isRead(page, id);
+  if (paper.decideType) {
+    await page.getByRole("region", { name: "Document type" }).getByRole("button", { name: "Confirm type" }).click();
+    await expect(page.getByText(/^Confirmed by you, /).first()).toBeVisible({ timeout: 30_000 });
+    status = await isRead(page, id);
+  }
+  if (paper.confirm) {
+    await expect(page.getByRole("group", { name: "Fields found" })).toBeVisible({ timeout: 45_000 });
+    await decideTheFields(page, typedFor);
+    await page.getByRole("button", { name: "Confirm the document" }).click();
+    await expect(page.getByRole("heading", { name: "Confirmed by you" })).toBeFocused();
+    status = await isRead(page, id);
+  }
+  console.log(`U|${name}|${status}`);
+  return paper.seeds ? `/orders/new?document=${id}` : `/upload?document=${id}`;
+}
+
+const PAGES: readonly [Role, string][] = [
+  ["SUPPORT", "/"], ["PRODUCT_MANAGER", "/"], ["APPROVER", "/"], ["FINANCE", "/"], ["WAREHOUSE", "/"], ["LOGISTICS", "/"], ["MANAGEMENT", "/"], ["AUDITOR", "/"], ["SYSTEM_ADMIN", "/"],
+  ["SUPPORT", "/orders"], ["MANAGEMENT", "/orders"], ["SUPPORT", "/orders?view=mine"],
+  ["SUPPORT", "/orders/SO-0082"], ["WAREHOUSE", "/orders/SO-0082"], ["SUPPORT", "/orders/SO-0082?tab=documents"], ["SUPPORT", "/orders/SO-0082?tab=messages"], ["SUPPORT", "/orders/SO-0082?tab=activity"], ["SUPPORT", "/orders/SO-0001?tab=checks"],
+  ["SUPPORT", "/orders/new"], ["SUPPORT", "/orders/new?customer=C-0004"], ["SUPPORT", "DRAFT"], ["PRODUCT_MANAGER", "DRAFT"], ["SUPPORT", "ENTERED"],
+  ["SUPPORT", "/documents"],
+  ["SUPPORT", "/master-data/customers"], ["SUPPORT", "/master-data/customers/C-0004"], ["WAREHOUSE", "/master-data/customers/C-0004"],
+  ["SUPPORT", "/master-data/vendors"], ["FINANCE", "/master-data/vendors/V-0002"], ["SUPPORT", "/master-data/items"], ["SUPPORT", "ITEM"],
+  ["SUPPORT", "/workflows"], ["PRODUCT_MANAGER", "/workflows"], ["APPROVER", "/workflows"], ["SUPPORT", "/workflows/reminders"], ["SUPPORT", "/exceptions"],
+  ["PRODUCT_MANAGER", "/insights"], ["AUDITOR", "/audit"],
+  ["SYSTEM_ADMIN", "/governance"], ["SYSTEM_ADMIN", "/governance?tab=users"], ["SYSTEM_ADMIN", "/governance?tab=ai"], ["SYSTEM_ADMIN", "/governance?tab=refusals"],
+  ["SYSTEM_ADMIN", "/monitoring"], ["SYSTEM_ADMIN", "/monitoring?tab=clickstream"], ["SYSTEM_ADMIN", "/monitoring?tab=ai"], ["SYSTEM_ADMIN", "/connectors"],
+  ["SUPPORT", "/settings"], ["SUPPORT", "/settings?section=ai"], ["SYSTEM_ADMIN", "/settings?section=health"], ["SYSTEM_ADMIN", "/settings?section=controls"], ["SYSTEM_ADMIN", "/settings?section=pictures"], ["SYSTEM_ADMIN", "/settings?section=ai"],
+  ["SUPPORT", "/gallery"], ["SUPPORT", "/gallery/kit"],
+  ...Object.keys(PAPERS).map((name): [Role, string] => ["SUPPORT", name]),
+];
+
+const DIALOG = '[role="dialog"]';
+const tab = (name: RegExp) => (page: Page) => page.getByRole("tab", { name }).click();
+const section = (name: string) => (page: Page) => page.getByRole("navigation", { name: "Settings sections" }).getByRole("link", { name }).click();
+const nextPage = (page: Page) => page.getByRole("button", { name: "Next page" }).click();
+const firstLink = (page: Page) => page.locator("main tbody a").first().click();
+const quickLook = async (page: Page) => {
+  await page.getByRole("button", { name: /^Actions for / }).first().click();
+  await page.getByRole("menuitem", { name: "Quick look" }).click();
+};
+
+/** What a press opens while the page is there: role, address, name, the press, and where to look. */
+const PRESSES: readonly [Role, string, string, (page: Page) => Promise<void>, string?][] = [
+  ["SUPPORT", "/orders", "quick look", quickLook, DIALOG],
+  ["SUPPORT", "ENTEREDLIST", "quick look entered", quickLook, DIALOG],
+  ["SUPPORT", "/orders", "filters", (page) => page.getByRole("button", { name: /^Filters/ }).click(), DIALOG],
+  ["SUPPORT", "/orders", "an order", firstLink],
+  ["SUPPORT", "/orders", "new order", async (page) => { await page.getByRole("link", { name: "New order" }).or(page.getByRole("button", { name: "New order" })).first().click(); }],
+  ["SUPPORT", "/", "spark", (page) => page.getByRole("button", { name: "Spark", exact: true }).click(), DIALOG],
+  ["PRODUCT_MANAGER", "/", "spark", (page) => page.getByRole("button", { name: "Spark", exact: true }).click(), DIALOG],
+  ["APPROVER", "/", "the bell", (page) => page.getByRole("button", { name: /^Notifications/ }).click(), "[data-radix-popper-content-wrapper]"],
+  ["SUPPORT", "/", "the bell", (page) => page.getByRole("button", { name: /^Notifications/ }).click(), "[data-radix-popper-content-wrapper]"],
+  ["SUPPORT", "/orders/SO-0082", "documents", tab(/^Documents/)],
+  ["SUPPORT", "/orders/SO-0082", "checks", tab(/^Checks/)],
+  ["SUPPORT", "/orders/SO-0082", "messages", tab(/^Messages/)],
+  ["SUPPORT", "/orders/SO-0082", "activity", tab(/^Activity/)],
+  ["SUPPORT", "DRAFT", "attach", (page) => page.getByRole("button", { name: "Attach a file" }).click(), DIALOG],
+  ["SUPPORT", "ENTERED", "messages", tab(/^Messages/)],
+  ["SYSTEM_ADMIN", "/governance", "users", tab(/^Users/)],
+  ["SYSTEM_ADMIN", "/governance", "data sent to ai", tab(/^Data sent to AI/)],
+  ["SYSTEM_ADMIN", "/governance", "refusals", tab(/^Refusals/)],
+  ["SYSTEM_ADMIN", "/governance", "masking", tab(/^Masking/)],
+  ["SYSTEM_ADMIN", "/monitoring", "ai usage", tab(/^AI usage and cost/)],
+  ["SYSTEM_ADMIN", "/monitoring", "clickstream", tab(/^Clickstream/)],
+  ["SYSTEM_ADMIN", "/monitoring", "observability", tab(/^Observability/)],
+  ["SYSTEM_ADMIN", "/settings", "ai section", section("AI assistant")],
+  ["SYSTEM_ADMIN", "/settings", "health section", section("System health")],
+  ["SYSTEM_ADMIN", "/settings", "pictures section", section("Profile pictures")],
+  ["SUPPORT", "/settings?section=ai", "account section", section("Account")],
+  ["SUPPORT", "/master-data/customers", "next page", nextPage],
+  ["SUPPORT", "/master-data/items", "next page", nextPage],
+  ["AUDITOR", "/audit", "next page", nextPage],
+  ["SUPPORT", "/master-data/customers", "a customer", firstLink],
+  ["SUPPORT", "/master-data/vendors", "a vendor", firstLink],
+  ["SUPPORT", "/master-data/items", "an item", firstLink],
+];
+
+const SIZES = [
+  { name: "laptop", use: { viewport: { width: 1440, height: 900 } } },
+  { name: "phone", use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
+];
+
+async function addressOf(page: Page, browser: Browser, name: string): Promise<string> {
+  if (name === "DRAFT") return `/orders/${(await storeNewDraft()).orderNo}`;
+  if (name === "ENTERED") return `/orders/${await submitNewOrder()}`;
+  if (name === "ENTEREDLIST") return `/orders?q=${await submitNewOrder()}`;
+  if (name in PAPERS) return store(page, browser, name);
+  if (name !== "ITEM") return name;
+  const answer = await page.request.get("/api/v1/master-data/items?pageSize=1");
+  const { data } = (await answer.json()) as { data: { no: string }[] };
+  return `/master-data/items/${data[0]?.no ?? ""}`;
+}
+
+/** Prints at most so many lines of a kind, and how many there were. */
+function print(kind: string, at: string, lines: readonly string[], most = 8) {
+  for (const line of lines.slice(0, most)) console.log(`${kind}|${at}|${line.replace(/\s+/g, " ").slice(0, 190)}`);
+  if (lines.length > most) console.log(`${kind}|${at}|... ${String(lines.length)} in all`);
+}
+
+/** Lets the answers come, looks after each, and says what moved, went or came a second time on the way. */
+async function follow(page: Page, at: string, name: string, answers: { arePending: () => Promise<void>; come: (look?: () => Promise<void>) => Promise<void> }, within: string, withPictures: boolean) {
+  const picture = async (which: string) => {
+    if (withPictures) await page.screenshot({ path: path.join(OUT, `${name}-${which}.png`), animations: "allow" });
+  };
+  await answers.arePending();
+  await picture("1-waiting");
+  const out = await runsOutBy(page);
+  if (out > 0) console.log(`O|${at}|${String(out)} px`);
+  const waitingBlocks = await page.locator(BLOCKS).count() + (within === "main" ? 0 : await page.locator(`${within} [data-slot="skeleton"]`).count());
+  const sights: Sight[] = [await sightOf(page, within)];
+  await forgetFades(page);
+  await page.evaluate(() => { (window as unknown as { opFill: { pushed: unknown[] } }).opFill.pushed.length = 0; });
+  const late: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/assets/")) late.push(pathname.replace("/assets/", "").replace(/-[\w-]{8}\.(\w+)$/, ".$1"));
+  });
+  await holdFades(page, 60);
+  await answers.come(async () => { sights.push(await sightOf(page, within)); });
+  await page.evaluate(() => { for (const run of document.getAnimations()) if (run.playState === "paused") run.play(); });
+  await page.waitForTimeout(500);
+  const last = await sightOf(page, within);
+  sights.push(last);
+  await picture("2-there");
+  const { pushed, away, faded } = await fillOf(page);
+  const total = pushed.reduce((sum, { by }) => sum + by, 0);
+  console.log(`J|${at}|${total.toFixed(4)}|${String(away)} away|${String(Object.keys(faded).length)} faded|${String(waitingBlocks)} blocks at first|${String(sights.length - 2)} answers`);
+  print("S", at, pushed.filter((one) => one.by >= 0.0005).map(({ by, what }) => `${by.toFixed(4)} ${what.slice(0, 5).join(" ;; ")}`), 4);
+  sights.slice(1).forEach((sight, k) => {
+    const before = sights[k];
+    if (!before) return;
+    const step = `${at}|${String(k + 1)} of ${String(sights.length - 1)}`;
+    print("M", step, movedBetween(before.words, sight.words));
+    print("F", step, framesMovedBetween(before.frames, sight.frames));
+  });
+  const [first] = sights;
+  if (first) print("P", at, movedBetween(first.words, last.words));
+  if (first) print("B", at, cameAgain(first.words, faded));
+  if (late.length > 0) console.log(`W|${at}|${late.join(" ")}`);
+  await page.waitForTimeout(300);
+  const held = await keptBack(page);
+  const left = await page.locator(".dx-melting").count();
+  const blocks = await page.locator(BLOCKS).count();
+  if (left > 0 || held.length > 0 || blocks > 0) console.log(`L|${at}|left ${String(left)}|held ${held.join(" ;; ") || "none"}|blocks ${String(blocks)}`);
+}
+
+for (const size of SIZES) {
+  for (const mode of ["in turn", "last first"] as const) {
+    const lastFirst = mode === "last first";
+    test.describe(`${size.name}, ${mode}`, () => {
+      test.use({ ...size.use, reducedMotion: "no-preference" });
+      for (const [role, address] of PAGES) {
+        test(`${role} ${address}`, async ({ page, browser }) => {
+          test.setTimeout(170_000);
+          const isPaper = address in PAPERS;
+          // A fresh sign-in has an upload allowance of its own.
+          await signInAs(page, role, { fresh: isPaper });
+          const to = await addressOf(page, browser, address);
+          await watchFill(page);
+          const answers = await holdAnswers(page, { lastFirst });
+          const at = `${size.name}|${mode}|${role}|${address}`;
+          const name = `${size.name}-${role}-${address}`.replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase();
+          await page.goto(to);
+          await follow(page, at, name, answers, "main", !lastFirst && isPaper);
+        });
+      }
+      for (const [role, address, what, press, within = "main"] of PRESSES) {
+        test(`${role} ${address}, then ${what}`, async ({ page, browser }) => {
+          test.setTimeout(170_000);
+          await signInAs(page, role);
+          const to = await addressOf(page, browser, address);
+          await watchFill(page);
+          const answers = await holdAnswers(page, { lastFirst, letThrough: true });
+          const at = `${size.name}|${mode}|${role}|${address} > ${what}`;
+          const name = `${size.name}-${role}-${address}-then-${what}`.replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase();
+          await page.goto(to);
+          await untilQuiet(page);
+          const rest = await sightOf(page);
+          answers.hold();
+          try {
+            await press(page);
+          } catch (error) {
+            console.log(`X|${at}|${String(error).split("\n")[0]?.slice(0, 160) ?? ""}`);
+            return;
+          }
+          await page.waitForTimeout(700);
+          // What stays while the rest changes must not move at the press either.
+          if (within === "main") print("A", at, movedBetween(rest.words, (await sightOf(page)).words).filter((line) => !line.endsWith(": gone")));
+          await follow(page, at, name, answers, within, !lastFirst);
+        });
+      }
+    });
+  }
+}
