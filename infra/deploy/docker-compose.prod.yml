@@ -110,8 +110,13 @@ services:
 
   # A release from before the worker had the jobs reads documents here, so the
   # limit has room for that: a roll-back must be able to start one.
+  #
+  # The nightly reset stops the API and the worker for a moment (reset-demo.sh).
+  # With "always" they come back even when the server restarts in that moment;
+  # "unless-stopped" would leave them stopped until somebody looks.
   api:
     <<: *hardened
+    restart: always
     image: ${REGISTRY_PREFIX}-api:${IMAGE_TAG}
     mem_limit: 640m
     environment:
@@ -143,6 +148,7 @@ services:
   # the documents, in a child process with a heap of its own.
   worker:
     <<: *hardened
+    restart: always
     image: ${REGISTRY_PREFIX}-api:${IMAGE_TAG}
     command: ["node", "dist/worker/worker.js"]
     mem_limit: 640m
@@ -187,7 +193,8 @@ services:
   # One shot, run by deploy.sh before the new api starts. It applies the
   # migrations, then writes the audit events of the markers they left (#466),
   # which is safe on every deploy: a stamped marker writes nothing. The seed is a
-  # runbook step, run once by hand, so a deploy never touches the demo's data.
+  # runbook step, run once by hand, so a deploy never touches the demo's data. The
+  # reset of the demo runs in this image too, but only from reset-demo.sh.
   # DIRECT_URL is Neon's direct host, because migrate takes advisory locks that
   # Neon's pooler breaks.
   migrate:

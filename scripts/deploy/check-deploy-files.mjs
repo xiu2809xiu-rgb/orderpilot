@@ -1,5 +1,5 @@
-// Guards the rules of infra/deploy/docker-compose.prod.yml that a review can miss
-// (P-24, ADR 0086). It reads the file as text, with no dependencies:
+// Guards the rules of infra/deploy that a review can miss (P-24, ADR 0086): 1 to 10
+// are docker-compose.prod.yml's. It reads the files as text, with no dependencies:
 //
 //   node scripts/deploy/check-deploy-files.mjs
 //
@@ -19,15 +19,27 @@
 //    too otherwise, and a long read is what the worker keeps away from it.
 // 9. The API's health check does not ask the database. One question every ten
 //    seconds would keep Neon awake, and its free hours are counted (ADR 0112).
+// 10. The API and the worker have `restart: always`. The reset of the demo stops
+//     them for a moment, and a server that restarts then would not start them
+//     again otherwise (ADR 0126).
+// 11. Every file that the server uses goes there: deploy.yml copies it with each
+//     release, and bootstrap.sh on the first day. A script that only one of them
+//     names is missing on a server, or stays as it was there.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const FILE = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  "../../infra/deploy/docker-compose.prod.yml",
-);
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const FOLDER = resolve(ROOT, "infra/deploy");
+
+/** What stays at home, or is put in its place once, by hand. */
+const NOT_COPIED = [
+  "README.md",
+  "bootstrap.sh",
+  "orderpilot-backup.service",
+  "orderpilot-backup.timer",
+];
 
 const AI_LIMITS = [
   "AI_DAILY_CALL_LIMIT",
@@ -52,6 +64,8 @@ export function checkCompose(text) {
   let service = "";
   let redisUser = "";
   let apiCheck = "";
+  /** @type {string[]} */
+  const comeBack = [];
   let inServices = false;
   for (const line of lines) {
     if (/^services:/.test(line)) inServices = true;
@@ -63,6 +77,7 @@ export function checkCompose(text) {
     }
     const user = /^ {4}user:\s*(\S+)/.exec(line);
     if (inServices && service === "redis" && user) redisUser = user[1] ?? "";
+    if (inServices && line === "    restart: always") comeBack.push(service);
     const health = /127\.0\.0\.1:3000(\/health\/[a-z]+)/.exec(line);
     if (inServices && service === "api" && health) apiCheck = health[1] ?? "";
     const image = /^\s+image:\s*(\S+)/.exec(line);
@@ -97,6 +112,13 @@ export function checkCompose(text) {
       "the api's health check must ask /health/live: the image's own asks the database, which then never sleeps",
     );
   }
+  for (const name of ["api", "worker"]) {
+    if (!comeBack.includes(name)) {
+      problems.push(
+        `${name} must have \`restart: always\`: the reset of the demo stops it for a moment`,
+      );
+    }
+  }
   if (lines.some((line) => /^\s+S3_ENDPOINT:/.test(line))) {
     problems.push("S3_ENDPOINT is set: the demo uses a real bucket");
   }
@@ -119,6 +141,29 @@ export function checkCompose(text) {
 }
 
 /**
+ * @param {string[]} names The files of infra/deploy.
+ * @param {string} workflow deploy.yml, which copies them with each release.
+ * @param {string} bootstrap bootstrap.sh, which copies them on the first day.
+ * @returns {string[]} The problems found, empty when it is fine.
+ */
+export function checkCopies(names, workflow, bootstrap) {
+  const code = workflow
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("#"))
+    .join("\n");
+  const sent = [...code.matchAll(/infra\/deploy\/([\w.-]+)/g)].map(
+    (match) => match[1],
+  );
+  const first = /^for f in (.+); do$/m.exec(bootstrap)?.[1]?.split(" ") ?? [];
+  return names
+    .filter((name) => !NOT_COPIED.includes(name))
+    .flatMap((name) => [
+      ...(sent.includes(name) ? [] : [`deploy.yml does not copy ${name}`]),
+      ...(first.includes(name) ? [] : [`bootstrap.sh does not copy ${name}`]),
+    ]);
+}
+
+/**
  * The text of the migrate service's `command`, which spans lines.
  * @param {string[]} lines The compose file without comment lines.
  * @returns {string} The command, or an empty string when there is none.
@@ -134,8 +179,17 @@ function migrateCommand(lines) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const problems = checkCompose(readFileSync(FILE, "utf8"));
+  const problems = [
+    ...checkCompose(
+      readFileSync(resolve(FOLDER, "docker-compose.prod.yml"), "utf8"),
+    ),
+    ...checkCopies(
+      readdirSync(FOLDER),
+      readFileSync(resolve(ROOT, ".github/workflows/deploy.yml"), "utf8"),
+      readFileSync(resolve(FOLDER, "bootstrap.sh"), "utf8"),
+    ),
+  ];
   for (const problem of problems) console.error(`deploy: ${problem}`);
   if (problems.length > 0) process.exit(1);
-  console.log("deploy: docker-compose.prod.yml follows the rules");
+  console.log("deploy: infra/deploy follows the rules");
 }

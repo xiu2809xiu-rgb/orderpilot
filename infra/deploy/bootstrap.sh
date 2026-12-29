@@ -105,7 +105,7 @@ chmod 600 /home/deploy/.ssh/authorized_keys
 install -d -m 755 -o deploy -g deploy "$APP_DIR"
 install -d -m 700 -o deploy -g deploy /var/backups/orderpilot
 # The deploy files the workflow copies later; the first copy lets init-env.sh run.
-for f in docker-compose.prod.yml Caddyfile deploy.sh backup.sh init-env.sh; do
+for f in docker-compose.prod.yml Caddyfile deploy.sh backup.sh reset-demo.sh init-env.sh; do
   if [ -f "$SRC_DIR/$f" ]; then
     install -m 755 -o deploy -g deploy "$SRC_DIR/$f" "$APP_DIR/$f"
   fi

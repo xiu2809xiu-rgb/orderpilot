@@ -181,7 +181,8 @@ jobs:
         run: |
           scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
             infra/deploy/docker-compose.prod.yml infra/deploy/Caddyfile \
-            infra/deploy/deploy.sh infra/deploy/backup.sh infra/deploy/init-env.sh \
+            infra/deploy/deploy.sh infra/deploy/backup.sh infra/deploy/reset-demo.sh \
+            infra/deploy/init-env.sh \
             "${DEPLOY_USER}@${DEPLOY_HOST}:/opt/orderpilot/"
 
       # The token goes in on stdin, never on a command line or into a file.

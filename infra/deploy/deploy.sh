@@ -3,6 +3,7 @@
 #
 #   printf '%s' "$GHCR_TOKEN" | GHCR_USER=name bash deploy.sh release <tag>
 #   bash deploy.sh rollback      go back to the previous release, no pull of a new one
+#   bash deploy.sh start         start the API and the worker that were stopped
 #   bash deploy.sh status
 #
 # The GHCR token comes in on stdin, is used for one `docker login` and is logged
@@ -12,9 +13,26 @@
 # non-zero either way, so the workflow shows red even when the roll-back worked.
 set -euo pipefail
 
+# Bash reads a script while it runs it, and the next release copies a new file
+# over this one. Inside the braces all of it is read before any of it runs.
+{
 cd "${APP_DIR:-/opt/orderpilot}"
 RELEASE_FILE=.release
 COMPOSE=(docker compose --env-file .env -f docker-compose.prod.yml)
+
+# A release, the nightly copy and the reset of the demo wait for one another
+# (ADR 0126), because each stops, starts or saves what another one changes. The
+# folder itself is the lock, so there is no file that another user could own.
+take_turn() {
+  # What one of them starts belongs to its turn.
+  if [ "${HAS_TURN:-}" = yes ]; then return 0; fi
+  exec 9<.
+  flock -w 1800 9 || {
+    echo "A release, a backup or a reset has run for half an hour. Nothing was started." >&2
+    exit 1
+  }
+  export HAS_TURN=yes
+}
 
 current_tag() { sed -n 1p "$RELEASE_FILE" 2>/dev/null || true; }
 previous_tag() { sed -n 2p "$RELEASE_FILE" 2>/dev/null || true; }
@@ -69,7 +87,16 @@ case "${1:-}" in
     "${COMPOSE[@]}" ps
     exit 0
     ;;
+  start)
+    # For reset-demo.sh, which stops the two for a moment. The same containers run
+    # again: nothing is made anew, whatever .env and the compose file say by now.
+    take_turn
+    if "${COMPOSE[@]}" start api worker && wait_healthy; then exit 0; fi
+    echo "The API or the worker does not answer. Read the logs." >&2
+    exit 1
+    ;;
   rollback)
+    take_turn
     prev=$(previous_tag)
     cur=$(current_tag)
     # "none" is what a first release records, and the same tag twice means the
@@ -87,7 +114,7 @@ case "${1:-}" in
     exit 0
     ;;
   release) ;;
-  *) echo "Usage: deploy.sh release <tag> | rollback | status" >&2; exit 2 ;;
+  *) echo "Usage: deploy.sh release <tag> | rollback | start | status" >&2; exit 2 ;;
 esac
 
 tag="${2:?Give the image tag}"
@@ -95,6 +122,7 @@ case "$tag" in
   *[!A-Za-z0-9._-]*) echo "Bad tag" >&2; exit 2 ;;
 esac
 : "${GHCR_USER:?Set GHCR_USER}"
+take_turn
 
 trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
@@ -151,3 +179,5 @@ if [ -n "$prefix" ]; then
 fi
 
 echo "Released $tag (previous: $old)."
+exit 0
+}
