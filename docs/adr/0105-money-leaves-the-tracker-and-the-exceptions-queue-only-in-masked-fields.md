@@ -40,6 +40,6 @@ Figures also sit in text. A check's summary prints the order's total, and the pr
 ## Consequences
 
 - The tracker list's `amount` is a masked field, so whatever reads it handles `{ masked, value, reason }`. Home's overdue block and the kit sheet draw the Orders page's mask in place of the figure.
-- A role without prices gets Home's overdue block ordered most late first rather than by value. No such role has that block in the default matrix.
+- Home's overdue block asks for the late orders with no sort since #734, so every role gets the most late first, and only its first order shows a value. No role without prices has that block in the default matrix.
 - Who may see prices stays one rule in one function (`maskAmount`), so a change to it reaches every page at once.
 - Area 3's stories that replace the mock builders (D-2, the first real check; D-3, the exceptions flow; D-4, the tracker from workflow events) build the `Unmasked*` shapes and send them through the same views.
