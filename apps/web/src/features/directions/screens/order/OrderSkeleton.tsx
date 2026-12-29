@@ -50,7 +50,10 @@ export function OrderSkeleton() {
       <div className="dx-page-head" aria-hidden="true">
         <div className="od-title-row">
           <Skeleton className="h-8 w-32" />
-          <Skeleton className="h-6 w-18" />
+          {/* The badge opens what it means, so a finger has its 44 px. */}
+          <div className="flex items-center pointer-coarse:min-h-11">
+            <Skeleton className="h-6 w-18" />
+          </div>
           <Skeleton className="h-5 w-52 max-w-full" />
         </div>
         {hasInbox ? (

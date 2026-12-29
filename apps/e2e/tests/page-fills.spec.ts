@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import {
   BLOCKS,
   cameAgain,
+  cardsMoved,
   expect,
   fillOf,
   forgetFades,
@@ -10,16 +11,17 @@ import {
   holdAnswers,
   holdFades,
   keptBack,
-  movedBetween,
   runsOutBy,
   sightOf,
   signInAs,
   storeNewDraft,
   storeOrder,
   storePackingList,
+  tellTheReading,
   test,
   untilQuiet,
   watchFill,
+  wordsMoved,
   type HeldAnswers,
 } from "../src/index.js";
 
@@ -76,6 +78,7 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SYSTEM_ADMIN", "/"],
   ["AUDITOR", "/"],
   ["SUPPORT", "/orders"],
+  ["SUPPORT", "/orders/SO-0006"],
   ["SUPPORT", "/orders/SO-0082"],
   ["SUPPORT", "/orders/SO-0082?tab=documents"],
   ["SUPPORT", "/orders/SO-0001?tab=checks"],
@@ -86,8 +89,9 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SUPPORT", "a packing list in a spreadsheet"],
   ["SUPPORT", "/master-data/customers"],
   ["SUPPORT", "/master-data/customers/C-0004"],
+  ["SUPPORT", "/master-data/customers/C-0006"],
   ["SUPPORT", "/master-data/vendors"],
-  ["SUPPORT", "/master-data/vendors/V-0002"],
+  ["SUPPORT", "/master-data/vendors/V-0001"],
   ["SUPPORT", "/master-data/items"],
   ["SUPPORT", "an item"],
   ["SUPPORT", "/workflows"],
@@ -104,8 +108,10 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SYSTEM_ADMIN", "/settings?section=health"],
 ];
 
-const pressFirstRecord = (page: Page) =>
-  page.locator("main tbody a").first().click();
+const AN_ORDER = "an order";
+
+const pressRecord = (which: number) => (page: Page) =>
+  page.locator("main tbody a").nth(which).click();
 
 /** Pages that another one leads to: the app draws them where that one stood. */
 const LED_TO: readonly (readonly [
@@ -122,9 +128,25 @@ const LED_TO: readonly (readonly [
         .getByRole("link", { name: "New order", exact: true })
         .click(),
   ],
-  ["/orders", "an order", pressFirstRecord],
-  ["/master-data/vendors", "a vendor", pressFirstRecord],
+  ["/orders", AN_ORDER, pressRecord(0)],
+  // The first ones have a late delivery to tell of.
+  ["/master-data/vendors", "a vendor", pressRecord(4)],
 ];
+
+/**
+ * The grey cards of a record are as high as the usual one's. These have more
+ * to say, or less, or a longer name, so their cards end up higher or lower,
+ * and a draft is a form where every other order is a page. Only what a person
+ * reads on them is held to its place.
+ */
+const UNLIKE_THE_USUAL: ReadonlySet<string> = new Set([
+  "/orders/SO-0001?tab=checks",
+  "/orders/SO-0082",
+  "/orders/SO-0082?tab=documents",
+  "/master-data/customers/C-0004",
+  A_DRAFT,
+  AN_ORDER,
+]);
 
 /**
  * How much of the window may be pushed about while a page fills in, by the
@@ -138,6 +160,7 @@ const PUSHED_AT_MOST = 0.01;
  */
 async function expectACalmFill(
   page: Page,
+  name: string,
   answers: HeldAnswers,
 ): Promise<void> {
   // Otherwise the page has nothing to wait for, and this proves nothing.
@@ -151,7 +174,9 @@ async function expectACalmFill(
   let before = waiting;
   const look = async () => {
     const now = await sightOf(page);
-    moved.push(...movedBetween(before, now));
+    moved.push(...wordsMoved(before.words, now.words));
+    if (!UNLIKE_THE_USUAL.has(name))
+      moved.push(...cardsMoved(before.cards, now.cards));
     before = now;
   };
   await answers.come(look);
@@ -196,7 +221,7 @@ for (const { size, lastFirst, use } of WINDOWS) {
         await answers.arePending();
         // Its own first words come in slowly too.
         await forgetFades(page);
-        await expectACalmFill(page, answers);
+        await expectACalmFill(page, name, answers);
       });
     }
 
@@ -218,7 +243,7 @@ for (const { size, lastFirst, use } of WINDOWS) {
         await expect(page.locator(BLOCKS).first()).toBeVisible();
         await answers.arePending();
         await forgetFill(page);
-        await expectACalmFill(page, answers);
+        await expectACalmFill(page, to, answers);
       });
     }
   });
@@ -402,4 +427,33 @@ test("What lies under a page that waits is reached by nobody until it has its pl
   await untilQuiet(page);
   await expect(next).toBeVisible();
   await expect(page.getByTestId("demo-mark")).toBeVisible();
+});
+
+test("A button that somebody's keyboard stands on stays, though its place is not known yet", async ({
+  page,
+}) => {
+  test.slow();
+  await signInAs(page, "SUPPORT", { fresh: true });
+  const address = await storeOrder(page);
+  const tell = await tellTheReading(page);
+  const isReading = tell("fields");
+  await page.goto(address);
+  await isReading;
+  const remove = page.getByRole("button", { name: "Delete upload" });
+  await remove.focus();
+
+  let letCome: () => void = () => undefined;
+  await page.route(/\/api\/v1\/documents\/[^/]+\/fields$/, async (route) => {
+    await new Promise<void>((come) => {
+      letCome = come;
+    });
+    await route.fallback();
+  });
+  // The reading ends, and the fields that will push the button down are on their way.
+  await tell(null);
+  await expect(page.locator(BLOCKS).first()).toBeVisible();
+  await expect(remove).toBeFocused();
+  letCome();
+  await expect(page.getByRole("group", { name: "Fields found" })).toBeVisible();
+  await expect(remove).toBeFocused();
 });

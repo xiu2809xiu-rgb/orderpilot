@@ -26,9 +26,6 @@ export interface Sight {
 /** A hair more than the rounding of a line of text. */
 const SAME_PLACE_PX = 3;
 
-/** Nobody knows how many lines a sentence will take, so a card under one may end up a line away. */
-const A_LINE_PX = 24;
-
 const samePlace = (one: number, other: number) =>
   Math.abs(one - other) <= SAME_PLACE_PX;
 
@@ -38,7 +35,8 @@ const awayFrom = (was: Standing) => (is: Standing) => ({
   by: Math.max(Math.abs(is.x - was.x), Math.abs(is.y - was.y)),
 });
 
-function wordsMoved(before: Words, now: Words): string[] {
+/** The words that a person saw before, and that stand somewhere else now or are gone. */
+export function wordsMoved(before: Words, now: Words): string[] {
   return Object.entries(before).flatMap(([what, places]) => {
     // "Confirmed" that becomes "Confirmed by you" in its place has not gone.
     const goingOn = Object.keys(now)
@@ -58,7 +56,11 @@ function wordsMoved(before: Words, now: Words): string[] {
   });
 }
 
-function cardsMoved(before: readonly Card[], now: readonly Card[]): string[] {
+/** The cards that a person saw before, and that stand higher or lower now or are gone. */
+export function cardsMoved(
+  before: readonly Card[],
+  now: readonly Card[],
+): string[] {
   return before
     .filter(({ seen }) => seen)
     .flatMap((was) => {
@@ -69,18 +71,10 @@ function cardsMoved(before: readonly Card[], now: readonly Card[]): string[] {
         .map((is) => is.y - was.y)
         .sort((one, other) => Math.abs(one) - Math.abs(other));
       if (nearest === undefined) return [`the card ${was.name}: gone`];
-      return Math.abs(nearest) <= A_LINE_PX
+      return Math.abs(nearest) <= SAME_PLACE_PX
         ? []
         : [`the card ${was.name}: y ${nearest.toFixed(1)}`];
     });
-}
-
-/** What a person saw on the page before, and that stands somewhere else now or is gone. */
-export function movedBetween(before: Sight, now: Sight): string[] {
-  return [
-    ...wordsMoved(before.words, now.words),
-    ...cardsMoved(before.cards, now.cards),
-  ];
 }
 
 /** The words that a person saw all the time, and that came in slowly all the same, as if they were new. */

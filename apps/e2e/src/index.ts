@@ -36,6 +36,6 @@ export {
 export { expectNoButton, expectRefused, type Method } from "./refusals.js";
 export { SMOKE_PAGES, type SmokePage } from "./roles.js";
 export { signInAs, type SignInOptions } from "./session.js";
-export { cameAgain, movedBetween } from "./sights.js";
+export { cameAgain, cardsMoved, wordsMoved } from "./sights.js";
 export { storeOrder, storePackingList } from "./stored-documents.js";
 export { expectRealPage } from "./real-page.js";
