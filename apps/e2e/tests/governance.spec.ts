@@ -11,6 +11,7 @@ import {
 import {
   BASE_URL,
   apiUrl,
+  callAs,
   checkPage,
   expect,
   expectNoButton,
@@ -35,7 +36,7 @@ const copy = {
 
 test.describe("Governance: the role and permission matrix", () => {
   test("the system admin can copy a role", async ({ page }) => {
-    await signInAs(page, "SYSTEM_ADMIN");
+    await signInAs(page, "SYSTEM_ADMIN", { by: "password" });
     await page.goto("/governance");
     await expect(
       page.getByRole("button", { name: "Copy a role" }),
@@ -52,6 +53,48 @@ test.describe("Governance: the role and permission matrix", () => {
     ).toBeVisible();
     await expectNoButton(page, "Copy a role");
     await expectRefused("AUDITOR", "POST", "/governance/matrix/copy", copy);
+  });
+
+  // Anybody may take a demo sign-in, so it sees the roles and changes nothing.
+  test("a demo sign-in as the system admin sees the matrix, is told why it changes nothing, and is refused", async ({
+    page,
+  }) => {
+    await signInAs(page, "SYSTEM_ADMIN");
+    await page.goto("/governance");
+    await expect(
+      page.getByText(
+        "View only: a demo sign-in cannot change roles and permissions.",
+      ),
+    ).toBeVisible();
+    await expectNoButton(page, "Copy a role");
+    const cells = page.locator("main tbody").getByRole("cell");
+    expect(await cells.filter({ hasText: "Yes" }).count()).toBeGreaterThan(0);
+    await expect(page.locator("main").getByRole("switch")).toHaveCount(0);
+    await checkPage(page);
+    await expectRefused(
+      "SYSTEM_ADMIN",
+      "POST",
+      "/governance/matrix/copy",
+      copy,
+    );
+
+    // The same call twice, for a cell that holds this value already, so that
+    // nothing changes for the specs beside this one: only the sign-in differs.
+    const cell = "/governance/matrix/LOGISTICS/permissions/orders.read";
+    const body = { granted: true };
+    const traceId = await expectRefused("SYSTEM_ADMIN", "PUT", cell, body);
+    const byPassword = await sessionFor("SYSTEM_ADMIN", "password");
+    const allowed = await callAs("SYSTEM_ADMIN", "PUT", cell, body, byPassword);
+    expect(allowed.status).toBe(200);
+
+    await signInAs(page, "AUDITOR");
+    await page.goto(`/audit?q=${traceId}`);
+    await page.getByRole("button", { name: /^Details of event/ }).click();
+    const details = page.getByRole("dialog");
+    await expect(details).toContainText("auth.permission.refused");
+    await expect(details).toContainText(
+      "a demo sign-in never holds this permission",
+    );
   });
 });
 
