@@ -17,6 +17,8 @@ interface InboxSectionProps<T> {
   row: (item: T) => ReactNode;
   /** What to say when the list has no rows. */
   empty: ReactNode;
+  /** What stands under the list, whether it has rows or not. */
+  foot?: ReactNode;
 }
 
 /**
@@ -31,6 +33,7 @@ export function InboxSection<T extends { readonly id: string }>({
   query,
   row,
   empty,
+  foot,
 }: InboxSectionProps<T>) {
   const { t } = useTranslation("workflows");
   const rows = query.data?.data ?? [];
@@ -60,6 +63,7 @@ export function InboxSection<T extends { readonly id: string }>({
           </>
         )}
       </QueryBoundary>
+      {foot}
     </SectionCard>
   );
 }

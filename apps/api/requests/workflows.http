@@ -86,7 +86,7 @@ GET {{baseUrl}}/api/v1/workflows/document-config
 GET {{baseUrl}}/api/v1/workflows/tasks/handed-to-me?page=1&pageSize=25
 
 ### The reminders and escalations sent to the caller or their role. Real data.
-GET {{baseUrl}}/api/v1/workflows/reminders/for-me?page=1&pageSize=25
+GET {{baseUrl}}/api/v1/workflows/reminders/for-me?source=stored&page=1&pageSize=25
 
 ### The timing of each kind of task. Needs settings.manage.
 GET {{baseUrl}}/api/v1/workflows/sla-settings

@@ -1,10 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type {
-  PageQuery,
-  TaskKind,
-  TaskSla,
-  TaskSlaChange,
-  WorkflowNotice,
+import {
+  orderSourceOf,
+  type NoticesQuery,
+  type OrderSource,
+  type TaskKind,
+  type TaskSla,
+  type TaskSlaChange,
+  type WorkflowNotice,
 } from "@orderpilot/shared";
 import { AuditService } from "../../audit/audit.service.js";
 import type { AuthContext } from "../../auth/auth-context.js";
@@ -12,7 +14,7 @@ import { RolePermissionRepository } from "../../auth/role-permission.repository.
 import { ConflictError } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
 import type { RequestInfo } from "../governance/authorisation.service.js";
-import type { Page } from "./workflows.service.js";
+import type { MixedPage } from "./workflows.service.js";
 import { WorkflowNoticeRepository } from "./workflow-notice.repository.js";
 import { WorkflowTaskRepository } from "./workflow-task.repository.js";
 
@@ -65,19 +67,30 @@ export class TaskSlaService {
     return { ...change, taskKind };
   }
 
+  /**
+   * What has gone out to this person or their role, on tasks still open. The
+   * machine runs some of the demo's samples too, and the sweep really reminds
+   * people of those, so what went out about samples is counted apart: a notice
+   * is as real as the order it is about (#703).
+   */
   async noticesFor(
     auth: AuthContext,
-    query: PageQuery,
-  ): Promise<Page<WorkflowNotice>> {
-    const { items, total } = await this.notices.forPerson(
-      auth.user.id,
-      auth.user.role,
-      await this.tasks.open(),
-      query,
-    );
+    query: NoticesQuery,
+  ): Promise<MixedPage<WorkflowNotice>> {
+    const open = await this.tasks.open();
+    const about = (source: OrderSource) =>
+      open.filter((task) => orderSourceOf(task.orderRef) === source);
+    const [{ items, total }, samples] = await Promise.all([
+      this.notices.forPerson(
+        auth.user,
+        query.source ? about(query.source) : open,
+        query,
+      ),
+      this.notices.countForPerson(auth.user, about("sample")),
+    ]);
     return {
       items,
-      meta: { page: query.page, pageSize: query.pageSize, total },
+      meta: { page: query.page, pageSize: query.pageSize, total, samples },
     };
   }
 }

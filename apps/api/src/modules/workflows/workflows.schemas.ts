@@ -18,7 +18,6 @@ import {
   workflowReminderSchema,
   handedTaskSchema,
   mixedPageEnvelope,
-  pageEnvelope,
   taskSlaSchema,
   workflowNoticeSchema,
   workflowTaskSchema,
@@ -29,7 +28,7 @@ import { z } from "zod";
 // the OpenAPI file (and so the generated web hooks) cannot drift apart.
 // A task's money is masked for the person asking (#275), so the routes send views.
 export const taskListResponseSchema = mixedPageEnvelope(workflowTaskSchema);
-export const noticeListResponseSchema = pageEnvelope(workflowNoticeSchema);
+export const noticeListResponseSchema = mixedPageEnvelope(workflowNoticeSchema);
 export const taskSlaListResponseSchema = dataEnvelope(z.array(taskSlaSchema));
 export const taskSlaResponseSchema = dataEnvelope(taskSlaSchema);
 export const handedTaskListResponseSchema = mockPageEnvelope(handedTaskSchema);

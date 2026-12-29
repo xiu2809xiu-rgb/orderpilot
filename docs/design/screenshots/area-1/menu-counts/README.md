@@ -18,4 +18,6 @@ The seeded data has no stored order, so the run submits some first. The light pi
 | My tasks for the Product manager on a phone                               | 390 by 844   |                                                     | [dark](counts-my-tasks-product-manager-390-dark.png)  |
 | Exceptions on a phone                                                     | 390 by 844   | [light](counts-exceptions-support-390-light.png)    |                                                       |
 
+The bell and the Reminders page changed on 30 Dec 2026 (#755): [their pictures](../bell/README.md).
+
 The tabs and filters of Orders ("All 122", "Needs me 22") still count the rows they list, samples included. The numbers beside the title say how many of them are samples.

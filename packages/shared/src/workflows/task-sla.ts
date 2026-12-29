@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { pageQuerySchema } from "../envelope.js";
+import { orderSourceSchema } from "../order-source.js";
 import { roleSchema, type Role } from "../roles.js";
 import { orderNoSchema } from "./common.js";
 import { taskKindSchema, type TaskKind } from "./tasks.js";
@@ -85,4 +86,8 @@ export const workflowNoticeSchema = z.object({
 });
 export type WorkflowNotice = z.infer<typeof workflowNoticeSchema>;
 
-export const noticesQuerySchema = pageQuerySchema;
+export const noticesQuerySchema = pageQuerySchema.extend({
+  /** Keeps what went out about stored orders, or about the samples. Leave out for both. */
+  source: orderSourceSchema.optional(),
+});
+export type NoticesQuery = z.infer<typeof noticesQuerySchema>;
