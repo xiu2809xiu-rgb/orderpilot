@@ -572,7 +572,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 
 ### The demo starts fresh every night (platform, #731)
 
-The whole of it was also rehearsed on a GitHub machine, with the production compose file, the server's own scripts and the timer's unit: a run by day, at night, by hand with three pages open, held, behind a locked table, stopped in the middle, through a power cut, with the API down, with an older image, beside a release, and the way back from the copy.
+The whole of it was also rehearsed on a GitHub machine, with the production compose file, the server's own scripts and the timer's unit: a run by day, at night, by hand with three pages open, held, behind a locked table, stopped in the middle, killed in the middle with Docker restarted, with the API down, with an older image, beside a release, and the way back from the copy.
 
 | #   | Case                                                                                                                      | Expected                                                                                                                     | Level                 | Status       |
 | --- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------------ |

@@ -175,7 +175,7 @@ The server reboots by itself at 03:00 Singapore time when an update needs it, an
 
 ### The demo starts fresh every night
 
-At 03:30 Singapore time the server makes its nightly copy. Then the demo goes back to the clean sample data ([ADR 0126](adr/0126-the-demo-goes-back-to-its-sample-data-every-night.md)). The site is away for some seconds (8 in the rehearsal, on a faster machine), and everybody has to sign in again.
+At 03:30 Singapore time the server makes its nightly copy. Then the demo goes back to the clean sample data ([ADR 0126](adr/0126-the-demo-goes-back-to-its-sample-data-every-night.md)). The site is away for some seconds (7 and 8 in two rehearsals, on a faster machine), and everybody has to sign in again.
 
 - **Gone:** the orders that people entered, their uploads and pictures, every change to an account, a role or a task time, and the audit trail.
 - **Kept:** the copy from just before, with all of that in it except the files. Those stay as old versions in the documents bucket. The numbers of the calls to a real AI provider stay in the database, because the daily limit counts them.
