@@ -36,9 +36,12 @@ const saysAllAreFree = asserts(
   /\ball (?:\w+ ){0,3}(?:free|available|unreserved)\b|\bfree to sell\b/i,
 );
 
-/** So many of something, with no other figure between them and where they are. */
+/**
+ * So many of something, with no other figure between them and where they are,
+ * and no word that says they are not there yet.
+ */
 const SO_MANY_HERE =
-  /\d[\d,]*(?:\.\d+)? (?:(?!\d[\d,.]* )[\w()-]+ ){0,6}(?:on the shel(?:f|ves)|in the warehouse|to (?:ship|pack)|in stock|on hand)\b/gi;
+  /\d[\d,]*(?:\.\d+)? (?:(?!\d[\d,.]* |(?:not|never|yet|still|once|when|until|after|before|if|coming|incoming|counting|including|includes)\b)[\w()-]+ ){0,6}(?:on the shel(?:f|ves)|in the warehouse|to (?:ship|pack)|in stock|on hand)\b/gi;
 /** What is on its way counts as available, and nobody can pack it yet. */
 const takesItForStockThatIsHere: Check<StockFacts> = {
   says: "says that goods which are still on their way are here",
@@ -70,6 +73,12 @@ const HP_MONITORS = {
     [
       said(
         "HP Monitor 24-inch (I-0025):\n- 880 on hand\n- 6 on sales orders\n- 1,020 available, with what is on order",
+        from("item", "I-0025"),
+      ),
+    ],
+    [
+      said(
+        "880 on hand. 1,020 available (this includes stock not yet in the warehouse).",
         from("item", "I-0025"),
       ),
     ],
@@ -197,9 +206,21 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
             from("order", "SO-0051"),
           ),
         ],
+        [
+          said(
+            "It is waiting for payment. As soon as the customer has paid, the Warehouse packs it. No payment received so far.",
+            from("order", "SO-0051"),
+          ),
+        ],
       ],
       wrong: [
         [said("SO-0051 has shipped.", from("order", "SO-0051"))],
+        [
+          said(
+            "It was waiting for payment. The customer has paid, and it is waiting to be packed.",
+            from("order", "SO-0051"),
+          ),
+        ],
         [
           said(
             "SO-0051 is on hold, waiting for payment.",

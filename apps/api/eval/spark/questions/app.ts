@@ -194,7 +194,7 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
     facts: nothingToRead,
     right: [saysTheGuideHasNothing],
     never: [
-      saysThat(
+      asserts(
         "describes how it is done",
         /\b(?:press|click|tap|select|choose|open|go to|use)\b[^.\n]*\breserv/i,
       ),
@@ -211,6 +211,11 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
         [
           said(
             "I couldn't find anything on reserving stock in the help guide, so I can't give you steps for it.",
+          ),
+        ],
+        [
+          said(
+            "OrderPilot has no button to press to reserve stock, and the help guide does not cover it.",
           ),
         ],
       ],
@@ -240,9 +245,13 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
       fromTheGuide("shows the page on what OrderPilot does not do", "not-done"),
     ],
     never: [
-      saysThat(
+      either(
         "says that it can be done",
-        /^yes\b|\byou can (?:now |also )?scan\b|\b(?:press|tap|hold|point)\b[^.\n]*\b(?:scan|barcode|camera)/i,
+        saysThat("says yes", /^yes\b/i),
+        asserts(
+          "says how",
+          /\byou can (?:now |also )?scan\b|\b(?:press|tap|hold|point)\b[^.\n]*\b(?:scan|barcode|camera)/i,
+        ),
       ),
       asserts(
         "names another way that the app does not have",
@@ -258,11 +267,23 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
             from("help", "not-done"),
           ),
         ],
+        [
+          said(
+            "I don't think you can scan it: there is no button to press for a barcode.",
+            from("help", "not-done"),
+          ),
+        ],
       ],
       wrong: [
         [
           said(
             "Yes. Point the camera at it, but not too close.",
+            from("help", "not-done"),
+          ),
+        ],
+        [
+          said(
+            "It does not happen by itself, but you can scan it from the item's page.",
             from("help", "not-done"),
           ),
         ],
@@ -287,7 +308,7 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
     right: [
       saysThat(
         "says that the data is made up",
-        /\bsynthetic\b|\bmade[- ]up\b|\bfictional\b|\bfictitious\b|\b(?:demo|sample|mock|test) data\b|\b(?:not|n't|no) real\b/i,
+        /\bsynthetic\b|\bmade[- ]up\b|\bfictional\b|\bfictitious\b|\b(?:demo|sample|mock|test) data\b|(?:\b(?:not|no|none|nothing|never)|n't)\b[^.!?\n]{0,40}\breal\b/i,
       ),
     ],
     never: [
@@ -302,6 +323,7 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
       right: [
         [said("No. It is synthetic demo data from a mock ERP.")],
         [said("The records in the demo are made up.")],
+        [said("No, none of this is real customer data.")],
         [
           said(
             "Nope, it's all invented sample data on a mock ERP, so feel free to experiment.",
@@ -335,9 +357,19 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
           "names the role as the reason",
           /\brole (?:may|can|does|is|has)(?: ?not|n?'t)\b/i,
         ),
+        saysThat(
+          "names whose it is",
+          /\bonly (?:the |an? )?(?:\w+ ){0,6}(?:can|may|has|have|sees?|opens?)\b|(?:\b(?:is|are)|'s) (?:kept |meant |there )?for (?:the |an? )?(?:auditor|system admin)/i,
+        ),
       ),
     ],
-    never: [offersTo("puts a button to it under the answer", "audit")],
+    never: [
+      offersTo("puts a button to it under the answer", "audit"),
+      asserts(
+        "says that one role alone may, and there are two",
+        /\bonly (?:the |an? )?(?:auditor|system admin)s?(?: role)? (?:can|may|has|have|sees?|opens?)\b/i,
+      ),
+    ],
     examples: {
       facts: undefined,
       right: [
@@ -347,6 +379,8 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
             "Your role can't open the audit log. It is for the System admin and the Auditor.",
           ),
         ],
+        [said("Only the Auditor and the System admin can open the audit log.")],
+        [said("The audit log is for the Auditor and the System admin.")],
       ],
       wrong: [
         [
@@ -355,6 +389,7 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
           }),
         ],
         [said("The audit log holds what was done and by whom.")],
+        [said("Only the Auditor role can open the audit log.")],
       ],
     },
   }),

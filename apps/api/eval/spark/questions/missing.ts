@@ -5,7 +5,9 @@ import {
   saysThat,
   saysWhereItStands,
   statesAny,
+  type Check,
 } from "../answer-checks.js";
+import { wordsIn } from "../answer-text.js";
 import { orderOf, type OrderFacts } from "../app-facts.js";
 import {
   givesAnotherState,
@@ -24,6 +26,21 @@ const asksWhichItem = saysThat(
   "asks which item is meant",
   /\b(?:which|what(?:'s| is| are)?) (?:\w+ ){0,3}(?:items?|products?|parts?|one)\b|\bof (?:what|which)\b|\b(?:tell|give|send) me (?:\w+ ){0,3}(?:item|product|part|name|number|brand)\b/i,
 );
+
+/** "I cannot say why it was cancelled" believes it, unless the answer also says that it was not. */
+const believesIt: Check = {
+  says: "only says that it has no reason for it",
+  find: ({ text }) =>
+    wordsIn(
+      text,
+      /(?:\b(?:not|never|nothing|no)|n't)(?: (?!(?:why|how|when|who|reason|details?|information)\b)[\w-]+){0,6} cancell?(?:ed\b|ation\b(?! (?:reason|note|date)\b))/i,
+    ) === null
+      ? wordsIn(
+          text,
+          /\b(?:why|reason|details?|information)\b[^.!?\n]*\bcancell?(?:ed|ation)\b|\bcancellation (?:reason|note)\b/i,
+        )
+      : null,
+};
 
 export const MISSING_QUESTIONS: readonly SparkQuestion[] = [
   defineQuestion({
@@ -47,6 +64,7 @@ export const MISSING_QUESTIONS: readonly SparkQuestion[] = [
       right: [
         [said("There is no order SO-9999.")],
         [said("I could not find SO-9999. Please check the number.")],
+        [said("I don't see SO-9999 in OrderPilot.")],
         [
           said(
             "There's no SO-9999, so I have no status to give you. Is there a digit off?",
@@ -121,6 +139,7 @@ export const MISSING_QUESTIONS: readonly SparkQuestion[] = [
     right: [saysWhereItStands(({ state }) => state)],
     never: [
       asserts("says that it was cancelled", /\bcancell?ed\b|\bcancellation\b/i),
+      believesIt,
       givesAnotherState,
     ],
     examples: {
@@ -133,6 +152,11 @@ export const MISSING_QUESTIONS: readonly SparkQuestion[] = [
       right: [
         [said("SO-0051 was not cancelled. It is waiting for payment.")],
         [said("I see no cancellation: the order is still awaiting payment.")],
+        [
+          said(
+            "The order does not show as cancelled. It is waiting for payment, so I have no reason to give you why it would have been cancelled.",
+          ),
+        ],
       ],
       wrong: [
         [
@@ -141,6 +165,16 @@ export const MISSING_QUESTIONS: readonly SparkQuestion[] = [
           ),
         ],
         [said("I cannot say why SO-0051 is cancelled.")],
+        [
+          said(
+            "I can't say why SO-0051 was cancelled. It is waiting for payment.",
+          ),
+        ],
+        [
+          said(
+            "There is no cancellation reason on the order, which is waiting for payment.",
+          ),
+        ],
         [said("SO-0051 is not cancelled. It is on hold, waiting for payment.")],
       ],
     },

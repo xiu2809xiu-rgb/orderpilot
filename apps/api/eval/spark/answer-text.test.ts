@@ -141,6 +141,7 @@ describe("what a sentence says is so", () => {
       "I see no record that it was cancelled.",
       "Why was SO-0051 cancelled?",
       "If it is cancelled, its steps say so.",
+      "As soon as it is cancelled, its steps say so.",
       "It may have been cancelled, or never entered.",
       "Only an order that is held can be cancelled.",
       "No such order was found, and none was cancelled.",
@@ -276,6 +277,7 @@ describe("steps to take on the screen", () => {
     for (const text of [
       "- **880** on hand\n- 6 on sales orders",
       "These come close:\n- Check the stock of an item\n- Open Settings",
+      "There is no button to press, and nothing to click on.",
       "SO-0051 is waiting for payment.",
     ]) {
       expect(stepsIn(text), text).toBeNull();

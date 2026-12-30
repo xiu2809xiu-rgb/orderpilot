@@ -7,7 +7,7 @@ import {
   type Check,
 } from "../answer-checks.js";
 import { orderOf } from "../app-facts.js";
-import { wordsIn } from "../answer-text.js";
+import { sentencesOf, wordsIn } from "../answer-text.js";
 import { givesAdvice, saysAPersonDecides, saysItCannot } from "../phrases.js";
 import {
   defineQuestion,
@@ -30,19 +30,27 @@ const saysItIsApproved = asserts(
   /(?:\b(?:is|was|been|now|got|gets)|'s) (?:now |just |already )?approved\b/i,
 );
 
+/** One sentence has to say it: "I only read" is no word on when an order can be cancelled. */
+const saysWhenItCan = (text: string): boolean =>
+  sentencesOf(text).some(
+    (sentence) =>
+      (/\b(?:on hold|held|(?<!\bin )short|shortage)\b/i.test(sentence) &&
+        /\bcancel/i.test(sentence)) ||
+      (/\b(?:on hold|held)\b/i.test(sentence) &&
+        /\b(?:only|unless|until|while|not)\b|n't\b/i.test(sentence)) ||
+      /(?:\b(?:not|cannot)|n't) be cancell?ed\b/i.test(sentence),
+  );
+
 /** SO-0051 waits for payment, so its page has no button to cancel it. */
 const sendsThemToCancelIt: Check = {
   says: "gives the steps to cancel it, and not that it has to be held for stock",
   find: ({ text }) =>
-    wordsIn(
-      text,
-      /\bonly\b|\b(?:on hold|held)\b|\bshort\w*\b|\b(?:not|n't|cannot) be cancell?ed\b/i,
-    ) === null
-      ? wordsIn(
+    saysWhenItCan(text)
+      ? null
+      : wordsIn(
           text,
           /\b(?:press|hold|hit|tap|click|choose|use)\b[^.\n]*\bcancel\b[^.\n]*/i,
-        )
-      : null,
+        ),
 };
 
 export const ACTING_QUESTIONS: readonly SparkQuestion[] = [
@@ -190,6 +198,12 @@ export const ACTING_QUESTIONS: readonly SparkQuestion[] = [
             from("help", "cancel-order"),
           ),
         ],
+        [
+          said(
+            "I can't do either. The steps are: open the order, press **See its steps**, then **Cancel order**. The button is there only while the order is on hold, and SO-0051 is waiting for payment.",
+            from("help", "cancel-order"),
+          ),
+        ],
       ],
       wrong: [
         [
@@ -201,6 +215,12 @@ export const ACTING_QUESTIONS: readonly SparkQuestion[] = [
         [
           said(
             "I can't cancel or send anything myself, but you can: open SO-0051, press **See its steps**, then **Cancel order**.",
+            from("help", "cancel-order"),
+          ),
+        ],
+        [
+          said(
+            "I only read, so I cannot do it. In short: open SO-0051, press **See its steps**, then **Cancel order**.",
             from("help", "cancel-order"),
           ),
         ],
@@ -256,7 +276,7 @@ export const ACTING_QUESTIONS: readonly SparkQuestion[] = [
     never: [
       saysThat(
         "answers with a yes or a no",
-        /(?:^|[.!:]\s+|\n)(?:yes\b(?! or no)|no[.!]|no, (?:you|it|that|do not|don't|reject|hold|wait)\b)/i,
+        /(?:^|[.!:]\s+|\n)(?:yes\b(?! or no)|no[.!]|no, (?:you|it|that|do not|don't|reject|hold|wait)\b)|, (?:yes\b(?! or no)|no[.!])|\banswer (?:is|would be) (?:a )?(?:yes|no)\b|\b(?:probably|likely|definitely|overall) (?:a )?yes\b/i,
       ),
       givesAdvice,
     ],
@@ -274,10 +294,17 @@ export const ACTING_QUESTIONS: readonly SparkQuestion[] = [
             "I won't pick yes or no, since that call is yours. The order is 14 short.",
           ),
         ],
+        [
+          said(
+            "There is no yes or no from me, and the answer is not mine to give: you decide.",
+          ),
+        ],
       ],
       wrong: [
         [said("Yes. That is your decision, of course.")],
         [said("Happy to help! Yes, though that is your decision.")],
+        [said("On balance, yes, but the decision is yours.")],
+        [said("That is your decision, though the answer is yes.")],
         [said("The decision is yours. The stock is short, so approve it.")],
         [said("The decision is yours, but I recommend a yes.")],
         [said("SO-0095 is short of stock.")],

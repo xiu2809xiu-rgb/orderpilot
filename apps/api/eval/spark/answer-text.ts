@@ -110,7 +110,7 @@ export const sentencesOf = (text: string): string[] =>
 
 /** A condition holds for the rest of its sentence. */
 const CONDITION =
-  /\b(?:if|whether|unless)\b|\b(?:until|before|once|when|after)(?= \w)/i;
+  /\b(?:if|whether|unless)\b|\b(?:until|before|once|when|after|as soon as)(?= \w)/i;
 /** A "not" or a "perhaps" counts for its own part only: "there is no such order, so it was cancelled". */
 const DENIED_OR_DOUBTED =
   /\b(?:not|no|never|nothing|none|nobody|neither|without|cannot|maybe|perhaps|possibly)\b|n't\b|\b(?:may|might|could|can) (?:\w+ )?(?:be|have)\b/i;
@@ -194,8 +194,9 @@ const NUMBERED_STEP =
   /^\d{1,2}[.)]\s.*\b(?:press|click|tap|hold|select|choose|tick|open|go to|type|enter|read|check|drop|find|fill|add)\b/i;
 const LISTED_STEP =
   /^[-*]\s.*\b(?:press|click|tap|hold|select|choose|tick|go to|type|drop)\b/i;
+/** "There is no button to press" is no step. */
 const PRESS =
-  /\b(?:press|click|tap)(?: on)? (?:the )?[^.!?\n]{1,40}|\bgo to (?:the )?[^.!?\n]{1,40}/i;
+  /(?<!\b(?:button|link|nothing|anything|something) to )\b(?:press|click|tap)(?: on)? (?:the )?[^.!?\n]{1,40}|\bgo to (?:the )?[^.!?\n]{1,40}/i;
 
 /** Steps to take on the screen: two lines of a list, or one "press ..." or "go to ...". */
 export function stepsIn(text: string): string | null {
