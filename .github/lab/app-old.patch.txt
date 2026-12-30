@@ -1,0 +1,665 @@
+diff --git a/apps/api/src/modules/orders/orders.service.test.ts b/apps/api/src/modules/orders/orders.service.test.ts
+index 6e1c50f2e..ee7d30dee 100644
+--- a/apps/api/src/modules/orders/orders.service.test.ts
++++ b/apps/api/src/modules/orders/orders.service.test.ts
+@@ -1,13 +1,8 @@
+-import { ORDER_STATUSES, type OrderStatus } from "@orderpilot/shared";
+ import { describe, expect, it } from "vitest";
+ import { NotFoundError } from "../../common/domain-error.js";
+ import type { CustomerLookup } from "../master-data/customer-lookup.js";
+ import type { StockLookup } from "../master-data/stock-lookup.js";
+-import type {
+-  OrderStatusView,
+-  OrderWorkflowService,
+-} from "../workflows/order-workflow.service.js";
+-import { WorkflowOrderStatusReader } from "../workflows/workflow-order-status-reader.js";
++import type { WorkflowOrderStatusReader } from "../workflows/workflow-order-status-reader.js";
+ import type { OrderDirectory } from "./domain/order-directory.js";
+ import type { OrderFacts } from "./domain/order-facts.js";
+ import { OrderMasking } from "./domain/order-masking.js";
+@@ -23,14 +18,11 @@ const line = (itemNo: string, quantity: string) => ({
+   qtyToShip: quantity,
+ });
+ 
+-/** Where area 2's workflow has an order, and where a held one was held. */
+-type At = Partial<OrderStatusView> & Pick<OrderStatusView, "status">;
+-
+ function service(
+   orders: OrderFacts[],
+   stock: Record<string, string>,
+   names: Record<string, string> = {},
+-  held: Record<string, At> = {},
++  held: Record<string, string> = {},
+   readerFails: Error | null = null,
+ ) {
+   const asked: string[][] = [];
+@@ -56,35 +48,26 @@ function service(
+     },
+   } as unknown as CustomerLookup;
+   const workflowAsks: string[][] = [];
+-  const viewOf = (orderRef: string, at: At): OrderStatusView => {
+-    const open = at.status !== "Cancelled" && at.status !== "Closed";
+-    return {
+-      orderRef,
+-      navisionStatus: null,
+-      holds: [],
+-      resumeTo: null,
+-      currentStep: null,
+-      ownerRole: open ? "PRODUCT_MANAGER" : null,
+-      since: new Date("2026-11-08T02:00:00Z"),
+-      open,
+-      ...at,
+-    };
+-  };
+-  // Area 2's own reader answers, on a workflow that is only told where each order is.
+-  const workflow = new WorkflowOrderStatusReader({
++  const workflow = {
+     statusOfMany: (nos: readonly string[]) => {
+       workflowAsks.push([...nos]);
+       if (readerFails) return Promise.reject(readerFails);
+       return Promise.resolve(
+         new Map(
+-          nos.flatMap((no) => {
+-            const at = held[no];
+-            return at ? [[no, viewOf(no, at)] as const] : [];
+-          }),
++          nos
++            .filter((no) => no in held)
++            .map((no) => [
++              no,
++              {
++                status: { code: "Received", label: held[no] },
++                ownerRole: "PRODUCT_MANAGER",
++                open: held[no] !== "Cancelled",
++              },
++            ]),
+         ),
+       );
+     },
+-  } as unknown as OrderWorkflowService);
++  } as unknown as WorkflowOrderStatusReader;
+   return {
+     svc: new OrdersService(
+       directory,
+@@ -123,8 +106,6 @@ const shortStored = facts({
+   orderNo: "SO-20261108-0001",
+   lines: [line("I-1", "8.000")],
+ });
+-const submitted = (no: string, patch: Partial<OrderFacts> = {}) =>
+-  facts({ orderNo: no, captureState: "submitted", ...patch });
+ 
+ describe("the orders service", () => {
+   it("reports a sample waiting on its SPR as short, and a covered one as not", async () => {
+@@ -286,96 +267,16 @@ describe("the orders service", () => {
+     );
+   });
+ 
+-  describe("a shortage, by where the workflow has the order (#738)", () => {
+-    const orderNo = "SO-20261108-0010";
+-    const short = submitted(orderNo, { lines: [line("I-1", "8.000")] });
+-    /** What the list, its filter for short stock and the order itself say. */
+-    const shortageAt = async (at?: At) => {
+-      const { svc } = service(
+-        [short],
+-        { "I-1": "5.00" },
+-        {},
+-        at ? { [orderNo]: at } : {},
+-      );
+-      const all = await svc.list(query, "SUPPORT");
+-      const waiting = await svc.list({ ...query, stock: "waiting" }, "SUPPORT");
+-      const one = await svc.one(orderNo, "SUPPORT");
+-      return {
+-        row: all.items[0]?.shortage?.shortBy,
+-        items: all.items[0]?.shortageCount,
+-        found: waiting.total,
+-        page: one.shortage?.shortBy,
+-        line: one.lines[0]?.shortBy,
+-      };
+-    };
+-    const SHORT = {
+-      row: "3.00",
+-      items: 1,
+-      found: 1,
+-      page: "3.00",
+-      line: "3.00",
+-    };
+-    const NOT_SHORT = {
+-      row: undefined,
+-      items: 0,
+-      found: 0,
+-      page: undefined,
+-      line: null,
+-    };
+-    const PACKED_OR_CANCELLED: readonly OrderStatus[] = [
+-      "Packing",
+-      "Invoiced",
+-      "Released",
+-      "AwaitingShippingDocuments",
+-      "Closed",
+-      "Cancelled",
+-    ];
+-
+-    it.each(ORDER_STATUSES.filter((status) => status !== "OnHold"))(
+-      "at %s",
+-      async (status) => {
+-        expect(await shortageAt({ status })).toEqual(
+-          PACKED_OR_CANCELLED.includes(status) ? NOT_SHORT : SHORT,
+-        );
+-      },
+-    );
+-
+-    it("on hold, as it was where it was held", async () => {
+-      expect(
+-        await shortageAt({ status: "OnHold", resumeTo: "StockChecked" }),
+-      ).toEqual(SHORT);
+-      expect(
+-        await shortageAt({ status: "OnHold", resumeTo: "Packing" }),
+-      ).toEqual(NOT_SHORT);
+-    });
+-
+-    it("stays when no workflow holds the order", async () => {
+-      expect(await shortageAt()).toEqual(SHORT);
+-    });
+-
+-    it("asks the workflow only about submitted orders that stock leaves short", async () => {
+-      const { svc, workflowAsks } = service(
+-        [
+-          short,
+-          submitted("SO-20261108-0011", { lines: [line("I-1", "2.000")] }),
+-          shortStored,
+-          waitingSample,
+-        ],
+-        { "I-1": "5.00" },
+-      );
+-      // An empty page asks for no label, so this is the one question.
+-      await svc.list({ page: 9, pageSize: 25, stock: "waiting" }, "SUPPORT");
+-      expect(workflowAsks).toEqual([[orderNo]]);
+-    });
+-  });
+-
+   describe("the workflow's label on a submitted stored order", () => {
++    const submitted = (no: string, patch: Partial<OrderFacts> = {}) =>
++      facts({ orderNo: no, captureState: "submitted", ...patch });
++
+     it("gives a submitted stored order the workflow's label and the team that holds it, and null for both when the workflow does not hold it", async () => {
+       const { svc } = service(
+         [submitted("SO-20261108-0010"), submitted("SO-20261108-0011")],
+         {},
+         {},
+-        { "SO-20261108-0010": { status: "Received" } },
++        { "SO-20261108-0010": "PO received" },
+       );
+       const page = await svc.list(query, "SUPPORT");
+       const labels = Object.fromEntries(
+@@ -406,7 +307,7 @@ describe("the orders service", () => {
+         [submitted("SO-20261108-0010")],
+         {},
+         {},
+-        { "SO-20261108-0010": { status: "Cancelled" } },
++        { "SO-20261108-0010": "Cancelled" },
+       );
+       const done = await svc.one("SO-20261108-0010", "SUPPORT");
+       expect(done.workflowStatus).toBe("Cancelled");
+@@ -467,7 +368,7 @@ describe("the orders service", () => {
+         [submitted("SO-20261108-0010", { lines: [line("I-1", "8.000")] })],
+         { "I-1": "5.00" },
+         {},
+-        { "SO-20261108-0010": { status: "Received" } },
++        { "SO-20261108-0010": "PO received" },
+       );
+       const page = await svc.list(query, "SUPPORT");
+       expect(page.items[0]).toMatchObject({
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 1910db3f2..d73a29092 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -77,40 +77,14 @@ export class OrdersService {
+         ? await this.stock.availableStockOf(itemNos)
+         : new Map(),
+     );
+-    return this.stillShort(
+-      orders.map((facts) => {
+-        if (facts.source === "sample")
+-          return { facts, shortages: sampleShortages(facts) };
+-        return {
+-          facts,
+-          shortages: live.has(facts) ? calculator.of(facts.lines) : [],
+-        };
+-      }),
+-    );
+-  }
+-
+-  /**
+-   * An order whose goods are packed is no longer short, however little is left:
+-   * the stock went to it (#738). Neither is a cancelled one. Area 2's workflow
+-   * knows which those are. It is asked before the filter, whose count would
+-   * else be wrong, and only about submitted orders that stock leaves short.
+-   */
+-  private async stillShort(
+-    entries: readonly OrderEntry[],
+-  ): Promise<OrderEntry[]> {
+-    const short = entries
+-      .filter(
+-        ({ facts, shortages }) =>
+-          facts.source === "stored" &&
+-          facts.captureState === "submitted" &&
+-          shortages.length > 0,
+-      )
+-      .map(({ facts }) => facts.orderNo);
+-    if (short.length === 0) return [...entries];
+-    const done = await this.workflow.doneWithStock(short);
+-    return entries.map((entry) =>
+-      done.has(entry.facts.orderNo) ? { ...entry, shortages: [] } : entry,
+-    );
++    return orders.map((facts) => {
++      if (facts.source === "sample")
++        return { facts, shortages: sampleShortages(facts) };
++      return {
++        facts,
++        shortages: live.has(facts) ? calculator.of(facts.lines) : [],
++      };
++    });
+   }
+ 
+   /**
+diff --git a/apps/api/src/modules/workflows/domain/order-state-machine.test.ts b/apps/api/src/modules/workflows/domain/order-state-machine.test.ts
+index b23d59879..993d1d09f 100644
+--- a/apps/api/src/modules/workflows/domain/order-state-machine.test.ts
++++ b/apps/api/src/modules/workflows/domain/order-state-machine.test.ts
+@@ -13,7 +13,6 @@ import {
+   DEFAULT_ORDER_FLOW_RULES,
+   holdKeyOf,
+   navisionStatusOf,
+-  needsStock,
+   TRANSITION_EVENTS,
+   waitingOnOf,
+   OrderStateMachine,
+@@ -1196,34 +1195,6 @@ describe("Business Central's Sales Header Status, where the states meet it (an a
+   });
+ });
+ 
+-describe("whether an order still needs goods from stock (#738)", () => {
+-  const untilPacked: readonly OrderStatus[] = [
+-    "Received",
+-    "Confirmed",
+-    "StockChecked",
+-    "AwaitingSpr",
+-    "SprApproved",
+-    "AwaitingPayment",
+-    "Paid",
+-  ];
+-
+-  it.each(ORDER_STATUSES.filter((status) => status !== "OnHold"))(
+-    "at %s: only until the warehouse has packed them, and not once it is cancelled",
+-    (status) => {
+-      expect(needsStock(snapshot(status))).toBe(untilPacked.includes(status));
+-    },
+-  );
+-
+-  it.each<[OrderStatus, boolean]>([
+-    ["StockChecked", true],
+-    ["Paid", true],
+-    ["Packing", false],
+-    ["Released", false],
+-  ])("on hold, it is where it was held: at %s", (resumeTo, needed) => {
+-    expect(needsStock(snapshot("OnHold", { resumeTo }))).toBe(needed);
+-  });
+-});
+-
+ describe("the step an order is on", () => {
+   const known = new Set(STARTER_SALES_STEPS.map((step) => step.key));
+ 
+diff --git a/apps/api/src/modules/workflows/domain/order-state-machine.ts b/apps/api/src/modules/workflows/domain/order-state-machine.ts
+index 35a79a3be..5abe342f2 100644
+--- a/apps/api/src/modules/workflows/domain/order-state-machine.ts
++++ b/apps/api/src/modules/workflows/domain/order-state-machine.ts
+@@ -480,36 +480,6 @@ export function navisionStatusOf(state: OrderSnapshot): NavisionStatus | null {
+   }
+ }
+ 
+-/** Whether an order still has goods to take from stock, by its status. */
+-const NEEDS_STOCK: Readonly<Record<OrderStatus, boolean>> = {
+-  Received: true,
+-  Confirmed: true,
+-  StockChecked: true,
+-  AwaitingSpr: true,
+-  SprApproved: true,
+-  AwaitingPayment: true,
+-  Paid: true,
+-  OnHold: true,
+-  // The warehouse has packed the goods, so today's stock no longer matters.
+-  Packing: false,
+-  Invoiced: false,
+-  Released: false,
+-  AwaitingShippingDocuments: false,
+-  Closed: false,
+-  Cancelled: false,
+-};
+-
+-/**
+- * Whether the order still needs goods from stock, so that it can be short of
+- * them. A held order is where it was held.
+- */
+-export function needsStock(
+-  state: Pick<OrderSnapshot, "status" | "resumeTo">,
+-): boolean {
+-  const status = state.status === "OnHold" ? state.resumeTo : state.status;
+-  return NEEDS_STOCK[status ?? "OnHold"];
+-}
+-
+ /**
+  * The order state machine for the sales flow, and the only code that decides
+  * an order's status. It is pure: each call takes the current state and returns
+diff --git a/apps/api/src/modules/workflows/workflow-order-status-reader.ts b/apps/api/src/modules/workflows/workflow-order-status-reader.ts
+index c0aacea51..8120ed961 100644
+--- a/apps/api/src/modules/workflows/workflow-order-status-reader.ts
++++ b/apps/api/src/modules/workflows/workflow-order-status-reader.ts
+@@ -4,7 +4,6 @@ import type {
+   OrderStatusReader,
+   ReportedOrderStatus,
+ } from "../checks/domain/order-status-reader.js";
+-import { needsStock } from "./domain/order-state-machine.js";
+ import {
+   OrderWorkflowService,
+   type OrderStatusView,
+@@ -62,17 +61,4 @@ export class WorkflowOrderStatusReader implements OrderStatusReader {
+     const views = await this.workflow.statusOfMany(orderNos);
+     return new Map([...views].map(([no, view]) => [no, reportOf(view)]));
+   }
+-
+-  /**
+-   * Those of these orders that need nothing more from stock: their goods are
+-   * packed, or they were cancelled. An order the machine never ran is not one.
+-   */
+-  async doneWithStock(
+-    orderNos: readonly string[],
+-  ): Promise<ReadonlySet<string>> {
+-    const views = await this.workflow.statusOfMany(orderNos);
+-    return new Set(
+-      [...views].filter(([, view]) => !needsStock(view)).map(([no]) => no),
+-    );
+-  }
+ }
+diff --git a/apps/web/src/features/directions/screens/order/LinesTable.tsx b/apps/web/src/features/directions/screens/order/LinesTable.tsx
+index 088e07954..cbe31e975 100644
+--- a/apps/web/src/features/directions/screens/order/LinesTable.tsx
++++ b/apps/web/src/features/directions/screens/order/LinesTable.tsx
+@@ -13,7 +13,6 @@ import {
+ import { formatQuantity } from "@/lib/format";
+ import { StatusChip } from "@/components/kit/StatusChip";
+ import { Amount } from "../orders/Amount";
+-import { isOverHere } from "../orders/orderRow";
+ 
+ /**
+  * The lines of the order as Business Central holds them: item, quantity, what is
+@@ -24,10 +23,6 @@ import { isOverHere } from "../orders/orderRow";
+ export function LinesTable({ detail }: { detail: SalesOrderDetail }) {
+   const { t } = useTranslation("directions-orders");
+   const currency = detail.currencyCode;
+-  const isOver = isOverHere({
+-    ...detail,
+-    ownerRole: detail.workflowOwnerRole,
+-  });
+   return (
+     <ScrollRegion label={t("order.lines.region")} className="od-lines-scroll">
+       <Table className="od-table od-lines">
+@@ -84,7 +79,7 @@ export function LinesTable({ detail }: { detail: SalesOrderDetail }) {
+                   </StatusChip>
+                 ) : (
+                   <span className="text-muted-foreground">
+-                    {t(isOver ? "cells.notNeeded" : "cells.covered")}
++                    {t("cells.covered")}
+                   </span>
+                 )}
+               </TableCell>
+diff --git a/apps/web/src/features/directions/screens/order/OrderPage.inFlow.test.tsx b/apps/web/src/features/directions/screens/order/OrderPage.inFlow.test.tsx
+index dfe161c65..01852ab83 100644
+--- a/apps/web/src/features/directions/screens/order/OrderPage.inFlow.test.tsx
++++ b/apps/web/src/features/directions/screens/order/OrderPage.inFlow.test.tsx
+@@ -124,22 +124,6 @@ describe("the page of an order typed in here that a team holds", () => {
+     ).toBeVisible();
+   });
+ 
+-  it.each<[string, Partial<OrderSpec>, string]>([
+-    ["an order a team holds", {}, "Covered"],
+-    [
+-      "a cancelled one, which needs none",
+-      { workflowLabel: "Cancelled", workflowOwner: undefined },
+-      "Not needed",
+-    ],
+-  ])("says of stock on the lines of %s: %s", async (_, patch, words) => {
+-    const spec = { ...HELD, ...patch };
+-    stubApi({ specs: [spec] });
+-    open(spec);
+-    const lines = await screen.findByRole("region", { name: "Order lines" });
+-    const line = within(lines).getByRole("row", { name: /I-0001/ });
+-    expect(within(line).getByText(words)).toBeVisible();
+-  });
+-
+   it("passes the accessibility check", async () => {
+     stubApi({ specs: [HELD] });
+     const { container } = open();
+diff --git a/apps/web/src/features/directions/screens/orders/OrderFigures.tsx b/apps/web/src/features/directions/screens/orders/OrderFigures.tsx
+index 114ecfbad..dc207915e 100644
+--- a/apps/web/src/features/directions/screens/orders/OrderFigures.tsx
++++ b/apps/web/src/features/directions/screens/orders/OrderFigures.tsx
+@@ -4,7 +4,7 @@ import { formatQuantity } from "@/lib/format";
+ import { StatusChip } from "@/components/kit/StatusChip";
+ import { Amount } from "./Amount";
+ import { shortSentence } from "./stockText";
+-import { ageInDays, isOverHere, type OrderRow } from "./orderRow";
++import { ageInDays, type OrderRow } from "./orderRow";
+ 
+ /**
+  * How old the order is in days, with a chip when the tracker says it is
+@@ -38,17 +38,13 @@ export function ValueCell({ row }: { row: OrderRow }) {
+  * What the order is short of: a chip with the quantity, and under it the first
+  * item and how many more are short, in words a keyboard or a phone can read
+  * (a tooltip alone would not reach them). The sentence in full is the
+- * tooltip and the export. An order that is over is not covered: it needs none.
++ * tooltip and the export.
+  */
+ export function StockCell({ row }: { row: OrderRow }) {
+   const { t } = useTranslation("directions-orders");
+   const gap = row.shortage;
+   if (!gap) {
+-    return (
+-      <span className="text-muted-foreground">
+-        {t(isOverHere(row) ? "cells.notNeeded" : "cells.covered")}
+-      </span>
+-    );
++    return <span className="text-muted-foreground">{t("cells.covered")}</span>;
+   }
+   return (
+     <span className="od-stock" title={shortSentence(row, t)}>
+diff --git a/apps/web/src/features/directions/screens/orders/orderColumns.test.tsx b/apps/web/src/features/directions/screens/orders/orderColumns.test.tsx
+index ebf646c82..046f1365e 100644
+--- a/apps/web/src/features/directions/screens/orders/orderColumns.test.tsx
++++ b/apps/web/src/features/directions/screens/orders/orderColumns.test.tsx
+@@ -141,17 +141,4 @@ describe("the Stock cell", () => {
+     render(<StockCell row={{ ...base, shortage: null, shortageCount: 0 }} />);
+     expect(screen.getByText("Covered")).toBeVisible();
+   });
+-
+-  it("says that a cancelled order needs none, not that stock covers it", () => {
+-    const cancelled: OrderRow = {
+-      ...base,
+-      captureState: "submitted",
+-      workflowStatus: "Cancelled",
+-      shortage: null,
+-      shortageCount: 0,
+-    };
+-    render(<StockCell row={cancelled} />);
+-    expect(screen.getByText("Not needed")).toBeVisible();
+-    expect(screen.queryByText("Covered")).toBeNull();
+-  });
+ });
+diff --git a/apps/web/src/features/directions/screens/orders/orderRow.test.ts b/apps/web/src/features/directions/screens/orders/orderRow.test.ts
+index 1ebdd7d37..b29bdfff2 100644
+--- a/apps/web/src/features/directions/screens/orders/orderRow.test.ts
++++ b/apps/web/src/features/directions/screens/orders/orderRow.test.ts
+@@ -4,12 +4,10 @@ import type {
+   TrackerOrder,
+ } from "@orderpilot/shared";
+ import { describe, expect, it } from "vitest";
+-import { must } from "@/test/must";
+ import {
+   ageInDays,
+   isHeldUp,
+   isOpen,
+-  isOverHere,
+   isTypedHere,
+   isUntracked,
+   joinOrders,
+@@ -222,21 +220,6 @@ describe("who holds an order the tracker does not know (prompt 020)", () => {
+     expect(cancelled && isOpen(cancelled)).toBe(false);
+   });
+ 
+-  it("says that an order entered here is over once it is void, cancelled or closed", () => {
+-    const isOver = (patch: Partial<SalesOrderRow>) => {
+-      const [row] = join([stored({ workflowOwnerRole: null, ...patch })]);
+-      return isOverHere(must(row));
+-    };
+-    // Cancelled or closed: it keeps its label, and no team holds it.
+-    expect(isOver({})).toBe(true);
+-    expect(isOver({ captureState: "void", workflowStatus: null })).toBe(true);
+-
+-    expect(isOver({ workflowOwnerRole: "WAREHOUSE" })).toBe(false);
+-    expect(isOver({ workflowStatus: null })).toBe(false);
+-    expect(isOver({ captureState: "draft", workflowStatus: null })).toBe(false);
+-    expect(isOver({ source: "sample", captureState: null })).toBe(false);
+-  });
+-
+   it("names nobody for an order no team holds", () => {
+     const [row] = join([
+       stored({ workflowStatus: null, workflowOwnerRole: null }),
+diff --git a/apps/web/src/features/directions/screens/orders/orderRow.ts b/apps/web/src/features/directions/screens/orders/orderRow.ts
+index a7f6ddb0e..7d32a822d 100644
+--- a/apps/web/src/features/directions/screens/orders/orderRow.ts
++++ b/apps/web/src/features/directions/screens/orders/orderRow.ts
+@@ -112,7 +112,9 @@ export function isHeldUp(row: OrderRow): boolean {
+  * order the workflow has finished with keeps its label and has no team.
+  */
+ export function isOpen(row: OrderRow): boolean {
+-  return row.step === null ? !isOverHere(row) : row.step < ALL_DONE;
++  if (row.step !== null) return row.step < ALL_DONE;
++  if (isInFlowHere(row)) return row.ownerRole !== null;
++  return row.captureState !== "void";
+ }
+ 
+ /** What the rules below read: the order's entry state, its source and area 2's label. */
+@@ -143,18 +145,6 @@ export function isInFlowHere(row: EntryFacts): boolean {
+   return row.source === "stored" && row.workflowStatus !== null;
+ }
+ 
+-/**
+- * An order entered here that is void, cancelled or closed. No team holds it,
+- * and it takes nothing more from stock.
+- */
+-export function isOverHere(
+-  row: EntryFacts & { ownerRole: Role | null },
+-): boolean {
+-  return (
+-    row.captureState === "void" || (isInFlowHere(row) && row.ownerRole === null)
+-  );
+-}
+-
+ /**
+  * An order the tracker has never heard of: a draft is still being entered, a
+  * void one was dropped before it started, and a submitted one is not in the
+diff --git a/apps/web/src/features/drafts/MessagesNotes.tsx b/apps/web/src/features/drafts/MessagesNotes.tsx
+index 701e3175b..2bfe78aa0 100644
+--- a/apps/web/src/features/drafts/MessagesNotes.tsx
++++ b/apps/web/src/features/drafts/MessagesNotes.tsx
+@@ -3,6 +3,7 @@ import { Mail, TriangleAlert } from "lucide-react";
+ import type { Ref } from "react";
+ import { useTranslation } from "react-i18next";
+ import { Button } from "@/components/ui/button";
++import { isInFlowHere } from "@/features/directions/screens/orders/orderRow";
+ import type { DraftRights } from "./useDraftRights";
+ 
+ /** Which sentence an order that is not a submitted one gets. */
+@@ -33,6 +34,10 @@ export function MessagesNotes({
+ }) {
+   const { t } = useTranslation("drafts");
+   const sentence = orderSentence(detail);
++  // A cancelled or closed order keeps its shortage, but no team holds it.
++  const short =
++    detail?.shortage &&
++    !(isInFlowHere(detail) && detail.workflowOwnerRole === null);
+   return (
+     <>
+       <div className="space-y-1">
+@@ -61,7 +66,7 @@ export function MessagesNotes({
+           {t("new")}
+         </Button>
+       ) : null}
+-      {rights.create && detail?.shortage ? (
++      {rights.create && short ? (
+         <div className="fs-14 flex flex-wrap items-center gap-x-s2 gap-y-1 rounded-md border border-warning/40 bg-warning-surface p-s2">
+           <p className="flex items-start gap-2">
+             <TriangleAlert
+diff --git a/apps/web/src/features/drafts/MessagesTab.test.tsx b/apps/web/src/features/drafts/MessagesTab.test.tsx
+index 97b364857..a4edb5c81 100644
+--- a/apps/web/src/features/drafts/MessagesTab.test.tsx
++++ b/apps/web/src/features/drafts/MessagesTab.test.tsx
+@@ -162,6 +162,34 @@ describe("the Messages tab", () => {
+     expect(revise).toHaveFocus();
+   });
+ 
++  it.each<[string, "SUPPORT" | null, boolean]>([
++    ["a cancelled or closed", null, false],
++    ["a held", "SUPPORT", true],
++  ])(
++    "asks for a revised PO on %s order only while a team holds it",
++    async (_, team, shown) => {
++      serveDrafts({
++        detail: submittedDetail({
++          workflowStatus: team ? "Waiting for stock" : "Cancelled",
++          workflowOwnerRole: team,
++          shortage: {
++            itemNo: "I-0001",
++            ordered: "5",
++            availableStock: "2",
++            shortBy: "3",
++          },
++          shortageCount: 1,
++        }),
++      });
++      renderMessages();
++      await screen.findByText(/No message has been written/);
++      expect(
++        screen.queryByText("The order asks for more than is in stock.") !==
++          null,
++      ).toBe(shown);
++    },
++  );
++
+   it("keeps focus on the panel's heading through a change of page", async () => {
+     serveDrafts({ drafts: [draft()], total: 51 });
+     const user = userEvent.setup();
+diff --git a/apps/web/src/locales/en/directions-orders.json b/apps/web/src/locales/en/directions-orders.json
+index ef52ac58c..9887ed258 100644
+--- a/apps/web/src/locales/en/directions-orders.json
++++ b/apps/web/src/locales/en/directions-orders.json
+@@ -161,7 +161,6 @@
+     "notEntered": "Not entered here",
+     "hidden": "Hidden",
+     "covered": "Covered",
+-    "notNeeded": "Not needed",
+     "short": "Short {{quantity}}",
+     "shortLine": "Short by {{quantity}} of {{itemNo}}",
+     "shortLineMore_one": "Short by {{quantity}} of {{itemNo}} and {{count}} more item",
+diff --git a/packages/shared/src/orders.ts b/packages/shared/src/orders.ts
+index deaf2deaa..d33fdfef9 100644
+--- a/packages/shared/src/orders.ts
++++ b/packages/shared/src/orders.ts
+@@ -83,7 +83,7 @@ export const salesOrderRowSchema = z.object({
+   /** Masked with the selling price: a total gives the prices away. */
+   amount: maskedFieldSchema,
+   currencyCode: z.string().min(1),
+-  /** The largest gap, or null when stock covers the order or it needs no more of it. */
++  /** The largest gap, or null when stock covers the order. */
+   shortage: salesOrderShortageSchema.nullable(),
+   /** How many items are short in all. */
+   shortageCount: z.int().min(0),
