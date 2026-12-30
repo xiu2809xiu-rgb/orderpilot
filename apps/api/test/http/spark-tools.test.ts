@@ -104,7 +104,8 @@ describe("Spark's tools, answering through the offline mock", () => {
   });
 
   it("answers the HP monitors question from the item list's own figures, cites the item, and records the step", async () => {
-    // What the Items page says, asked as the same role.
+    // What the Items page says, asked as the same role. The question says
+    // "HP monitors", which stands on no item in one piece.
     const page = itemListSchema.parse(
       (
         await call(
