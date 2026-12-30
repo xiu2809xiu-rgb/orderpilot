@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Kpi } from "@orderpilot/shared";
+import { KpiTargetStatus } from "./KpiTargetStatus";
 import { KpiSparkline } from "./KpiSparkline";
 
 /**
@@ -38,6 +39,14 @@ export default function KpiBars({ measures }: { measures: readonly Kpi[] }) {
                 <span className="font-medium">{kpi.label}</span>{" "}
                 <span className="text-muted-foreground">({kpi.unit})</span>
               </figcaption>
+              <p className="fs-14 text-muted-foreground">
+                {t("kpi.target")}:{" "}
+                {kpi.target === undefined
+                  ? t("kpi.notSet")
+                  : `${String(kpi.target)} ${kpi.unit}`}
+                {" · "}
+                <KpiTargetStatus kpi={kpi} />
+              </p>
               <div
                 role="img"
                 aria-label={t("kpi.chartLabel", {

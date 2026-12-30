@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { Kpi } from "@orderpilot/shared";
 import { ScrollRegion } from "@/components/common";
+import { formatDay } from "@/lib/format";
+import { KpiTargetStatus } from "./KpiTargetStatus";
 import {
   Table,
   TableBody,
@@ -27,6 +29,11 @@ export function KpiTable({ measures }: { measures: readonly Kpi[] }) {
             <TableHead scope="col" className="text-right">
               {t("kpi.withOrderPilot")}
             </TableHead>
+            <TableHead scope="col" className="text-right">
+              {t("kpi.colTarget")}
+            </TableHead>
+            <TableHead scope="col">{t("kpi.colTargetStatus")}</TableHead>
+            <TableHead scope="col">{t("trend.title")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -39,6 +46,30 @@ export function KpiTable({ measures }: { measures: readonly Kpi[] }) {
               </TableCell>
               <TableCell className="text-right tabular-nums">
                 {kpi.withOrderPilot}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {kpi.target === undefined
+                  ? t("kpi.notSet")
+                  : `${String(kpi.target)} ${kpi.unit}`}
+              </TableCell>
+              <TableCell>
+                <KpiTargetStatus kpi={kpi} />
+              </TableCell>
+              <TableCell>
+                {kpi.weekly?.length ? (
+                  <ul className="space-y-1">
+                    {kpi.weekly.map((point) => (
+                      <li
+                        key={point.weekStart}
+                        className="whitespace-nowrap tabular-nums"
+                      >
+                        {formatDay(point.weekStart)}: {point.value}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  t("trend.noData")
+                )}
               </TableCell>
             </TableRow>
           ))}

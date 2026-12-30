@@ -95,13 +95,25 @@ describe("the KPI dashboard", () => {
 
   it("offers the same figures as a table", async () => {
     await i18n.loadNamespaces(["insights", "common"]);
-    server.use(getInsightsKpisMockHandler(kpis()));
+    const set = kpis();
+    const [first] = set.data.measures;
+    if (!first) throw new Error("A measure is needed.");
+    first.target = 9;
+    first.weekly = [
+      { weekStart: "2026-12-07", value: 18 },
+      { weekStart: "2026-12-14", value: 14 },
+    ];
+    server.use(getInsightsKpisMockHandler(set));
     renderPage();
     await userEvent.click(
       await screen.findByRole("button", { name: "Show as a table" }),
     );
     const table = screen.getByRole("table", { name: "The five measures" });
     expect(within(table).getAllByRole("row")).toHaveLength(6);
+    expect(within(table).getByText("9 minutes per order")).toBeVisible();
+    expect(within(table).getByText("Missed target")).toBeVisible();
+    expect(within(table).getByText(/: 18$/)).toBeVisible();
+    expect(within(table).getByText(/: 14$/)).toBeVisible();
   });
 
   it("shows an empty state when there are no measures", async () => {
