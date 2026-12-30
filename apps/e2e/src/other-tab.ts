@@ -19,6 +19,22 @@ export async function signInAtAnotherTab(
 }
 
 /**
+ * Somebody turns to another tab, and then back to this one. A browser that
+ * draws no window keeps every tab in front, so the page is told of it here.
+ */
+export async function leaveAndComeBack(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const state of ["hidden", "visible"]) {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: state,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+  });
+}
+
+/**
  * From now on nobody tells the page who is signed in, until the test lets them.
  * It would find out by itself, with the next thing it asks for, so a test in
  * which a press comes first has to keep that answer back.

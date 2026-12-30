@@ -98,6 +98,39 @@ describe("a session that a renewal brings", () => {
   });
 });
 
+describe("a renewal that finds the tab under its sign-in dialog", () => {
+  const status = () => useSessionStore.getState().status;
+
+  it("opens it again for the same person, and asks for what was refused there", () => {
+    const again = vi.spyOn(queryClient, "invalidateQueries");
+    const { told, stop } = shell();
+    stopListening = stop;
+    useSessionStore.getState().setExpired();
+    adoptRenewed({ ...support });
+    expect(status()).toBe("active");
+    expect(again).toHaveBeenCalledExactlyOnceWith();
+    expect(told).not.toHaveBeenCalled();
+    again.mockRestore();
+  });
+
+  it("gives it to somebody else, and tells the shell", () => {
+    const { told, stop } = shell();
+    stopListening = stop;
+    useSessionStore.getState().setExpired();
+    adoptRenewed(finance);
+    expect(status()).toBe("active");
+    expect(personNow()).toBe("FINANCE");
+    expect(told).toHaveBeenCalledExactlyOnceWith(finance);
+  });
+
+  it("asks for nothing again when the session was open all the time", () => {
+    const again = vi.spyOn(queryClient, "invalidateQueries");
+    adoptRenewed({ ...support });
+    expect(again).not.toHaveBeenCalled();
+    again.mockRestore();
+  });
+});
+
 describe("the messages in the corner", () => {
   it("go with the person they were for, and an Undo with them", () => {
     toast.done("SO-0006 confirmed", { undo: vi.fn() });

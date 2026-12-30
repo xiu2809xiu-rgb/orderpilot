@@ -58,8 +58,16 @@ export function onTakenOver(listener: TakenOverListener): () => void {
 /**
  * Takes in the session that a renewal has brought. It is another person's only
  * when somebody has signed in elsewhere: at another tab, or here a moment ago.
+ * A tab under its sign-in dialog comes back by it, whoever has signed in.
  */
 export function adoptRenewed(session: Session): void {
-  if (!adoptSession(session) || signInsHere > 0) return;
-  for (const listener of [...listeners]) listener(session);
+  const wasOver = useSessionStore.getState().status === "expired";
+  const isAnother = adoptSession(session);
+  if (signInsHere > 0) return;
+  if (isAnother) {
+    for (const listener of [...listeners]) listener(session);
+  } else if (wasOver) {
+    // What the page asked for under the dialog was refused.
+    void queryClient.invalidateQueries();
+  }
 }

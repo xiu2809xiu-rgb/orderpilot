@@ -187,17 +187,21 @@ export class ApiClient {
     this.#refreshing = null;
   }
 
-  /** Call after sign-out or when the session ended. */
+  /** Call after a sign-out, or when nobody turns out to be signed in: the tab is nobody's. */
   markSessionEnded(): void {
+    this.#stopRenewing();
+    this.#known = undefined;
+  }
+
+  #stopRenewing(): void {
     this.#sessionStarted = false;
     this.#sessionEnded = true;
-    this.#known = undefined;
   }
 
   /**
    * True when a session was started here, or the readable CSRF cookie says one
    * exists (after a reload). With neither there is nothing to refresh, and once
-   * a session has ended nothing is tried until a new sign-in.
+   * a session has ended nothing is renewed until a new sign-in.
    */
   hasSession(): boolean {
     if (this.#sessionEnded) return false;
@@ -379,12 +383,10 @@ export class ApiClient {
    * there was no answer, or nobody is signed in any more.
    */
   async catchUp(): Promise<boolean> {
-    if (
-      this.#known === undefined ||
-      this.#known === this.#readCookie(COOKIES.csrf)
-    ) {
-      return true;
-    }
+    const now = this.#readCookie(COOKIES.csrf);
+    if (this.#known === undefined || this.#known === now) return true;
+    // That it is over is known here, and nobody has signed in since.
+    if (this.#sessionEnded && now === undefined) return false;
     return (await this.refresh(this.#known)).outcome === "renewed";
   }
 
@@ -395,7 +397,9 @@ export class ApiClient {
       return { outcome: "renewed" };
     } catch (error) {
       if (!endsSession(error)) return { outcome: "failed", error };
-      this.markSessionEnded();
+      // The page stays open under its sign-in dialog, so the client still knows
+      // whose it is and by which session: somebody may sign in at another tab.
+      this.#stopRenewing();
       this.#options.onSessionEnded?.(error);
       return { outcome: "ended", error };
     }

@@ -17,6 +17,7 @@ import { onTakenOver } from "./adopt-session";
 import {
   bootstrapSession,
   demoLogin,
+  login,
   logout,
   openAgain,
   resetBootstrap,
@@ -296,42 +297,51 @@ describe("a sign-in while a session is open", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("is not taken for one at another tab when a request learns of it first", async () => {
-    stubAuth();
-    const finance = sessionFor("FINANCE");
-    const warehouse = sessionFor("WAREHOUSE");
-    useSessionStore.getState().setSession(finance);
-    document.cookie = "op_csrf=finances";
-    apiClient.markSessionStarted(finance.user.id);
-    const elsewhere = vi.fn();
-    const stop = onTakenOver(elsewhere);
-    onTestFinished(() => {
-      stop();
-      document.cookie = "op_csrf=; Max-Age=0";
-    });
-    const answer = () => json(200, { data: warehouse });
-    let answerTheSignIn: () => void = () => undefined;
-    vi.mocked(fetch)
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            answerTheSignIn = () => {
-              resolve(answer());
-            };
-          }),
-      )
-      .mockImplementationOnce(() => Promise.resolve(answer()));
+  it.each([
+    ["of a demo role", () => demoLogin("WAREHOUSE")],
+    [
+      "with a password",
+      () => login({ email: "synthetic@example.test", password: "synthetic" }),
+    ],
+  ])(
+    "%s is not taken for one at another tab when a request learns of it first",
+    async (_how, signInNow) => {
+      stubAuth();
+      const finance = sessionFor("FINANCE");
+      const warehouse = sessionFor("WAREHOUSE");
+      useSessionStore.getState().setSession(finance);
+      document.cookie = "op_csrf=finances";
+      apiClient.markSessionStarted(finance.user.id);
+      const elsewhere = vi.fn();
+      const stop = onTakenOver(elsewhere);
+      onTestFinished(() => {
+        stop();
+        document.cookie = "op_csrf=; Max-Age=0";
+      });
+      const answer = () => json(200, { data: warehouse });
+      let answerTheSignIn: () => void = () => undefined;
+      vi.mocked(fetch)
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              answerTheSignIn = () => {
+                resolve(answer());
+              };
+            }),
+        )
+        .mockImplementationOnce(() => Promise.resolve(answer()));
 
-    const signIn = demoLogin("WAREHOUSE");
-    // The browser has the new cookies before the page has read the answer.
-    document.cookie = "op_csrf=warehouses";
-    await apiClient.catchUp();
-    expect(useSessionStore.getState().session?.user.role).toBe("WAREHOUSE");
-    answerTheSignIn();
-    await signIn;
+      const signIn = signInNow();
+      // The browser has the new cookies before the page has read the answer.
+      document.cookie = "op_csrf=warehouses";
+      await apiClient.catchUp();
+      expect(useSessionStore.getState().session?.user.role).toBe("WAREHOUSE");
+      answerTheSignIn();
+      await signIn;
 
-    expect(elsewhere).not.toHaveBeenCalled();
-  });
+      expect(elsewhere).not.toHaveBeenCalled();
+    },
+  );
 
   it("does not empty anything before the sign-in has been answered", async () => {
     stubAuth();

@@ -155,6 +155,61 @@ describe("a tab that is left open, when somebody else signs in at another", () =
     expect(sent()).not.toContain("POST /auth/refresh");
   });
 
+  describe("after its own session was over", () => {
+    const signInDialog = () =>
+      screen.queryByRole("dialog", { name: "Your session ended" });
+
+    /** Support has typed 5. Then they sign out at the other tab, and this one finds its session over. */
+    async function leftUnderTheDialog() {
+      const user = userEvent.setup();
+      const view = supportOpens(ORDER);
+      const box = await quantity();
+      await user.clear(box);
+      await user.type(box, "5");
+      view.state.session = null;
+      document.cookie = "op_csrf=; Max-Age=0";
+      await act(() => apiClient.catchUp());
+      await waitFor(() => {
+        expect(signInDialog()).toBeVisible();
+      });
+      return view;
+    }
+
+    it("comes back as it was left when the same person signs in again at the other", async () => {
+      const { signInElsewhere, sent } = await leftUnderTheDialog();
+      const asked = () =>
+        sent().filter((request) => request === `GET ${ORDER}`).length;
+      const before = asked();
+      signInElsewhere("SUPPORT");
+      await act(() => apiClient.catchUp());
+
+      await waitFor(() => {
+        expect(signInDialog()).toBeNull();
+      });
+      expect(await quantity()).toHaveValue("5");
+      await waitFor(() => {
+        expect(asked()).toBe(before + 1);
+      });
+      expect(screen.queryByText(/^You are now/)).toBeNull();
+    });
+
+    it("becomes somebody else's when they sign in at the other", async () => {
+      const { signInElsewhere, router } = await leftUnderTheDialog();
+      signInElsewhere("FINANCE");
+      await act(() => apiClient.catchUp());
+
+      await saysWhose("You are now Grace Ong, Finance");
+      expect(signInDialog()).toBeNull();
+      expect(router.state.location.pathname).toBe(ORDER);
+      await waitFor(() => {
+        expect(screen.queryByDisplayValue("5")).toBeNull();
+      });
+      await waitFor(() => {
+        expect(screen.getByRole("main")).toHaveFocus();
+      });
+    });
+  });
+
   it("says nothing when it was the same person who signed in again", async () => {
     const user = userEvent.setup();
     const { signInElsewhere, changes } = supportOpens(ORDER);

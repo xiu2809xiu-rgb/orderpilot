@@ -32,8 +32,10 @@ export function demoLogin(role: Role): Promise<Session> {
   );
 }
 
-export async function login(body: LoginRequest): Promise<Session> {
-  return finishSignIn((await apiClient.call(authRoutes.login, body)).data);
+export function login(body: LoginRequest): Promise<Session> {
+  return signInHere(async () =>
+    finishSignIn((await apiClient.call(authRoutes.login, body)).data),
+  );
 }
 
 /**

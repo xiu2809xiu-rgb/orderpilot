@@ -4,6 +4,7 @@ import {
   checkPage,
   expect,
   keepWhoIsSignedInBack,
+  leaveAndComeBack,
   signInAs,
   signInAtAnotherTab,
   storeNewDraft,
@@ -11,6 +12,7 @@ import {
   test,
   untilQuiet,
 } from "../src/index.js";
+import { takeProblems } from "../src/watch.js";
 
 // Somebody signs in at another tab of the same browser. A tab that still shows
 // the person before must not send what they press as the new one (#715). Each
@@ -100,4 +102,46 @@ test("a tab that nobody touches becomes the new person's as well, and goes Home"
     }),
   ).toBeVisible();
   await checkPage(page);
+});
+
+test("a tab whose person has signed out at another one becomes the next person's", async ({
+  page,
+  context,
+}) => {
+  await signInAs(page, "SUPPORT", { fresh: true });
+  await page.goto("/workflows");
+  await expect(page.locator(".dx-person")).toContainText("Mei Tan");
+  await untilQuiet(page);
+  const other = await context.newPage();
+  await other.goto("/");
+
+  await test.step("Support signs out at the other tab, and this one finds its session over", async () => {
+    await other.getByRole("button", { name: "Account menu" }).click();
+    await other.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(other).toHaveURL((url) => url.pathname === "/login");
+    await leaveAndComeBack(page);
+    await expect(
+      page.getByRole("dialog", { name: "Your session ended" }),
+    ).toBeVisible();
+    // The server refuses to renew a session that has no cookies.
+    for (const problem of takeProblems(page)) {
+      expect(problem).toContain("403 from POST /api/v1/auth/refresh");
+    }
+  });
+
+  await test.step("Finance signs in there, and somebody comes back to this tab", async () => {
+    await other.getByRole("button", { name: "Finance" }).click();
+    await expect(other.locator(".dx-person")).toContainText("Grace Ong");
+    await other.close();
+    await leaveAndComeBack(page);
+
+    await expect(
+      page.getByText("You are now Grace Ong, Finance"),
+    ).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator(".dx-person")).toContainText("Grace Ong");
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+    await expect(page.locator("main")).toBeFocused();
+    await checkPage(page);
+  });
 });

@@ -485,13 +485,22 @@ describe("ApiClient.catchUp, for what asks by itself", () => {
     expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
   });
 
-  it("ends the session when another tab signed out", async () => {
-    const { client, cookies, onSessionEnded } = signedIn([
-      () => reply(401, errorBody("SESSION_EXPIRED")),
-    ]);
+  it("ends the session when another tab signed out, and asks no more until somebody signs in", async () => {
+    const { client, fetchMock, cookies, onSessionEnded, onSessionRefreshed } =
+      signedIn([
+        () => reply(401, errorBody("SESSION_EXPIRED")),
+        () => reply(200, { data: other }),
+      ]);
     delete cookies.op_csrf;
     expect(await client.catchUp()).toBe(false);
+    expect(await client.catchUp()).toBe(false);
+    expect(asked(fetchMock)).toEqual(["/auth/refresh"]);
     expect(onSessionEnded).toHaveBeenCalledOnce();
+
+    cookies.op_csrf = "theirs";
+    expect(await client.catchUp()).toBe(true);
+    expect(asked(fetchMock)).toEqual(["/auth/refresh", "/auth/me"]);
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
   });
 
   it("has nothing to catch up with once this tab has signed out", async () => {
@@ -654,6 +663,51 @@ describe("ApiClient, for a page that may be somebody else's by now", () => {
       "/auth/refresh",
     ]);
     expect(onSessionEnded).toHaveBeenCalledOnce();
+  });
+
+  describe("whose own session is over", () => {
+    /** The server says no, and takes the cookies back, as it does. */
+    async function endedTab(next: (() => Response | Promise<Response>)[]) {
+      const tab = supportsTab([over, over, ...next]);
+      await expect(press(tab.client)).rejects.toMatchObject({
+        code: "SESSION_EXPIRED",
+      });
+      delete tab.cookies.op_csrf;
+      expect(tab.onSessionEnded).toHaveBeenCalledOnce();
+      tab.fetchMock.mockClear();
+      return tab;
+    }
+
+    it("sends nothing as somebody who has signed in at another tab since", async () => {
+      const { client, fetchMock, cookies, onSessionRefreshed } = await endedTab(
+        [me(other)],
+      );
+      cookies.op_csrf = "theirs";
+      await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+      expect(asked(fetchMock)).toEqual(["/auth/me"]);
+      expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+    });
+
+    it("goes on when it is the same person who has", async () => {
+      const { client, fetchMock, cookies, onSessionRefreshed } = await endedTab(
+        [me(session), ok],
+      );
+      cookies.op_csrf = "supports again";
+      await press(client);
+      expect(asked(fetchMock)).toEqual(["/auth/me", "/orders/SO-0006/cancel"]);
+      expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(session);
+      expect(client.hasSession()).toBe(true);
+    });
+
+    it("leaves it to the server to refuse while nobody has", async () => {
+      const { client, fetchMock, onSessionEnded } = await endedTab([over]);
+      await expect(press(client)).rejects.toMatchObject({
+        code: "SESSION_EXPIRED",
+      });
+      // No second try to renew what is over.
+      expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel"]);
+      expect(onSessionEnded).toHaveBeenCalledOnce();
+    });
   });
 
   it("asks again when somebody signs in while it learns who is there", async () => {
