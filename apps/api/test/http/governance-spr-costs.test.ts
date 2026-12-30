@@ -6,7 +6,13 @@ import { demoEmail } from "../../src/auth/demo-accounts.js";
 import { ApprovalSetupRepository } from "../../src/modules/governance/approval-setup.repository.js";
 import { SprRecordRepository } from "../../src/modules/workflows/spr-record.repository.js";
 import { UserRepository } from "../../src/users/user.repository.js";
-import { API, call, demoSignIn, type Browser } from "../support/auth.js";
+import {
+  API,
+  adminByPassword,
+  call,
+  demoSignIn,
+  type Browser,
+} from "../support/auth.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 
@@ -111,10 +117,10 @@ describe("an SPR's cost and amount, masked by the caller's role (#382)", () => {
       "FINANCE",
       "WAREHOUSE",
       "LOGISTICS",
-      "SYSTEM_ADMIN",
     ] as const) {
       sessions.set(role, await demoSignIn(t, role));
     }
+    sessions.set("SYSTEM_ADMIN", await adminByPassword(t));
   });
   afterAll(async () => {
     await t.close();
