@@ -117,17 +117,19 @@ describe("the rows that a search finds", () => {
     expect(search("hp 24 inch")).toEqual(["I-0025"]);
     expect(search("inch hp")).toEqual(["I-0025", "I-0022"]);
     expect(search("hp printer")).toEqual([]);
+    // The marks around a word are not a part of it.
+    expect(search("(I-0025), monitor")).toEqual(["I-0025"]);
   });
 
   it("have a word where a word begins, and not in the middle of a number", () => {
     // "24" is in the number of the other switch, which has 8 ports.
     expect(search("24 port switch")).toEqual(["I-0218"]);
-    expect(search("switch 24")).toEqual(["I-0218"]);
+    // And the number of the 24-port one ends in "8".
+    expect(search("8 port")).toEqual(["I-0244"]);
   });
 
   it("are none for a number that nothing has, though its two halves stand in other numbers", () => {
     expect(search("I-0124")).toEqual([]);
-    expect(search("(I-0025), monitor")).toEqual(["I-0025"]);
   });
 
   it("have the thing itself when somebody types more than one of it", () => {
@@ -168,7 +170,7 @@ describe("the rows that a search finds", () => {
     expect(found(rows, "ae", (row) => row)).toEqual(rows);
   });
 
-  it("are none when no word was typed", () => {
+  it("are none for marks alone that stand in no row", () => {
     expect(search("--")).toEqual([]);
     expect(search("(")).toEqual([]);
   });

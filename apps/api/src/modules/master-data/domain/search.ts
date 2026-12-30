@@ -29,7 +29,7 @@ export interface SearchFields {
  * looked for in one piece first. Only when no row has that are its words looked
  * for one by one, so that "monitor HP" and "HP monitors" find an HP Monitor,
  * while a search that finds something finds no more than that. Because of that
- * step it takes the rows that the list's filters have left, and never all rows.
+ * step it comes after the list's filters, and never before them.
  */
 export function found<Row>(
   rows: readonly Row[],
