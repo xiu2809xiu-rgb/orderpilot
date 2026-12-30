@@ -87,7 +87,7 @@ test.describe("the other pages, on the same ground", () => {
     { role: "SUPPORT", path: "/orders?source=sample", name: "orders" },
     { role: "SUPPORT", path: "/upload", name: "upload" },
     { role: "SUPPORT", path: "/settings", name: "settings" },
-    { role: "MANAGEMENT", path: "/insights", name: "kpis" },
+    { role: "APPROVER", path: "/insights", name: "kpis" },
   ] as const) {
     test(name, async ({ page, picture }) => {
       if (name === "kpis") {

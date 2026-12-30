@@ -80,7 +80,7 @@ const PAGES: readonly ListPage[] = [
   {
     name: "Audit",
     path: "/audit",
-    role: "AUDITOR",
+    role: "SYSTEM_ADMIN",
     list: /\/api\/v1\/audit\/events(\?|$)/,
     pill: true,
     more: false,
