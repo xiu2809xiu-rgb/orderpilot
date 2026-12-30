@@ -115,6 +115,7 @@ It asks which provider (`gemini`, the default, `groq` or `anthropic`), then the 
 - **It sends nothing anywhere.** The key is checked by the gateway, not by this command: restart the API (Ctrl+C on `pnpm dev`, then start it again), sign in as System admin and send the probe request in `apps/api/requests/ai.http`. The answer says `ok`, `error` or `timeout` with a reason code, and never a key.
 - **Where it can be overruled.** A variable set in your shell wins over the file, and `apps/api/.env`, if you have one, is read before the root `.env`. The command says so when it sees either.
 - **Only synthetic data may be sent to a real provider,** and a free tier may keep what it is sent.
+- **Before a real one goes live, Spark has to pass its test questions with it.** `pnpm eval:spark` asks them ([how](docs/ai/eval-runbook.md#sparks-test-questions)). It costs money, so ask Richie first.
 
 ### Change a port
 
