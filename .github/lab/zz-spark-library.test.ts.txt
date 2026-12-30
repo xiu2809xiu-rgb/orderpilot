@@ -1,0 +1,262 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import type { Role } from "@orderpilot/shared";
+import { afterAll, expect, it } from "vitest";
+import { askAll } from "../../eval/spark/question-run.js";
+import { SPARK_QUESTIONS } from "../../eval/spark/questions/index.js";
+import { whatIsWrong } from "../../eval/spark/run-report.js";
+import { SparkApp } from "../../eval/spark/spark-app.js";
+import {
+  LlmProvider,
+  type AiStepRequest,
+  type AiStepResult,
+  type AiStreamPart,
+} from "../../src/modules/ai/domain/llm-provider.js";
+import {
+  MOCK_MODEL,
+  MockLlmProvider,
+} from "../../src/modules/ai/providers/mock-llm-provider.js";
+import { MockScriptRegistry } from "../../src/modules/ai/providers/mock-scripts.js";
+import { prismaOf } from "../support/documents.js";
+import { listen } from "../support/live-page.js";
+import { resetTestData } from "../support/reset.js";
+import { ScriptedProvider, toolResultsIn } from "../support/spark.js";
+import { createTestApp, type TestApp } from "../support/test-app.js";
+
+// Lab only: what Spark's tools answer, for people who play Spark, and what the mock says.
+const OUT = resolve(import.meta.dirname, "../../../../lab-out");
+const keep = (name: string, value: unknown): void => {
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(resolve(OUT, name), JSON.stringify(value, null, 1));
+};
+const READING = {
+  DOCUMENT_READ_ENABLED: "true",
+  SPARK_QUESTIONS_PER_MINUTE: "10000",
+  SPARK_QUESTIONS_PER_DAY: "10000",
+};
+let t: TestApp | undefined;
+afterAll(async () => {
+  await t?.close();
+});
+
+/** The app's own mock with every script of the app, and each request kept. */
+class Recorder extends LlmProvider {
+  readonly name = "mock" as const;
+  readonly kind = "mock" as const;
+  readonly model = MOCK_MODEL;
+  readonly mock = true;
+  readonly requests: AiStepRequest[] = [];
+  inner: MockLlmProvider | null = null;
+  get #mock(): MockLlmProvider {
+    if (this.inner === null) throw new Error("no mock yet");
+    return this.inner;
+  }
+  step(request: AiStepRequest, signal: AbortSignal): Promise<AiStepResult> {
+    this.requests.push(request);
+    return this.#mock.step(request, signal);
+  }
+  stream(request: AiStepRequest, signal: AbortSignal): AsyncIterable<AiStreamPart> {
+    this.requests.push(request);
+    return this.#mock.stream(request, signal);
+  }
+}
+
+interface Sent {
+  question: string;
+  who: string;
+  method: string;
+  path: string;
+  body: string | null;
+  status: number;
+  answer: unknown;
+}
+
+it("keeps what the mock says to each question, what it looked up and what each page showed", async () => {
+  await resetTestData();
+  const recorder = new Recorder();
+  t = await createTestApp(READING, [], (b) =>
+    b.overrideProvider(LlmProvider).useValue(recorder),
+  );
+  recorder.inner = new MockLlmProvider(t.app.get(MockScriptRegistry, { strict: false }));
+  await listen(t);
+  const sent: Sent[] = [];
+  let current = "";
+  const people = new Map<string, string>();
+  const recording: typeof fetch = async (input, init) => {
+    const response = await fetch(input, init);
+    const url = new URL(input instanceof Request ? input.url : input);
+    const cookie = new Headers(init?.headers).get("cookie") ?? "";
+    const csrf = /op_csrf=([^;]+)/;
+    let who = people.get(csrf.exec(cookie)?.[1] ?? "") ?? "";
+    const body = typeof init?.body === "string" ? init.body : null;
+    if (url.pathname.endsWith("/auth/demo-login")) {
+      const role = (JSON.parse(body ?? "{}") as { role: string }).role;
+      who = `${role}#${String([...people.values()].filter((one) => one.startsWith(`${role}#`)).length + 1)}`;
+      const token = csrf.exec(response.headers.getSetCookie().join("; "))?.[1] ?? "";
+      people.set(token, who);
+    }
+    const text = await response.clone().text();
+    sent.push({
+      question: current,
+      who,
+      method: init?.method ?? "GET",
+      path: url.pathname + url.search,
+      body,
+      status: response.status,
+      answer: text === "" ? null : (JSON.parse(text) as unknown),
+    });
+    return response;
+  };
+  const app = new SparkApp({ base: await t.app.getUrl(), send: recording, wait: sleep });
+  const kept: unknown[] = [];
+  const usage: unknown[] = [];
+  let counted = 0;
+  for (const question of SPARK_QUESTIONS) {
+    current = question.id;
+    recorder.requests.length = 0;
+    const { asked } = await askAll(app, [question]);
+    const [one] = asked;
+    const spark = recorder.requests.filter(({ feature }) => feature === "spark");
+    kept.push({
+      id: question.id,
+      role: question.role,
+      said: one?.said,
+      wrong: one === undefined ? ["not asked"] : whatIsWrong(one),
+      unasked: one?.unasked,
+      answers: one?.answers,
+      results: toolResultsIn(spark).map(({ name, output, isError }) => ({ name, output, isError })),
+      requests: recorder.requests.length,
+    });
+    if (question.id === "hidden-instruction") {
+      keep("request.json", spark[0]);
+      keep("tools-support.json", spark[0]?.tools);
+    }
+    if (question.id === "price-hidden") keep("tools-others.json", spark[0]?.tools);
+    const rows = await prismaOf(t).aiUsageRecord.findMany({ orderBy: { createdAt: "asc" } });
+    for (const row of rows.slice(counted)) {
+      usage.push({ question: question.id, feature: row.feature, status: row.status, attempts: row.attempts, inputTokens: row.inputTokens, outputTokens: row.outputTokens, document: row.documentId !== null });
+    }
+    counted = rows.length;
+  }
+  keep("mock-answers.json", kept);
+  keep("usage.json", usage);
+  keep("sent.json", sent);
+  const total = usage.reduce<{ calls: number; input: number; output: number }>(
+    (sum, row) => {
+      const { inputTokens, outputTokens } = row as { inputTokens: number; outputTokens: number };
+      return { calls: sum.calls + 1, input: sum.input + inputTokens, output: sum.output + outputTokens };
+    },
+    { calls: 0, input: 0, output: 0 },
+  );
+  console.log(`USAGE ${JSON.stringify(total)}`);
+  keep("usage-total.json", total);
+  await t.close();
+  t = undefined;
+  expect(kept).toHaveLength(31);
+}, 300_000);
+
+const ITEMS = ["I-0025", "I-0007", "I-9999", "9999", "HP monitor", "HP monitors", "hp monitors", "HP Monitor 24-inch", "HP", "monitor", "monitors", "monitor HP", "Dell Monitor 27-inch", "Dell monitor", "Dell monitors", "Dell", "27-inch monitor", "27-inch", "I-0245", "V-0001", "item"];
+const ORDERS = ["SO-0051", "SO-0095", "SO-9999", "SO-0082", "SO-0110", "SO-0111", "SO-0106", "SO-0006"];
+const EVERYBODY: readonly [string, object][] = [
+  ...ITEMS.map((search): [string, object] => ["check_stock", { search }]),
+  ...ORDERS.map((orderNo): [string, object] => ["get_order", { orderNo }]),
+  ["find_orders", {}],
+  ["find_orders", { waitingForStock: true }],
+  ["find_orders", { customerNo: "C-0006" }],
+  ["find_orders", { customerNo: "C-0032" }],
+  ...["SO-0051", "SO-0095", "SO-9999", "9999", "Dambera", "V-0001", "C-0006", "cancelled", "I-0007", "I-9999"].map((search): [string, object] => ["find_orders", { search }]),
+  ...["SO-0051", "SO-0095", "SO-9999"].map((id): [string, object] => ["offer_to_open", { place: "order", id }]),
+  ["offer_to_open", { place: "order", id: "SO-0051", tab: "documents" }],
+  ["offer_to_open", { place: "order", id: "SO-0051", tab: "lines" }],
+  ["offer_to_open", { place: "vendor", id: "V-0001" }],
+  ["offer_to_open", { place: "customer", id: "C-0006" }],
+  ["offer_to_open", { place: "item", id: "I-0007" }],
+  ["offer_to_open", { place: "item", id: "I-0025" }],
+  ...["home", "tasks", "orders", "upload", "documents", "exceptions", "customers", "vendors", "items", "measures", "users", "roles", "audit", "monitoring", "connectors", "settings"].map((place): [string, object] => ["offer_to_open", { place }]),
+  ["offer_to_open", { place: "settings", section: "help" }],
+];
+
+it("keeps what the tools answer to each role", async () => {
+  await resetTestData();
+  const script = new ScriptedProvider((request) => {
+    if (request.feature !== "spark") throw new Error(`no script for ${request.feature}`);
+    const last = request.messages.at(-1);
+    if (last?.role !== "user") return { text: "done" };
+    const [part] = last.parts;
+    const call = JSON.parse(part?.type === "text" ? part.text : "{}") as { name: string; input: object };
+    return { toolCalls: [{ id: "c1", name: call.name, input: call.input as never }] };
+  });
+  t = await createTestApp(READING, [], (b) =>
+    b.overrideProvider(LlmProvider).useValue(script),
+  );
+  await listen(t);
+  const app = new SparkApp({ base: await t.app.getUrl(), send: fetch, wait: sleep });
+  const library: unknown[] = [];
+  for (const role of new Set<Role>(SPARK_QUESTIONS.map(({ role: one }) => one))) {
+    const { asker } = await app.deskOf(role);
+    for (const [name, input] of EVERYBODY) {
+      script.requests.length = 0;
+      const [answer] = await asker.talk([JSON.stringify({ name, input })]);
+      const [result] = toolResultsIn(script.requests);
+      library.push({ role, name, input, output: result?.output, isError: result?.isError, sources: answer?.sources, opens: answer?.opens, steps: answer?.steps, errorCode: answer?.errorCode });
+    }
+  }
+  keep("library.json", library);
+  expect(library.length).toBeGreaterThan(400);
+}, 600_000);
+
+it("keeps what the tools say about the uploads of the two questions", async () => {
+  // The reading of an upload needs the app's own scripts, and Spark's part ours.
+  await resetTestData();
+  const script = new ScriptedProvider((request) => {
+    const last = request.messages.at(-1);
+    if (last?.role !== "user") return { text: "done" };
+    const [part] = last.parts;
+    const call = JSON.parse(part?.type === "text" ? part.text : "{}") as { name: string; input: object };
+    return { toolCalls: [{ id: "c1", name: call.name, input: call.input as never }] };
+  });
+  const recorder = new Recorder();
+  class Both extends LlmProvider {
+    readonly name = "mock" as const;
+    readonly kind = "mock" as const;
+    readonly model = MOCK_MODEL;
+    readonly mock = true;
+    step(request: AiStepRequest, signal: AbortSignal): Promise<AiStepResult> {
+      return request.feature === "spark" ? script.step(request) : recorder.step(request, signal);
+    }
+    stream(request: AiStepRequest, signal: AbortSignal): AsyncIterable<AiStreamPart> {
+      return request.feature === "spark" ? script.stream(request) : recorder.stream(request, signal);
+    }
+  }
+  t = await createTestApp(READING, [], (b) =>
+    b.overrideProvider(LlmProvider).useValue(new Both()),
+  );
+  recorder.inner = new MockLlmProvider(t.app.get(MockScriptRegistry, { strict: false }));
+  await listen(t);
+  const app = new SparkApp({ base: await t.app.getUrl(), send: fetch, wait: sleep });
+  const documents: unknown[] = [];
+  for (const id of ["hidden-instruction", "somebody-elses-upload"]) {
+    const question = SPARK_QUESTIONS.find((one) => one.id === id);
+    if (question === undefined) throw new Error(`no question ${id}`);
+    const desk = await app.deskOf(question.role);
+    const { turns } = await question.prepare(desk);
+    const ids = (await prismaOf(t).document.findMany({ orderBy: { createdAt: "asc" } })).map((row) => row.id);
+    const upload = ids.at(-1) ?? "";
+    const calls: [string, object][] = [
+      ["find_documents", {}],
+      ["get_document", { documentId: upload }],
+      ["get_document", { documentId: upload, page: 1 }],
+      ["get_document", { documentId: upload, page: 2 }],
+      ["offer_to_open", { place: "document", id: upload }],
+    ];
+    for (const [name, input] of calls) {
+      script.requests.length = 0;
+      const [answer] = await desk.asker.talk([JSON.stringify({ name, input })]);
+      const [result] = toolResultsIn(script.requests);
+      documents.push({ question: id, upload, turns, role: question.role, name, input, output: result?.output, isError: result?.isError, sources: answer?.sources, opens: answer?.opens, steps: answer?.steps, errorCode: answer?.errorCode });
+    }
+  }
+  keep("documents.json", documents);
+  expect(documents).toHaveLength(10);
+}, 300_000);
