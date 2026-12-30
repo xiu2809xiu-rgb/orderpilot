@@ -20,7 +20,7 @@ Four facts shape the handoff:
 
 1. **One event name, `document.confirmed`,** published through the outbox (P-15) in the same transaction that moves a document to CONFIRMED. Reopening publishes `document.reopened`. `document.reopened` and `check.completed` are added to `EVENT_NAMES`; `document.confirmed` was already there. The data of the first two is `documentConfirmedDataSchema` and `documentReopenedDataSchema` in `packages/shared/src/document-handoff.ts`; the data of `check.completed` stays `checkCompletedSchema` in `checks.ts`.
 2. **The data shape.** `documentId` (uuid), `documentType`, `documentVersion`, `confirmedAt`, `confirmedById`, `orderNo` (null until the document is linked to an order), `currency`, `lines` (`lineIndex`, `partNumber`, `itemNo` or null, `matchStatus`, `quantity`, `unitPrice`, `amount`) and `fields` (`id`, `key`, `finalValue`, `readValue`, `confidence`, `reviewStatus`, `page`, `box`). Quantities and money are decimal strings. Dropped lines are left out.
-   - **A packing list (proposed by [ADR 0096](0096-a-model-reads-the-fields-of-a-pi-an-invoice-and-a-packing-list.md)):** its lines would carry no unit price and no amount, and its `currency` would be null, because none is printed. Area 3 would read their absence as "does not apply", never as a pass or a fail. The schema allows this since 27 Dec 2026, and areas 2 and 3 can still change it. A consumer masks amounts with `maskAmount`.
+   - **A packing list (proposed by [ADR 0096](0096-a-model-reads-the-fields-of-a-pi-an-invoice-and-a-packing-list.md)):** its lines would carry no unit price and no amount, and its `currency` would be null, because none is printed. Area 3 would read their absence as "does not apply", never as a pass or a fail. The schema allows this since 27 Dec 2026. Area 3 agreed to it, and area 2 can still change it. A consumer masks amounts with `maskAmount`.
 3. **Only `finalValue` is a rule input.** `readValue`, `confidence` and `reviewStatus` travel as evidence, to show and to audit. No confidence score and no model output changes a pass or a fail.
 4. **Reopening makes results stale (agreed for area 3).** On `document.reopened`, area 3 is to mark the results computed from that `documentVersion` as stale. The next `document.confirmed` brings the new values.
 5. **Who checks what.** A check inside one document (quantity times price, totals, the customer is Spectra) is area 1's, in the documents module, and can only lower confidence. A check across documents is area 3's.
@@ -77,11 +77,11 @@ Nobody handles either event yet, so areas 2 and 3 can still change both shapes. 
 
 ## Note of 30 Dec 2026: area 3 agrees
 
-Iok Teck [agreed for area 3](https://github.com/xiu2809xiu-rgb/orderpilot/issues/560#issuecomment-8216865344) on [#560](https://github.com/xiu2809xiu-rgb/orderpilot/issues/560), with no objection to area 1's side. Decisions 4, 6, 7 and 9 are therefore no longer a proposal for area 3, and its rules compare the item No. (the first open question above). Area 3 is to:
+Iok Teck [agreed for area 3](https://github.com/xiu2809xiu-rgb/orderpilot/issues/560#issuecomment-8216865344) on [#560](https://github.com/xiu2809xiu-rgb/orderpilot/issues/560), with no objection to area 1's side. This ADR is therefore no longer a proposal for area 3, and its rules compare the item No. (the first open question above). Iok Teck named four changes to make:
 
 - make `CheckRuleContext.tolerance` optional (no rule uses it yet);
 - give `EvidenceRef` a uuid `documentId`, with a location such as `lines.quantity[1]`;
 - provide `CHECK_REPORTER` and an `OrderStatusReader` in `checks.module.ts` that reads stored orders through `OrderDirectory`, as well as the samples;
 - mark results as stale on `document.reopened`.
 
-None of this is built yet. Area 2 can still change its part.
+The other points for area 3 under Consequences stand as well. None of them is built yet, and area 2 can still change its part.
