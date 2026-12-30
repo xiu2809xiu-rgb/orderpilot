@@ -1,0 +1,1872 @@
+diff --git b/apps/web/src/app/SessionEndedDialog.tsx a/apps/web/src/app/SessionEndedDialog.tsx
+index bb2bf7e5f..7663077d8 100644
+--- b/apps/web/src/app/SessionEndedDialog.tsx
++++ a/apps/web/src/app/SessionEndedDialog.tsx
+@@ -15,8 +15,7 @@ import { SignInForm } from "./SignInForm";
+ /**
+  * When a session ends, this sits over the page instead of replacing it. The
+  * page stays mounted, so a half-filled form is still there after the sign-in.
+- * It goes by itself when somebody has signed in at another tab meanwhile. Only
+- * a demo that started fresh has nothing to come back to.
++ * Only a demo that started fresh has nothing to come back to.
+  */
+ export function SessionEndedDialog() {
+   const { t } = useTranslation("signin");
+diff --git b/apps/web/src/app/shell/AppShell.takenOver.test.tsx a/apps/web/src/app/shell/AppShell.takenOver.test.tsx
+deleted file mode 100644
+index 43bbffeaf..000000000
+--- b/apps/web/src/app/shell/AppShell.takenOver.test.tsx
++++ /dev/null
+@@ -1,228 +0,0 @@
+-import type { Role } from "@orderpilot/shared";
+-import { act, screen, waitFor, within } from "@testing-library/react";
+-import userEvent from "@testing-library/user-event";
+-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+-// The code of the pages below, so that no test waits for it to arrive.
+-import "@/app/pages/SettingsPage";
+-import "@/features/directions/screens/home/HomeScreen";
+-import "@/features/orders/OrderRoute";
+-import { draftDetail, NEW_ORDER_NO } from "@/features/orders/orderTestKit";
+-import { allFeatures } from "@/features/registry";
+-import i18n from "@/i18n";
+-import { apiClient } from "@/lib/api/instance";
+-import { json, sessionFor } from "@/test/fixtures";
+-import { renderApp } from "@/test/render";
+-
+-// One browser with two tabs: this one is Support's, and somebody signs in at
+-// the other. All that a tab sees of that is another cookie.
+-
+-const ORDER = `/orders/${NEW_ORDER_NO}`;
+-const SUPPORT = sessionFor("SUPPORT").user.id;
+-const quantity = () =>
+-  screen.findByRole("textbox", { name: "Quantity, line 1" });
+-const button = (name: string) => screen.getByRole("button", { name });
+-
+-let cookies = 1;
+-
+-/** Opens the page as Support. `signInElsewhere` is a sign-in at the other tab. */
+-function supportOpens(path: string) {
+-  const view = renderApp(path, {
+-    session: sessionFor("SUPPORT"),
+-    answer: (route) =>
+-      route === `GET ${ORDER}` ? json(200, { data: draftDetail() }) : undefined,
+-  });
+-  /** Every request of the tab, as "METHOD address". */
+-  const sent = () =>
+-    (view.fetch.mock.calls as unknown as [string, RequestInit?][]).map(
+-      ([url, init]) => `${init?.method ?? "GET"} ${url.replace("/api/v1", "")}`,
+-    );
+-  return {
+-    ...view,
+-    signInElsewhere: (role: Role) => {
+-      cookies += 1;
+-      document.cookie = `op_csrf=csrf-token-${String(cookies)}`;
+-      view.state.session = sessionFor(role);
+-    },
+-    sent,
+-    /** Those that may change something. */
+-    changes: () => sent().filter((request) => !request.startsWith("GET ")),
+-  };
+-}
+-
+-/** The message that says whose tab this is now. It is read out at once. */
+-async function saysWhose(title: string) {
+-  const message = await screen.findByText(title);
+-  const region = message.closest("[aria-live]");
+-  expect(region).toHaveAttribute("aria-live", "assertive");
+-  expect(region).toHaveTextContent(
+-    "Another tab signed in, and all tabs share one sign-in. Nothing you pressed here since then was sent.",
+-  );
+-}
+-
+-beforeAll(async () => {
+-  await i18n.loadNamespaces([
+-    "common",
+-    "components",
+-    "document-form",
+-    "form",
+-    "linesGrid",
+-    "list-page",
+-    ...allFeatures.map((feature) => feature.namespace),
+-  ]);
+-});
+-
+-afterEach(() => {
+-  vi.unstubAllGlobals();
+-});
+-
+-describe("a tab that is left open, when somebody else signs in at another", () => {
+-  it("sends nothing that is pressed in it, and keeps what was typed for the one who typed it", async () => {
+-    const user = userEvent.setup();
+-    const { signInElsewhere, changes, router } = supportOpens(ORDER);
+-    const box = await quantity();
+-    // A page that opens takes the keyboard from nobody.
+-    expect(document.body).toHaveFocus();
+-    await user.clear(box);
+-    await user.type(box, "5");
+-    signInElsewhere("FINANCE");
+-    await user.click(button("Save"));
+-
+-    await saysWhose("You are now Grace Ong, Finance");
+-    expect(changes()).toEqual([]);
+-    // One order's page stays, as after a change of role, and shows nothing of what was typed.
+-    expect(router.state.location.pathname).toBe(ORDER);
+-    await waitFor(() => {
+-      expect(screen.queryByDisplayValue("5")).toBeNull();
+-    });
+-    expect(screen.getByRole("main")).toHaveFocus();
+-
+-    // Theirs again, and so is the draft.
+-    signInElsewhere("SUPPORT");
+-    await act(() => apiClient.catchUp());
+-    await saysWhose("You are now Mei Tan, Support");
+-    expect(await quantity()).toHaveValue("5");
+-    expect(screen.getByText(/Draft restored/)).toBeVisible();
+-    expect(
+-      Object.keys(localStorage).filter((key) => key.includes(".order.")),
+-    ).toEqual([`op.draft.${SUPPORT}.order.${NEW_ORDER_NO}`]);
+-  });
+-
+-  it("leaves the keyboard where it is when that is outside the page", async () => {
+-    const { signInElsewhere } = supportOpens(ORDER);
+-    await quantity();
+-    const search = screen.getByRole("button", { name: /Search or jump to/ });
+-    act(() => {
+-      search.focus();
+-    });
+-    signInElsewhere("FINANCE");
+-    await act(() => apiClient.catchUp());
+-
+-    await saysWhose("You are now Grace Ong, Finance");
+-    expect(search).toHaveFocus();
+-  });
+-
+-  it("closes a question that is still open in it", async () => {
+-    const user = userEvent.setup();
+-    const { signInElsewhere, changes } = supportOpens(ORDER);
+-    await quantity();
+-    await user.click(button("Void"));
+-    const question = await screen.findByRole("dialog", {
+-      name: "Void this draft?",
+-    });
+-    await user.type(within(question).getByRole("textbox"), "Entered twice");
+-    signInElsewhere("MANAGEMENT");
+-    await act(() => apiClient.catchUp());
+-
+-    await saysWhose("You are now Sophia Chen, Management");
+-    expect(screen.queryByRole("dialog")).toBeNull();
+-    expect(changes()).toEqual([]);
+-  });
+-
+-  it("goes Home from any other page, and asks for everything as the new person", async () => {
+-    const { signInElsewhere, router, sent } = supportOpens("/settings");
+-    await screen.findByRole("heading", { name: "Settings" });
+-    const asked = () =>
+-      sent().filter((request) => request === "GET /auth/me").length;
+-    const before = asked();
+-    signInElsewhere("WAREHOUSE");
+-    await act(() => apiClient.catchUp());
+-
+-    await saysWhose("You are now Hafiz Rahman, Warehouse");
+-    await waitFor(() => {
+-      expect(router.state.location.pathname).toBe("/");
+-    });
+-    expect(asked()).toBe(before + 1);
+-    expect(sent()).not.toContain("POST /auth/refresh");
+-  });
+-
+-  describe("after its own session was over", () => {
+-    const signInDialog = () =>
+-      screen.queryByRole("dialog", { name: "Your session ended" });
+-
+-    /** Support has typed 5. Then they sign out at the other tab, and this one finds its session over. */
+-    async function leftUnderTheDialog() {
+-      const user = userEvent.setup();
+-      const view = supportOpens(ORDER);
+-      const box = await quantity();
+-      await user.clear(box);
+-      await user.type(box, "5");
+-      view.state.session = null;
+-      document.cookie = "op_csrf=; Max-Age=0";
+-      await act(() => apiClient.catchUp());
+-      await waitFor(() => {
+-        expect(signInDialog()).toBeVisible();
+-      });
+-      return view;
+-    }
+-
+-    it("comes back as it was left when the same person signs in again at the other", async () => {
+-      const { signInElsewhere, sent } = await leftUnderTheDialog();
+-      const asked = () =>
+-        sent().filter((request) => request === `GET ${ORDER}`).length;
+-      const before = asked();
+-      signInElsewhere("SUPPORT");
+-      await act(() => apiClient.catchUp());
+-
+-      await waitFor(() => {
+-        expect(signInDialog()).toBeNull();
+-      });
+-      expect(await quantity()).toHaveValue("5");
+-      await waitFor(() => {
+-        expect(asked()).toBe(before + 1);
+-      });
+-      expect(screen.queryByText(/^You are now/)).toBeNull();
+-    });
+-
+-    it("becomes somebody else's when they sign in at the other", async () => {
+-      const { signInElsewhere, router } = await leftUnderTheDialog();
+-      signInElsewhere("FINANCE");
+-      await act(() => apiClient.catchUp());
+-
+-      await saysWhose("You are now Grace Ong, Finance");
+-      expect(signInDialog()).toBeNull();
+-      expect(router.state.location.pathname).toBe(ORDER);
+-      await waitFor(() => {
+-        expect(screen.queryByDisplayValue("5")).toBeNull();
+-      });
+-      await waitFor(() => {
+-        expect(screen.getByRole("main")).toHaveFocus();
+-      });
+-    });
+-  });
+-
+-  it("says nothing when it was the same person who signed in again", async () => {
+-    const user = userEvent.setup();
+-    const { signInElsewhere, changes } = supportOpens(ORDER);
+-    const box = await quantity();
+-    await user.clear(box);
+-    await user.type(box, "5");
+-    signInElsewhere("SUPPORT");
+-    await user.click(button("Save"));
+-
+-    await waitFor(() => {
+-      expect(changes()).toEqual([`PATCH ${ORDER}`]);
+-    });
+-    expect(screen.queryByText(/^You are now/)).toBeNull();
+-    expect(await quantity()).toHaveValue("5");
+-  });
+-});
+diff --git b/apps/web/src/app/shell/AppShell.tsx a/apps/web/src/app/shell/AppShell.tsx
+index 9ff466753..887ea1987 100644
+--- b/apps/web/src/app/shell/AppShell.tsx
++++ a/apps/web/src/app/shell/AppShell.tsx
+@@ -29,7 +29,6 @@ import { matchesShortcut, shortcut } from "./shortcutRegistry";
+ import { usePanelCollapsed } from "./usePanelCollapsed";
+ import { useScheduledRefresh } from "./useScheduledRefresh";
+ import { useScrollerStop } from "./useScrollerStop";
+-import { useTakenOver } from "./useTakenOver";
+ import "./shell.css";
+ 
+ // The palette (and cmdk) and the session-ended dialog stay out of the entry
+@@ -111,16 +110,6 @@ export function AppShell() {
+   const announcement = usePageArrival(main);
+   useScrollerStop(main);
+   useScheduledRefresh();
+-  const drawAnew = () => {
+-    setDrawing((number) => number + 1);
+-  };
+-  useTakenOver(drawAnew);
+-  // A control that had the focus is gone with the page that was drawn before.
+-  useEffect(() => {
+-    if (drawing > 0 && document.activeElement === document.body) {
+-      main.current?.focus({ preventScroll: true });
+-    }
+-  }, [drawing, main]);
+   useGlobalShortcuts();
+   useEffect(
+     () =>
+@@ -171,7 +160,13 @@ export function AppShell() {
+             </main>
+             {/* Right after `main`: shell.css makes room at its foot while the notice is open. */}
+             <Suspense fallback={null}>
+-              {live ? <LiveUpdates onShown={drawAnew} /> : null}
++              {live ? (
++                <LiveUpdates
++                  onShown={() => {
++                    setDrawing((number) => number + 1);
++                  }}
++                />
++              ) : null}
+             </Suspense>
+             <div
+               role="status"
+diff --git b/apps/web/src/app/shell/RoleSwitcher.tsx a/apps/web/src/app/shell/RoleSwitcher.tsx
+index 173e7057c..a6a2bdbfb 100644
+--- b/apps/web/src/app/shell/RoleSwitcher.tsx
++++ a/apps/web/src/app/shell/RoleSwitcher.tsx
+@@ -17,7 +17,7 @@ import { useSessionStore } from "@/stores/session";
+ import { splitDemoRoles, type DemoRole } from "../demoRoles";
+ import { RoleButton } from "./RoleButton";
+ import { RoleItem } from "./RoleItem";
+-import { landAs } from "./roleSwitch";
++import { announceStay, landingAfterSwitch, startAsNewRole } from "./roleSwitch";
+ 
+ // Only needed when someone switches over unsaved input.
+ const RoleSwitchDialog = lazy(() =>
+@@ -64,7 +64,12 @@ export function RoleSwitcher() {
+   async function switchTo(role: Role) {
+     if (role === current) return;
+     const session = await demoLogin(role);
+-    await landAs(session, { client: queryClient, pathname, navigate });
++    // The sign-in has emptied the query cache already; this drops what is kept beside it.
++    await startAsNewRole(queryClient);
++    const landing = landingAfterSwitch(pathname, session);
++    // Staying put needs no navigation: the sign-in's reset already redraws the page.
++    if (landing !== pathname) await navigate(landing);
++    else announceStay(pathname);
+   }
+ 
+   // A switch drops what forms and reviews hold, so unsaved input is asked about first.
+diff --git b/apps/web/src/app/shell/roleSwitch.test.ts a/apps/web/src/app/shell/roleSwitch.test.ts
+index 1b0931977..afac92536 100644
+--- b/apps/web/src/app/shell/roleSwitch.test.ts
++++ a/apps/web/src/app/shell/roleSwitch.test.ts
+@@ -1,10 +1,9 @@
+ import { ROLES } from "@orderpilot/shared";
+ import { QueryClient, QueryObserver } from "@tanstack/react-query";
+-import { describe, expect, it, onTestFinished, vi } from "vitest";
++import { describe, expect, it, vi } from "vitest";
+ import { sessionFor } from "@/test/fixtures";
+ import {
+   announceStay,
+-  landAs,
+   landingAfterSwitch,
+   onStay,
+   startAsNewRole,
+@@ -93,42 +92,6 @@ describe("where a role change lands", () => {
+   });
+ });
+ 
+-describe("landing as the new person", () => {
+-  const finance = sessionFor("FINANCE");
+-
+-  it("goes Home, once what was kept for the person before is gone", async () => {
+-    forgetKeptLists.mockClear();
+-    const client = clientForTest();
+-    client.setQueryData(["orders"], "Priya's orders");
+-    const found: unknown[] = [];
+-    await landAs(finance, {
+-      client,
+-      pathname: "/workflows",
+-      navigate: (to) => {
+-        found.push(
+-          to,
+-          client.getQueryData(["orders"]),
+-          forgetKeptLists.mock.calls.length,
+-        );
+-      },
+-    });
+-    expect(found).toEqual(["/", undefined, 1]);
+-  });
+-
+-  it("stays on one order's page, and says so", async () => {
+-    const stayed = vi.fn();
+-    onTestFinished(onStay(stayed));
+-    const navigate = vi.fn();
+-    await landAs(finance, {
+-      client: clientForTest(),
+-      pathname: "/orders/SO-0001",
+-      navigate,
+-    });
+-    expect(navigate).not.toHaveBeenCalled();
+-    expect(stayed).toHaveBeenCalledExactlyOnceWith("/orders/SO-0001");
+-  });
+-});
+-
+ describe("saying that a role change stayed on the page", () => {
+   it("tells every listener the path, and stops telling one that has stopped", () => {
+     const first = vi.fn();
+diff --git b/apps/web/src/app/shell/roleSwitch.ts a/apps/web/src/app/shell/roleSwitch.ts
+index ceb8bc318..838014243 100644
+--- b/apps/web/src/app/shell/roleSwitch.ts
++++ a/apps/web/src/app/shell/roleSwitch.ts
+@@ -44,8 +44,8 @@ export function onStay(listener: StayListener): () => void {
+  * After a sign-in as another role, what the page kept beside the live queries
+  * goes too: the possible-match lists, which live for a minute, and what the
+  * given client only holds. What is on screen is not touched here. The sign-in
+- * answer empties and asks again before the store holds the new person (`adoptSession`
+- * in `lib/api/adopt-session.ts`), the one place that can promise no render pairs the
++ * answer empties and asks again before the store holds the new person (`begin`
++ * in `lib/api/auth.ts`), the one place that can promise no render pairs the
+  * new name with the old figures. It does only synchronous work now, and stays
+  * promise-shaped so the callers that await it (the role menu, and Upload's
+  * switch to Support in screens/upload) keep working unchanged.
+@@ -55,24 +55,3 @@ export function startAsNewRole(client: QueryClient): Promise<void> {
+   client.removeQueries({ type: "inactive" });
+   return Promise.resolve();
+ }
+-
+-/** What `landAs` needs of the page it is called from. */
+-export interface Landing {
+-  client: QueryClient;
+-  /** The address the tab shows now. */
+-  pathname: string;
+-  navigate: (to: string) => void | Promise<void>;
+-}
+-
+-/** Takes the tab, which is the new person's now, to where they begin. */
+-export async function landAs(
+-  session: Session,
+-  { client, pathname, navigate }: Landing,
+-): Promise<void> {
+-  // The new session has emptied the query cache already; this drops what is kept beside it.
+-  await startAsNewRole(client);
+-  const landing = landingAfterSwitch(pathname, session);
+-  // Staying put needs no navigation: that reset already redraws the page.
+-  if (landing !== pathname) await navigate(landing);
+-  else announceStay(pathname);
+-}
+diff --git b/apps/web/src/app/shell/useScheduledRefresh.test.tsx a/apps/web/src/app/shell/useScheduledRefresh.test.tsx
+index 75e0c154b..bd0353c4e 100644
+--- b/apps/web/src/app/shell/useScheduledRefresh.test.tsx
++++ a/apps/web/src/app/shell/useScheduledRefresh.test.tsx
+@@ -74,7 +74,7 @@ describe("the renewal before a session ends", () => {
+   });
+ 
+   it("is not tried again after the server's own no", async () => {
+-    const { times } = watch(900, () => ({ outcome: "ended", error: null }));
++    const { times } = watch(900, () => ({ outcome: "ended" }));
+     await vi.advanceTimersByTimeAsync(3_600_000);
+     expect(times).toEqual([840]);
+   });
+diff --git b/apps/web/src/app/shell/useScheduledRefresh.ts a/apps/web/src/app/shell/useScheduledRefresh.ts
+index fe79f6c70..fcb9f64e0 100644
+--- b/apps/web/src/app/shell/useScheduledRefresh.ts
++++ a/apps/web/src/app/shell/useScheduledRefresh.ts
+@@ -17,8 +17,7 @@ const TRY_AGAIN_MS = 10_000;
+  * ended, and renews it then. It is the same when nobody is at the tab at that
+  * moment: an open page does not keep a sign-in alive by itself. When they are
+  * back it first finds out whose page it is. A session the server has ended is
+- * not renewed: its page stays under the sign-in dialog, until somebody signs in
+- * there or at another tab.
++ * left alone, for its page stays under the sign-in dialog.
+  */
+ export function useScheduledRefresh(): void {
+   const expiresAt = useSessionStore((state) =>
+diff --git b/apps/web/src/app/shell/useTakenOver.test.tsx a/apps/web/src/app/shell/useTakenOver.test.tsx
+deleted file mode 100644
+index ca201ddbd..000000000
+--- b/apps/web/src/app/shell/useTakenOver.test.tsx
++++ /dev/null
+@@ -1,91 +0,0 @@
+-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+-import { act, render, screen } from "@testing-library/react";
+-import userEvent from "@testing-library/user-event";
+-import { useState } from "react";
+-import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
+-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+-import { useToastStore } from "@/components/common/toast";
+-import i18n from "@/i18n";
+-import { adoptRenewed } from "@/lib/api/adopt-session";
+-import { useSessionStore } from "@/stores/session";
+-import { sessionFor } from "@/test/fixtures";
+-import { useTakenOver } from "./useTakenOver";
+-
+-beforeAll(async () => {
+-  await i18n.loadNamespaces(["common"]);
+-});
+-
+-beforeEach(() => {
+-  useSessionStore.setState({
+-    status: "active",
+-    session: sessionFor("SUPPORT"),
+-  });
+-});
+-
+-function Shell() {
+-  const [drawing, setDrawing] = useState(0);
+-  useTakenOver(() => {
+-    setDrawing((number) => number + 1);
+-  });
+-  return (
+-    <main key={drawing}>
+-      <Outlet />
+-    </main>
+-  );
+-}
+-
+-/** What a dialog or a form keeps for itself: only a page that is drawn anew loses it. */
+-function Reason() {
+-  const [text, setText] = useState("");
+-  return (
+-    <label>
+-      Reason
+-      <input
+-        value={text}
+-        onChange={(event) => {
+-          setText(event.target.value);
+-        }}
+-      />
+-    </label>
+-  );
+-}
+-
+-describe("a tab that goes to somebody else", () => {
+-  it("draws its page anew at once, also when Home is slow to come", async () => {
+-    const user = userEvent.setup();
+-    const router = createMemoryRouter(
+-      [
+-        {
+-          path: "/",
+-          Component: Shell,
+-          children: [
+-            // Its code never arrives.
+-            { index: true, lazy: () => new Promise<never>(() => undefined) },
+-            { path: "tasks", Component: Reason },
+-          ],
+-        },
+-      ],
+-      { initialEntries: ["/tasks"] },
+-    );
+-    render(
+-      <QueryClientProvider client={new QueryClient()}>
+-        <RouterProvider router={router} />
+-      </QueryClientProvider>,
+-    );
+-    await user.type(screen.getByLabelText("Reason"), "Entered twice");
+-
+-    await act(async () => {
+-      adoptRenewed(sessionFor("FINANCE"));
+-      await Promise.resolve();
+-    });
+-
+-    expect(router.state.navigation.location?.pathname).toBe("/");
+-    expect(router.state.location.pathname).toBe("/tasks");
+-    expect(screen.getByLabelText("Reason")).toHaveValue("");
+-    expect(
+-      useToastStore
+-        .getState()
+-        .items.map(({ kind, message }) => [kind, message]),
+-    ).toEqual([["error", "You are now Grace Ong, Finance"]]);
+-  });
+-});
+diff --git b/apps/web/src/app/shell/useTakenOver.ts a/apps/web/src/app/shell/useTakenOver.ts
+deleted file mode 100644
+index 741401e7c..000000000
+--- b/apps/web/src/app/shell/useTakenOver.ts
++++ /dev/null
+@@ -1,40 +0,0 @@
+-import type { Session } from "@orderpilot/shared";
+-import { useQueryClient } from "@tanstack/react-query";
+-import { useEffect, useEffectEvent } from "react";
+-import { useTranslation } from "react-i18next";
+-import { useLocation, useNavigate } from "react-router";
+-import { toast } from "@/components/common/toast";
+-import { onTakenOver } from "@/lib/api/adopt-session";
+-import { landAs } from "./roleSwitch";
+-
+-/**
+- * All tabs of a browser share one sign-in. When somebody else has signed in at
+- * another tab, this one becomes theirs too: it goes where a change of role here
+- * would take them, and says why. The page is drawn anew at once, also when it
+- * is about to be left: a dialog or a form that is open in it belongs to the
+- * person before, and nothing in it may be pressed any more.
+- */
+-export function useTakenOver(drawAnew: () => void): void {
+-  const { t } = useTranslation();
+-  const navigate = useNavigate();
+-  const { pathname } = useLocation();
+-  const client = useQueryClient();
+-  const takeOver = useEffectEvent((session: Session) => {
+-    drawAnew();
+-    void landAs(session, { client, pathname, navigate });
+-    toast.failed(
+-      t("shell.takenOver.title", {
+-        name: session.user.displayName,
+-        role: t(`roles.${session.user.role}`),
+-      }),
+-      { description: t("shell.takenOver.text") },
+-    );
+-  });
+-  useEffect(
+-    () =>
+-      onTakenOver((session) => {
+-        takeOver(session);
+-      }),
+-    [],
+-  );
+-}
+diff --git b/apps/web/src/components/common/toast.ts a/apps/web/src/components/common/toast.ts
+index af88c1270..b9d372bdc 100644
+--- b/apps/web/src/components/common/toast.ts
++++ a/apps/web/src/components/common/toast.ts
+@@ -68,8 +68,4 @@ export const toast = {
+   dismiss: (id: number) => {
+     useToastStore.getState().dismiss(id);
+   },
+-  /** For when the tab goes to somebody else: an Undo that is still open would be sent as them. */
+-  clear: () => {
+-    useToastStore.setState({ items: [] });
+-  },
+ };
+diff --git b/apps/web/src/lib/api/adopt-session.test.ts a/apps/web/src/lib/api/adopt-session.test.ts
+deleted file mode 100644
+index 951c522a0..000000000
+--- b/apps/web/src/lib/api/adopt-session.test.ts
++++ /dev/null
+@@ -1,146 +0,0 @@
+-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+-import { toast, useToastStore } from "@/components/common/toast";
+-import { queryClient } from "@/lib/query";
+-import { useSessionStore } from "@/stores/session";
+-import { sessionFor } from "@/test/fixtures";
+-import {
+-  adoptRenewed,
+-  adoptSession,
+-  onTakenOver,
+-  signInHere,
+-} from "./adopt-session";
+-
+-const support = sessionFor("SUPPORT");
+-const finance = sessionFor("FINANCE");
+-const messages = () =>
+-  useToastStore.getState().items.map(({ message }) => message);
+-const personNow = () => useSessionStore.getState().session?.user.role;
+-
+-/** The shell of a tab, which hears when the tab goes to somebody else. */
+-function shell() {
+-  const told = vi.fn();
+-  const stop = onTakenOver(told);
+-  return { told, stop };
+-}
+-
+-let stopListening: () => void = () => undefined;
+-
+-beforeEach(() => {
+-  queryClient.clear();
+-  useSessionStore.setState({ status: "active", session: support });
+-});
+-
+-afterEach(() => {
+-  stopListening();
+-  queryClient.clear();
+-  useSessionStore.setState({ status: "booting", session: null });
+-});
+-
+-describe("a session that a renewal brings", () => {
+-  it("tells the shell when it is somebody else's, once the tab is theirs", () => {
+-    const seen: (string | undefined)[] = [];
+-    const stop = onTakenOver(() => {
+-      seen.push(personNow());
+-    });
+-    adoptRenewed(finance);
+-    stop();
+-    expect(seen).toEqual(["FINANCE"]);
+-  });
+-
+-  it("tells nobody when it is the same person's", () => {
+-    const { told, stop } = shell();
+-    stopListening = stop;
+-    adoptRenewed({ ...support, expiresAt: "2026-12-31T00:00:00.000Z" });
+-    expect(told).not.toHaveBeenCalled();
+-    expect(useSessionStore.getState().session?.expiresAt).toBe(
+-      "2026-12-31T00:00:00.000Z",
+-    );
+-  });
+-
+-  it("tells nobody when it is the first of this tab", () => {
+-    useSessionStore.setState({ status: "booting", session: null });
+-    const { told, stop } = shell();
+-    stopListening = stop;
+-    adoptRenewed(finance);
+-    expect(told).not.toHaveBeenCalled();
+-    expect(personNow()).toBe("FINANCE");
+-  });
+-
+-  it("tells nobody who has stopped listening", () => {
+-    const { told, stop } = shell();
+-    stop();
+-    adoptRenewed(finance);
+-    expect(told).not.toHaveBeenCalled();
+-  });
+-
+-  it("is not another tab's while somebody signs in here, and may be one again after that", async () => {
+-    const { told, stop } = shell();
+-    stopListening = stop;
+-    let answer: () => void = () => undefined;
+-    const signingIn = signInHere(
+-      () =>
+-        new Promise<void>((resolve) => {
+-          answer = resolve;
+-        }),
+-    );
+-    // The cookies are the new person's as soon as the answer is on its way.
+-    adoptRenewed(finance);
+-    expect(told).not.toHaveBeenCalled();
+-    expect(personNow()).toBe("FINANCE");
+-    answer();
+-    await signingIn;
+-
+-    await expect(
+-      signInHere(() => Promise.reject(new Error("wrong password"))),
+-    ).rejects.toThrow("wrong password");
+-    adoptRenewed(support);
+-    expect(told).toHaveBeenCalledExactlyOnceWith(support);
+-  });
+-});
+-
+-describe("a renewal that finds the tab under its sign-in dialog", () => {
+-  const status = () => useSessionStore.getState().status;
+-
+-  it("opens it again for the same person, and asks for what was refused there", () => {
+-    const again = vi.spyOn(queryClient, "invalidateQueries");
+-    const { told, stop } = shell();
+-    stopListening = stop;
+-    useSessionStore.getState().setExpired();
+-    adoptRenewed({ ...support });
+-    expect(status()).toBe("active");
+-    expect(again).toHaveBeenCalledExactlyOnceWith();
+-    expect(told).not.toHaveBeenCalled();
+-    again.mockRestore();
+-  });
+-
+-  it("gives it to somebody else, and tells the shell", () => {
+-    const { told, stop } = shell();
+-    stopListening = stop;
+-    useSessionStore.getState().setExpired();
+-    adoptRenewed(finance);
+-    expect(status()).toBe("active");
+-    expect(personNow()).toBe("FINANCE");
+-    expect(told).toHaveBeenCalledExactlyOnceWith(finance);
+-  });
+-
+-  it("asks for nothing again when the session was open all the time", () => {
+-    const again = vi.spyOn(queryClient, "invalidateQueries");
+-    adoptRenewed({ ...support });
+-    expect(again).not.toHaveBeenCalled();
+-    again.mockRestore();
+-  });
+-});
+-
+-describe("the messages in the corner", () => {
+-  it("go with the person they were for, and an Undo with them", () => {
+-    toast.done("SO-0006 confirmed", { undo: vi.fn() });
+-    adoptSession(finance);
+-    expect(messages()).toEqual([]);
+-  });
+-
+-  it("stay for the same person", () => {
+-    toast.done("SO-0006 confirmed", { undo: vi.fn() });
+-    adoptSession({ ...support });
+-    expect(messages()).toEqual(["SO-0006 confirmed"]);
+-  });
+-});
+diff --git b/apps/web/src/lib/api/adopt-session.ts a/apps/web/src/lib/api/adopt-session.ts
+index d7c9da090..8b6852b2f 100644
+--- b/apps/web/src/lib/api/adopt-session.ts
++++ a/apps/web/src/lib/api/adopt-session.ts
+@@ -1,5 +1,4 @@
+ import type { Session } from "@orderpilot/shared";
+-import { toast } from "@/components/common/toast";
+ import { forgetShown, queryClient } from "@/lib/query";
+ import { useSessionStore } from "@/stores/session";
+ 
+@@ -15,59 +14,11 @@ import { useSessionStore } from "@/stores/session";
+  *
+  * Its own file so the API client's instance and the sign-in calls can both
+  * import it: it needs the query client and the store, and not the other way.
+- * It answers whether the tab has gone to another person.
+  */
+-export function adoptSession(session: Session): boolean {
++export function adoptSession(session: Session): void {
+   const before = useSessionStore.getState();
+-  const isAnother =
+-    before.session !== null && before.session.user.id !== session.user.id;
+-  if (isAnother) {
++  if (before.session !== null && before.session.user.id !== session.user.id) {
+     forgetShown(queryClient);
+-    toast.clear();
+   }
+   before.setSession(session);
+-  return isAnother;
+-}
+-
+-let signInsHere = 0;
+-
+-/** Runs a sign-in of this tab's own, so that nobody takes it for one at another tab. */
+-export async function signInHere<T>(work: () => Promise<T>): Promise<T> {
+-  signInsHere += 1;
+-  try {
+-    return await work();
+-  } finally {
+-    signInsHere -= 1;
+-  }
+-}
+-
+-type TakenOverListener = (session: Session) => void;
+-const listeners = new Set<TakenOverListener>();
+-
+-/**
+- * Tells when this tab has become another person's because they signed in at
+- * another tab of the browser. Returns the way to stop listening.
+- */
+-export function onTakenOver(listener: TakenOverListener): () => void {
+-  listeners.add(listener);
+-  return () => {
+-    listeners.delete(listener);
+-  };
+-}
+-
+-/**
+- * Takes in the session that a renewal has brought. It is another person's only
+- * when somebody has signed in elsewhere: at another tab, or here a moment ago.
+- * A tab under its sign-in dialog comes back by it, whoever has signed in.
+- */
+-export function adoptRenewed(session: Session): void {
+-  const wasOver = useSessionStore.getState().status === "expired";
+-  const isAnother = adoptSession(session);
+-  if (signInsHere > 0) return;
+-  if (isAnother) {
+-    for (const listener of [...listeners]) listener(session);
+-  } else if (wasOver) {
+-    // What the page asked for under the dialog was refused.
+-    void queryClient.invalidateQueries();
+-  }
+ }
+diff --git b/apps/web/src/lib/api/auth.test.ts a/apps/web/src/lib/api/auth.test.ts
+index b9c379671..b66c4fe54 100644
+--- b/apps/web/src/lib/api/auth.test.ts
++++ a/apps/web/src/lib/api/auth.test.ts
+@@ -1,28 +1,17 @@
+ import type { Role } from "@orderpilot/shared";
+ import { QueryObserver } from "@tanstack/react-query";
+-import {
+-  afterEach,
+-  beforeEach,
+-  describe,
+-  expect,
+-  it,
+-  onTestFinished,
+-  vi,
+-} from "vitest";
+-import { toast, useToastStore } from "@/components/common/toast";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ import { queryClient } from "@/lib/query";
+ import { useSessionStore } from "@/stores/session";
+ import { errorBody, sessionFor } from "@/test/fixtures";
+-import { onTakenOver } from "./adopt-session";
+ import {
+   bootstrapSession,
+   demoLogin,
+-  login,
+   logout,
+   openAgain,
+   resetBootstrap,
+ } from "./auth";
+-import { AnotherPersonError, ApiError, NetworkError } from "./errors";
++import { ApiError, NetworkError } from "./errors";
+ import { apiClient } from "./instance";
+ 
+ // The server masks by role. These tests hold the other half: an answer the
+@@ -119,14 +108,6 @@ describe("signing out", () => {
+     expect(useSessionStore.getState().status).toBe("anonymous");
+   });
+ 
+-  it("takes the messages in the corner away, which may still offer an Undo", async () => {
+-    stubAuth();
+-    useSessionStore.getState().setSession(sessionFor("FINANCE"));
+-    toast.done("Payment confirmed", { undo: vi.fn() });
+-    await logout();
+-    expect(useToastStore.getState().items).toEqual([]);
+-  });
+-
+   it("leaves none even when the server could not be reached", async () => {
+     stubAuth({ signOutFails: true });
+     useSessionStore.getState().setSession(sessionFor("FINANCE"));
+@@ -262,87 +243,6 @@ describe("a sign-in while a session is open", () => {
+     page.stop();
+   });
+ 
+-  it("makes the tab theirs for the client as well, from its answer on", async () => {
+-    stubAuth();
+-    const finance = sessionFor("FINANCE");
+-    const warehouse = sessionFor("WAREHOUSE");
+-    useSessionStore.getState().setSession(finance);
+-    document.cookie = "op_csrf=finances";
+-    onTestFinished(() => {
+-      document.cookie = "op_csrf=; Max-Age=0";
+-    });
+-    apiClient.markSessionStarted(finance.user.id);
+-    vi.mocked(fetch).mockImplementationOnce(() => {
+-      // The answer brings its cookies with it.
+-      document.cookie = "op_csrf=warehouses";
+-      return Promise.resolve(json(200, { data: warehouse }));
+-    });
+-    await demoLogin("WAREHOUSE");
+-    // It knows these cookies, and has nothing to ask.
+-    await apiClient.catchUp();
+-    expect(fetch).toHaveBeenCalledOnce();
+-
+-    // It knows whose they are, too: Finance comes back at another tab.
+-    document.cookie = "op_csrf=finances-again";
+-    vi.mocked(fetch).mockImplementationOnce(() =>
+-      Promise.resolve(json(200, { data: finance })),
+-    );
+-    await expect(
+-      apiClient.request({
+-        method: "POST",
+-        url: "/api/v1/orders/SO-0006/cancel",
+-        body: { reason: "Synthetic" },
+-      }),
+-    ).rejects.toBeInstanceOf(AnotherPersonError);
+-    expect(fetch).toHaveBeenCalledTimes(2);
+-  });
+-
+-  it.each([
+-    ["of a demo role", () => demoLogin("WAREHOUSE")],
+-    [
+-      "with a password",
+-      () => login({ email: "synthetic@example.test", password: "synthetic" }),
+-    ],
+-  ])(
+-    "%s is not taken for one at another tab when a request learns of it first",
+-    async (_how, signInNow) => {
+-      stubAuth();
+-      const finance = sessionFor("FINANCE");
+-      const warehouse = sessionFor("WAREHOUSE");
+-      useSessionStore.getState().setSession(finance);
+-      document.cookie = "op_csrf=finances";
+-      apiClient.markSessionStarted(finance.user.id);
+-      const elsewhere = vi.fn();
+-      const stop = onTakenOver(elsewhere);
+-      onTestFinished(() => {
+-        stop();
+-        document.cookie = "op_csrf=; Max-Age=0";
+-      });
+-      const answer = () => json(200, { data: warehouse });
+-      let answerTheSignIn: () => void = () => undefined;
+-      vi.mocked(fetch)
+-        .mockImplementationOnce(
+-          () =>
+-            new Promise((resolve) => {
+-              answerTheSignIn = () => {
+-                resolve(answer());
+-              };
+-            }),
+-        )
+-        .mockImplementationOnce(() => Promise.resolve(answer()));
+-
+-      const signIn = signInNow();
+-      // The browser has the new cookies before the page has read the answer.
+-      document.cookie = "op_csrf=warehouses";
+-      await apiClient.catchUp();
+-      expect(useSessionStore.getState().session?.user.role).toBe("WAREHOUSE");
+-      answerTheSignIn();
+-      await signIn;
+-
+-      expect(elsewhere).not.toHaveBeenCalled();
+-    },
+-  );
+-
+   it("does not empty anything before the sign-in has been answered", async () => {
+     stubAuth();
+     useSessionStore.getState().setSession(sessionFor("FINANCE"));
+@@ -454,24 +354,6 @@ describe("opening the app while the server does not answer", () => {
+     },
+   );
+ 
+-  it("knows the cookies it asked with, not those of somebody who signed in meanwhile", async () => {
+-    document.cookie = "op_csrf=finances";
+-    onTestFinished(() => {
+-      document.cookie = "op_csrf=; Max-Age=0";
+-    });
+-    const times = serve(
+-      () => {
+-        document.cookie = "op_csrf=warehouses";
+-        return json(200, { data: sessionFor("FINANCE") });
+-      },
+-      () => json(200, { data: sessionFor("WAREHOUSE") }),
+-    );
+-    await bootstrapSession();
+-    await apiClient.catchUp();
+-    expect(times).toHaveLength(2);
+-    expect(useSessionStore.getState().session?.user.role).toBe("WAREHOUSE");
+-  });
+-
+   it("goes to the sign-in at once when the server says that nobody is signed in", async () => {
+     const times = serve(() => json(401, errorBody("SESSION_EXPIRED")));
+     void bootstrapSession();
+diff --git b/apps/web/src/lib/api/auth.ts a/apps/web/src/lib/api/auth.ts
+index d63232127..2a5dd1a2c 100644
+--- b/apps/web/src/lib/api/auth.ts
++++ a/apps/web/src/lib/api/auth.ts
+@@ -5,11 +5,10 @@ import {
+   type Role,
+   type Session,
+ } from "@orderpilot/shared";
+-import { toast } from "@/components/common/toast";
+ import { removeDraftsOf } from "@/lib/draft-keys";
+ import { queryClient } from "@/lib/query";
+ import { useSessionStore } from "@/stores/session";
+-import { adoptSession, signInHere } from "./adopt-session";
++import { adoptSession } from "./adopt-session";
+ import { endsSession, waitBeforeTrying } from "./errors";
+ import { apiClient } from "./instance";
+ 
+@@ -19,23 +18,21 @@ export async function fetchAuthOptions(): Promise<AuthOptions> {
+ 
+ /** Adopts a session the server has issued. The second step calls it once its code is right and its green hold is over. */
+ export function finishSignIn(session: Session): Session {
+-  apiClient.markSessionStarted(session.user.id);
++  apiClient.markSessionStarted();
+   // The guard for a different person is in adoptSession, which a silent
+   // refresh goes through as well.
+   adoptSession(session);
+   return session;
+ }
+ 
+-export function demoLogin(role: Role): Promise<Session> {
+-  return signInHere(async () =>
+-    finishSignIn((await apiClient.call(authRoutes.demoLogin, { role })).data),
++export async function demoLogin(role: Role): Promise<Session> {
++  return finishSignIn(
++    (await apiClient.call(authRoutes.demoLogin, { role })).data,
+   );
+ }
+ 
+-export function login(body: LoginRequest): Promise<Session> {
+-  return signInHere(async () =>
+-    finishSignIn((await apiClient.call(authRoutes.login, body)).data),
+-  );
++export async function login(body: LoginRequest): Promise<Session> {
++  return finishSignIn((await apiClient.call(authRoutes.login, body)).data);
+ }
+ 
+ /**
+@@ -52,7 +49,6 @@ export async function forgetSession(): Promise<void> {
+   // drawn again without asking. So every kept answer goes with the session:
+   // the next person to sign in at this tab starts with none. Requests still
+   // on their way are stopped first, so none can land afterwards.
+-  toast.clear();
+   await queryClient.cancelQueries();
+   queryClient.clear();
+ }
+@@ -76,7 +72,7 @@ async function whoIsSignedIn(): Promise<Session> {
+   const started = Date.now();
+   for (const usual of OPENING_WAITS_MS) {
+     try {
+-      return await apiClient.me();
++      return (await apiClient.call(authRoutes.me)).data;
+     } catch (error) {
+       const wait = waitBeforeTrying(error, usual);
+       const tooLate = Date.now() - started + wait > OPENING_LIMIT_MS;
+@@ -84,7 +80,7 @@ async function whoIsSignedIn(): Promise<Session> {
+       await new Promise((resolve) => setTimeout(resolve, wait));
+     }
+   }
+-  return apiClient.me();
++  return (await apiClient.call(authRoutes.me)).data;
+ }
+ 
+ let booting: Promise<void> | null = null;
+@@ -97,7 +93,7 @@ export function bootstrapSession(): Promise<void> {
+       return;
+     }
+     try {
+-      adoptSession(await whoIsSignedIn());
++      finishSignIn(await whoIsSignedIn());
+     } catch (error) {
+       if (!endsSession(error)) {
+         // A renewal on the way may have said who is signed in. Then the app is
+diff --git b/apps/web/src/lib/api/client.test.ts a/apps/web/src/lib/api/client.test.ts
+index 4e1d69174..79f542c04 100644
+--- b/apps/web/src/lib/api/client.test.ts
++++ a/apps/web/src/lib/api/client.test.ts
+@@ -10,13 +10,7 @@ import { describe, expect, it, vi } from "vitest";
+ import { errorBody, sessionFor } from "@/test/fixtures";
+ import { must } from "@/test/must";
+ import { ApiClient, type ApiClientOptions } from "./client";
+-import {
+-  AnotherPersonError,
+-  ApiError,
+-  ContractError,
+-  NetworkError,
+-  traceIdOf,
+-} from "./errors";
++import { ApiError, ContractError, NetworkError, traceIdOf } from "./errors";
+ 
+ function reply(status: number, body: unknown, headers: HeadersInit = {}) {
+   return new Response(JSON.stringify(body), { status, headers });
+@@ -338,10 +332,7 @@ describe("ApiClient when a renewal does not work", () => {
+     expect(traceIdOf(failed.outcome === "failed" ? failed.error : null)).toBe(
+       "trace-500",
+     );
+-    expect(await client.refresh()).toMatchObject({
+-      outcome: "ended",
+-      error: { code: "SESSION_EXPIRED" },
+-    });
++    expect(await client.refresh()).toEqual({ outcome: "ended" });
+   });
+ });
+ 
+@@ -485,22 +476,13 @@ describe("ApiClient.catchUp, for what asks by itself", () => {
+     expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+   });
+ 
+-  it("ends the session when another tab signed out, and asks no more until somebody signs in", async () => {
+-    const { client, fetchMock, cookies, onSessionEnded, onSessionRefreshed } =
+-      signedIn([
+-        () => reply(401, errorBody("SESSION_EXPIRED")),
+-        () => reply(200, { data: other }),
+-      ]);
++  it("ends the session when another tab signed out", async () => {
++    const { client, cookies, onSessionEnded } = signedIn([
++      () => reply(401, errorBody("SESSION_EXPIRED")),
++    ]);
+     delete cookies.op_csrf;
+     expect(await client.catchUp()).toBe(false);
+-    expect(await client.catchUp()).toBe(false);
+-    expect(asked(fetchMock)).toEqual(["/auth/refresh"]);
+     expect(onSessionEnded).toHaveBeenCalledOnce();
+-
+-    cookies.op_csrf = "theirs";
+-    expect(await client.catchUp()).toBe(true);
+-    expect(asked(fetchMock)).toEqual(["/auth/refresh", "/auth/me"]);
+-    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+   });
+ 
+   it("has nothing to catch up with once this tab has signed out", async () => {
+@@ -512,316 +494,6 @@ describe("ApiClient.catchUp, for what asks by itself", () => {
+   });
+ });
+ 
+-describe("ApiClient, for a page that may be somebody else's by now", () => {
+-  const other = sessionFor("FINANCE");
+-  const ok = () => reply(200, { data: { ok: true } });
+-  const me = (who: typeof session) => () => reply(200, { data: who });
+-  const over = () => reply(401, errorBody("SESSION_EXPIRED"));
+-  const lost = () => Promise.reject<Response>(new TypeError("Failed to fetch"));
+-
+-  /** Support's tab, and the cookies every tab of the browser shares. */
+-  function supportsTab(responses: (() => Response | Promise<Response>)[]) {
+-    const cookies: Record<string, string> = { op_csrf: "supports" };
+-    const made = setup(responses, cookies);
+-    made.client.markSessionStarted(session.user.id);
+-    return { ...made, cookies };
+-  }
+-
+-  const press = (client: ApiClient) =>
+-    client.request({
+-      method: "POST",
+-      url: "/api/v1/orders/SO-0006/cancel",
+-      body: { reason: "Synthetic" },
+-    });
+-
+-  it("asks nothing extra while the session is the one this tab knows", async () => {
+-    const { client, fetchMock } = supportsTab([ok]);
+-    await press(client);
+-    expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel"]);
+-  });
+-
+-  it("goes on for the same person, and spends no refresh token on asking", async () => {
+-    const { client, fetchMock, cookies, onSessionRefreshed } = supportsTab([
+-      me(session),
+-      ok,
+-      ok,
+-    ]);
+-    cookies.op_csrf = "renewed";
+-    await press(client);
+-    expect(asked(fetchMock)).toEqual(["/auth/me", "/orders/SO-0006/cancel"]);
+-    expect(sentHeaders(fetchMock, 1)[HEADERS.csrf]).toBe("renewed");
+-    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(session);
+-    // Known from now on.
+-    await press(client);
+-    expect(asked(fetchMock)).toHaveLength(3);
+-  });
+-
+-  it("sends nothing for another person, and tells the app who is signed in now", async () => {
+-    const { client, fetchMock, cookies, onSessionRefreshed } = supportsTab([
+-      me(other),
+-      ok,
+-    ]);
+-    cookies.op_csrf = "theirs";
+-    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+-    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+-    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+-    // The page is theirs now, and so is what is pressed in it.
+-    await press(client);
+-    expect(asked(fetchMock)).toEqual(["/auth/me", "/orders/SO-0006/cancel"]);
+-  });
+-
+-  it.each([
+-    ["an answer", (client: ApiClient) => client.call(authRoutes.me)],
+-    [
+-      "a file",
+-      (client: ApiClient) =>
+-        client.download("/api/v1/documents/1/file", {
+-          mediaType: DOCUMENT_FILE_MEDIA_TYPE,
+-          maxBytes: 10,
+-        }),
+-    ],
+-    [
+-      "live news",
+-      (client: ApiClient) =>
+-        client.stream("/api/v1/live", {
+-          mediaType: "text/event-stream",
+-          signal: new AbortController().signal,
+-        }),
+-    ],
+-    [
+-      "a file it sends",
+-      (client: ApiClient) =>
+-        client.upload(pictureRoutes.upload, new Blob(["x"])),
+-    ],
+-  ])("does not ask as another person either: %s", async (_what, ask) => {
+-    const { client, fetchMock, cookies } = supportsTab([me(other)]);
+-    cookies.op_csrf = "theirs";
+-    await expect(ask(client)).rejects.toBeInstanceOf(AnotherPersonError);
+-    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+-  });
+-
+-  it("asks once for all that is pressed or asked at the same time", async () => {
+-    const { client, fetchMock, cookies } = supportsTab([me(other)]);
+-    cookies.op_csrf = "theirs";
+-    const outcomes = await Promise.allSettled([
+-      press(client),
+-      client.call(authRoutes.me),
+-      press(client),
+-    ]);
+-    expect(outcomes.map(({ status }) => status)).toEqual([
+-      "rejected",
+-      "rejected",
+-      "rejected",
+-    ]);
+-    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+-  });
+-
+-  it("sends nothing while nobody says who is signed in, and finds out at the next press", async () => {
+-    const { client, fetchMock, cookies, onSessionEnded } = supportsTab([
+-      lost,
+-      me(session),
+-      ok,
+-    ]);
+-    cookies.op_csrf = "renewed";
+-    await expect(press(client)).rejects.toBeInstanceOf(NetworkError);
+-    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+-    expect(onSessionEnded).not.toHaveBeenCalled();
+-    await press(client);
+-    expect(asked(fetchMock)).toEqual([
+-      "/auth/me",
+-      "/auth/me",
+-      "/orders/SO-0006/cancel",
+-    ]);
+-  });
+-
+-  it("sends nothing when the other session is over as well, and says so", async () => {
+-    const { client, fetchMock, cookies, onSessionEnded } = supportsTab([
+-      over,
+-      over,
+-    ]);
+-    cookies.op_csrf = "theirs";
+-    await expect(press(client)).rejects.toMatchObject({
+-      code: "SESSION_EXPIRED",
+-    });
+-    expect(asked(fetchMock)).toEqual(["/auth/me", "/auth/refresh"]);
+-    expect(onSessionEnded).toHaveBeenCalledOnce();
+-  });
+-
+-  it("leaves it to the server to refuse when another tab signed out", async () => {
+-    const { client, fetchMock, cookies, onSessionEnded } = supportsTab([
+-      () => reply(401, errorBody("UNAUTHENTICATED", "trace-first")),
+-      () => reply(403, errorBody("CSRF_INVALID")),
+-    ]);
+-    delete cookies.op_csrf;
+-    // The words are those of the first refusal: they fit what has happened.
+-    await expect(press(client)).rejects.toMatchObject({
+-      code: "UNAUTHENTICATED",
+-      traceId: "trace-first",
+-    });
+-    expect(asked(fetchMock)).toEqual([
+-      "/orders/SO-0006/cancel",
+-      "/auth/refresh",
+-    ]);
+-    expect(onSessionEnded).toHaveBeenCalledOnce();
+-  });
+-
+-  describe("whose own session is over", () => {
+-    /** The server says no, and takes the cookies back, as it does. */
+-    async function endedTab(next: (() => Response | Promise<Response>)[]) {
+-      const tab = supportsTab([over, over, ...next]);
+-      await expect(press(tab.client)).rejects.toMatchObject({
+-        code: "SESSION_EXPIRED",
+-      });
+-      delete tab.cookies.op_csrf;
+-      expect(tab.onSessionEnded).toHaveBeenCalledOnce();
+-      tab.fetchMock.mockClear();
+-      return tab;
+-    }
+-
+-    it("sends nothing as somebody who has signed in at another tab since", async () => {
+-      const { client, fetchMock, cookies, onSessionRefreshed } = await endedTab(
+-        [me(other)],
+-      );
+-      cookies.op_csrf = "theirs";
+-      await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+-      expect(asked(fetchMock)).toEqual(["/auth/me"]);
+-      expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+-    });
+-
+-    it("goes on when it is the same person who has", async () => {
+-      const { client, fetchMock, cookies, onSessionRefreshed } = await endedTab(
+-        [me(session), ok],
+-      );
+-      cookies.op_csrf = "supports again";
+-      await press(client);
+-      expect(asked(fetchMock)).toEqual(["/auth/me", "/orders/SO-0006/cancel"]);
+-      expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(session);
+-      expect(client.hasSession()).toBe(true);
+-    });
+-
+-    it("leaves it to the server to refuse while nobody has", async () => {
+-      const { client, fetchMock, onSessionEnded } = await endedTab([over]);
+-      await expect(press(client)).rejects.toMatchObject({
+-        code: "SESSION_EXPIRED",
+-      });
+-      // No second try to renew what is over.
+-      expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel"]);
+-      expect(onSessionEnded).toHaveBeenCalledOnce();
+-    });
+-  });
+-
+-  it("asks again when somebody signs in while it learns who is there", async () => {
+-    const { client, fetchMock, cookies } = supportsTab([
+-      () => {
+-        cookies.op_csrf = "theirs";
+-        return reply(200, { data: session });
+-      },
+-      me(other),
+-    ]);
+-    cookies.op_csrf = "renewed";
+-    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+-    expect(asked(fetchMock)).toEqual(["/auth/me", "/auth/me"]);
+-  });
+-
+-  it("does not take their cookies for its own when they sign in as the page opens", async () => {
+-    const cookies = { op_csrf: "supports" };
+-    const { client, fetchMock } = setup(
+-      [
+-        () => {
+-          cookies.op_csrf = "theirs";
+-          return reply(200, { data: session });
+-        },
+-        me(other),
+-      ],
+-      cookies,
+-    );
+-    expect(await client.me()).toEqual(session);
+-    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+-    expect(asked(fetchMock)).toEqual(["/auth/me", "/auth/me"]);
+-  });
+-
+-  it("names the session it was checked for, should the cookies change as it goes out", async () => {
+-    const { client, fetchMock, cookies } = supportsTab([ok]);
+-    await client.request({
+-      method: "POST",
+-      url: "/api/v1/orders/SO-0006/cancel",
+-      body: {
+-        // Written out after the check, and before the request leaves.
+-        get reason() {
+-          cookies.op_csrf = "theirs";
+-          return "Synthetic";
+-        },
+-      },
+-    });
+-    expect(sentHeaders(fetchMock, 0)[HEADERS.csrf]).toBe("supports");
+-  });
+-
+-  it("does not send a refused request again when somebody else signed in while it was away", async () => {
+-    const { client, fetchMock, cookies, onSessionRefreshed } = supportsTab([
+-      () => {
+-        cookies.op_csrf = "theirs";
+-        return over();
+-      },
+-      me(other),
+-    ]);
+-    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+-    expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel", "/auth/me"]);
+-    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+-  });
+-
+-  it.each([
+-    ["while this session was open", () => undefined],
+-    [
+-      "after this session had ended",
+-      (client: ApiClient) => {
+-        client.markSessionEnded();
+-      },
+-    ],
+-  ])(
+-    "does not send it again either when they signed in at this very tab, %s",
+-    async (_when, before) => {
+-      const { client, fetchMock, cookies } = supportsTab([
+-        () => {
+-          // The answer of their sign-in was here before the refusal.
+-          cookies.op_csrf = "theirs";
+-          client.markSessionStarted(other.user.id);
+-          return over();
+-        },
+-        me(other),
+-      ]);
+-      before(client);
+-      await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+-      expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel", "/auth/me"]);
+-    },
+-  );
+-
+-  it.each([
+-    [
+-      "a sign-in",
+-      "/auth/demo-login",
+-      me(session),
+-      (client: ApiClient) =>
+-        client.call(authRoutes.demoLogin, { role: "SUPPORT" }),
+-    ],
+-    [
+-      "a sign-out",
+-      "/auth/logout",
+-      ok,
+-      (client: ApiClient) => client.call(authRoutes.logout),
+-    ],
+-  ])(
+-    "never holds back %s, whoever is signed in",
+-    async (_what, path, answer, send) => {
+-      const { client, fetchMock, cookies } = supportsTab([answer]);
+-      cookies.op_csrf = "theirs";
+-      await send(client);
+-      expect(asked(fetchMock)).toEqual([path]);
+-      // The server lets it pass: it names the session that is open now.
+-      expect(sentHeaders(fetchMock, 0)[HEADERS.csrf]).toBe("theirs");
+-    },
+-  );
+-});
+-
+ describe("ApiClient raw bodies", () => {
+   const mine = {
+     approved: null,
+diff --git b/apps/web/src/lib/api/client.ts a/apps/web/src/lib/api/client.ts
+index 11aaa8bd2..4881bd53f 100644
+--- b/apps/web/src/lib/api/client.ts
++++ a/apps/web/src/lib/api/client.ts
+@@ -10,13 +10,7 @@ import {
+   type Session,
+ } from "@orderpilot/shared";
+ import { z } from "zod";
+-import {
+-  AnotherPersonError,
+-  ApiError,
+-  ContractError,
+-  endsSession,
+-  NetworkError,
+-} from "./errors";
++import { ApiError, ContractError, endsSession, NetworkError } from "./errors";
+ import { readCookie as readDocumentCookie } from "./cookies";
+ import { oneTabAtATime, type Turn } from "./one-tab";
+ 
+@@ -98,7 +92,7 @@ const DOWNLOAD_TIMEOUT_MS = 60_000;
+ export type Renewal =
+   | { outcome: "renewed" }
+   /** The server said no: the session is over. */
+-  | { outcome: "ended"; error: unknown }
++  | { outcome: "ended" }
+   /** No answer, or one that says nothing about the session, which stays as it was. */
+   | { outcome: "failed"; error: unknown };
+ 
+@@ -119,7 +113,7 @@ type CallArgs<Req extends z.ZodType | null> = Req extends z.ZodType
+   ? [body: z.input<Req>]
+   : [];
+ 
+-// These never trigger a refresh, and are sent whoever is signed in: they are how a session starts or ends.
++// These never trigger a refresh: they are how a session starts or ends.
+ const NO_REFRESH = new Set<string>([
+   authRoutes.options.path,
+   authRoutes.demoLogin.path,
+@@ -141,10 +135,6 @@ const STATUS_TO_CODE: Record<number, ErrorCode> = Object.fromEntries(
+  * header, renews an expired access token once for all callers at the same time,
+  * validates every answer with the shared zod schemas, and throws errors that
+  * carry the trace id.
+- *
+- * All tabs of a browser share its cookies, so a request goes out as whoever
+- * signed in last, at any of them. A request of a page that belongs to somebody
+- * else is therefore not sent.
+  */
+ export class ApiClient {
+   readonly #fetch: typeof fetch;
+@@ -155,8 +145,6 @@ export class ApiClient {
+   #sessionEnded = false;
+   /** The CSRF token of the session this tab knows of. Another one in the cookie came by another tab. */
+   #known: string | undefined;
+-  /** Whose page this is, by user id. It stays theirs when their session ends, until somebody else signs in. */
+-  #person: string | undefined;
+   #refreshing: Promise<Renewal> | null = null;
+ 
+   constructor(options: ApiClientOptions = {}) {
+@@ -167,15 +155,11 @@ export class ApiClient {
+     this.#newRequestId = options.newRequestId ?? (() => crypto.randomUUID());
+   }
+ 
+-  /** Call after a sign-in or a refresh worked, with the id of the person it is for. */
+-  markSessionStarted(
+-    person?: string,
+-    token = this.#readCookie(COOKIES.csrf),
+-  ): void {
++  /** Call after a sign-in, `me` or refresh worked. */
++  markSessionStarted(): void {
+     this.#sessionStarted = true;
+     this.#sessionEnded = false;
+-    this.#known = token;
+-    this.#person = person;
++    this.#known = this.#readCookie(COOKIES.csrf);
+   }
+ 
+   /** Back to a fresh page load: nothing started, nothing ended. For tests. */
+@@ -183,25 +167,20 @@ export class ApiClient {
+     this.#sessionStarted = false;
+     this.#sessionEnded = false;
+     this.#known = undefined;
+-    this.#person = undefined;
+     this.#refreshing = null;
+   }
+ 
+-  /** Call after a sign-out, or when nobody turns out to be signed in: the tab is nobody's. */
++  /** Call after sign-out or when the session ended. */
+   markSessionEnded(): void {
+-    this.#stopRenewing();
+-    this.#known = undefined;
+-  }
+-
+-  #stopRenewing(): void {
+     this.#sessionStarted = false;
+     this.#sessionEnded = true;
++    this.#known = undefined;
+   }
+ 
+   /**
+    * True when a session was started here, or the readable CSRF cookie says one
+    * exists (after a reload). With neither there is nothing to refresh, and once
+-   * a session has ended nothing is renewed until a new sign-in.
++   * a session has ended nothing is tried until a new sign-in.
+    */
+   hasSession(): boolean {
+     if (this.#sessionEnded) return false;
+@@ -215,23 +194,6 @@ export class ApiClient {
+     return this.#callWith(route, args[0]);
+   }
+ 
+-  /** Asks who is signed in, and knows them from then on. */
+-  me(): Promise<Session> {
+-    return this.#withRefresh(authRoutes.me, () => this.#askWho());
+-  }
+-
+-  /**
+-   * The answer is about the cookies the question went out with. Should somebody
+-   * sign in at another tab before it is here, the cookies are not the ones kept
+-   * here any more, and the next request finds out.
+-   */
+-  async #askWho(): Promise<Session> {
+-    const token = this.#readCookie(COOKIES.csrf);
+-    const session = (await this.#send(authRoutes.me, undefined)).data;
+-    this.markSessionStarted(session.user.id, token);
+-    return session;
+-  }
+-
+   /**
+    * Sends raw bytes as the body, with the content type the route names. It
+    * takes the same road as `call`: the same blob goes again after a refresh,
+@@ -290,49 +252,20 @@ export class ApiClient {
+     route: { path: string },
+     run: () => Promise<T>,
+   ): Promise<T> {
+-    if (NO_REFRESH.has(route.path)) return run();
+-    const person = this.#person;
+-    if (this.#hasChangedSince(this.#known)) await this.#mustStillBe(person);
+     const token = this.#readCookie(COOKIES.csrf);
+     try {
+       return await run();
+     } catch (error) {
+-      if (!this.#shouldRefresh(error)) throw error;
++      if (!this.#shouldRefresh(route, error)) throw error;
+       const renewal = await this.refresh(token);
+       if (renewal.outcome === "ended") throw error;
+       // The session still stands. What stopped this call is that the server
+       // could not renew it, and that is worth another try.
+       if (renewal.outcome === "failed") throw renewal.error;
+-      await this.#mustStillBe(person);
+       return run();
+     }
+   }
+ 
+-  /**
+-   * Whether the cookies are those of another session than the one that came
+-   * with `token`. No cookie at all is not another session: nobody is signed in
+-   * then, and the server says so itself.
+-   */
+-  #hasChangedSince(token: string | undefined): boolean {
+-    const now = this.#readCookie(COOKIES.csrf);
+-    return token !== undefined && now !== undefined && now !== token;
+-  }
+-
+-  /**
+-   * Lets a call go on for the person who made it, and for nobody else. When the
+-   * cookies are not the ones this tab knows, it asks first whose they are, and
+-   * again should they change while the answer is on its way.
+-   */
+-  async #mustStillBe(person: string | undefined): Promise<void> {
+-    while (this.#hasChangedSince(this.#known)) {
+-      const renewal = await this.refresh(this.#known);
+-      if (renewal.outcome !== "renewed") throw renewal.error;
+-    }
+-    if (person !== undefined && this.#person !== person) {
+-      throw new AnotherPersonError();
+-    }
+-  }
+-
+   /**
+    * A call by URL, for generated hooks (src/lib/api/mutator.ts). It takes the
+    * same road as `call`: CSRF, refresh, request id, typed errors. The answer
+@@ -383,47 +316,50 @@ export class ApiClient {
+    * there was no answer, or nobody is signed in any more.
+    */
+   async catchUp(): Promise<boolean> {
+-    const now = this.#readCookie(COOKIES.csrf);
+-    if (this.#known === undefined || this.#known === now) return true;
+-    // That it is over is known here, and nobody has signed in since.
+-    if (this.#sessionEnded && now === undefined) return false;
++    if (
++      this.#known === undefined ||
++      this.#known === this.#readCookie(COOKIES.csrf)
++    ) {
++      return true;
++    }
+     return (await this.refresh(this.#known)).outcome === "renewed";
+   }
+ 
+   async #renew(token: string | undefined): Promise<Renewal> {
+     try {
+       const session = await this.#renewedSession(token);
++      this.markSessionStarted();
+       this.#options.onSessionRefreshed?.(session);
+       return { outcome: "renewed" };
+     } catch (error) {
+       if (!endsSession(error)) return { outcome: "failed", error };
+-      // The page stays open under its sign-in dialog, so the client still knows
+-      // whose it is and by which session: somebody may sign in at another tab.
+-      this.#stopRenewing();
++      this.markSessionEnded();
+       this.#options.onSessionEnded?.(error);
+-      return { outcome: "ended", error };
++      return { outcome: "ended" };
+     }
+   }
+ 
+   async #renewedSession(token: string | undefined): Promise<Session> {
+-    if (this.#hasChangedSince(token)) {
++    const now = this.#readCookie(COOKIES.csrf);
++    if (token !== undefined && now !== undefined && now !== token) {
+       // Renewed while this caller waited. Who is signed in is one question
+       // away, and no refresh token is spent on it.
+       try {
+-        return await this.#askWho();
++        return (await this.#send(authRoutes.me, undefined)).data;
+       } catch (error) {
+         // That one is over already: the refresh token beside it is still unused.
+         if (!endsSession(error)) throw error;
+       }
+     }
+-    const session = (await this.#send(authRoutes.refresh, undefined)).data;
+-    this.markSessionStarted(session.user.id);
+-    return session;
++    return (await this.#send(authRoutes.refresh, undefined)).data;
+   }
+ 
+-  #shouldRefresh(error: unknown): boolean {
++  #shouldRefresh(route: { path: string }, error: unknown): boolean {
+     return (
+-      error instanceof ApiError && error.status === 401 && this.hasSession()
++      error instanceof ApiError &&
++      error.status === 401 &&
++      !NO_REFRESH.has(route.path) &&
++      this.hasSession()
+     );
+   }
+ 
+@@ -463,11 +399,7 @@ export class ApiClient {
+       payload = body;
+     }
+     if (route.csrf || route.method !== "GET") {
+-      // The token of the session this tab knows. Should the cookies change after
+-      // all as the request goes out, they do not match it, and the server refuses.
+-      const token =
+-        (NO_REFRESH.has(route.path) ? undefined : this.#known) ??
+-        this.#readCookie(COOKIES.csrf);
++      const token = this.#readCookie(COOKIES.csrf);
+       if (token) headers[HEADERS.csrf] = token;
+     }
+ 
+diff --git b/apps/web/src/lib/api/errors.ts a/apps/web/src/lib/api/errors.ts
+index 15853c740..32ee7c0bf 100644
+--- b/apps/web/src/lib/api/errors.ts
++++ a/apps/web/src/lib/api/errors.ts
+@@ -45,19 +45,6 @@ export class ContractError extends Error {
+   }
+ }
+ 
+-/**
+- * The request was not sent. Since this page was given to its person, somebody
+- * else has signed in at another tab of the browser, and it would have gone out
+- * under their name.
+- */
+-export class AnotherPersonError extends Error {
+-  override readonly name = "AnotherPersonError";
+-
+-  constructor() {
+-    super("Not sent: this browser is signed in as somebody else now.");
+-  }
+-}
+-
+ /**
+  * True when the server itself says that nobody is signed in any more: a 401 or
+  * a 403 in its own envelope. No answer at all, a fault, a proxy's page or "too
+diff --git b/apps/web/src/lib/api/instance.ts a/apps/web/src/lib/api/instance.ts
+index 5fc4cfdb3..91156d2a5 100644
+--- b/apps/web/src/lib/api/instance.ts
++++ a/apps/web/src/lib/api/instance.ts
+@@ -1,6 +1,6 @@
+ import { isDemoReset } from "@/lib/demo-reset";
+ import { useSessionStore } from "@/stores/session";
+-import { adoptRenewed } from "./adopt-session";
++import { adoptSession } from "./adopt-session";
+ import { ApiClient } from "./client";
+ 
+ /** The app's one client. It tells the session store when a session changes. */
+@@ -8,5 +8,5 @@ export const apiClient = new ApiClient({
+   onSessionEnded: (refusal) => {
+     useSessionStore.getState().setExpired(isDemoReset(refusal));
+   },
+-  onSessionRefreshed: adoptRenewed,
++  onSessionRefreshed: adoptSession,
+ });
+diff --git b/apps/web/src/lib/errors.test.ts a/apps/web/src/lib/errors.test.ts
+deleted file mode 100644
+index 57f77d9e6..000000000
+--- b/apps/web/src/lib/errors.test.ts
++++ /dev/null
+@@ -1,56 +0,0 @@
+-import { beforeAll, describe, expect, it } from "vitest";
+-import i18n from "@/i18n";
+-import { errorBody } from "@/test/fixtures";
+-import {
+-  AnotherPersonError,
+-  ApiError,
+-  ContractError,
+-  NetworkError,
+-} from "./api/errors";
+-import { describeError } from "./errors";
+-
+-beforeAll(async () => {
+-  await i18n.loadNamespaces(["common"]);
+-});
+-
+-const refused = errorBody("FORBIDDEN").error;
+-
+-describe("what a person is told when a request comes to nothing", () => {
+-  it.each([
+-    [
+-      "the server refused",
+-      new ApiError(refused.code, refused.message, 403, "trace-1"),
+-      "You do not have access to this.",
+-      "trace-1",
+-    ],
+-    [
+-      "nothing answered",
+-      new NetworkError("offline", "trace-2"),
+-      "OrderPilot could not reach the server. Check your connection and try again.",
+-      "trace-2",
+-    ],
+-    [
+-      "the answer was another shape",
+-      new ContractError("wrong shape", "trace-3"),
+-      "The server sent an answer this version of the app does not understand.",
+-      "trace-3",
+-    ],
+-    [
+-      "it was not sent, because the browser is somebody else's now",
+-      new AnotherPersonError(),
+-      "This was not sent, because somebody else is signed in to this browser now.",
+-      undefined,
+-    ],
+-    [
+-      "it is no error of ours",
+-      new Error("boom"),
+-      "Something went wrong.",
+-      undefined,
+-    ],
+-  ])("when %s", (_when, error, message, traceId) => {
+-    expect(describeError(error, i18n.t.bind(i18n))).toEqual({
+-      message,
+-      traceId,
+-    });
+-  });
+-});
+diff --git b/apps/web/src/lib/errors.ts a/apps/web/src/lib/errors.ts
+index 723cabd2d..b73026550 100644
+--- b/apps/web/src/lib/errors.ts
++++ a/apps/web/src/lib/errors.ts
+@@ -1,11 +1,5 @@
+ import type { TFunction } from "i18next";
+-import {
+-  AnotherPersonError,
+-  ApiError,
+-  ContractError,
+-  NetworkError,
+-  traceIdOf,
+-} from "./api/errors";
++import { ApiError, ContractError, NetworkError, traceIdOf } from "./api/errors";
+ 
+ /** A message for a person, and the trace id to quote. All text is from `common`. */
+ export function describeError(
+@@ -22,9 +16,6 @@ export function describeError(
+   if (error instanceof ContractError) {
+     return { message: t("errors.contract"), traceId };
+   }
+-  if (error instanceof AnotherPersonError) {
+-    return { message: t("errors.anotherPerson"), traceId };
+-  }
+   return { message: t("errors.unknown"), traceId };
+ }
+ 
+diff --git b/apps/web/src/locales/en/common.json a/apps/web/src/locales/en/common.json
+index 12c780ea0..600b0136d 100644
+--- b/apps/web/src/locales/en/common.json
++++ a/apps/web/src/locales/en/common.json
+@@ -36,10 +36,6 @@
+       "close": "Close this notice",
+       "shown": "The page now shows the latest."
+     },
+-    "takenOver": {
+-      "title": "You are now {{name}}, {{role}}",
+-      "text": "Another tab signed in, and all tabs share one sign-in. Nothing you pressed here since then was sent."
+-    },
+     "resting": "This page stopped updating after half an hour without use. Move the pointer, tap or press a key to update it.",
+     "extras": "Upload and theme",
+     "help": {
+@@ -205,7 +201,6 @@
+     "network": "OrderPilot could not reach the server. Check your connection and try again.",
+     "contract": "The server sent an answer this version of the app does not understand.",
+     "unknown": "Something went wrong.",
+-    "anotherPerson": "This was not sent, because somebody else is signed in to this browser now.",
+     "codes": {
+       "VALIDATION_FAILED": "Some of the details are not valid.",
+       "UNAUTHENTICATED": "You need to sign in.",
+diff --git b/apps/web/src/test/render.tsx a/apps/web/src/test/render.tsx
+index 4fbd3d9ad..cfc6b7f67 100644
+--- b/apps/web/src/test/render.tsx
++++ a/apps/web/src/test/render.tsx
+@@ -44,7 +44,7 @@ export function renderApp(path: string, api: Partial<MockApiState> = {}) {
+   vi.stubGlobal("fetch", mock.fetch);
+   if (api.session) {
+     document.cookie = "op_csrf=csrf-token-1";
+-    apiClient.markSessionStarted(api.session.user.id);
++    apiClient.markSessionStarted();
+   }
+   const router = createTestRouter([path]);
+   return { ...mock, router, ...render(<App router={router} />) };
