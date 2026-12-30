@@ -28,27 +28,21 @@ const BESIDE = [
 /** The ground of its element, drawn by a pseudo-element, which axe does not read as one. */
 const GROUNDS = [".df-bar"];
 
-/** The cleared page. `putBack` leaves it as it was found. */
-export interface ClearView {
-  /**
-   * Makes what floats over the page see-through: a message in the corner, the
-   * bar of a selection, Spark's panel. Not taken out, so the keyboard keeps its
-   * place in it.
-   */
-  readonly hideFloats: () => void;
-  readonly putBack: () => void;
-}
-
 /**
- * Clears the view for axe.
+ * Clears the view for axe. The function it gives back leaves the page as it was
+ * found.
  *
- * A cell that stays in place while its table scrolls lies over the cells beside
- * it, so it goes back among them. A box that scrolls keeps words out of sight,
- * and axe finds their ground only when the box itself has a colour: it gets the
- * one that shows through it. A box over a picture or a gradient gets none, so
+ * What stays in place while its box scrolls, such as the last cell of a row,
+ * lies over the words beside it, so it goes back among them. A box that scrolls
+ * keeps words out of sight, the page's own `main` too, and axe counts them only
+ * from the start of the box, only when the box itself has a colour, only when
+ * nothing around it hides what does not fit, and in a dialog only as far as the
+ * window goes. So the box goes back to its start and gets the colour that shows
+ * through it, what hides cuts off instead, which looks the same, and the window
+ * says that it has no end. A box over a picture or a gradient gets no colour, so
  * axe still says that it cannot judge the words there.
  */
-export function clearTheView(page: Page): Promise<JSHandle<ClearView>> {
+export function clearTheView(page: Page): Promise<JSHandle<() => void>> {
   return page.evaluateHandle(
     ({ away, beside, grounds }) => {
       const undo: (() => void)[] = [];
@@ -60,7 +54,23 @@ export function clearTheView(page: Page): Promise<JSHandle<ClearView>> {
           el.style.setProperty(name, before, priority);
         });
       };
-      const everything = () => document.querySelectorAll<HTMLElement>("body *");
+      const setOverflow = (el: HTMLElement, value: string) => {
+        const { scrollLeft: left, scrollTop: top } = el;
+        undo.push(() => {
+          el.scrollTo({ left, top, behavior: "instant" });
+        });
+        el.scrollTo({ left: 0, top: 0, behavior: "instant" });
+        set(el, "overflow-x", value);
+        set(el, "overflow-y", value);
+      };
+
+      for (const side of ["innerWidth", "innerHeight"] as const) {
+        const real = Object.getOwnPropertyDescriptor(window, side) ?? {};
+        Object.defineProperty(window, side, { ...real, get: () => 1_000_000 });
+        undo.push(() => {
+          Object.defineProperty(window, side, real);
+        });
+      }
 
       const canvas = document.createElement("canvas");
       const paint = canvas.getContext("2d", { willReadFrequently: true });
@@ -93,41 +103,35 @@ export function clearTheView(page: Page): Promise<JSHandle<ClearView>> {
       const sheet = document.createElement("style");
       sheet.textContent = `
         ${away.join(",")} { display: none !important; }
-        ${drawn.join(",")} { content: none !important; }
-        :is(th, td).sticky { position: static !important; }`;
+        ${drawn.join(",")} { content: none !important; }`;
       document.head.append(sheet);
       undo.push(() => {
         sheet.remove();
       });
 
-      for (const el of everything()) {
-        const { overflowX, overflowY } = getComputedStyle(el);
-        if (!/auto|scroll/.test(`${overflowX} ${overflowY}`)) continue;
+      for (const box of document.querySelectorAll<HTMLElement>("body *")) {
+        const { overflow, position } = getComputedStyle(box);
+        if (position === "sticky") {
+          set(box, "position", "relative");
+          for (const side of ["top", "right", "bottom", "left"]) {
+            set(box, side, "auto");
+          }
+        }
         const hides =
-          el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
-        const ground = hides ? groundOf(el) : null;
-        if (ground === null) continue;
-        const { scrollLeft: left, scrollTop: top } = el;
-        undo.push(() => {
-          el.scrollTo({ left, top, behavior: "instant" });
-        });
-        el.scrollTo({ left: 0, top: 0, behavior: "instant" });
-        set(el, "background-color", ground);
-        set(el, "overflow-x", "auto");
-        set(el, "overflow-y", "auto");
+          box.scrollWidth > box.clientWidth ||
+          box.scrollHeight > box.clientHeight;
+        if (!hides || !/auto|scroll/.test(overflow)) continue;
+        const ground = groundOf(box);
+        if (ground !== null) set(box, "background-color", ground);
+        setOverflow(box, "auto");
+        for (let el = box.parentElement; el; el = el.parentElement) {
+          if (!getComputedStyle(el).overflow.includes("hidden")) continue;
+          setOverflow(el, "clip");
+        }
       }
 
-      return {
-        hideFloats: () => {
-          for (const el of everything()) {
-            if (getComputedStyle(el).position === "fixed") {
-              set(el, "opacity", "0");
-            }
-          }
-        },
-        putBack: () => {
-          for (const back of undo.reverse()) back();
-        },
+      return () => {
+        for (const back of undo.reverse()) back();
       };
     },
     { away: AWAY, beside: BESIDE, grounds: GROUNDS },

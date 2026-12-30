@@ -8,6 +8,7 @@ import {
   callAs,
   checkPage,
   expect,
+  expectNoAxeFaults,
   expectNoButton,
   expectRefused,
   signInAs,
@@ -356,5 +357,42 @@ test.describe("The Orders workspace on a touch screen", () => {
       order.right,
       "the pinned order cell ends where the customer cell starts",
     ).toBeLessThanOrEqual(customer.left + 0.5);
+  });
+});
+
+test.describe("An order's page on a phone", () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+  });
+
+  test("a document's words have room, and the keyboard reaches every column of a check", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/orders/SO-0006?tab=documents");
+    const documents = page.locator(".od-doc");
+    await expect(documents.first()).toBeVisible();
+    // Beside the document's state they once had 14 px, one word under the other.
+    const shares = await documents.evaluateAll((lines) =>
+      lines.map((line) => {
+        const words = line.querySelector(".od-doc-main");
+        const room = words ? words.getBoundingClientRect().width : 0;
+        return room / line.getBoundingClientRect().width;
+      }),
+    );
+    expect(Math.min(...shares)).toBeGreaterThan(0.75);
+    await expectNoAxeFaults(page, "main");
+
+    await page.goto("/orders/SO-0006?tab=checks");
+    const table = page.getByRole("region", { name: /, side by side$/ }).first();
+    await expect(table).toBeVisible();
+    await expectNoAxeFaults(page, "main");
+    await table.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect
+      .poll(() => table.evaluate((box) => box.scrollLeft))
+      .toBeGreaterThan(0);
   });
 });
