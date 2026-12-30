@@ -91,7 +91,6 @@ const fromEachWord = (text: string): readonly string[] =>
 const KNOWN_PLURALS: ReadonlyMap<string, string> = new Map([
   ["mice", "mouse"],
   ["pcs", "pc"],
-  ["tvs", "tv"],
 ]);
 
 /** A shorter word that ends in "s", such as "GPS" or "UPS", is seldom a plural. */

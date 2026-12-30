@@ -94,6 +94,9 @@ describe("the rows that a search finds", () => {
     "I-0030 HP Mini PC",
     "I-0260 Cable Box, Pro Series",
     "I-0261 HDMI Cables, 3 pieces",
+    "I-0262 Boom Microphone",
+    "I-0263 USB Hub",
+    "I-0264 Huawei Router",
   ];
   const search = (words: string): readonly string[] =>
     found(STOCK, words, (text) => ({ text: [text] })).map((row) =>
@@ -132,7 +135,9 @@ describe("the rows that a search finds", () => {
     expect(search("monitors")).toEqual(["I-0025", "I-0004"]);
     expect(search("switches")).toEqual(["I-0218", "I-0244"]);
     expect(search("hp batteries")).toEqual(["I-0031"]);
+    // A letter too many cut off, and these would find "Boom" and "Huawei" as well.
     expect(search("boxes")).toEqual(["I-0260"]);
+    expect(search("hubs")).toEqual(["I-0263"]);
     expect(search("HP mice")).toEqual(["I-0027"]);
     expect(search("mini PCs")).toEqual(["I-0030"]);
   });
@@ -153,6 +158,14 @@ describe("the rows that a search finds", () => {
     ];
     expect(found(rows, "lk digital", (row) => row)).toEqual([rows[0]]);
     expect(found(rows, "l digital", (row) => row)).toEqual([]);
+  });
+
+  it("have a code beside the names that hold its letters", () => {
+    const rows = [
+      { text: ["Aegis Traders"], codes: ["SG"] },
+      { text: ["Dune Works"], codes: ["AE"] },
+    ];
+    expect(found(rows, "ae", (row) => row)).toEqual(rows);
   });
 
   it("are none when no word was typed", () => {
