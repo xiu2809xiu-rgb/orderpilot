@@ -3,7 +3,7 @@
 - **Status:** Accepted for P-15, on 27 Dec 2026. All three steps are built: the outbox, its delivery and the first two events, live updates in the browser, and the worker, which runs the background jobs.
 - **Date:** 2026-12-27
 - **Amended:** 31 Dec 2026 ([#719](https://github.com/xiu2809xiu-rgb/orderpilot/issues/719)): decisions 16, 18 and 19. A list waits for the person however the news came, and while its stream is open a page asks for no list by the clock.
-- **Story:** [P-15](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30) (#30, area 1, M4). It publishes the two document events of [ADR 0087](0087-the-handoff-from-a-confirmed-document-to-the-checks.md), which is still a proposal that Iok Teck (area 3) and Azri (area 2) can change. How to use it: [domain-events.md](../architecture/domain-events.md) for events, [live-updates.md](../architecture/live-updates.md) for pages.
+- **Story:** [P-15](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30) (#30, area 1, M4). It publishes the two document events of [ADR 0087](0087-the-handoff-from-a-confirmed-document-to-the-checks.md), to which Iok Teck agreed for area 3 on 30 Dec 2026. Azri (area 2) can still change it. How to use it: [domain-events.md](../architecture/domain-events.md) for events, [live-updates.md](../architecture/live-updates.md) for pages.
 
 ## Context
 
