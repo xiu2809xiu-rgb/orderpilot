@@ -13,9 +13,6 @@ function Heading() {
   useEffect(() => {
     heading.current?.focus();
   }, []);
-  // React works 5 ms at a stretch. After a drawing that took longer it lets the
-  // page run on, and gives the effects a turn of their own.
-  busyFor(10);
   return (
     <h2 ref={heading} tabIndex={-1}>
       Reading

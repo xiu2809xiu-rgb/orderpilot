@@ -18,10 +18,11 @@ vi.mock("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url", () => ({
   default: "/assets/pdf.worker.min-test.js",
 }));
 
-// `findBy` and `waitFor` go on as soon as the page has changed. React may give
-// the effects of that change, a focus for example, a turn of their own, and on a
-// busy machine a test then looks at the page before they have run. React queued
-// its turn before we queue ours, so ours comes after it.
+// `findBy` and `waitFor` go on as soon as the page has changed. Unless a click
+// or a key press caused that change, React runs its effects, a focus for example,
+// in a turn of their own, and on a busy machine a test could look at the page
+// before that. React queued its turn before we queue ours, so ours comes after it.
+// `user-event` goes through the same wrapper.
 const nextTurn = globalThis.setImmediate;
 const library = getConfig();
 
