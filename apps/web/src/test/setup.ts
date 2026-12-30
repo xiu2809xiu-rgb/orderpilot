@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, configure } from "@testing-library/react";
+import { cleanup, configure, getConfig } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { useToastStore } from "@/components/common/toast";
 import i18n, { i18nReady } from "@/i18n";
@@ -18,8 +18,24 @@ vi.mock("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url", () => ({
   default: "/assets/pdf.worker.min-test.js",
 }));
 
-// Page tests time out under the full parallel run, so wait longer for async UI.
-configure({ asyncUtilTimeout: 5_000 });
+// `findBy` and `waitFor` go on as soon as the page has changed. React may give
+// the effects of that change, a focus for example, a turn of their own, and on a
+// busy machine a test then looks at the page before they have run. React queued
+// its turn before we queue ours, so ours comes after it.
+const nextTurn = globalThis.setImmediate;
+const library = getConfig();
+
+configure({
+  // Page tests time out under the full parallel run, so wait longer for async UI.
+  asyncUtilTimeout: 5_000,
+  asyncWrapper: async (wait) => {
+    const result: unknown = await library.asyncWrapper(wait);
+    await new Promise<void>((resolve) => {
+      nextTurn(resolve);
+    });
+    return result;
+  },
+});
 
 // Tests that name no handler keep their own fetch stubs: bypass lets anything
 // unhandled through, and a stub replaces the patched fetch anyway.
