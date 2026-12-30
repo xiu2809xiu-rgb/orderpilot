@@ -1,6 +1,6 @@
 # ADR 0097: A document-type figure beside the field figure
 
-- **Status:** Proposed on 23 Dec 2026, for Richie. The gate's 95% line, the new ADR in place of a decision 12 of ADR 0093, and the reading of "the 9 documents" for `pnpm eval:app --types` are his to change.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. The gate's line stays at 95%, the ADR stays its own, and `pnpm eval:app --types` uploads "the 9 documents".
 - **Date:** 2026-12-23
 - **Story:** [#621](https://github.com/xiu2809xiu-rgb/orderpilot/issues/621). It builds on [ADR 0093](0093-extraction-accuracy-harness-with-promptfoo-and-the-app.md) (the harness and the field gate) and [ADR 0095](0095-a-model-reads-the-type-of-a-document-before-its-fields.md) (the type step and its assembler).
 

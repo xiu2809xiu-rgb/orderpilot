@@ -7,8 +7,9 @@ import { cn } from "@/lib/utils";
 import { slotCentre, type BlockState, type ChainModel } from "./chainModel";
 import { CHAIN_FRAGMENT, MAX_BLOCKS } from "./chainShader";
 
-// The glass is tinted from the page's ground, not the card's: the build writes
-// the card's see-through colour as an 8-digit hex, which the kit cannot read.
+// The glass of the blocks is tinted from the page's ground, which is always an
+// opaque colour: the kit cannot read a colour with transparency, which the
+// build writes as an 8-digit hex.
 const TOKENS = ["--primary", "--destructive", "--foreground", "--background"];
 const CODE: Record<BlockState, number> = { waiting: 0, verified: 1, broken: 2 };
 /** How long the blocks take to light after a check, left to right. */

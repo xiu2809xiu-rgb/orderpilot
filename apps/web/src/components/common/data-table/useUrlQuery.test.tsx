@@ -2,8 +2,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_QUERY } from "./types";
+import { DEFAULT_QUERY, type TableSort } from "./types";
 import {
+  allPages,
+  apiParams,
   isDay,
   queryFromUrl,
   rangeIds,
@@ -152,6 +154,71 @@ function Probe() {
     </>
   );
 }
+
+describe("what the API is asked for", () => {
+  const SORTABLE = ["no", "name"];
+  const LATE_FIRST = { columnId: "late", direction: "desc" } as const;
+  const asked = (sort: TableSort | null, unsorted?: TableSort) => {
+    const params = apiParams({ ...DEFAULT_QUERY, sort }, SORTABLE, unsorted);
+    return [params.sort, params.direction];
+  };
+
+  it("sends the page, the search and the filters that are text", () => {
+    expect(
+      apiParams(
+        {
+          page: 2,
+          pageSize: 25,
+          sort: null,
+          search: "hal",
+          filters: { brand: "Norvale", late: true },
+        },
+        SORTABLE,
+      ),
+    ).toEqual({ page: 2, pageSize: 25, search: "hal", brand: "Norvale" });
+  });
+
+  it("sends the viewer's sort, also where the list has an order of its own", () => {
+    const byName = { columnId: "name", direction: "asc" } as const;
+    expect(asked(byName)).toEqual(["name", "asc"]);
+    expect(asked(byName, LATE_FIRST)).toEqual(["name", "asc"]);
+  });
+
+  it("sends the list's own order while the viewer has chosen none, or one the API does not take", () => {
+    const byCountry = { columnId: "country", direction: "asc" } as const;
+    expect(asked(null, LATE_FIRST)).toEqual(["late", "desc"]);
+    expect(asked(byCountry, LATE_FIRST)).toEqual(["late", "desc"]);
+    expect(asked(null)).toEqual([undefined, undefined]);
+    expect(asked(byCountry)).toEqual([undefined, undefined]);
+  });
+});
+
+describe("every row of a list", () => {
+  const rows = (count: number) => Array.from({ length: count }, (_, at) => at);
+
+  it("tells after each page how many are in", async () => {
+    const told: string[] = [];
+    const all = await allPages(
+      (page) =>
+        Promise.resolve({
+          data: rows(page < 3 ? 200 : 50),
+          meta: { total: 450 },
+        }),
+      (done, total) => told.push(`${String(done)} of ${String(total)}`),
+    );
+    expect(all).toHaveLength(450);
+    expect(told).toEqual(["200 of 450", "400 of 450", "450 of 450"]);
+  });
+
+  it("never tells of more than there are, when the list grows while it is read", async () => {
+    const told: string[] = [];
+    await allPages(
+      () => Promise.resolve({ data: rows(3), meta: { total: 2 } }),
+      (done, total) => told.push(`${String(done)} of ${String(total)}`),
+    );
+    expect(told).toEqual(["3 of 3"]);
+  });
+});
 
 describe("useUrlQuery", () => {
   it("keeps the view in the address and brings it back on a reload", async () => {

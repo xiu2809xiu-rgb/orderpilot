@@ -1,5 +1,6 @@
 import { RotateCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ScrollRegion } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -13,6 +14,7 @@ import {
 import { useTrackerList } from "@/lib/api/generated/endpoints/tracker/tracker";
 import { formatDay, formatMoney } from "@/lib/format";
 import { Section } from "@/components/parts/Section";
+import { Amount } from "../orders/Amount";
 
 /** Up to `count` rows, a new stage first and the rest in order. */
 function pickByStage<T extends { status: { label: string } }>(
@@ -31,7 +33,9 @@ function pickByStage<T extends { status: { label: string } }>(
 
 /**
  * Five orders from the tracker, as far as possible one for each stage, with
- * its loading, empty and error states. A page of 40 gives the choice.
+ * its loading, empty and error states. A page of 40 gives the choice. The
+ * server masks each value for a role whose prices are hidden (#291), and the
+ * cell then draws the Orders page's mask with its reason.
  */
 export function TableSection() {
   const { t } = useTranslation("directions-kit");
@@ -66,7 +70,7 @@ export function TableSection() {
       ) : rows.length === 0 ? (
         <p className="fs-14 text-muted-foreground">{t("table.empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <ScrollRegion label={t("table.caption")}>
           <Table>
             <caption className="fs-12 pb-2 text-left text-muted-foreground">
               {t("table.caption")}. {t("table.synthetic")}.
@@ -96,15 +100,23 @@ export function TableSection() {
                       : t("table.noDate")}
                   </TableCell>
                   <TableCell className="fs-14 numeral text-right">
-                    {row.amount
-                      ? formatMoney(row.amount, row.currencyCode)
-                      : t("table.hidden")}
+                    {row.amount?.masked === false &&
+                    row.amount.value !== null ? (
+                      formatMoney(row.amount.value, row.currencyCode)
+                    ) : row.amount ? (
+                      <Amount
+                        field={row.amount}
+                        currency={row.currencyCode ?? "USD"}
+                      />
+                    ) : (
+                      t("table.hidden")
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </div>
+        </ScrollRegion>
       )}
     </Section>
   );

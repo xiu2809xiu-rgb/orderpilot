@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-31
+- **Amended:** 30 Dec 2026 ([#731](https://github.com/xiu2809xiu-rgb/orderpilot/issues/731)) by [ADR 0126](0126-the-demo-goes-back-to-its-sample-data-every-night.md): decision 7 has one exception. The nightly reset of the live demo empties the audit trail with everything else and starts a new one. It switches the trigger off inside its own transaction, as the tests' reset of decision 10 does.
 - **Story:** P-9
 
 ## Context

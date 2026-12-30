@@ -2,6 +2,9 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-03
+- **Amended:** 28 Dec 2026 ([#728](https://github.com/xiu2809xiu-rgb/orderpilot/issues/728)) by [ADR 0118](0118-every-dropdown-is-one-of-our-own-two-menus.md): decision 3. The select and the lookup of a filter row are drawn by our own two menus. How a list declares them is unchanged.
+- **Amended:** 28 Dec 2026 ([#727](https://github.com/xiu2809xiu-rgb/orderpilot/issues/727)) by [ADR 0117](0117-a-record-page-leads-with-what-needs-a-look-in-three-layers.md): decision 4. While the address has no sort, a list may ask for an order of its own (the third argument of `apiParams`). Customers and vendors with something late, and short items, then come first.
+- **Amended:** 28 Dec 2026 ([#726](https://github.com/xiu2809xiu-rgb/orderpilot/issues/726)) by [ADR 0116](0116-an-orders-side-panel-leads-with-its-problem-and-the-list-keeps-one-filters-button.md): on Orders the filter bar is one Filters button beside the search. The other lists keep the bar.
 - **Story:** P-44, the list template: filter bar, action bar and status chip (issue 140)
 
 ## Context

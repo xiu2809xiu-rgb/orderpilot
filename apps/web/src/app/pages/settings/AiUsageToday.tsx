@@ -59,7 +59,7 @@ export function AiUsageToday() {
       {usage.isPending ? (
         <div role="status">
           <span className="sr-only">{t("ai.usage.loading")}</span>
-          <Bone className="h-10 w-full" />
+          <Bone className="h-10 w-80 max-w-full sm:h-5" />
         </div>
       ) : !today ? (
         <ErrorPanel

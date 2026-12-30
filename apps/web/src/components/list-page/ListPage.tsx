@@ -54,6 +54,7 @@ export function ListPage<Row>(props: ListPageProps<Row>) {
   const inMenu = rowMenuActions(usable);
   const selectable = bar.some(needsSelection) || operationLog !== undefined;
   const { rowHref } = props;
+  const status = tableStatusOf(list);
   const withMenu =
     inMenu.length > 0 || rowHref !== undefined || hasRowMenuItems();
   // New is the page's one primary button, in the head as on the Orders
@@ -83,6 +84,7 @@ export function ListPage<Row>(props: ListPageProps<Row>) {
         {...(props.description ? { description: props.description } : {})}
         {...(props.demo ? { meta: <DemoBadge kind={props.demo} /> } : {})}
         {...(list.data ? { total: list.data.meta.total } : {})}
+        waiting={status === "loading" ? "total" : undefined}
         {...(creating
           ? {
               primaryAction: {
@@ -107,7 +109,7 @@ export function ListPage<Row>(props: ListPageProps<Row>) {
         rowKey={rowKey}
         {...(rowHref ? { rowHref } : {})}
         {...(props.onRowClick ? { onRowClick: props.onRowClick } : {})}
-        status={tableStatusOf(list)}
+        status={status}
         error={list.error}
         onRetry={() => void list.refetch()}
         {...(props.partialNotice ? { partialNotice: props.partialNotice } : {})}

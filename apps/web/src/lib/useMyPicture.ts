@@ -22,6 +22,7 @@ export function useMyPicture({ watch = false }: { watch?: boolean } = {}) {
   const query = useQuery({
     queryKey: myPictureKey(userId ?? "nobody"),
     queryFn: ({ signal }) => apiClient.call({ ...pictureRoutes.mine, signal }),
+    meta: { address: "/profile-pictures/mine", whenChanged: "at once" },
     enabled: userId !== undefined,
     staleTime: 60_000,
     refetchOnWindowFocus: true,

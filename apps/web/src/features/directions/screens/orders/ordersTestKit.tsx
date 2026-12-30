@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { vi } from "vitest";
@@ -85,6 +86,8 @@ export interface OrderSpec {
   entered?: "draft" | "submitted" | "void";
   /** The label area 2 reports for an entered order, when a team holds it. */
   workflowLabel?: string;
+  /** The team area 2 reports as holding an entered order, with its label. */
+  workflowOwner?: "SUPPORT" | "PRODUCT_MANAGER" | "FINANCE";
   /** The PO version a submitted order is at; 1 when it is not said. */
   poVersionNo?: number;
   /** How many items are short, when `shortBy` is set. The first is I-0190. */
@@ -168,6 +171,7 @@ function ordersRow(spec: OrderSpec, masked: boolean) {
     workflowStatus: spec.entered
       ? (spec.workflowLabel ?? null)
       : spec.status.label,
+    workflowOwnerRole: spec.entered ? (spec.workflowOwner ?? null) : null,
     amount: amount(spec.value, masked),
     currencyCode: "USD",
     shortage: spec.shortBy
@@ -182,7 +186,7 @@ function ordersRow(spec: OrderSpec, masked: boolean) {
   };
 }
 
-function trackerRow(spec: OrderSpec) {
+function trackerRow(spec: OrderSpec, masked = false) {
   return {
     orderNo: spec.orderNo,
     externalDocumentNo: `PO-${spec.orderNo}`,
@@ -198,8 +202,9 @@ function trackerRow(spec: OrderSpec) {
     openExceptions: spec.openExceptions ?? 0,
     shipmentDate: spec.shipInDays === null ? null : dateOnly(spec.shipInDays),
     orderDate: dateOnly(-spec.orderedDaysAgo),
-    // The tracker's own amount is not masked: the screens must never show it.
-    amount: spec.value,
+    // Masked as the Orders list masks it (#291). The screens still take the
+    // amount from the Orders list only.
+    amount: amount(spec.value, masked),
     currencyCode: "USD",
   };
 }
@@ -297,6 +302,12 @@ export interface ApiOptions {
   ordersForbidden?: boolean;
   /** One order's page cannot be read: the server answers 500. */
   orderFails?: boolean;
+  /** What the matches route answers; without it the order has no rows. */
+  matches?: unknown;
+  /** The matches route answers 500. */
+  matchesFail?: boolean;
+  /** The matches route answers 403. */
+  matchesForbidden?: boolean;
   tasks?: unknown[];
   /** What the source read of an order answers: null for an order typed in or a sample. */
   source?: unknown;
@@ -415,10 +426,32 @@ export function stubApi(options: ApiOptions = {}): string[] {
             wanted ? (options.toConfirm ?? []).includes(spec.orderNo) : true,
           )
           .filter((spec) => (search ? spec.orderNo === search : true));
-        return page(rows.map(trackerRow));
+        return page(rows.map((spec) => trackerRow(spec, masked)));
       }
       if (path.endsWith("/tracker/flow")) {
         return reply({ data: FLOW, meta: { mock: true } });
+      }
+      const matchesOf = /\/orders\/(SO-[\w-]+)\/matches$/.exec(path);
+      if (matchesOf) {
+        if (options.matchesFail || options.matchesForbidden) {
+          const code = options.matchesFail ? "INTERNAL_ERROR" : "FORBIDDEN";
+          return reply(
+            {
+              error: {
+                code,
+                message: "x",
+                details: null,
+                traceId: options.matchesFail
+                  ? "trace-matches-500"
+                  : "trace-matches-403",
+              },
+            },
+            options.matchesFail ? 500 : 403,
+          );
+        }
+        return reply({
+          data: options.matches ?? { orderNo: matchesOf[1], rows: [] },
+        });
       }
       const timeline = /\/tracker\/orders\/(SO-[\w-]+)$/.exec(path);
       if (timeline) {
@@ -479,9 +512,14 @@ export function taskOn(orderNo: string, kind: string) {
   };
 }
 
-export function renderAt(element: ReactElement, path: string) {
+export function renderAt(
+  element: ReactElement,
+  path: string,
+  /** For a test that has the page read again. */
+  client = createQueryClient(),
+) {
   return render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="*" element={element} />
@@ -491,6 +529,29 @@ export function renderAt(element: ReactElement, path: string) {
       <Toaster />
     </QueryClientProvider>,
   );
+}
+
+/**
+ * Opens the Filters panel, as a person does, and returns it. While it is open
+ * the list behind it is out of reach, for a screen reader and for a test that
+ * looks by role: `showOrders` closes it again.
+ */
+export async function openFilters(user: UserEvent): Promise<HTMLElement> {
+  await user.click(screen.getByRole("button", { name: /^Filters/ }));
+  return screen.findByRole("dialog", { name: "Filters" });
+}
+
+/** Opens or closes one of the panel's folds by its line. */
+export async function pressFold(user: UserEvent, line: string): Promise<void> {
+  await user.click(within(screen.getByRole("dialog")).getByText(line));
+}
+
+/** Closes the Filters panel with its own button, which counts what the filters leave. */
+export async function showOrders(user: UserEvent): Promise<void> {
+  await user.click(screen.getByRole("button", { name: /^Show \d+ orders?$/ }));
+  await waitFor(() => {
+    if (screen.queryByRole("dialog")) throw new Error("still open");
+  });
 }
 
 /** The nth item of a list, or a failure that says so: the tests read lists by place. */

@@ -1,8 +1,8 @@
 import {
   DEFAULT_DOCUMENT_CONFIG,
   type DocumentTypeConfig,
-  type SprDetail,
   type SprField,
+  type UnmaskedSprDetail,
 } from "@orderpilot/shared";
 import type {
   Item,
@@ -10,9 +10,13 @@ import type {
   SyntheticDataset,
 } from "@orderpilot/synthetic-data";
 
-/** An SPR as the read model holds it. The approver is added by the service, from area 4's policy. */
+/**
+ * An SPR as the read model holds it, with its figures in plain form: the
+ * service masks them for the person asking (#382). The approver is added by
+ * the service, from area 4's policy.
+ */
 export type SprRecord = Omit<
-  SprDetail,
+  UnmaskedSprDetail,
   "approver" | "substituteName" | "escalatesToName"
 >;
 

@@ -50,6 +50,18 @@ describe("searching the records from the palette", () => {
     expect(screen.getByTestId("where")).toHaveTextContent("/orders/SO-0082");
   });
 
+  it("names a row with the words that it shows, in the same order", async () => {
+    everything();
+    openPalette();
+    await userEvent.type(await box(), "SO-0082");
+    const row = await screen.findByRole("option", { name: /Order SO-0082/ });
+    const shown =
+      "SO-0082 Meridian Vale Technologies PO 4471-26 Short on stock";
+    expect(row.textContent.split(/\s+/).join(" ")).toBe(shown);
+    const name = row.getAttribute("aria-label") ?? "";
+    expect(name.replaceAll(",", "")).toBe(`Order ${shown}`);
+  });
+
   it("lists the groups in the order Orders, Customers, Vendors, Items, then pages", async () => {
     everything();
     openPalette();
@@ -261,10 +273,8 @@ describe("the palette with nothing typed", () => {
     const recent = within(
       screen.getByRole("group", { name: "Opened lately" }),
     ).getAllByRole("option");
-    expect(recent.map((o) => o.getAttribute("aria-label"))).toEqual([
-      "Customer C-1042",
-      "Order SO-0001",
-    ]);
+    expect(recent[0]).toHaveAccessibleName("C-1042 Customer");
+    expect(recent[1]).toHaveAccessibleName("SO-0001 Order");
     const actions = within(
       screen.getByRole("group", { name: "Actions" }),
     ).getAllByRole("option");

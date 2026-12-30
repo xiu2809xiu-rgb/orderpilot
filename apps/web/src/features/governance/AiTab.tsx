@@ -6,12 +6,12 @@ import {
   CLASSIFICATIONS,
   EmptyState,
   LoadingState,
+  ProgressButton,
   ScrollRegion,
   SectionCard,
   StatusBadge,
 } from "@/components/common";
-import { NativeSelect } from "@/components/common/data-table/Field";
-import { Button } from "@/components/ui/button";
+import { SelectMenu } from "@/components/common/SelectMenu";
 import { Label } from "@/components/ui/label";
 import {
   Table,
@@ -115,62 +115,47 @@ export function AiTab() {
         >
           <div className="space-y-1">
             <Label htmlFor="ai-provider">{t("ai.provider")}</Label>
-            <NativeSelect
+            <SelectMenu<Provider>
               id="ai-provider"
-              className="w-full"
               value={provider}
-              onChange={(e) => {
-                setProvider(e.target.value as Provider);
-              }}
-            >
-              {list.map((rule) => (
-                <option key={rule.provider} value={rule.provider}>
-                  {t(`ai.providers.${rule.provider}`)}
-                </option>
-              ))}
-            </NativeSelect>
+              options={list.map((rule) => ({
+                value: rule.provider,
+                label: t(`ai.providers.${rule.provider}`),
+              }))}
+              onChange={setProvider}
+            />
           </div>
           <div className="space-y-1">
             <Label htmlFor="ai-origin">{t("ai.origins")}</Label>
-            <NativeSelect
+            <SelectMenu<Origin>
               id="ai-origin"
-              className="w-full"
               value={origin}
-              onChange={(e) => {
-                setOrigin(e.target.value as Origin);
-              }}
-            >
-              {(["synthetic", "real"] as const).map((o) => (
-                <option key={o} value={o}>
-                  {t(`ai.origin.${o}`)}
-                </option>
-              ))}
-            </NativeSelect>
+              options={(["synthetic", "real"] as const).map((o) => ({
+                value: o,
+                label: t(`ai.origin.${o}`),
+              }))}
+              onChange={setOrigin}
+            />
           </div>
           <div className="space-y-1">
             <Label htmlFor="ai-class">{t("ai.classifications")}</Label>
-            <NativeSelect
+            <SelectMenu<Classification>
               id="ai-class"
-              className="w-full"
               value={classification}
-              onChange={(e) => {
-                setClassification(e.target.value as Classification);
-              }}
-            >
-              {CLASSIFICATIONS.map((level) => (
-                <option key={level} value={level}>
-                  {tb(`badges.classification.${level}`)}
-                </option>
-              ))}
-            </NativeSelect>
+              options={CLASSIFICATIONS.map((level) => ({
+                value: level,
+                label: tb(`badges.classification.${level}`),
+              }))}
+              onChange={setClassification}
+            />
           </div>
-          <Button
+          <ProgressButton
             type="submit"
-            disabled={check.isPending}
+            progress={check.isPending ? "working" : "idle"}
             className="pointer-coarse:h-11"
           >
-            {check.isPending ? t("ai.checking") : t("ai.check")}
-          </Button>
+            {t("ai.check")}
+          </ProgressButton>
         </form>
         <div role="status" className="pt-s2">
           {decision ? (

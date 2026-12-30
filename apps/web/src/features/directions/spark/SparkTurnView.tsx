@@ -46,10 +46,8 @@ export function SparkTurnView({ turn, newest, onRetry }: SparkTurnViewProps) {
   return (
     <li className="flex flex-col gap-3">
       <div className="flex justify-end">
-        <p
-          className="fs-14 max-w-[85%] bg-secondary px-3 py-2 whitespace-pre-line text-secondary-foreground"
-          style={{ borderRadius: "var(--radius-card)" }}
-        >
+        {/* The corner at the foot of its own side is the small one, so the eye reads whose words these are. */}
+        <p className="fs-14 max-w-[85%] rounded-(--radius-card) rounded-ee-[4px] bg-accent px-3.5 py-2.5 whitespace-pre-line text-foreground">
           <span className="sr-only">{t("thread.you")}: </span>
           {turn.question}
         </p>

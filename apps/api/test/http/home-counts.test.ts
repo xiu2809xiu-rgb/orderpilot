@@ -1,6 +1,17 @@
 import { syntheticDataset } from "@orderpilot/synthetic-data";
-import { ROLES, aiUsageReportSchema, type Role } from "@orderpilot/shared";
+import {
+  ROLES,
+  aiUsageReportSchema,
+  exceptionQueueSchema,
+  salesOrderResponseSchema,
+  type MaskedField,
+  type Role,
+} from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  reminderListResponseSchema,
+  taskListResponseSchema,
+} from "../../src/modules/workflows/workflows.schemas.js";
 import { API, call, demoSignIn, type Browser } from "../support/auth.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
@@ -18,18 +29,31 @@ interface Listed<T = Record<string, unknown>> {
  * changes its total. Each case walks the whole list to prove it does not.
  */
 const LISTS: readonly (readonly [Role, string])[] = [
-  ["SUPPORT", "/workflows/tasks"],
-  ["WAREHOUSE", "/workflows/tasks?overdue=true"],
-  ["APPROVER", "/workflows/tasks?kind=APPROVE_SPR"],
-  ["FINANCE", "/workflows/tasks?kind=CONFIRM_PAYMENT"],
-  ["MANAGEMENT", "/workflows/inboxes/APPROVER/tasks?kind=APPROVE_SPR"],
-  ["MANAGEMENT", "/workflows/inboxes/FINANCE/tasks?kind=CONFIRM_PAYMENT"],
+  ["SUPPORT", "/workflows/tasks?source=stored"],
+  ["SUPPORT", "/workflows/tasks?source=sample"],
+  ["WAREHOUSE", "/workflows/tasks?overdue=true&source=stored"],
+  ["WAREHOUSE", "/workflows/tasks?overdue=true&source=sample"],
+  ["APPROVER", "/workflows/tasks?kind=APPROVE_SPR&source=stored"],
+  ["APPROVER", "/workflows/tasks?kind=APPROVE_SPR&source=sample"],
+  ["FINANCE", "/workflows/tasks?kind=CONFIRM_PAYMENT&source=stored"],
+  ["FINANCE", "/workflows/tasks?kind=CONFIRM_PAYMENT&source=sample"],
+  [
+    "MANAGEMENT",
+    "/workflows/inboxes/APPROVER/tasks?kind=APPROVE_SPR&source=stored",
+  ],
+  [
+    "MANAGEMENT",
+    "/workflows/inboxes/FINANCE/tasks?kind=CONFIRM_PAYMENT&source=sample",
+  ],
   ["MANAGEMENT", "/tracker/orders?open=true"],
   ["MANAGEMENT", "/tracker/orders?overdue=true"],
   ["SUPPORT", "/tracker/orders?documentToConfirm=true"],
   ["PRODUCT_MANAGER", "/tracker/orders?status=sample-pending-approval"],
   ["LOGISTICS", "/tracker/orders?status=sample-ready-to-pick"],
-  ["SUPPORT", "/exceptions?state=OPEN"],
+  ["SUPPORT", "/exceptions?state=OPEN&source=stored"],
+  ["SUPPORT", "/exceptions?state=OPEN&source=sample"],
+  ["SUPPORT", "/workflows/reminders?source=stored"],
+  ["SUPPORT", "/workflows/reminders?source=sample"],
   ["AUDITOR", "/audit/events"],
   ["AUDITOR", "/audit/events?refusalsOnly=true"],
   ["SYSTEM_ADMIN", "/users?active=true"],
@@ -123,8 +147,11 @@ describe("the home page's counts", () => {
     const shown = (await list(
       "MANAGEMENT",
       "/tracker/orders?overdue=true&sort=amount&direction=desc&pageSize=5",
-    )) as Listed<{ amount: string }>;
-    const amounts = shown.data.map((row) => Number(row.amount));
+    )) as Listed<{ amount: MaskedField }>;
+    // The value is a masked field (#291). Management sees it; a hidden one
+    // would make every figure 0, and the order check would pass on nothing.
+    expect(shown.data.every((row) => row.amount.value !== null)).toBe(true);
+    const amounts = shown.data.map((row) => Number(row.amount.value));
     expect(amounts).toEqual([...amounts].sort((a, b) => b - a));
   });
 
@@ -135,6 +162,91 @@ describe("the home page's counts", () => {
     expect(all.meta.total).toBe(data.exceptions.length);
     expect(plain.meta.total).toBe(open.meta.total);
     expect(open.meta.total).toBeLessThan(all.meta.total);
+  });
+
+  it("counts a stored order's task for the role that holds it, moves it on, and never adds a sample (#703)", async () => {
+    const [customer] = data.customers;
+    const [item] = data.items;
+    if (!customer || !item) throw new Error("the set is empty");
+    const send = (role: Role, path: string, body: object) => {
+      const browser = sessions.get(role);
+      if (!browser) throw new Error(`no session for ${role}`);
+      return call(t, browser, "post", `${API}${path}`, { csrf: true, body });
+    };
+    const stored = async (role: Role) => {
+      const res = await get(
+        role,
+        "/workflows/tasks?source=stored&pageSize=200",
+      );
+      expect(res.status, res.text).toBe(200);
+      const { data: tasks, meta } = taskListResponseSchema.parse(res.body);
+      // No sample is on the page, so nothing on it is mock.
+      expect(meta.mock).toBe(false);
+      return { orders: tasks.map((task) => task.orderNo), ...meta };
+    };
+    const stock = await stored("PRODUCT_MANAGER");
+    const pi = await stored("SUPPORT");
+    expect(stock.samples).toBeGreaterThan(0);
+
+    const made = await send("SUPPORT", "/orders", {
+      customerNo: customer.no,
+      externalDocumentNo: "PO-COUNTS-1",
+      orderDate: "2026-11-10",
+      shipmentDate: null,
+      prepaymentPercent: "30",
+      lines: [{ itemNo: item.no, quantity: "5", unitPrice: "12.50" }],
+    });
+    expect(made.status, made.text).toBe(201);
+    const { orderNo } = salesOrderResponseSchema.parse(made.body).data;
+    expect((await stored("PRODUCT_MANAGER")).total).toBe(stock.total);
+
+    const sent = await send("SUPPORT", `/orders/${orderNo}/submit`, {
+      version: 1,
+    });
+    expect(sent.status, sent.text).toBe(200);
+    const held = await stored("PRODUCT_MANAGER");
+    expect(held.total).toBe(stock.total + 1);
+    expect(held.orders).toContain(orderNo);
+    expect(held.samples).toBe(stock.samples);
+
+    const checked = await send(
+      "PRODUCT_MANAGER",
+      `/workflows/orders/${orderNo}/stock-check`,
+      { stockCoversOrder: true },
+    );
+    expect(checked.status, checked.text).toBe(200);
+    expect((await stored("PRODUCT_MANAGER")).total).toBe(stock.total);
+    const moved = await stored("SUPPORT");
+    expect(moved.total).toBe(pi.total + 1);
+    expect(moved.orders).toContain(orderNo);
+  });
+
+  it("says how many samples a list leaves out, and marks a list that holds any as mock (#703)", async () => {
+    for (const [path, schema] of [
+      ["/workflows/tasks", taskListResponseSchema],
+      ["/workflows/reminders", reminderListResponseSchema],
+      ["/exceptions?state=OPEN", exceptionQueueSchema],
+    ] as const) {
+      const read = async (query: string) => {
+        const res = await get("SUPPORT", withQuery(path, query));
+        expect(res.status, res.text).toBe(200);
+        return schema.parse(res.body).meta;
+      };
+      const both = await read("pageSize=1");
+      const stored = await read("pageSize=1&source=stored");
+      const samples = await read("pageSize=1&source=sample");
+      expect(samples.total, path).toBeGreaterThan(0);
+      expect(stored.samples, path).toBe(samples.total);
+      expect(both.samples, path).toBe(samples.total);
+      expect(both.total, path).toBe(stored.total + samples.total);
+      expect([both.mock, stored.mock, samples.mock], path).toEqual([
+        true,
+        false,
+        true,
+      ]);
+    }
+    const wrong = await get("SUPPORT", "/exceptions?source=mock");
+    expect(wrong.status).toBe(400);
   });
 
   it("keeps enabled or disabled users", async () => {

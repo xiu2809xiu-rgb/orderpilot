@@ -3,6 +3,7 @@ import { AppConfig } from "../../config/app-config.js";
 import { LlmGateway } from "../ai/llm-gateway.js";
 import type { DocumentRecord } from "./document-types.js";
 import { documentOriginOf } from "./domain/document-origin.js";
+import { sensitivityOf } from "./domain/document-sensitivity.js";
 import {
   CLASSIFY_DOCUMENT_FEATURE,
   CLASSIFY_DOCUMENT_PROMPT_VERSION,
@@ -53,7 +54,8 @@ export class DocumentTypeReader {
       {
         feature: CLASSIFY_DOCUMENT_FEATURE,
         promptVersion: CLASSIFY_DOCUMENT_PROMPT_VERSION,
-        classification: "confidential",
+        // Asked before the type is known, so the page may be one with an account on it.
+        classification: sensitivityOf(null),
         origin: documentOriginOf(this.config.dataOrigin, document.attested),
         actor: null,
         traceId,

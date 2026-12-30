@@ -18,7 +18,9 @@ const BY_THE_SEED = {
  * PI has a record to be compared with. Reads through the port, not a module
  * import, because area 1 will import this module to report details.
  *
- * Safe to run again: an account already stored is left alone.
+ * Safe to run again: a vendor with stored details is left alone, whole. An
+ * account that turned up in its record since then is a change, and the seed must
+ * not be the way around the two people who accept one.
  */
 export async function seedVendorBankBaselines(
   app: INestApplicationContext,
@@ -34,18 +36,16 @@ export async function seedVendorBankBaselines(
   let recorded = 0;
   try {
     for (const vendor of await reader.vendors()) {
-      for (const account of await reader.vendorBankAccounts(vendor.no)) {
-        total += 1;
-        const added = await control.recordBaseline(
-          {
-            vendorNo: vendor.no,
-            accountCode: account.code,
-            details: account,
-          },
-          BY_THE_SEED,
-        );
-        if (added) recorded += 1;
-      }
+      const accounts = await reader.vendorBankAccounts(vendor.no);
+      total += accounts.length;
+      recorded += await control.recordFirstSight(
+        vendor.no,
+        accounts.map((account) => ({
+          accountCode: account.code,
+          details: account,
+        })),
+        BY_THE_SEED,
+      );
     }
   } catch (error) {
     // The other system may be down at start: say so and let the app boot. A
@@ -54,5 +54,5 @@ export async function seedVendorBankBaselines(
       return "skipped: connector unavailable";
     throw error;
   }
-  return `${String(recorded)} vendor bank accounts stored, ${String(total - recorded)} already there`;
+  return `${String(recorded)} vendor bank accounts stored, ${String(total - recorded)} of known vendors left alone`;
 }

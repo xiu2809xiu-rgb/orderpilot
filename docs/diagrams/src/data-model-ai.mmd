@@ -41,6 +41,7 @@ erDiagram
     SparkMessageStatus status
     String content
     Json sources
+    Json opens
     Json steps
     String actorRole
     String provider "optional"
@@ -140,6 +141,16 @@ erDiagram
     String decidedById "optional"
     DateTime decidedAt "optional"
   }
+  DocumentPayee {
+    String documentId PK, FK
+    String issuer
+    String vendorNo "optional"
+    String vendorName "optional"
+    Json ways "optional"
+    Json sealed "optional"
+    String decidedById
+    DateTime decidedAt
+  }
   DocumentField {
     String id PK
     String extractionId FK, UK
@@ -163,8 +174,39 @@ erDiagram
     DateTime reviewedAt "optional"
     Int fieldVersion
   }
+  DocumentFiling {
+    String documentId PK, FK
+    String docType "optional"
+    Boolean typeDecided
+    String customerNo "optional"
+    String companyName "optional"
+    String poNo "optional"
+    String poKey "optional"
+    String documentNo "optional"
+    String documentNoKey "optional"
+    DateTime documentDate "optional"
+    Decimal amount "optional"
+    String currency "optional"
+    Boolean valuesConfirmed
+    String storedById
+    String dedupeScope
+    String orderNo "optional"
+    String orderLinkKind "optional"
+    String vendorPoNo "optional"
+    String searchText
+    DateTime filedAt
+    DateTime updatedAt
+  }
+  DocumentFilingPart {
+    String documentId PK, FK
+    String partNo
+    String partKey PK
+  }
   SparkMessage }o--|| SparkConversation : "conversation"
   DocumentPage }o--|| Document : "document"
   DocumentExtraction |o--|| Document : "document"
   DocumentClassification |o--|| Document : "document"
+  DocumentPayee |o--|| Document : "document"
   DocumentField }o--|| DocumentExtraction : "extraction"
+  DocumentFiling |o--|| Document : "document"
+  DocumentFilingPart }o--|| DocumentFiling : "filing"

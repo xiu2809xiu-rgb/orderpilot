@@ -1,8 +1,12 @@
 import type { WorkflowTask } from "@orderpilot/shared";
 import { useMemo } from "react";
+import { storedTasksApi } from "@/features/workflows/storedTasks";
 import { useWorkflowsMyTasks } from "@/lib/api/generated/endpoints/workflows/workflows";
+import { useCountInStep } from "@/lib/useCountInStep";
+import { useFirstWait } from "@/lib/useFirstWait";
+import { KEEP_FRESH } from "@/lib/useListCount";
 
-/** Most tasks the home screen reads at once: more than any role has open in the data set. */
+/** Most tasks of one source the home screen reads at once: more than any role has open in the data set. */
 const LOADED = 50;
 
 // One array for "no tasks yet", so a screen that waits keeps its identity.
@@ -32,29 +36,51 @@ export function byDueTime(tasks: readonly WorkflowTask[]): WorkflowTask[] {
 }
 
 /**
- * The person's open tasks, earliest due first, and how many are past due. Two
- * small calls to the real tasks endpoint: the list, and a count of the late
- * ones so the figure is right even when the list is cut short. Needs you, My
- * timeline and the focus that follows a finished row all read this one order.
+ * The person's open tasks: those of stored orders, which are the work, and
+ * after them the samples', each earliest due first. The timeline and the focus
+ * that follows a finished task read this one order, so a sample is never put
+ * above work. The two are asked for apart, so that no number of
+ * samples can crowd a real task out of the answer. The work follows what other
+ * people do, and the number in the menu with it.
  */
 export function useHomeTasks(enabled: boolean) {
-  const list = useWorkflowsMyTasks(
-    { pageSize: LOADED },
+  const work = useWorkflowsMyTasks(
+    { source: "stored", pageSize: LOADED },
+    { query: { ...KEEP_FRESH, enabled } },
+  );
+  const made = useWorkflowsMyTasks(
+    { source: "sample", pageSize: LOADED },
     { query: { enabled } },
   );
-  const late = useWorkflowsMyTasks(
-    { overdue: "true", pageSize: 1 },
-    { query: { enabled } },
+  useCountInStep(storedTasksApi(), {
+    count: work.data?.meta,
+    updatedAt: work.dataUpdatedAt,
+    refetch: work.refetch,
+  });
+  // Without the samples the page still shows the work, and asking for them
+  // again must not take the work away.
+  const samplesComing = useFirstWait(made.isPending);
+  const stored = work.data?.data ?? NONE;
+  const samples = made.data?.data ?? NONE;
+  // Memoised on the answers: the array keeps its identity between renders.
+  const tasks = useMemo(
+    () => [...byDueTime(stored), ...byDueTime(samples)],
+    [stored, samples],
   );
-  const loaded = list.data?.data;
-  // Memoised on the answer: the array keeps its identity between renders.
-  const tasks = useMemo(() => (loaded ? byDueTime(loaded) : NONE), [loaded]);
   return {
-    list,
-    /** False for a role with no inbox: nothing was asked, so nothing is pending. */
-    enabled,
+    list: {
+      // Nothing was asked for a session that may not do tasks: nothing to wait for.
+      isPending: enabled && (work.isPending || samplesComing),
+      isError: work.isError,
+      error: work.error,
+      refetch: () => {
+        void work.refetch();
+        void made.refetch();
+      },
+    },
     tasks,
-    total: list.data?.meta.total ?? 0,
-    late: late.data?.meta.total ?? 0,
+    /** The tasks of stored orders, over the whole list: the number in the menu. */
+    total: work.data?.meta.total ?? 0,
+    samples: work.data?.meta.samples ?? 0,
   };
 }

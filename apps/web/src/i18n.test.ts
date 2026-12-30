@@ -115,16 +115,4 @@ describe("feature namespaces", () => {
       expect(Array.isArray(lists) && lists.length > 0, feature.id).toBe(true);
     }
   });
-
-  it("gives every home tile a label", async () => {
-    await i18n.loadNamespaces("home");
-    for (const feature of allFeatures) {
-      for (const cue of feature.cues) {
-        const key = `tiles.${cue.id}`;
-        expect(i18n.t(key, { ns: "home" }), `${feature.id} ${key}`).not.toBe(
-          key,
-        );
-      }
-    }
-  });
 });

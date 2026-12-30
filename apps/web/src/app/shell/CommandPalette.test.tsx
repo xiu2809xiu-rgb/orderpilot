@@ -68,20 +68,20 @@ describe("command palette", () => {
   it("hides an action the session has no permission for", async () => {
     added.push(
       registerAction({
-        id: "test.roles",
-        label: "Change a role",
+        id: "test.users",
+        label: "Disable a user",
         icon: Plus,
-        permission: "roles.manage",
+        permission: "users.manage",
         run: () => undefined,
       }),
     );
     const { unmount } = open("SUPPORT");
     await screen.findByRole("combobox");
-    expect(screen.queryByRole("option", { name: /Change a role/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Disable a user/ })).toBeNull();
     unmount();
     open("SYSTEM_ADMIN");
     expect(
-      await screen.findByRole("option", { name: /Change a role/ }),
+      await screen.findByRole("option", { name: /Disable a user/ }),
     ).toBeInTheDocument();
   });
 

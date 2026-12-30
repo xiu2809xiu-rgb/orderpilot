@@ -2,6 +2,7 @@
 
 - **Status:** Accepted. Azri, Iok Teck and Angelyn are asked to look at their own files in the pull request.
 - **Date:** 2026-11-15
+- **Amended:** 27 Dec 2026 ([#723](https://github.com/xiu2809xiu-rgb/orderpilot/issues/723)) by [ADR 0114](0114-each-part-of-a-page-shows-one-main-thing-on-a-plain-ground.md): one plain ground and opaque cards take the place of the coloured ground and the glass, and Home was built again.
 - **Story:** P-107, with P-106
 
 ## Context

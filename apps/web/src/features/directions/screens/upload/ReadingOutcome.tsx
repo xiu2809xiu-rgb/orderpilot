@@ -121,7 +121,11 @@ export function ReadingOutcome({
     <div className="flex flex-col gap-4">
       {message}
       {isSheetName(document.name) ? (
-        <SheetSummary documentId={document.id} name={document.name} />
+        <SheetSummary
+          documentId={document.id}
+          name={document.name}
+          sheets={document.counts.pages}
+        />
       ) : (
         <PageView documentId={document.id} name={document.name} />
       )}

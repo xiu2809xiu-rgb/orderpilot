@@ -1,4 +1,3 @@
-import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
@@ -13,9 +12,10 @@ import { TraceLine } from "./TraceLine";
 import type { SendState } from "./useDocumentUpload";
 
 /**
- * What became of the file that was sent: on its way, refused with the
- * server's reason in words, or not sent at all (stored is the reading's to say). Each failure carries the trace
- * id, and a failure that is worth a second try offers one.
+ * Why the file that was sent was not stored: refused, with the server's reason
+ * in words, or not sent at all. Each carries the trace id, and a failure that is
+ * worth a second try offers one. A file on its way, and a stored one, are the
+ * card's to say.
  */
 export function UploadOutcome({
   state,
@@ -26,23 +26,6 @@ export function UploadOutcome({
 }) {
   const { t } = useTranslation("directions-intake");
   const { t: tc } = useTranslation("common");
-  if (state.phase === "idle") return null;
-  if (state.phase === "sending") {
-    return (
-      <p
-        role="status"
-        className="fs-14 flex items-center gap-2 text-muted-foreground"
-      >
-        <Loader2
-          aria-hidden="true"
-          className="size-4 motion-safe:animate-spin"
-        />
-        {t("send.sending", { name: state.name })}
-      </p>
-    );
-  }
-  // A stored file moves the page on to the reading, which says the rest.
-  if (state.phase === "stored") return null;
   if (state.phase === "refused") {
     const code = documentRefusalOf(state.error);
     const { message, traceId } = describeError(state.error, tc);
@@ -55,6 +38,7 @@ export function UploadOutcome({
       </Alert>
     );
   }
+  if (state.phase !== "failed") return null;
   const { message, traceId } = describeError(state.error, tc);
   return (
     <Alert variant="destructive">

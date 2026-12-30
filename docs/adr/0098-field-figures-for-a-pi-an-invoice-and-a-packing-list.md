@@ -1,6 +1,6 @@
 # ADR 0098: Field figures for a PI, an invoice and a packing list, each with its own gate
 
-- **Status:** Proposed on 23 Dec 2026, for Richie. The 95% line for each type, the six demo files of `--fields-by-type` and the committed PDFs are his to change.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. The line stays at 95% for each type, with the six demo files of `--fields-by-type` and the committed PDFs.
 - **Date:** 2026-12-23
 - **Story:** [#632](https://github.com/xiu2809xiu-rgb/orderpilot/issues/632). It builds on [ADR 0093](0093-extraction-accuracy-harness-with-promptfoo-and-the-app.md) (the harness and the field gate), [ADR 0096](0096-a-model-reads-the-fields-of-a-pi-an-invoice-and-a-packing-list.md) (the fields of these three types) and [ADR 0097](0097-a-document-type-figure-beside-the-field-figure.md) (the type figure, whose pattern this follows).
 

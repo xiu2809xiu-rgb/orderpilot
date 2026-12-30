@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { StrictMode, lazy, useEffect, useRef } from "react";
+import { StrictMode, lazy, useEffect, useRef, useState } from "react";
 import { Link, RouterProvider, createMemoryRouter } from "react-router";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
@@ -33,15 +33,24 @@ function Page({
 function Frame() {
   const main = useRef<HTMLElement>(null);
   const announcement = usePageArrival(main);
+  const [drawing, setDrawing] = useState(0);
   return (
     <>
       <button type="button">Panel control</button>
+      <button
+        type="button"
+        onClick={() => {
+          setDrawing(drawing + 1);
+        }}
+      >
+        Draw it anew
+      </button>
       {/* Spark's panel, which is portalled out of main and carries this mark. */}
       <aside data-spark-panel="">
         <Link to="/orders/SO-1">Spark link to SO-1</Link>
       </aside>
       <main ref={main} id="main" tabIndex={-1}>
-        <PageRegion />
+        <PageRegion drawing={drawing} />
       </main>
       <p data-testid="said">{announcement}</p>
     </>
@@ -103,6 +112,17 @@ describe("the page region", () => {
       expect(router.state.location.search).toBe("?view=held");
     });
     expect(mounts.orders).toBe(1);
+  });
+
+  it("draws the same page anew when it is asked to, at the same address", async () => {
+    mounts.orders = 0;
+    const router = open("/orders?view=held");
+    await screen.findByRole("heading", { name: "Orders" });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Draw it anew" }));
+    expect(mounts.orders).toBe(2);
+    expect(router.state.location.search).toBe("?view=held");
+    expect(screen.getByTestId("said")).toBeEmptyDOMElement();
   });
 
   it("draws a new page when the path changes", async () => {

@@ -58,11 +58,13 @@ export function useDocumentSave<T extends FieldValues, O, R>(
   const common = { draft, ...(serverPaths ? { serverPaths } : {}) };
   const save = useFormSave(form, {
     ...common,
+    name: "save",
     onSave: (values) => onSave(values, false),
     onSaved: (result) => afterSave(result, false),
   });
   const saveNew = useFormSave(form, {
     ...common,
+    name: "saveNew",
     onSave: (values) => onSave(values, true),
     onSaved: (result) => afterSave(result, true),
   });

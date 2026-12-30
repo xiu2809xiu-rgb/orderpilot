@@ -39,7 +39,7 @@ beforeEach(() => {
   });
 });
 
-const PROGRESS = "Preparing 200 of 1,000 rows";
+const PROGRESS = "200 of 1,000 rows";
 
 describe("Print on the Orders list", () => {
   it("is not cancelled when a row is ticked and More steps aside, and it finishes", async () => {

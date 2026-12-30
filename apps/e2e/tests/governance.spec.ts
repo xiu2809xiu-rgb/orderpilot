@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { request } from "@playwright/test";
+import { request, type Page } from "@playwright/test";
 import {
   DEMO_PERSONAS,
   HEADERS,
@@ -11,9 +11,12 @@ import {
 import {
   BASE_URL,
   apiUrl,
+  callAs,
   checkPage,
   expect,
+  expectNoButton,
   expectRefused,
+  holdButton,
   signInAs,
   test,
 } from "../src/index.js";
@@ -35,9 +38,31 @@ const copy = {
   toRole: "LOGISTICS",
 } satisfies CopyRoleBody;
 
+/**
+ * How far apart the marks of the System admin's column stand, in pixels: the
+ * first `mark` of each of its cells that has one.
+ */
+async function spreadOf(page: Page, mark: string): Promise<number> {
+  const cells = page.locator("main tbody td:nth-child(2)");
+  // One lock of each kind: what is always held, and what never is.
+  for (const kind of [/^Cannot be revoked/, /^Cannot be granted/]) {
+    await expect(cells.getByRole("img", { name: kind }).first()).toBeVisible();
+  }
+  const middles = await cells.evaluateAll(
+    (all, wanted) =>
+      all.flatMap((cell) => {
+        const box = cell.querySelector(wanted)?.getBoundingClientRect();
+        return box ? [box.x + box.width / 2] : [];
+      }),
+    mark,
+  );
+  expect(middles.length).toBeGreaterThan(2);
+  return Math.max(...middles) - Math.min(...middles);
+}
+
 test.describe("Governance: the role and permission matrix", () => {
   test("the system admin can copy a role", async ({ page }) => {
-    await signInAs(page, "SYSTEM_ADMIN");
+    await signInAs(page, "SYSTEM_ADMIN", { by: "password" });
     await page.goto("/governance");
     await expect(
       page.getByRole("button", { name: "Copy a role" }),
@@ -46,6 +71,61 @@ test.describe("Governance: the role and permission matrix", () => {
 
   test("a role without roles.manage is refused a copy by a direct call", async () => {
     await expectRefused("WAREHOUSE", "POST", "/governance/matrix/copy", copy);
+  });
+
+  // Anybody may take a demo sign-in, so it sees the roles and changes nothing.
+  test("a demo sign-in as the system admin sees the matrix, is told why it changes nothing, and is refused", async ({
+    page,
+  }) => {
+    await signInAs(page, "SYSTEM_ADMIN");
+    await page.goto("/governance");
+    await expect(
+      page.getByText(
+        "View only: a demo sign-in cannot change roles and permissions.",
+      ),
+    ).toBeVisible();
+    await expectNoButton(page, "Copy a role");
+    const cells = page.locator("main tbody").getByRole("cell");
+    expect(await cells.filter({ hasText: "Yes" }).count()).toBeGreaterThan(0);
+    await expect(page.locator("main").getByRole("switch")).toHaveCount(0);
+    await checkPage(page);
+    await expectRefused(
+      "SYSTEM_ADMIN",
+      "POST",
+      "/governance/matrix/copy",
+      copy,
+    );
+
+    // The same call twice, for a cell that holds this value already, so that
+    // nothing changes for the specs beside this one: only the sign-in differs.
+    const cell = "/governance/matrix/LOGISTICS/permissions/orders.read";
+    const body = { granted: true };
+    const traceId = await expectRefused("SYSTEM_ADMIN", "PUT", cell, body);
+    const byPassword = await sessionFor("SYSTEM_ADMIN", "password");
+    const allowed = await callAs("SYSTEM_ADMIN", "PUT", cell, body, byPassword);
+    expect(allowed.status).toBe(200);
+
+    await signInAs(page, "AUDITOR");
+    await page.goto(`/audit?q=${traceId}`);
+    await page.getByRole("button", { name: /^Details of event/ }).click();
+    const details = page.getByRole("dialog");
+    await expect(details).toContainText("auth.permission.refused");
+    await expect(details).toContainText(
+      "a demo sign-in never holds this permission",
+    );
+  });
+
+  test("a padlock leaves the marks of its column in one line, for whoever reads and for whoever changes", async ({
+    page,
+  }) => {
+    await signInAs(page, "SYSTEM_ADMIN");
+    await page.goto("/governance");
+    // A tick with a lock beside it, a tick alone, and a lock alone.
+    expect(await spreadOf(page, "svg")).toBeLessThan(1);
+
+    await signInAs(page, "SYSTEM_ADMIN", { by: "password" });
+    await page.goto("/governance");
+    expect(await spreadOf(page, '[role="switch"]')).toBeLessThan(1);
   });
 });
 
@@ -328,6 +408,10 @@ test.describe("Reset two-step on the Users tab (#388)", () => {
       await expect(dialog).toContainText("Every session of theirs ends now.");
       const cancel = dialog.getByRole("button", { name: "Cancel" });
       await expect(cancel).toBeFocused();
+      // One press resets nothing: it asks for another.
+      const confirm = await holdButton(dialog, "Hold to reset two-step");
+      await confirm.click();
+      await expect(confirm).toHaveAccessibleName("Press again to confirm");
       await cancel.click();
       await expect(dialog).toHaveCount(0);
 

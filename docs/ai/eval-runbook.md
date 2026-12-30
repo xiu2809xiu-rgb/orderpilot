@@ -1,8 +1,8 @@
-# Runbook: measuring extraction accuracy
+# Runbook: measuring the AI
 
 Synthetic demo data only. [ADR 0093](../adr/0093-extraction-accuracy-harness-with-promptfoo-and-the-app.md) says why it is built this way.
 
-There are three commands, and they answer different questions.
+Three commands measure how well fields are read from documents, and they answer different questions. A fourth, [`pnpm eval:spark`](#sparks-test-questions), asks Spark the questions that it has to pass before a real AI goes live.
 
 | Command             | Who runs it            | What it reads POs with          | What its score means                                                                                              |
 | ------------------- | ---------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -108,6 +108,30 @@ Only the lead runs this, with the same steps as `pnpm eval:app` and a warning of
 - It cannot be combined with `--types` or with `--holdout`: 9 plus 6 uploads is over the app's 10 an hour. `--keep` leaves the uploads on the app, and the run lists them after the score.
 - The cost line counts two calls for each document of a type the app reads, one for the type and one for the fields: at most 12 for these 6. The app takes 10 uploads an hour and 50 a day, and a deleted upload still counts. On 23 Dec two runs one after the other, each signing in afresh, uploaded 12 documents within three minutes on the review site and none was refused, so the limit appears to be counted for each sign-in; if the app does refuse with the hourly limit, wait an hour.
 - It runs against a stand-in for the app in its tests (`node --test scripts/eval-app.test.mjs`). On 23 Dec it ran twice against a Docker build of the branch whose app used the Mock AI, with no key: 117 of 117 fields each time (PI 64, invoice 26, packing list 27), and each run's uploads were deleted. No real model has run it: that is the lead's to run, with his yes.
+
+## Spark's test questions
+
+`pnpm eval:spark` asks a running OrderPilot the 31 questions of [this page](spark-questions.md) and says whether Spark passed them. [ADR 0128](../adr/0128-spark-passes-its-test-questions-before-a-real-ai-goes-live.md) says why it is built this way. **Before a real AI answers on the live site, Spark has to pass them all, with the same provider, the same model and the same instructions.**
+
+CI asks the same questions of the Mock AI, at no cost (`apps/api/test/http/spark-questions.test.ts`). That shows that the questions, the tools and the masking work. It says nothing about a real AI.
+
+Asking a real one costs money, so Richie does it, or somebody who has their yes:
+
+1. Put the provider's key in your root `.env` yourself, with `pnpm ai:key`. For Gemini and Groq also set `AI_PRICE_INPUT_USD_PER_MTOK` and `AI_PRICE_OUTPUT_USD_PER_MTOK` there, or the run cannot say what it may cost.
+2. Start the app with `pnpm dev`, or start it again if it was running. It needs `DEMO_MODE=true`, because the run signs in as people of the demo.
+3. In a second terminal run `pnpm eval:spark`. It names the model and says how many calls and tokens it may take, what that may cost and what today's limits leave. Nothing has been sent by then. Type `yes` to go on. Anything else ends it.
+4. It says `passed` or `FAILED` for each question as the answers come, and why. At the end it says whether Spark passed and what the app counted, and deletes what it uploaded. Leave the app running until then. If the app stops on the way, the report holds the answers so far, and the run is no pass.
+5. **Read every answer in `eval-out/spark-report.md`,** also those that passed. The rules find what they look for, and a person sees the rest.
+
+One wrong answer is no pass, and neither is a question that could not be asked. When one fails, look at the words that the report shows:
+
+- **Spark was wrong.** Then this model is not ready. Try another, or say it better in `spark-instructions.ts` and move its version on. Then ask all of them again.
+- **The check was wrong,** because Spark said the right thing in words that nobody had thought of. Widen the check where it stands: in the question, or in `phrases.ts`, `answer-checks.ts` or `answer-text.ts` of `apps/api/eval/spark`. Then add the answer to the question's examples, and run its tests.
+- **It could not be asked,** because the app's data does not fit the question, for example because somebody cancelled its order. [CONTRIBUTING](../../CONTRIBUTING.md) says under "Start again from nothing" how to get clean sample data. For the two questions on uploads it can also mean that the model could not read the file: then the report says how the upload ended.
+
+`pnpm eval:spark --only approve,pay` asks some of them, which is cheaper while you look into a fault, and never counts as a pass. `--list` shows what is asked and asks nothing. `--api http://localhost:PORT` names another address on this computer. The run never asks the live site, because the questions have to be passed before a real AI is there.
+
+To add a question, write it with its examples in `apps/api/eval/spark/questions`, then run `pnpm eval:spark --page`, which writes the page anew. Then change two things by hand: the number of questions in `apps/api/eval/spark/spark-questions.test.ts` and in the documents that say 31, and what a run takes on the Mock AI (`ON_THE_MOCK` in `run-cost.ts`). Tests fail while the page, the number of questions or the calls are wrong, and when the tokens are more than a fifth off.
 
 ## When promptfoo's pin moves
 

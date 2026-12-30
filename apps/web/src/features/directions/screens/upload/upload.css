@@ -133,8 +133,7 @@
   }
 }
 
-/* The drop zone on Spectra is glass over the aurora; the others keep a flat frame. */
+/* The drop zone is a plain surface, like a card. */
 .dx-drop {
-  background: color-mix(in srgb, var(--card) 60%, transparent);
-  backdrop-filter: blur(10px);
+  background: var(--card);
 }

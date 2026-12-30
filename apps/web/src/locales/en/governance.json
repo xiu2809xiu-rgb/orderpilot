@@ -15,7 +15,11 @@
   },
   "matrix": {
     "title": "Role and permission matrix",
-    "description": "Each cell is a row in the live role-permission table. A change is saved at once and written to the audit log.",
+    "description": "A change is saved at once and written to the audit log.",
+    "viewOnly": {
+      "demo": "View only: a demo sign-in cannot change roles and permissions.",
+      "role": "View only: your role cannot change roles and permissions."
+    },
     "toast": {
       "granted": "{{permission}} granted to {{role}}",
       "revoked": "{{permission}} taken from {{role}}",
@@ -46,8 +50,6 @@
       "workflows": "Workflows and tasks",
       "other": "Other"
     },
-    "readOnlyTitle": "Read only",
-    "readOnly": "You can read the matrix. Changing it needs \"{{permission}}\", which your role does not have.",
     "tableLabel": "Permissions by role",
     "scrollHint": "Scroll sideways to see every role.",
     "permission": "Permission",
@@ -56,6 +58,8 @@
       "always": "Cannot be revoked: {{reason}}"
     },
     "cell": "{{permission}} for {{role}}",
+    "yes": "Yes",
+    "no": "No",
     "saved": "Saved.",
     "saving": "Saving",
     "failed": "Could not save that change.",
@@ -72,7 +76,7 @@
       "submit": "Copy",
       "confirmTitle": "Replace what {{to}} holds?",
       "confirmDescription": "{{to}} will hold exactly the permissions {{from}} holds. This can't be undone. The audit log keeps the change.",
-      "confirm": "Copy and replace",
+      "confirm": "Hold to copy and replace",
       "back": "Back",
       "cancel": "Cancel",
       "same": "Pick two different roles.",
@@ -197,7 +201,7 @@
       "consequence": "{{name}} will sign in with their password alone until they turn two-step on again. Every session of theirs ends now.",
       "notUndone": "This cannot be undone here: only they can turn two-step on again, from their own settings.",
       "cancel": "Cancel",
-      "confirm": "Reset two-step",
+      "confirm": "Hold to reset two-step",
       "done_one": "Two-step reset for {{name}}. {{count}} session ended.",
       "done_other": "Two-step reset for {{name}}. {{count}} sessions ended.",
       "nothing": "{{name}} had no two-step on, so nothing changed.",
@@ -216,7 +220,7 @@
     "visibleTo": "Shown in full to",
     "customer": "Customer",
     "note": "Note (sample rule)",
-    "matrixHint": "Who sees the note is a row of the role matrix, masking.customerNote. Change it there and this sample follows.",
+    "matrixHint": "Who sees the note is a row of the role matrix, masking.customerNote. This sample follows it.",
     "openMatrix": "Open the role matrix",
     "viewing": "You are seeing this as {{role}}.",
     "recordsLabel": "Synthetic customers with the sample rule applied",
@@ -244,7 +248,6 @@
     },
     "checkTitle": "Try a request",
     "check": "Check",
-    "checking": "Checking",
     "allowed": "Allowed",
     "refused": "Refused",
     "reasonLabel": "Rule: {{rule}}",

@@ -81,6 +81,19 @@ describe("the chips' motion", () => {
     }
   });
 
+  it("only warms the edge under the pointer: a fill is how a chip that is on looks", () => {
+    const hover = declarations(".dt-toggle:hover,\n.od-toggle:hover");
+    expect([...hover.keys()].sort()).toEqual(["border-color", "color"]);
+    const on = declarations(
+      [
+        '.dt-toggle[aria-checked="true"]',
+        '.dt-toggle[aria-pressed="true"]',
+        '.od-toggle[aria-pressed="true"]',
+      ].join(",\n"),
+    );
+    expect(on.get("background")).toBe("var(--accent)");
+  });
+
   it("fades the check in over a token and opens its slot at once", () => {
     const slot = declarations(".chip-slot");
     const transition = must(slot.get("transition"));

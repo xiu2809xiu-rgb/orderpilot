@@ -1,10 +1,11 @@
-// The worker entry point (`node dist/worker/worker.js`).
-//
-// The smallest honest worker: it validates the same configuration as the API,
-// keeps a connection to Redis, and reports healthy only while Redis answers. It
-// consumes no queue yet. P-15 brings the processors into `main`; the image, the
-// compose service and the health check stay as they are.
-import { Redis } from "ioredis";
+// The worker entry point (`node dist/worker/worker.js`): the same modules as
+// the API, without a server. It works through the queues (ADR 0111), so that a
+// long read of a document never takes the time or the memory of a request. It
+// says that it is healthy with a file, for as long as Redis answers.
+import "reflect-metadata";
+import { NestFactory } from "@nestjs/core";
+import { AppModule } from "../app.module.js";
+import { nestOptions } from "../bootstrap/nest-options.js";
 import { applyDemoScenario } from "../common/demo-scenario.js";
 import { AppConfig } from "../config/app-config.js";
 import { ConfigError } from "../config/config-error.js";
@@ -13,58 +14,38 @@ import {
   ROOT_ENV_FILE,
   loadEnvFiles,
 } from "../config/load-env-files.js";
+import { AppLogger } from "../logging/app-logger.js";
 import { createRootLogger } from "../logging/logger.config.js";
-import { HEARTBEAT_INTERVAL_MS, beat } from "./heartbeat.js";
+import { RedisService } from "../redis/redis.service.js";
+import { initTelemetry } from "../telemetry/telemetry.js";
+import { keepBeating } from "./heartbeat.js";
 
-function main(): void {
+async function bootstrap(): Promise<void> {
   loadEnvFiles();
   const config = AppConfig.fromEnv(process.env, {
     createFile: ROOT_ENV_FILE,
     readFiles: ENV_FILES,
   });
   applyDemoScenario(config);
+  const telemetry = initTelemetry(config, { serviceName: "orderpilot-worker" });
+
+  const app = await NestFactory.createApplicationContext(
+    AppModule.register(config, "worker"),
+    nestOptions({ bufferLogs: true }),
+  );
   const logger = createRootLogger(config);
-
-  // Without the offline queue a ping fails at once while Redis is away, rather
-  // than waiting in a queue that grows by one every interval.
-  const redis = new Redis(config.redis.url, {
-    maxRetriesPerRequest: null,
-    enableOfflineQueue: false,
-  });
-  // An unreachable Redis shows as a stale heartbeat, not as a crash.
-  redis.on("error", () => undefined);
-
-  const tick = async (): Promise<void> => {
-    try {
-      await redis.ping();
-      beat();
-    } catch {
-      // No beat: the health check turns red after the maximum age.
-    }
-  };
-  redis.on("ready", () => void tick());
-  const timer = setInterval(() => void tick(), HEARTBEAT_INTERVAL_MS);
-
-  logger.info({ appEnv: config.appEnv, queues: 0 }, "worker started");
-
-  const stop = (signal: string): void => {
-    clearInterval(timer);
-    redis.disconnect();
-    logger.info({ signal }, "worker stopped");
-    process.exit(0);
-  };
-  process.once("SIGTERM", () => {
-    stop("SIGTERM");
-  });
-  process.once("SIGINT", () => {
-    stop("SIGINT");
-  });
+  app.useLogger(new AppLogger(logger));
+  app.enableShutdownHooks();
+  process.once("SIGTERM", () => void telemetry.shutdown());
+  keepBeating(app.get(RedisService));
+  logger.info({ appEnv: config.appEnv }, "worker started");
 }
 
 try {
-  main();
+  await bootstrap();
 } catch (error) {
   if (error instanceof ConfigError) {
+    // A person fixes this by reading it: no stack trace.
     process.stderr.write(`${error.message}\n`);
     process.exit(1);
   }

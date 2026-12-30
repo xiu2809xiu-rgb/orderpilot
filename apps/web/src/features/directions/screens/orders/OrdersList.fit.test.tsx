@@ -18,6 +18,7 @@ import {
   LocationProbe,
   manySpecs,
   nth,
+  openFilters,
   renderAt,
   stubApi,
   stubWindow,
@@ -106,7 +107,7 @@ describe("the date range", () => {
     const user = userEvent.setup();
     open(reversed);
     expect(await bodyRows()).toHaveLength(4);
-    await user.click(screen.getByRole("button", { name: /More filters/ }));
+    await openFilters(user);
     const message = await screen.findByRole("alert");
     expect(message).toHaveTextContent("From is after To");
     const from = screen.getByLabelText("From");
@@ -120,13 +121,13 @@ describe("the date range", () => {
     expect(screen.queryByText(/^Ordered /)).toBeNull();
   });
 
-  it("says it on the closed More filters button, tied to it, until the dates are in order", async () => {
+  it("says it beside the closed Filters button, tied to it, until the dates are in order", async () => {
     stubApi();
     const user = userEvent.setup();
     open(reversed);
     await bodyRows();
-    const button = screen.getByRole("button", { name: /More filters/ });
-    // Closed: no popover, and still a word on the control and for a screen reader.
+    const button = screen.getByRole("button", { name: /^Filters/ });
+    // Closed: no panel, and still a word in view and for a screen reader.
     expect(screen.queryByLabelText("From")).toBeNull();
     expect(screen.getByText("Dates not in order")).toBeVisible();
     expect(button).toHaveAccessibleDescription("Dates not in order");
@@ -141,7 +142,7 @@ describe("the date range", () => {
     expect(button).not.toHaveAccessibleDescription();
   });
 
-  it("says nothing on the button for a range in order", async () => {
+  it("says nothing beside the button for a range in order", async () => {
     stubApi();
     // Counted back from today, as the sample orders are dated: of the four,
     // the range holds the two placed 14 and 15 days ago, whatever the day.
@@ -155,7 +156,7 @@ describe("the date range", () => {
     const user = userEvent.setup();
     open(reversed);
     await bodyRows();
-    await user.click(screen.getByRole("button", { name: /More filters/ }));
+    await openFilters(user);
     fireEvent.change(screen.getByLabelText("From"), {
       target: { value: "2026-11-01" },
     });

@@ -10,7 +10,9 @@ import { useToastStore } from "@/components/common/toast";
 import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
 import { sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
 import { UsersTab } from "./UsersTab";
 
@@ -106,6 +108,54 @@ describe("the users tab (#276)", () => {
       within(theirs).getByRole("button", { name: "Disable Synthetic Person" }),
     ).toBeVisible();
     expect(within(theirs).queryByText("You")).toBeNull();
+  });
+
+  it("shows the ring on the pressed Disable until the row says so, while the other rows wait", async () => {
+    const third = {
+      ...other,
+      id: "00000000-0000-4000-8000-000000000043",
+      displayName: "Another Person",
+      email: "another@example.test",
+    };
+    const answer = held();
+    let disabled = false;
+    let calls = 0;
+    server.use(
+      http.get("*/api/v1/users", () =>
+        HttpResponse.json({
+          data: [me, { ...other, disabled }, third],
+          meta: { page: 1, pageSize: 100, total: 3, resetAvailable: true },
+        }),
+      ),
+      http.post("*/api/v1/users/:id/disable", async () => {
+        calls += 1;
+        await answer.promise;
+        disabled = true;
+        return HttpResponse.json({ data: { ...other, disabled } });
+      }),
+    );
+    renderTab();
+    const pressed = await screen.findByRole("button", {
+      name: "Disable Synthetic Person",
+    });
+    const beside = screen.getByRole("button", {
+      name: "Disable Another Person",
+    });
+    const states = watchProgress('[aria-label="Disable Synthetic Person"]');
+    const statesBeside = watchProgress(beside);
+    await userEvent.click(pressed);
+    expect(beside).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(pressed);
+    answer.release();
+    expect(
+      await screen.findByRole("button", { name: "Enable Synthetic Person" }),
+    ).toBeVisible();
+    expect(states).toEqual(["at rest", "working", "gone"]);
+    expect(statesBeside).toEqual(["at rest"]);
+    expect(calls).toBe(1);
+    await waitFor(() => {
+      expect(beside).toHaveAttribute("aria-disabled", "false");
+    });
   });
 
   it("says why the server refused a change, with its trace ID, and not as a load error", async () => {

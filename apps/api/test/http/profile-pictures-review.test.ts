@@ -7,6 +7,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AuditService } from "../../src/audit/audit.service.js";
 import { PictureCheckService } from "../../src/modules/profile-pictures/picture-check.service.js";
+import { PictureStore } from "../../src/modules/profile-pictures/picture-store.js";
 import { ObjectStorage } from "../../src/storage/object-storage.js";
 import {
   API,
@@ -79,7 +80,11 @@ describe("reviewing profile pictures", () => {
     });
   const events = async (action: string) =>
     (await auditEvents(t)).filter((e) => e.action === action);
-  /** A person sends the fixture, or another square; the row is returned. */
+  /**
+   * A person sends the fixture, or another square; the row is returned. Each
+   * test has a size of its own: a picture that was turned down is refused when
+   * the same person sends it again.
+   */
   async function sent(browser: Browser, side = 256) {
     const body = side === 256 ? FLAT_JPEG : makeFlatJpeg({ side });
     expect((await putPicture(t, browser, body)).status).toBe(200);
@@ -467,6 +472,39 @@ describe("reviewing profile pictures", () => {
     expect(swept).toHaveLength(1);
     expect(swept[0]?.actor).toEqual({ kind: "system", name: "picture-sweep" });
     expect(swept[0]?.entityId).toBe(owner.session.user.id);
+  });
+
+  it("audits a leftover object once when the API and the worker start and sweep at the same moment", async () => {
+    const storage = t.app.get(ObjectStorage);
+    const failed = await sent(await as("LOGISTICS"), 248);
+    const down = vi
+      .spyOn(storage, "delete")
+      .mockRejectedValue(new Error("storage down"));
+    const reason = { reasonCode: "not_suitable" };
+    expect((await act(reviewer, failed.id, "reject", reason)).status).toBe(200);
+    down.mockRestore();
+
+    // Both have found the row before either of them deletes anything.
+    const both = Promise.withResolvers<true>();
+    let deleting = 0;
+    const slow = vi.spyOn(storage, "delete").mockImplementation(async () => {
+      deleting += 1;
+      if (deleting === 2) both.resolve(true);
+      await both.promise;
+    });
+    const store = t.app.get(PictureStore);
+    const swept = await Promise.all([
+      store.sweepAtStart(),
+      store.sweepAtStart(),
+    ]);
+    slow.mockRestore();
+
+    expect(swept.sort()).toEqual([0, 1]);
+    expect(
+      (await events("profile-picture.object-swept")).filter(
+        (e) => (e.changes as { pictureId: string }).pictureId === failed.id,
+      ),
+    ).toHaveLength(1);
   });
 
   it("drops a disabled person's pictures from the list and the count, and does not find them to decide on", async () => {

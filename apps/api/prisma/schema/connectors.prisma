@@ -26,3 +26,37 @@ model Connector {
   createdAt      DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
 }
+
+/// A second person's approval of one write to another system (P-20 step 3b),
+/// bound to the exact command by its hash. It is spent once: `consumedAt` is
+/// set by one conditional update, and the outcome is stored after the call.
+/// Nothing here is a route; each story that writes brings its own.
+model ConnectorWriteApproval {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  /// The connector's id, so an approval for one system cannot be spent on another.
+  connectorKey      String
+  /// "customer.create", "purchase-order.create" or "purchase-order.receive".
+  operation         String
+  /// SHA-256 over the canonical form of the connector id and the command.
+  previewHash       String
+  /// The command that was proposed. Synthetic details only: never a bank
+  /// detail, a token or a secret (the command schemas refuse such a key).
+  command           Json
+  requestedByUserId String    @db.Uuid
+  requestedAt       DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt         DateTime  @db.Timestamptz(3)
+  /// "pending", "approved" or "rejected".
+  decision          String    @default("pending")
+  decidedByUserId   String?   @db.Uuid
+  decidedAt         DateTime? @db.Timestamptz(3)
+  /// Set when the approval was claimed; an approval is never used twice.
+  consumedAt        DateTime? @db.Timestamptz(3)
+  /// "done", "rejected", "partial", "unknown" or "not-sent"; null until the call ends.
+  outcome           String?
+  /// The number the other system gave the record, if it gave one.
+  reference         String?
+  traceId           String
+
+  @@index([requestedByUserId])
+  @@index([decision, expiresAt])
+}

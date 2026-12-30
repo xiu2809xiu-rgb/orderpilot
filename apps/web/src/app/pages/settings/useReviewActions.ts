@@ -34,6 +34,9 @@ const DECISION_REFUSALS = [
  */
 export type DecisionOutcome = "done" | "stale" | "failed";
 
+/** The words each decision ends with. */
+type Decided = "approved" | "rejected" | "takenDown";
+
 /**
  * Approve, reject and take down. Each one names the picture the reviewer
  * saw, so a decision can never land on a picture they did not. After every
@@ -44,14 +47,17 @@ export function useReviewActions() {
   const { t } = useTranslation("settings");
   const { t: tc } = useTranslation("common");
   const queryClient = useQueryClient();
-  const [busyId, setBusyId] = useState<string | null>(null);
+  /** The picture whose decision is being sent, and which decision. */
+  const [running, setRunning] = useState<{ id: string; as: Decided } | null>(
+    null,
+  );
 
   async function run(
     item: ReviewItem,
     send: () => Promise<unknown>,
-    done: "approved" | "rejected" | "takenDown",
+    done: Decided,
   ): Promise<DecisionOutcome> {
-    setBusyId(item.id);
+    setRunning({ id: item.id, as: done });
     let outcome: DecisionOutcome = "done";
     try {
       await send();
@@ -67,8 +73,6 @@ export function useReviewActions() {
       // Only an answer that names the picture's state means it changed. Any
       // other failure decided nothing, so the dialog stays and nothing is refreshed.
       outcome = refusal ? "stale" : "failed";
-    } finally {
-      setBusyId(null);
     }
     if (outcome !== "failed") {
       await Promise.all([
@@ -78,11 +82,13 @@ export function useReviewActions() {
         }),
       ]);
     }
+    setRunning(null);
     return outcome;
   }
 
   return {
-    busyId,
+    busyId: running?.id ?? null,
+    approvingId: running?.as === "approved" ? running.id : null,
     approve: (item: ReviewItem) =>
       run(item, () => pictureReviewApprove(item.id), "approved"),
     reject: (item: ReviewItem, body: PictureRejectRequest) =>

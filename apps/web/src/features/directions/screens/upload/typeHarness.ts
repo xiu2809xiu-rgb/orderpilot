@@ -59,6 +59,10 @@ export interface TypeStand {
   calls: { type: number; confirm: number; reopen: number; read: number };
   /** The next decision (any route) is refused with this, once. */
   fail: Answer | null;
+  /** The answer to a type decision waits for this, so a test can look meanwhile. */
+  hold: Promise<void> | null;
+  /** The same for every reading of the document. */
+  holdRead: Promise<void> | null;
 }
 
 function refuse(answer: Answer) {
@@ -94,6 +98,8 @@ export function serveType(
     bodies: [],
     calls: { type: 0, confirm: 0, reopen: 0, read: 0 },
     fail: null,
+    hold: null,
+    holdRead: null,
   };
   const taken = () => {
     const answer = stand.fail;
@@ -117,8 +123,9 @@ export function serveType(
   });
 
   server.use(
-    http.get("*/api/v1/documents/:id", () => {
+    http.get("*/api/v1/documents/:id", async () => {
       stand.calls.read += 1;
+      await stand.holdRead;
       return HttpResponse.json({
         data: documentView({
           id: ID,
@@ -140,6 +147,7 @@ export function serveType(
         documentVersion: number;
       };
       stand.bodies.push(body);
+      await stand.hold;
       const failed = taken();
       if (failed) return refuse(failed);
       if (body.documentVersion !== stand.version) return refuse(stale());

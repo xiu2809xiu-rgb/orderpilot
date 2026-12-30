@@ -65,7 +65,7 @@ describe("the file of a document that prints prices", () => {
     await screen.findByText("Customer PO");
     const po = within(row("Customer PO"));
     expect(
-      po.getByRole("link", { name: /Open the file of Customer PO/ }),
+      po.getByRole("link", { name: /Open file of Customer PO/ }),
     ).toHaveAttribute("href", "/demo-documents/po-table-so-0041.pdf");
   });
 
@@ -88,7 +88,7 @@ describe("the file of a document that prints prices", () => {
     await screen.findByText("Packing list");
     expect(
       within(row("Packing list")).getByRole("link", {
-        name: /Open the file of Packing list/,
+        name: /Open file of Packing list/,
       }),
     ).toHaveAttribute("href", "/demo-documents/pl-so-0041-mismatch.pdf");
   });

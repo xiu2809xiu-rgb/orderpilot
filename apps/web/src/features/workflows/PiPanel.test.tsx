@@ -2,12 +2,15 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { useToastStore } from "@/components/common/toast";
+import { anyFormDirty } from "@/lib/dirty-forms";
 import {
   getWorkflowsOrderFlowMockHandler,
   getWorkflowsOrderFlowResponseMock,
   getWorkflowsReissuePiMockHandler,
 } from "@/lib/api/generated/endpoints/workflows/workflows.msw";
 import { axeViolations } from "@/test/axe";
+import { held } from "@/test/held";
+import { pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
 import OrderStepsPage from "./OrderStepsPage";
 import { renderWorkflowPage } from "./render";
@@ -88,10 +91,12 @@ describe("the PI on an order's steps page (#251, point 6)", () => {
 
   it("asks why before reversing, then reissues it", async () => {
     let sent: unknown = null;
+    const reply = held();
     server.use(
       getWorkflowsOrderFlowMockHandler(flow(PI)),
       getWorkflowsReissuePiMockHandler(async ({ request }) => {
         sent = await request.json();
+        await reply.promise;
         return {
           data: {
             applied: true,
@@ -109,17 +114,25 @@ describe("the PI on an order's steps page (#251, point 6)", () => {
       await screen.findByRole("button", { name: "Reverse and reissue" }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Reverse and send issue 3" }),
+      screen.getByRole("button", { name: "Hold to send issue 3" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("Say why");
     expect(sent).toBeNull();
 
+    expect(anyFormDirty()).toBe(false);
     fireEvent.change(screen.getByLabelText("Why it is reversed"), {
       target: { value: "Customer's PO number missing" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Reverse and send issue 3" }),
-    );
+    // Nothing takes the reason away without a question.
+    expect(anyFormDirty()).toBe(true);
+    const confirm = screen.getByRole("button", {
+      name: "Hold to send issue 3",
+    });
+    pressTwice(confirm);
+    await waitFor(() => {
+      expect(confirm).toHaveAttribute("data-progress", "working");
+    });
+    reply.release();
 
     await waitFor(() => {
       expect(useToastStore.getState().items.at(-1)?.message).toBe(
@@ -127,6 +140,7 @@ describe("the PI on an order's steps page (#251, point 6)", () => {
       );
     });
     expect(sent).toEqual({ reason: "Customer's PO number missing" });
+    expect(anyFormDirty()).toBe(false);
   });
 
   it("offers no reissue to a role that cannot edit orders", async () => {

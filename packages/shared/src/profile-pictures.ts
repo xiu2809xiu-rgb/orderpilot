@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { apiPath } from "./auth-routes.js";
 import { pageEnvelope, pageQuerySchema, dataEnvelope } from "./envelope.js";
 import { userRefSchema } from "./identity.js";
 
@@ -219,11 +218,6 @@ export type PictureRejectRequest = z.infer<typeof pictureRejectRequestSchema>;
 export type PictureTakeDownRequest = z.infer<
   typeof pictureTakeDownRequestSchema
 >;
-
-/** The path of a picture's bytes, such as /api/v1/profile-pictures/<id>/image. */
-export function profilePictureImagePath(pictureId: string): string {
-  return apiPath(`/profile-pictures/${pictureId}/image`);
-}
 
 /** What the web needs to call the two routes it does not generate. */
 interface PictureRoute<Req, Res extends z.ZodType> {

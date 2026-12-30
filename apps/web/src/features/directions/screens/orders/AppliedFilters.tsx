@@ -5,14 +5,15 @@ import {
   focusAfterClearAll,
 } from "@/components/common/pillFocus";
 import { useLeavingChips } from "@/components/common/useLeavingChips";
-import type { AppliedChip } from "./useAppliedChips";
+import { SORT_CHIP, type AppliedChip } from "./useAppliedChips";
 import { NO_FILTERS, type OrdersQuery } from "./ordersQuery";
 
 /**
  * What is narrowing the list, each with a button that takes it off, and one
- * that clears them all. A cleared pill fades out where it stood and then
- * leaves: the list changes at once, and focus moves to the next pill or to
- * Clear all.
+ * that clears them all. A sort by a column that is not on screen stands beside
+ * them; Clear filters leaves it alone, so it is not offered for that pill only.
+ * A cleared pill fades out where it stood and then leaves: the list changes at
+ * once, and focus moves to the next pill or to Clear filters.
  */
 export function AppliedFilters({
   chips,
@@ -25,8 +26,11 @@ export function AppliedFilters({
   const { rows, done } = useLeavingChips(chips);
   if (rows.length === 0) return null;
   // With nothing left but ghosts the row is only a picture, so it is out of
-  // the reading order and the tab order at once, Clear all with it.
+  // the reading order and the tab order at once, Clear filters with it.
   const going = rows.every((row) => row.leaving);
+  const clearable = rows.some(
+    ({ chip, leaving }) => chip.id !== SORT_CHIP && (going || !leaving),
+  );
   return (
     <ul
       className="od-applied"
@@ -56,7 +60,9 @@ export function AppliedFilters({
             <button
               type="button"
               className="od-chip fs-14"
-              aria-label={t("applied.remove", { filter: chip.label })}
+              aria-label={
+                chip.remove ?? t("applied.remove", { filter: chip.label })
+              }
               onClick={(event) => {
                 focusAfterClear(event.currentTarget.closest("li"));
                 onChange(chip.clear);
@@ -68,18 +74,20 @@ export function AppliedFilters({
           </li>
         ),
       )}
-      <li>
-        <button
-          type="button"
-          className="od-clear fs-14"
-          onClick={(event) => {
-            focusAfterClearAll(event.currentTarget.closest("li"));
-            onChange(NO_FILTERS);
-          }}
-        >
-          {t("applied.clear")}
-        </button>
-      </li>
+      {clearable ? (
+        <li>
+          <button
+            type="button"
+            className="od-clear fs-14"
+            onClick={(event) => {
+              focusAfterClearAll(event.currentTarget.closest("li"));
+              onChange(NO_FILTERS);
+            }}
+          >
+            {t("filters.clear")}
+          </button>
+        </li>
+      ) : null}
     </ul>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { NativeSelect } from "@/components/common/data-table/Field";
+import { HoldButton } from "@/components/common/HoldButton";
+import { SelectMenu } from "@/components/common/SelectMenu";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,7 +29,8 @@ interface CopyRoleDialogProps {
 /**
  * Copies one role's permissions onto another, and leaves the target's data
  * scope as it was, as no list reads it yet (#268). A copy replaces
- * what the target held and has no Undo, so a second step says so first. It
+ * what the target held and has no Undo, so a second step says so first, and its
+ * button is held (ADR 0124). It
  * opens with no roles chosen, so no click can overwrite a role by default,
  * and says how many permissions the target gains and loses (#276).
  */
@@ -39,6 +41,8 @@ export function CopyRoleDialog({ roles, busy, onCopy }: CopyRoleDialogProps) {
   const [confirming, setConfirming] = useState(false);
   const [fromRole, setFromRole] = useState<Role | "">("");
   const [toRole, setToRole] = useState<Role | "">("");
+  // Not `busy`, which a switch of the matrix can cause as well.
+  const [copying, setCopying] = useState(false);
   const same = fromRole !== "" && fromRole === toRole;
   const held = (role: Role | "") =>
     roles.find((access) => access.role === role)?.permissions ?? [];
@@ -74,11 +78,13 @@ export function CopyRoleDialog({ roles, busy, onCopy }: CopyRoleDialogProps) {
 
   async function submit() {
     if (!fromRole || !toRole) return;
+    setCopying(true);
     try {
       await onCopy({ fromRole, toRole });
     } catch {
       // The page shows the refusal or error with its trace id.
     }
+    setCopying(false);
     changeOpen(false);
   }
 
@@ -112,9 +118,14 @@ export function CopyRoleDialog({ roles, busy, onCopy }: CopyRoleDialogProps) {
               >
                 {t("matrix.copy.back")}
               </Button>
-              <Button disabled={busy} onClick={() => void submit()}>
+              <HoldButton
+                progress={copying ? "working" : "idle"}
+                // An undone switch can be on its way while this question stands.
+                disabled={busy && !copying}
+                onConfirm={() => void submit()}
+              >
                 {t("matrix.copy.confirm")}
-              </Button>
+              </HoldButton>
             </DialogFooter>
           </>
         ) : (
@@ -136,23 +147,16 @@ export function CopyRoleDialog({ roles, busy, onCopy }: CopyRoleDialogProps) {
                   <Label htmlFor={`copy-${key}`}>
                     {t(`matrix.copy.${key}`)}
                   </Label>
-                  <NativeSelect
+                  <SelectMenu<Role>
                     id={`copy-${key}`}
-                    className="w-full"
                     value={value}
-                    onChange={(event) => {
-                      set(event.target.value as Role);
-                    }}
-                  >
-                    <option value="" disabled>
-                      {t("matrix.copy.choose")}
-                    </option>
-                    {roles.map(({ role }) => (
-                      <option key={role} value={role}>
-                        {tc(`roles.${role}`)}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                    placeholder={t("matrix.copy.choose")}
+                    options={roles.map(({ role }) => ({
+                      value: role,
+                      label: tc(`roles.${role}`),
+                    }))}
+                    onChange={set}
+                  />
                 </div>
               ))}
             </div>

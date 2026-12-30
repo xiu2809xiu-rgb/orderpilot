@@ -30,6 +30,15 @@ describe("the component gallery route", () => {
     );
     expect(screen.getByText("Mock AI")).toBeVisible();
     expect(screen.getByText("Requires approval")).toBeVisible();
+    // Its samples of a page that waits say so: otherwise what stands under
+    // them would wait for them for ever (`.dx-late`, styles/motion.css).
+    const blocks = [
+      ...container.querySelectorAll('[data-slot="skeleton"], .dx-bone'),
+    ];
+    expect(blocks).not.toHaveLength(0);
+    expect(blocks.filter((block) => !block.closest("[data-sample]"))).toEqual(
+      [],
+    );
     // The gallery list has a record log of its own, so two headings start with the name.
     expect(
       screen.getAllByRole("heading", { name: /^Operation log/ }).length,

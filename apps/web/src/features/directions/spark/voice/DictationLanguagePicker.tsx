@@ -1,11 +1,15 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { SelectMenu } from "@/components/common/SelectMenu";
 import { SPARK_DICTATE_ID } from "../sparkIds";
 import {
   DICTATION_LANGUAGES,
-  isLanguageId,
   type DictationLanguageId,
 } from "./dictationLanguage";
+
+/** No edge and no ground of its own until it is pointed at, opened or reached with the keys. */
+const QUIET =
+  "w-auto border-transparent bg-transparent ps-3 pe-2 text-muted-foreground hover:border-transparent hover:bg-(--dx-hover-bg) hover:text-foreground data-[state=open]:bg-(--dx-hover-bg) data-[state=open]:text-foreground in-data-pointing:focus-visible:border-transparent disabled:hover:border-transparent disabled:hover:bg-transparent";
 
 interface DictationLanguagePickerProps {
   language: DictationLanguageId;
@@ -15,11 +19,11 @@ interface DictationLanguagePickerProps {
 }
 
 /**
- * The language of dictation, a native select: keyboard and screen readers
- * work as they do everywhere. Each option is in its own script and carries
- * its own `lang`, so a screen reader voices it in that language. It is at
- * least 44 px tall on a touch screen. When it is locked while it holds
- * focus, focus goes to the microphone rather than being lost.
+ * The language of dictation. Each option is in its own script and carries its
+ * own `lang`, so a screen reader voices it in that language. It is drawn as
+ * quietly as the microphone beside it, inside the box of the question. When it is
+ * locked while it holds the keyboard, the keyboard goes to the microphone
+ * rather than being lost.
  */
 export function DictationLanguagePicker({
   language,
@@ -35,26 +39,24 @@ export function DictationLanguagePicker({
     }
   }, [disabled]);
   return (
-    <select
+    <SelectMenu
       aria-label={t("input.dictation.language.label")}
+      fitsChoice
+      className={QUIET}
       value={language}
       disabled={disabled}
+      options={DICTATION_LANGUAGES.map((entry) => ({
+        value: entry.id,
+        label: t(`input.dictation.language.name.${entry.id}`),
+        lang: entry.tag,
+      }))}
+      onChange={onChange}
       onFocus={() => {
         focused.current = true;
       }}
       onBlur={() => {
         focused.current = false;
       }}
-      onChange={(event) => {
-        if (isLanguageId(event.target.value)) onChange(event.target.value);
-      }}
-      className="fs-12 h-8 max-w-28 shrink-0 rounded-md border border-border bg-background px-1 text-foreground pointer-coarse:h-11 disabled:opacity-60"
-    >
-      {DICTATION_LANGUAGES.map((entry) => (
-        <option key={entry.id} value={entry.id} lang={entry.tag}>
-          {t(`input.dictation.language.name.${entry.id}`)}
-        </option>
-      ))}
-    </select>
+    />
   );
 }

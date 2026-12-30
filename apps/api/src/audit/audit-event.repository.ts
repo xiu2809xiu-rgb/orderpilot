@@ -208,6 +208,16 @@ export class AuditEventRepository extends BaseRepository<
     return count > 0;
   }
 
+  /** When this last happened, or null when it never did. */
+  async lastTimeOf(action: string): Promise<Date | null> {
+    const last = await this.database.client.auditEvent.findFirst({
+      where: { action },
+      orderBy: { sequence: "desc" },
+      select: { occurredAt: true },
+    });
+    return last?.occurredAt ?? null;
+  }
+
   /** The whole trail, oldest first, a batch at a time. */
   async *readChain(batchSize = 500): AsyncGenerator<StoredAuditEvent> {
     let after: bigint | null = null;

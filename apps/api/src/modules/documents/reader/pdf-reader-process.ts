@@ -41,7 +41,7 @@ export class ReaderFailedError extends Error {
  * The child lives for one read. It has the bytes and the caps in one message,
  * answers with one, and is killed when it has, when the deadline passes, when
  * it exits with no answer, or when it sends anything the schema does not
- * accept. Reads take turns: one child at a time per API process.
+ * accept. Reads take turns: one child at a time in each process.
  */
 export class PdfReaderProcess {
   private readonly logger = new Logger(PdfReaderProcess.name);

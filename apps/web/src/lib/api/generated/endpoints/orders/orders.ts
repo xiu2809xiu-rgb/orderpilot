@@ -28,6 +28,7 @@ import type {
   OrdersCreateBody,
   OrdersList200,
   OrdersListParams,
+  OrdersMatches200,
   OrdersOne200,
   OrdersSeed200,
   OrdersSource200,
@@ -428,6 +429,98 @@ export function useOrdersSource<TData = Awaited<ReturnType<typeof ordersSource>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getOrdersSourceQueryOptions(orderNo,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary The customer and item lines of an order, each with the Business Central record its number matched and the look-alikes with another number. A name is never the match
+ */
+export const ordersMatches = (
+    orderNo: string,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<OrdersMatches200>(
+      {url: `/api/v1/orders/${orderNo}/matches`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getOrdersMatchesQueryKey = (orderNo: string,) => {
+    return [
+    `/api/v1/orders/${orderNo}/matches`
+    ] as const;
+    }
+
+
+export const getOrdersMatchesQueryOptions = <TData = Awaited<ReturnType<typeof ordersMatches>>, TError = ErrorType<unknown>>(orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersMatches>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrdersMatchesQueryKey(orderNo);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof ordersMatches>>> = ({ signal }) => ordersMatches(orderNo, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderNo !== null && orderNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof ordersMatches>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrdersMatchesQueryResult = NonNullable<Awaited<ReturnType<typeof ordersMatches>>>
+export type OrdersMatchesQueryError = ErrorType<unknown>
+
+
+/** @summary The customer and item lines of an order, each with the Business Central record its number matched and the look-alikes with another number. A name is never the match */
+export function useOrdersMatches<TData = Awaited<ReturnType<typeof ordersMatches>>, TError = ErrorType<unknown>>(
+ orderNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersMatches>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersMatches>>,
+          TError,
+          Awaited<ReturnType<typeof ordersMatches>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The customer and item lines of an order, each with the Business Central record its number matched and the look-alikes with another number. A name is never the match */
+export function useOrdersMatches<TData = Awaited<ReturnType<typeof ordersMatches>>, TError = ErrorType<unknown>>(
+ orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersMatches>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersMatches>>,
+          TError,
+          Awaited<ReturnType<typeof ordersMatches>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The customer and item lines of an order, each with the Business Central record its number matched and the look-alikes with another number. A name is never the match */
+export function useOrdersMatches<TData = Awaited<ReturnType<typeof ordersMatches>>, TError = ErrorType<unknown>>(
+ orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersMatches>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The customer and item lines of an order, each with the Business Central record its number matched and the look-alikes with another number. A name is never the match */
+export function useOrdersMatches<TData = Awaited<ReturnType<typeof ordersMatches>>, TError = ErrorType<unknown>>(
+ orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersMatches>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOrdersMatchesQueryOptions(orderNo,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -17,7 +17,7 @@ export class MarkersModule {
     return {
       module: MarkersModule,
       imports: [
-        ConfigModule.forRoot(config),
+        ConfigModule.forRoot(config, "script"),
         HealthModule,
         DatabaseModule,
         AuditModule,

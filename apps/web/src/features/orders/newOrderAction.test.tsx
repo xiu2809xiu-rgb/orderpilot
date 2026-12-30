@@ -5,7 +5,7 @@ import { ROLES, type Role } from "@orderpilot/shared";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { CommandPalette } from "@/app/shell/CommandPalette";
 import { allFeatures } from "@/features/registry";
-import { actionsFor, actionsForRole } from "@/lib/actions";
+import { actionsFor } from "@/lib/actions";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
 
@@ -22,16 +22,6 @@ afterEach(() => {
 });
 
 describe("the New order action", () => {
-  it.each(ROLES)(
-    "is on %s's home page only if the role may start an order",
-    (role) => {
-      const ids = actionsForRole(role).map((action) => action.id);
-      expect(ids.includes("orders.new")).toBe(WRITERS.includes(role));
-      const quick = actionsForRole(role).find((a) => a.id === "orders.new");
-      if (quick) expect(quick.quick).toBe(true);
-    },
-  );
-
   it.each(ROLES)(
     "is in %s's session actions by the permission they hold",
     (role) => {

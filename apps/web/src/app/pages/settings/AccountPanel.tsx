@@ -1,18 +1,15 @@
 import { AccessCard } from "./AccessCard";
-import { PictureCard } from "./PictureCard";
+import { PANEL_GROUPS } from "./panelLayout";
 import { ProfileCard } from "./ProfileCard";
-import { SessionCard } from "./SessionCard";
-import { TwoStepCard } from "./TwoStepCard";
+import { SignInCard } from "./SignInCard";
 
-/** Account: who you are, what your role lets you do, and signing out. */
+/** Account: who you are, how you sign in, and what your role lets you do. */
 export function AccountPanel() {
   return (
-    <div className="flex flex-col gap-s4">
+    <div className={PANEL_GROUPS}>
       <ProfileCard />
-      <PictureCard />
+      <SignInCard />
       <AccessCard />
-      <TwoStepCard />
-      <SessionCard />
     </div>
   );
 }

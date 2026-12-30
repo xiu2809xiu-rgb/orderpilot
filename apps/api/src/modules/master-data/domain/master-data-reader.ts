@@ -125,7 +125,7 @@ export interface MasterDataSalesOrder {
   /** What is late and since when, as the tracker counts it. */
   readonly overdue: {
     readonly daysOverdue: number;
-    readonly step: string;
+    readonly what: string;
     readonly dueDate: string;
   } | null;
 }

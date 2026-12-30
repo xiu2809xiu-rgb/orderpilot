@@ -66,6 +66,28 @@
   }
 }
 
+/* A part whose words are known but not its place, because what stands above it
+   is still on its way: what a list pushes down, the foot of a table, the note
+   under a page. It keeps its room, and until then it is hidden from everybody:
+   nobody sees it pushed along, no screen reader reads it and the Tab key does
+   not reach it. Then it fades in where it stays.
+   It waits while anything before it in the same box holds a grey block, unless
+   somebody's keyboard stands in it: hidden, it would lose the focus. One that
+   knows better says so with `data-held`, yes or no.
+   Blocks that are only shown as blocks (`data-sample`) hold nothing back. That
+   is asked beside the first `:has()`, not inside of it: there, Chromium does
+   not look again when another page takes the place of the one before. */
+.dx-late {
+  transition: opacity var(--motion-slow) var(--ease-out);
+}
+.dx-late[data-held="yes"],
+:has([data-slot="skeleton"], .dx-bone):not(:has([data-sample]))
+  ~ .dx-late:not([data-held], :focus-within) {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+
 /* The shimmer of a page or card skeleton: a faint band sweeps left to right at
    an even speed and repeats. Only transform moves, so it stays on the
    compositor, and the colour is the text colour at a few percent, so it reads

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollRegion } from "@/components/common";
 import { cn } from "@/lib/utils";
 
 export type Vendor = "magic" | "bits" | "reui" | "orb";
@@ -47,22 +48,27 @@ export function ItemCard({
         licence: t(`licence.${licence}`),
       })
     : note;
+  const title = name ?? t(`items.${item ?? ""}`);
+  const box = cn(
+    "relative flex min-h-28 min-w-0 flex-1 flex-col justify-center gap-2 border border-border bg-background p-4",
+    align === "center" ? "items-center text-center" : "items-start",
+  );
   return (
     <figure className={cn("flex h-full min-w-0 flex-col gap-2", className)}>
-      <div
-        className={cn(
-          "relative flex min-h-28 min-w-0 flex-1 flex-col justify-center gap-2 border border-border bg-background p-4",
-          scroll ? "overflow-x-auto" : "overflow-hidden",
-          align === "center" ? "items-center text-center" : "items-start",
-        )}
-        style={{ borderRadius: "var(--radius-card)" }}
-      >
-        {children}
-      </div>
+      {scroll ? (
+        <ScrollRegion label={title} className={box}>
+          {children}
+        </ScrollRegion>
+      ) : (
+        <div
+          className={cn(box, "overflow-hidden")}
+          style={{ borderRadius: "var(--radius-card)" }}
+        >
+          {children}
+        </div>
+      )}
       <figcaption className="flex flex-col">
-        <span className="fs-14 font-medium text-foreground">
-          {name ?? t(`items.${item ?? ""}`)}
-        </span>
+        <span className="fs-14 font-medium text-foreground">{title}</span>
         <span className="fs-14 text-muted-foreground">{line}</span>
       </figcaption>
     </figure>

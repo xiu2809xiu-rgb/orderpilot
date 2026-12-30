@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, configure } from "@testing-library/react";
+import { cleanup, configure, getConfig } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { useToastStore } from "@/components/common/toast";
 import i18n, { i18nReady } from "@/i18n";
@@ -18,8 +18,25 @@ vi.mock("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url", () => ({
   default: "/assets/pdf.worker.min-test.js",
 }));
 
-// Page tests time out under the full parallel run, so wait longer for async UI.
-configure({ asyncUtilTimeout: 5_000 });
+// `findBy` and `waitFor` go on as soon as the page has changed. Unless a click
+// or a key press caused that change, React runs its effects, a focus for example,
+// in a turn of their own, and on a busy machine a test could look at the page
+// before that. React queued its turn before we queue ours, so ours comes after it.
+// `user-event` goes through the same wrapper.
+const nextTurn = globalThis.setImmediate;
+const library = getConfig();
+
+configure({
+  // Page tests time out under the full parallel run, so wait longer for async UI.
+  asyncUtilTimeout: 5_000,
+  asyncWrapper: async (wait) => {
+    const result: unknown = await library.asyncWrapper(wait);
+    await new Promise<void>((resolve) => {
+      nextTurn(resolve);
+    });
+    return result;
+  },
+});
 
 // Tests that name no handler keep their own fetch stubs: bypass lets anything
 // unhandled through, and a stub replaces the patched fetch anyway.
@@ -64,6 +81,8 @@ Object.defineProperty(window, "matchMedia", {
 // Silent unless a test gives it a width (fakeResizeObserver.ts).
 window.ResizeObserver = FakeResizeObserver;
 window.HTMLElement.prototype.scrollIntoView = () => undefined;
+// Words have no width unless a test gives them one.
+window.Range.prototype.getBoundingClientRect = () => new DOMRect();
 window.HTMLElement.prototype.hasPointerCapture = () => false;
 window.HTMLElement.prototype.releasePointerCapture = () => undefined;
 // axe asks for a canvas to measure some colours; jsdom has none.

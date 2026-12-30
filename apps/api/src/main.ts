@@ -29,7 +29,7 @@ async function bootstrap(): Promise<void> {
   const telemetry = initTelemetry(config);
 
   const app = await NestFactory.create<NestExpressApplication>(
-    AppModule.register(config),
+    AppModule.register(config, "api"),
     nestOptions({ bufferLogs: true }),
   );
   await configureApp(app, config);

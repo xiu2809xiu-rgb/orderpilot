@@ -40,6 +40,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 async function addFiles(files: File[]) {
@@ -52,7 +53,46 @@ async function addFiles(files: File[]) {
   return user;
 }
 
+/** The browser is slow with the file of this name: it is checked only once the test lets it. */
+function holdCheckOf(name: string) {
+  const read = Reflect.get(FileReader.prototype, "readAsArrayBuffer");
+  let release: () => void = () => {
+    throw new Error(`${name} is not being checked`);
+  };
+  vi.spyOn(FileReader.prototype, "readAsArrayBuffer").mockImplementation(
+    function (this: FileReader, file) {
+      const go = () => {
+        read.call(this, file);
+      };
+      if (file instanceof File && file.name === name) release = go;
+      else go();
+    },
+  );
+  return () => {
+    release();
+  };
+}
+
 describe("the file list, before anything is read", () => {
+  it("keeps the button off while one of the files is still being checked, also when the first is ready", async () => {
+    const release = holdCheckOf("slow.pdf");
+    const user = userEvent.setup();
+    upload();
+    await user.upload(await screen.findByLabelText("Documents to upload"), [
+      pdf("po.pdf"),
+      pdf("slow.pdf"),
+    ]);
+    await screen.findByText("Ready");
+    await answer(user, "synthetic");
+    const start = screen.getByRole("button", { name: "Read with Spark" });
+    expect(start).toBeDisabled();
+    expect(screen.getByText("Checking your files first.")).toBeVisible();
+    release();
+    await waitFor(() => {
+      expect(start).toBeEnabled();
+    });
+  });
+
   it("says which file will be sent, and that the others are not", async () => {
     await addFiles([
       new File(["a,b\n1,2\n"], "stock.csv"),

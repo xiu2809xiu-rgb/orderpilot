@@ -3,6 +3,7 @@ import { decimalStringSchema } from "../money.js";
 import { recordRefSchema } from "../record-number.js";
 import { roleSchema } from "../roles.js";
 import { approvalUserSetupSchema } from "../governance/approval.js";
+import { maskedFieldSchema } from "../governance/masking.js";
 import { paymentTypeSchema } from "../governance/payment.js";
 import { mockRecordedSchema, orderNoSchema } from "./common.js";
 
@@ -53,7 +54,8 @@ export const SPR_DECISIONS = ["approved", "rejected"] as const;
  */
 export const SPR_STAGES = ["suggested", "with-approvers", "decided"] as const;
 
-export const sprDetailSchema = z.object({
+/** An SPR as the server builds it, with its cost and amount in plain form. */
+export const unmaskedSprDetailSchema = z.object({
   ref: recordRefSchema,
   orderNo: orderNoSchema.nullable(),
   requestedBy: z.object({ name: z.string().min(1), role: roleSchema }),
@@ -121,6 +123,21 @@ export const sprDetailSchema = z.object({
       at: z.iso.datetime(),
     })
     .nullable(),
+});
+export type UnmaskedSprDetail = z.infer<typeof unmaskedSprDetailSchema>;
+
+/**
+ * What the SPR route sends (#382): the SPR, with its unit cost and amount
+ * masked for the role of the person asking. Both are the item's cost, the
+ * amount being the quantity times it, so they follow the item cost's rule,
+ * not the selling price's. The unmasked SPR above keeps the plain figures
+ * for the server's own use: raising an SPR stores its amount, and a decision
+ * is judged against that stored amount. Only what leaves the server is
+ * masked. The plain names stay, because they are what the screen reads.
+ */
+export const sprDetailSchema = unmaskedSprDetailSchema.extend({
+  unitCost: maskedFieldSchema,
+  amount: maskedFieldSchema,
 });
 export type SprDetail = z.infer<typeof sprDetailSchema>;
 

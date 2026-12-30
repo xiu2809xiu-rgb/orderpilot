@@ -16,6 +16,5 @@ export default defineFeature({
       icon: Plug,
     },
   ],
-  cues: [],
   Page: lazy(() => import("./ConnectorsPage")),
 });

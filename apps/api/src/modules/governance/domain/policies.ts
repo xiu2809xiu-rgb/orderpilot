@@ -4,13 +4,22 @@ import { AuthorisationPolicy } from "./authorisation-policy.js";
 import { BankDetailHoldRule, HoldVerificationRule } from "./bank-hold-rules.js";
 import { NoSelfApprovalRule } from "./no-self-approval-rule.js";
 import { OwnSetupRule } from "./own-setup-rule.js";
-import { PermissionRule, SystemAdminRule } from "./policy-rules.js";
+import {
+  DemoSessionRule,
+  PermissionRule,
+  SystemAdminRule,
+} from "./policy-rules.js";
 import { SegregationOfDutiesRule } from "./segregation-of-duties.js";
 
-/** What the permissions guard runs on every @RequirePermission route. */
+/**
+ * What the permissions guard runs on every @RequirePermission route. How a
+ * person signed in is asked last, so whoever lacks the permission is told that
+ * in the trail, as before. Only here: an action knows a person, not a session.
+ */
 export const ROUTE_POLICY = new AuthorisationPolicy([
   new SystemAdminRule(),
   new PermissionRule(),
+  new DemoSessionRule(),
 ]);
 
 /**

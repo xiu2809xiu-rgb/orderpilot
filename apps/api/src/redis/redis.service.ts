@@ -3,8 +3,8 @@ import { Redis } from "ioredis";
 import { AppConfig } from "../config/app-config.js";
 
 /**
- * The one Redis connection of the process. BullMQ shares it for its queues
- * (workers make their own blocking connections, in P-15).
+ * The one Redis connection of the process. BullMQ shares it for its queues. A
+ * `QueueConsumer` makes one of its own, because it blocks it while it waits.
  */
 @Injectable()
 export class RedisService implements OnModuleDestroy {

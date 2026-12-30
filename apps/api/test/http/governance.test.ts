@@ -3,6 +3,7 @@ import {
   ROLES,
   errorEnvelopeSchema,
   matrixSchema,
+  sessionResponseSchema,
   type Permission,
   type Role,
 } from "@orderpilot/shared";
@@ -11,6 +12,7 @@ import { RolePermissionRepository } from "../../src/auth/role-permission.reposit
 import { runSeed } from "../../src/database/seed/run-seed.js";
 import {
   API,
+  adminByPassword,
   auditEvents,
   call,
   demoSignIn,
@@ -28,6 +30,7 @@ describe("governance: the role-permission matrix over HTTP", () => {
     await resetTestData();
     t = await createTestApp();
     for (const role of ROLES) sessions.set(role, await demoSignIn(t, role));
+    sessions.set("SYSTEM_ADMIN", await adminByPassword(t));
   });
   afterAll(async () => {
     await t.close();
@@ -125,6 +128,88 @@ describe("governance: the role-permission matrix over HTTP", () => {
 
     it("asks for a session first", async () => {
       expect((await call(t, null, "get", MATRIX)).status).toBe(401);
+    });
+  });
+
+  // Anybody may take a demo sign-in, so it sees the matrix and changes nothing.
+  describe("the System admin of a demo sign-in (#730)", () => {
+    let demo: Browser;
+    beforeAll(async () => {
+      demo = await demoSignIn(t, "SYSTEM_ADMIN");
+    });
+    const matrixFor = async (browser: Browser) => {
+      const res = await call(t, browser, "get", MATRIX);
+      expect(res.status).toBe(200);
+      return (res.body as { data: unknown }).data;
+    };
+
+    it("reads the same matrix as the one with a password", async () => {
+      expect(await matrixFor(demo)).toEqual(
+        await matrixFor(as("SYSTEM_ADMIN")),
+      );
+    });
+
+    it("is refused each change, which is audited with the reason, and nothing changes", async () => {
+      const before = await matrixFor(demo);
+      const from = (await auditEvents(t)).length;
+      const changes = [
+        [
+          "put",
+          `${MATRIX}/SUPPORT/permissions/orders.read`,
+          { granted: false },
+        ],
+        ["put", `${MATRIX}/SUPPORT/data-scope`, { dataScope: "own" }],
+        [
+          "post",
+          `${MATRIX}/copy`,
+          { fromRole: "SUPPORT", toRole: "LOGISTICS" },
+        ],
+      ] as const;
+      for (const [method, path, body] of changes) {
+        const res = await call(t, demo, method, path, { csrf: true, body });
+        expect(res.status, path).toBe(403);
+        expect(errorEnvelopeSchema.parse(res.body).error.code).toBe(
+          "FORBIDDEN",
+        );
+      }
+
+      const written = (await auditEvents(t)).slice(from);
+      expect(written).toHaveLength(changes.length);
+      for (const event of written) {
+        expect(event).toMatchObject({
+          action: "auth.permission.refused",
+          actor: { kind: "user", role: "SYSTEM_ADMIN" },
+          changes: {
+            permission: "roles.manage",
+            reason: "a demo sign-in never holds this permission",
+          },
+        });
+      }
+      expect(await matrixFor(demo)).toEqual(before);
+    });
+
+    it("is not told that it may, at its sign-in, later or after a refresh", async () => {
+      const rights = async (browser: Browser) => {
+        const me = await call(t, browser, "get", `${API}/auth/me`);
+        const fresh = await call(t, browser, "post", `${API}/auth/refresh`, {
+          csrf: true,
+        });
+        return [
+          browser.session,
+          ...[me, fresh].map(
+            (res) => sessionResponseSchema.parse(res.body).data,
+          ),
+        ].map((session) => session.permissions);
+      };
+      const { permissions } = await access("SYSTEM_ADMIN");
+      for (const told of await rights(await demoSignIn(t, "SYSTEM_ADMIN"))) {
+        expect(new Set(told)).toEqual(
+          new Set(permissions.filter((one) => one !== "roles.manage")),
+        );
+      }
+      for (const told of await rights(await adminByPassword(t))) {
+        expect(new Set(told)).toEqual(new Set(permissions));
+      }
     });
   });
 

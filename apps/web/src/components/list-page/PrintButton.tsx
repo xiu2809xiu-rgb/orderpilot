@@ -1,7 +1,7 @@
 import { Printer } from "lucide-react";
 import type { DataTableColumn } from "@/components/common";
 import type { RowPage } from "@/components/common/data-table/useUrlQuery";
-import { Button } from "@/components/ui/button";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { usePrint } from "./usePrint";
 
 interface PrintButtonProps<Row> {
@@ -24,28 +24,15 @@ export function PrintButton<Row>({
   rows,
   pages,
 }: PrintButtonProps<Row>) {
-  const { start, running, preparing } = usePrint({
-    title,
-    filters,
-    columns,
-    rows,
-    pages,
-  });
+  const { start, running } = usePrint({ title, filters, columns, rows, pages });
   return (
-    <>
-      <Button
-        variant="outline"
-        aria-disabled={running ? true : undefined}
-        onClick={() => {
-          if (!running) void start();
-        }}
-      >
-        <Printer aria-hidden="true" />
-        {running ? preparing : label}
-      </Button>
-      <span role="status" className="sr-only">
-        {preparing}
-      </span>
-    </>
+    <ProgressButton
+      variant="outline"
+      progress={running ? "working" : "idle"}
+      onClick={() => void start()}
+    >
+      <Printer aria-hidden="true" />
+      {label}
+    </ProgressButton>
   );
 }

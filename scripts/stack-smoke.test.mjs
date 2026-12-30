@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { checkStack, webPort } from "./stack-smoke.mjs";
+import { checkStack, readArgs, webPort } from "./stack-smoke.mjs";
 
 const APP_POLICY = "default-src 'self'; script-src 'self'";
 const API_POLICY =
@@ -8,6 +8,26 @@ const API_POLICY =
 const INDEX = `<div id="root"></div><script src="/assets/index-abc.js"></script>`;
 
 /** @typedef {Record<string, (init?: RequestInit) => Response>} Routes */
+
+/**
+ * What the sign-in page is offered. A demo account carries an id once it is seeded.
+ *
+ * @param {{ role: string, userId?: string }[]} demoRoles
+ */
+const options = (demoRoles) =>
+  new Response(JSON.stringify({ data: { demoMode: true, demoRoles } }));
+
+/** An answer of the API for a path that does not exist, as Swagger's is when it is off. */
+const notFound = () =>
+  new Response(JSON.stringify({ error: { code: "NOT_FOUND" } }), {
+    status: 404,
+  });
+
+/** What a new server answers before the seed is run. */
+const EMPTY = {
+  "/api/v1/auth/options": () => options([{ role: "SUPPORT" }]),
+  "/api/v1/auth/demo-login": () => new Response("{}", { status: 401 }),
+};
 
 /**
  * A stack that does everything right, with `broken` swapped in per path.
@@ -54,6 +74,7 @@ function stack(broken = {}) {
             },
           ),
     "/api/docs": () => new Response("swagger"),
+    "/api/v1/auth/options": () => options([{ role: "SUPPORT", userId: "u1" }]),
     "/api/v1/auth/demo-login": () =>
       new Response("{}", { headers: { "set-cookie": "a=1; HttpOnly" } }),
     ...broken,
@@ -65,9 +86,16 @@ function stack(broken = {}) {
   };
 }
 
-/** @param {Routes} [broken] */
-async function problems(broken) {
-  const results = await checkStack("http://stack.test", stack(broken));
+/**
+ * @param {Routes} [broken]
+ * @param {import("./stack-smoke.mjs").Expected} [expected]
+ */
+async function problems(broken, expected) {
+  const results = await checkStack(
+    "http://stack.test",
+    stack(broken),
+    expected,
+  );
   return results.filter(({ problem }) => problem !== null);
 }
 
@@ -188,6 +216,87 @@ describe("stack smoke", () => {
       "/assets/not-a-file.js": () => new Response(INDEX),
     });
     assert.match(failed[0]?.name ?? "", /missing hashed file/);
+  });
+
+  describe("a live site, where Swagger is off", () => {
+    const closed = { "/api/docs": notFound, "/api/docs-json": notFound };
+
+    it("passes when Swagger is closed", async () => {
+      assert.deepEqual(await problems(closed, { swagger: "off" }), []);
+    });
+
+    it("fails when the page or the document of Swagger still opens", async () => {
+      for (const open of ["/api/docs", "/api/docs-json"]) {
+        const failed = await problems(
+          { ...closed, [open]: () => new Response("swagger") },
+          { swagger: "off" },
+        );
+        assert.equal(failed.length, 1);
+        assert.match(failed[0]?.problem ?? "", /answers 200/);
+        assert.ok(failed[0]?.problem?.startsWith(open));
+      }
+    });
+
+    it("fails when the 404 is not the API's own, so the path never reached it", async () => {
+      const failed = await problems(
+        { ...closed, "/api/docs": () => new Response("no", { status: 404 }) },
+        { swagger: "off" },
+      );
+      assert.equal(failed.length, 1);
+    });
+  });
+
+  describe("a database with no demo users yet", () => {
+    it("fails, and says to run the seed", async () => {
+      const failed = await problems(EMPTY);
+      assert.equal(failed.length, 1);
+      assert.match(failed[0]?.problem ?? "", /run the seed/);
+    });
+
+    it("is a note and no failure on a first release", async () => {
+      const results = await checkStack("http://stack.test", stack(EMPTY), {
+        mayBeEmpty: true,
+      });
+      assert.deepEqual(
+        results.filter(({ problem }) => problem !== null),
+        [],
+      );
+      const notes = results.filter(({ note }) => note !== null);
+      assert.equal(notes.length, 1);
+      assert.match(notes[0]?.note ?? "", /run the seed/);
+    });
+
+    it("still fails on a first release when the users are there and cannot sign in", async () => {
+      const failed = await problems(
+        {
+          "/api/v1/auth/demo-login": () => new Response("{}", { status: 500 }),
+        },
+        { mayBeEmpty: true },
+      );
+      assert.match(failed[0]?.problem ?? "", /sign-in status 500/);
+    });
+  });
+
+  describe("the arguments", () => {
+    it("takes the address and what to expect, in any order", () => {
+      assert.deepEqual(readArgs([]), { base: undefined, expected: {} });
+      assert.deepEqual(readArgs(["https://a.test"]), {
+        base: "https://a.test",
+        expected: {},
+      });
+      assert.deepEqual(
+        readArgs(["--swagger-off", "https://a.test", "--may-be-empty"]),
+        {
+          base: "https://a.test",
+          expected: { swagger: "off", mayBeEmpty: true },
+        },
+      );
+    });
+
+    it("refuses a flag it does not know, so a typing slip cannot loosen a check", () => {
+      assert.throws(() => readArgs(["--swagger"]), /--swagger/);
+      assert.throws(() => readArgs(["a", "b"]), /one address/);
+    });
   });
 
   it("reports a stack that cannot be reached, for every check", async () => {

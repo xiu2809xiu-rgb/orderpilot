@@ -780,7 +780,7 @@ describe("looking fake", () => {
       ).toBe(po.total);
       expect(po.orderDate <= AS_OF).toBe(true);
       if (po.status === "open") {
-        expect(po.expectedReceiptDate > AS_OF).toBe(true);
+        expect(po.expectedReceiptDate > po.orderDate).toBe(true);
         continue;
       }
       expect(po.lines.every((l) => l.outstandingQuantity === "0")).toBe(true);
@@ -790,6 +790,21 @@ describe("looking fake", () => {
         ?.milestones.paid;
       expect(po.expectedReceiptDate >= po.orderDate).toBe(true);
       expect(po.expectedReceiptDate <= (paid ?? "")).toBe(true);
+    }
+  });
+
+  it("has two deliveries that are late, whatever day of the week it is", () => {
+    for (let ahead = 0; ahead < 7; ahead += 1) {
+      const today = addDays(AS_OF, ahead);
+      const open = createSyntheticDataset({
+        referenceDate: today,
+      }).purchaseOrders.filter((po) => po.status === "open");
+      const late = open.filter((po) => po.expectedReceiptDate < today);
+      expect(late).toHaveLength(2);
+      expect(new Set(late.map((po) => po.buyFromVendorNo)).size).toBe(2);
+      // No SPR waits on them, and nothing else is due today.
+      expect(late.every((po) => po.sprRecordNo === null)).toBe(true);
+      expect(open.some((po) => po.expectedReceiptDate === today)).toBe(false);
     }
   });
 

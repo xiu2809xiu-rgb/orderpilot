@@ -20,7 +20,10 @@ import {
 } from "../../src/modules/orders/domain/order-handoff.js";
 import { SalesOrder } from "../../src/modules/orders/domain/sales-order.js";
 import { SalesOrderRepository } from "../../src/modules/orders/sales-order.repository.js";
-import { WorkflowOrderStatusReader } from "../../src/modules/workflows/workflow-order-status-reader.js";
+import {
+  WorkflowOrderStatusReader,
+  type OrderStanding,
+} from "../../src/modules/workflows/workflow-order-status-reader.js";
 import {
   API,
   auditEvents,
@@ -49,16 +52,16 @@ const handoff = {
 
 /** Area 2's reader, holding the labels a test gives it. */
 const labels = new Map<string, string>();
-const reader = {
+const reader: Pick<WorkflowOrderStatusReader, "statusOf" | "standingOf"> = {
   statusOf: () => Promise.resolve(null),
-  statusOfMany: (nos: readonly string[]) =>
+  standingOf: (nos) =>
     Promise.resolve(
       new Map(
-        nos.flatMap((no) => {
+        nos.flatMap((no): [string, OrderStanding][] => {
           const label = labels.get(no);
           return label === undefined
             ? []
-            : [[no, { status: { code: "Received", label } }] as const];
+            : [[no, { label, heldBy: null, goodsLeft: "to-pack" }]];
         }),
       ),
     ),
@@ -530,11 +533,11 @@ describe("submitting draft orders over HTTP", () => {
           (await read("SUPPORT", `${M}/customers/${customer.no}`)).body,
         ).data;
       const before = await figures();
-      const open = (await customerPage()).openOrders.map((o) => o.orderNo);
+      const open = (await customerPage()).orders.map((o) => o.orderNo);
       expect(open).not.toContain(mine.orderNo);
       expect((await submit("SUPPORT", mine.orderNo)).status).toBe(200);
       const after = await figures();
-      expect((await customerPage()).openOrders.map((o) => o.orderNo)).toContain(
+      expect((await customerPage()).orders.map((o) => o.orderNo)).toContain(
         mine.orderNo,
       );
       expect(after.orderLines.map((l) => l.orderNo)).toContain(mine.orderNo);

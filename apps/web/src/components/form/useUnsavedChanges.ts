@@ -34,8 +34,12 @@ export function useUnsavedChanges<T extends FieldValues, O = T>(
         () =>
           dirty.current &&
           useSessionStore.getState().session?.user.id === viewerId.current,
+        // Back to its defaults, which also drops the draft it kept.
+        () => {
+          form.reset();
+        },
       ),
-    [],
+    [form],
   );
 
   useEffect(() => {

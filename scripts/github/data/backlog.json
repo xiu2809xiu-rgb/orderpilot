@@ -528,7 +528,7 @@
       "dependsOn": ["P-19"],
       "summary": "A connector framework, and the adapter that makes a stock lookup work end to end.",
       "acceptance": [
-        "The framework: a `SystemConnector` interface over named record kinds (items, customers, vendors, stock levels and mail messages).",
+        "The framework: a `SystemConnector` interface over named record kinds (items, customers, vendors, vendor bank accounts and stock levels).",
         "The framework: a factory (credentials only from the environment); a health probe and a retry policy with backoff; an HTTP JSON client with timeouts; data minimisation and an offline connector; the `Connector` model and a connectors page.",
         "The Business Central adapter, so a stock lookup works end to end, with contract tests against the mock.",
         "ADR: hub-and-spoke integration.",
@@ -2308,7 +2308,8 @@
       "acceptance": [
         "Email intake runs through a mock mailbox with signed webhooks.",
         "No real customer email is read or sent.",
-        "It is the proof of concept's email inbox (prompt 005 section 1), and a file saved out of WhatsApp can be forwarded to it."
+        "It is the proof of concept's email inbox (prompt 005 section 1), and a file saved out of WhatsApp can be forwarded to it.",
+        "Mail messages become a record kind of the connector framework (`SystemConnector`, P-20), read through the mock mailbox with contract tests."
       ]
     },
     {
@@ -3057,11 +3058,11 @@
       "branch": "feat/area1-vendor-pos",
       "sprints": [10],
       "dependsOn": ["P-20", "P-100"],
-      "summary": "The product manager places the vendor PO from an approved SPR, or records the vendor portal's reference.",
+      "summary": "The product manager or Support places the vendor PO from an approved SPR, or records the vendor portal's reference.",
       "acceptance": [
         "A vendor PO is made from an approved SPR, with the vendor matched on its Business Central number, and goes to mock Business Central only after a preview and an approval.",
         "For a vendor whose portal takes the PO, the portal's reference is recorded instead and no PO is written.",
-        "Only the product manager places it, the AI never does, and no PO comes from an unapproved SPR.",
+        "Only a person who holds the permission places it (the product manager or Support, assumed in A-51), the AI never does, and no PO comes from an unapproved SPR.",
         "Every step is audited, with `.http` requests and API tests for 401, 403, 404 and validation.",
         "Check: prompt 003 section 4 and prompt 006 section 6, for every role it touches, at 1440 by 900 and 390 by 844, in light and dark."
       ]

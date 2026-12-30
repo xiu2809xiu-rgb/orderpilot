@@ -4,16 +4,20 @@ import { Navigate, Outlet, useLocation, useSearchParams } from "react-router";
 import { safeNext } from "@/lib/errors";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { ForbiddenPage } from "./pages/ForbiddenPage";
+import { UnreachablePage } from "./pages/UnreachablePage";
 import { Splash } from "./Splash";
 
 /**
  * Signed-out visitors go to /login and come back after. An ended session
- * ("expired") stays on the page: a dialog asks for the sign-in instead.
+ * ("expired") stays on the page: a dialog asks for the sign-in instead. While
+ * the server cannot say who is signed in, the address stays and the page says
+ * so: a sign-in would not help.
  */
 export function RequireAuth() {
   const status = useSessionStore((state) => state.status);
   const location = useLocation();
   if (status === "booting") return <Splash />;
+  if (status === "unreachable") return <UnreachablePage />;
   if (status === "anonymous") {
     const next = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/login?next=${next}`} replace />;
@@ -26,6 +30,7 @@ export function PublicOnly() {
   const status = useSessionStore((state) => state.status);
   const [params] = useSearchParams();
   if (status === "booting") return <Splash />;
+  if (status === "unreachable") return <UnreachablePage />;
   if (status === "active") {
     return <Navigate to={safeNext(params.get("next"))} replace />;
   }

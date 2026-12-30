@@ -134,9 +134,6 @@ describe("Spark while the page moves", () => {
 
   it("closes on a phone after a link, and the Spark button brings the conversation back", async () => {
     const { router, user, dialog } = await openedWithAnswer(true);
-    expect(
-      within(dialog).getByText(/Spark closes when you open a record/u),
-    ).toBeInTheDocument();
     await user.click(
       within(dialog).getByRole("link", { name: /Item I-0025/u }),
     );

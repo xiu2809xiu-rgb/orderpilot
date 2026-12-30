@@ -1,8 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  ITEM_AVAILABILITIES,
   ITEM_CATEGORY_CODES,
   addDecimal,
   compareDecimal,
+  singaporeDate,
   type CustomerDetail,
   type AvailableStockResponse,
   type LastPricesResponse,
@@ -18,12 +20,25 @@ import {
   type VendorQuery,
   type VendorRow,
 } from "@orderpilot/shared";
+import { Clock } from "../../common/clock.js";
 import { NotFoundError } from "../../common/domain-error.js";
 import {
   ORDER_DIRECTORY,
   type OrderDirectory,
 } from "../orders/domain/order-directory.js";
+import type { OrderFacts } from "../orders/domain/order-facts.js";
+import {
+  inItsWorkflow,
+  mayHaveWorkflow,
+} from "../orders/domain/order-in-workflow.js";
+import { WorkflowOrderStatusReader } from "../workflows/workflow-order-status-reader.js";
 import { SAMPLE_RULES, mask } from "../governance/domain/masking.js";
+import {
+  byExpected,
+  byLateness,
+  byNeed,
+  deliveryDaysOverdue,
+} from "./domain/lateness.js";
 import {
   MASTER_DATA_READER,
   type MasterDataItem,
@@ -38,8 +53,8 @@ import {
 } from "./domain/order-mapping.js";
 import {
   customerSearchFields,
+  found,
   itemSearchFields,
-  matches,
   vendorSearchFields,
 } from "./domain/search.js";
 import { StockPosition, isOpenOrder } from "./domain/stock-position.js";
@@ -85,6 +100,10 @@ function paged<Row extends { no: string }>(
   };
 }
 
+/** Short first, then low, then OK. */
+const byAvailability = (row: Pick<ItemRow, "availability">): number =>
+  ITEM_AVAILABILITIES.indexOf(row.availability);
+
 const ITEM_SORT: Record<NonNullable<ItemQuery["sort"]>, SortKey<ItemRow>> = {
   no: (row) => row.no,
   description: (row) => row.description,
@@ -93,6 +112,7 @@ const ITEM_SORT: Record<NonNullable<ItemQuery["sort"]>, SortKey<ItemRow>> = {
   qtyOnSalesOrder: (row) => Number(row.qtyOnSalesOrder),
   qtyOnPurchOrder: (row) => Number(row.qtyOnPurchOrder),
   availableStock: (row) => Number(row.availableStock),
+  availability: byAvailability,
   unitPrice: (row) => Number(row.unitPrice.value ?? 0),
 };
 
@@ -113,6 +133,7 @@ const VENDOR_SORT: Record<
   no: (row) => row.no,
   name: (row) => row.name,
   openPurchaseOrders: (row) => row.openPurchaseOrders,
+  overduePurchaseOrders: (row) => row.overduePurchaseOrders,
   itemsSupplied: (row) => row.itemsSupplied,
   balanceLcy: (row) => Number(row.balanceLcy.value ?? 0),
 };
@@ -176,6 +197,7 @@ function orderLinesOf(
             purchaseOrders,
           ),
         },
+        overdue: order.overdue,
       },
     ];
   });
@@ -192,17 +214,53 @@ export class MasterDataService {
   constructor(
     @Inject(MASTER_DATA_READER) private readonly reader: MasterDataReader,
     @Inject(ORDER_DIRECTORY) private readonly directory: OrderDirectory,
+    @Inject(Clock) private readonly clock: Clock,
+    @Inject(WorkflowOrderStatusReader)
+    private readonly workflow: WorkflowOrderStatusReader,
   ) {}
+
+  /** The day it is in Singapore, which is when a delivery turns late. */
+  private today(): string {
+    return singaporeDate(this.clock.now());
+  }
 
   /**
    * Every order master data lists, sample or stored, through the one directory.
    * `MasterDataReader.salesOrders()` stays on the port for P-20, but nothing
    * here asks it, or a stored order would be missing from items and customers.
    */
-  private async salesOrders(): Promise<readonly MasterDataSalesOrder[]> {
-    return (await this.directory.list())
-      .filter(listedInMasterData)
-      .map(toMasterDataSalesOrder);
+  private async listedOrders(): Promise<readonly OrderFacts[]> {
+    return (await this.directory.list()).filter(listedInMasterData);
+  }
+
+  /**
+   * The orders for an item's band alone. Only a shortfall counts there, and an
+   * order entered here brings none, so the workflow has nothing to add.
+   */
+  private async ordersForBands(): Promise<readonly MasterDataSalesOrder[]> {
+    return (await this.listedOrders()).map(toMasterDataSalesOrder);
+  }
+
+  /**
+   * The orders for a page that counts or lists the open ones. Only area 2's
+   * workflow knows whether one entered here still has to ship (#773). When it
+   * cannot be asked the page fails, because a count that includes cancelled
+   * orders would look right.
+   */
+  private async ordersInTheirWorkflow(): Promise<
+    readonly MasterDataSalesOrder[]
+  > {
+    const listed = await this.listedOrders();
+    const standings = await this.workflow.standingOf(
+      listed.filter(mayHaveWorkflow).map((facts) => facts.orderNo),
+    );
+    return listed.map((facts) =>
+      toMasterDataSalesOrder(
+        mayHaveWorkflow(facts)
+          ? inItsWorkflow(facts, standings.get(facts.orderNo))
+          : facts,
+      ),
+    );
   }
 
   private field(role: Role, field: string, value: string): MaskedField {
@@ -245,26 +303,28 @@ export class MasterDataService {
   ): Promise<MasterDataPage<ItemRow>> {
     const [items, orders, names] = await Promise.all([
       this.reader.items(),
-      this.salesOrders(),
+      this.ordersForBands(),
       this.vendorNames(),
     ]);
-    const rows = items
+    const vendorOf = (item: MasterDataItem) => names.get(item.vendorNo) ?? "";
+    const left = items
       .filter(
         (item) =>
-          matches(
-            query.search,
-            itemSearchFields(item, names.get(item.vendorNo) ?? ""),
-          ) &&
           (!query.brand || item.brand === query.brand) &&
           (!query.category || item.category === query.category) &&
           (!query.vendor || item.vendorNo === query.vendor),
       )
-      .map((item) =>
-        this.itemRow(item, orders, names.get(item.vendorNo) ?? "", role),
-      )
+      .map((item) => ({
+        item,
+        row: this.itemRow(item, orders, vendorOf(item), role),
+      }))
       .filter(
-        (row) => !query.availability || row.availability === query.availability,
+        ({ row }) =>
+          !query.availability || row.availability === query.availability,
       );
+    const rows = found(left, query.search, ({ item }) =>
+      itemSearchFields(item, vendorOf(item)),
+    ).map(({ row }) => row);
     // Sorting by a value the role cannot see would reveal the order of the
     // hidden prices, so that sort falls back to the default order.
     const hidden = this.field(role, "item.unitPrice", "").masked;
@@ -320,7 +380,7 @@ export class MasterDataService {
     const [items, orders, purchaseOrders, sprs, names, customers] =
       await Promise.all([
         this.reader.items(),
-        this.salesOrders(),
+        this.ordersInTheirWorkflow(),
         this.reader.purchaseOrders(),
         this.reader.sprs(),
         this.vendorNames(),
@@ -337,7 +397,8 @@ export class MasterDataService {
       itemSprs,
       purchaseOrders,
       (customerNo) => customerNames.get(customerNo) ?? "",
-    );
+    ).sort(byNeed);
+    const today = this.today();
     return {
       ...this.itemRow(item, orders, names.get(item.vendorNo) ?? "", role),
       vendorItemNo: item.vendorItemNo,
@@ -352,18 +413,22 @@ export class MasterDataService {
           orderLines.filter((l) => l.heldOut).map((l) => l.quantity),
         ),
       },
-      purchaseLines: purchaseOrders.filter(isOpenPurchase).flatMap((po) =>
-        po.lines
-          .filter((line) => line.no === no)
-          .map((line) => ({
-            purchaseOrderNo: po.no,
-            orderDate: po.orderDate,
-            expectedReceiptDate: po.expectedReceiptDate,
-            outstandingQuantity: line.outstandingQuantity,
-            unitCost: this.field(role, "item.unitCost", line.unitCost),
-            sprRecordNo: po.sprRecordNo,
-          })),
-      ),
+      purchaseLines: purchaseOrders
+        .filter(isOpenPurchase)
+        .sort(byExpected)
+        .flatMap((po) =>
+          po.lines
+            .filter((line) => line.no === no)
+            .map((line) => ({
+              purchaseOrderNo: po.no,
+              orderDate: po.orderDate,
+              expectedReceiptDate: po.expectedReceiptDate,
+              daysOverdue: deliveryDaysOverdue(po, today),
+              outstandingQuantity: line.outstandingQuantity,
+              unitCost: this.field(role, "item.unitCost", line.unitCost),
+              sprRecordNo: po.sprRecordNo,
+            })),
+        ),
       sprs: itemSprs.map((spr) => ({
         recordNo: spr.recordNo,
         navisionNo: spr.navisionNo,
@@ -382,17 +447,16 @@ export class MasterDataService {
   ): Promise<MasterDataPage<CustomerRow>> {
     const [customers, orders] = await Promise.all([
       this.reader.customers(),
-      this.salesOrders(),
+      this.ordersInTheirWorkflow(),
     ]);
-    const rows = customers
-      .filter(
-        (customer) =>
-          matches(query.search, customerSearchFields(customer)) &&
-          (!query.country || customer.countryRegionCode === query.country) &&
-          (!query.paymentTerms ||
-            customer.paymentTermsCode === query.paymentTerms),
-      )
-      .map((customer): CustomerRow => {
+    const left = customers.filter(
+      (customer) =>
+        (!query.country || customer.countryRegionCode === query.country) &&
+        (!query.paymentTerms ||
+          customer.paymentTermsCode === query.paymentTerms),
+    );
+    const rows = found(left, query.search, customerSearchFields).map(
+      (customer): CustomerRow => {
         const own = orders.filter((o) => o.customerNo === customer.no);
         return {
           no: customer.no,
@@ -403,14 +467,15 @@ export class MasterDataService {
           openOrders: own.filter(isOpenOrder).length,
           overdueOrders: own.filter((o) => o.overdue).length,
         };
-      });
+      },
+    );
     return paged(rows, query, query.sort && CUSTOMER_SORT[query.sort]);
   }
 
   async customer(no: string, role: Role): Promise<CustomerDetail> {
     const [customers, orders] = await Promise.all([
       this.reader.customers(),
-      this.salesOrders(),
+      this.ordersInTheirWorkflow(),
     ]);
     const customer = customers.find((candidate) => candidate.no === no);
     if (!customer) throw new NotFoundError("Customer");
@@ -433,27 +498,19 @@ export class MasterDataService {
         customer.creditLimitLcy,
       ),
       balanceLcy: this.field(role, "customer.balanceLcy", customer.balanceLcy),
-      openOrders: own.filter(isOpenOrder).map((order) => ({
-        orderNo: order.no,
-        externalDocumentNo: order.externalDocumentNo,
-        orderDate: order.orderDate,
-        shipmentDate: order.shipmentDate,
-        status: order.status,
-        amount: this.field(role, "item.unitPrice", order.total),
-      })),
-      overdueOrders: own.flatMap((order) =>
-        order.overdue
-          ? [
-              {
-                orderNo: order.no,
-                externalDocumentNo: order.externalDocumentNo,
-                daysOverdue: order.overdue.daysOverdue,
-                step: order.overdue.step,
-                dueDate: order.overdue.dueDate,
-              },
-            ]
-          : [],
-      ),
+      // A late order may have shipped: its AWB is what is late.
+      orders: own
+        .filter((order) => isOpenOrder(order) || order.overdue)
+        .map((order) => ({
+          orderNo: order.no,
+          externalDocumentNo: order.externalDocumentNo,
+          orderDate: order.orderDate,
+          shipmentDate: order.shipmentDate,
+          status: order.status,
+          amount: this.field(role, "item.unitPrice", order.total),
+          overdue: order.overdue,
+        }))
+        .sort(byLateness),
     };
   }
 
@@ -466,19 +523,26 @@ export class MasterDataService {
       this.reader.items(),
       this.reader.purchaseOrders(),
     ]);
-    const rows = vendors
-      .filter((vendor) => matches(query.search, vendorSearchFields(vendor)))
-      .map((vendor): VendorRow => ({
-        no: vendor.no,
-        name: vendor.name,
-        currencyCode: vendor.currencyCode,
-        paymentTermsCode: vendor.paymentTermsCode,
-        openPurchaseOrders: purchaseOrders.filter(
+    const today = this.today();
+    const rows = found(vendors, query.search, vendorSearchFields).map(
+      (vendor): VendorRow => {
+        const open = purchaseOrders.filter(
           (po) => isOpenPurchase(po) && po.buyFromVendorNo === vendor.no,
-        ).length,
-        itemsSupplied: items.filter((i) => i.vendorNo === vendor.no).length,
-        balanceLcy: this.field(role, "vendor.balanceLcy", vendor.balanceLcy),
-      }));
+        );
+        return {
+          no: vendor.no,
+          name: vendor.name,
+          currencyCode: vendor.currencyCode,
+          paymentTermsCode: vendor.paymentTermsCode,
+          openPurchaseOrders: open.length,
+          overduePurchaseOrders: open.filter(
+            (po) => deliveryDaysOverdue(po, today) > 0,
+          ).length,
+          itemsSupplied: items.filter((i) => i.vendorNo === vendor.no).length,
+          balanceLcy: this.field(role, "vendor.balanceLcy", vendor.balanceLcy),
+        };
+      },
+    );
     // As with prices: a sort by a hidden balance would give its order away.
     const hidden = this.field(role, "vendor.balanceLcy", "").masked;
     const sort = query.sort === "balanceLcy" && hidden ? undefined : query.sort;
@@ -490,11 +554,12 @@ export class MasterDataService {
       this.reader.vendors(),
       this.reader.items(),
       this.reader.purchaseOrders(),
-      this.salesOrders(),
+      this.ordersForBands(),
     ]);
     const vendor = vendors.find((candidate) => candidate.no === no);
     if (!vendor) throw new NotFoundError("Vendor");
     const accounts = await this.reader.vendorBankAccounts(no);
+    const today = this.today();
     return {
       no: vendor.no,
       name: vendor.name,
@@ -514,10 +579,12 @@ export class MasterDataService {
       })),
       openPurchaseOrders: purchaseOrders
         .filter((po) => isOpenPurchase(po) && po.buyFromVendorNo === no)
+        .sort(byExpected)
         .map((po) => ({
           no: po.no,
           orderDate: po.orderDate,
           expectedReceiptDate: po.expectedReceiptDate,
+          daysOverdue: deliveryDaysOverdue(po, today),
           lines: po.lines.length,
           outstandingQuantity: sum(
             po.lines.map((line) => line.outstandingQuantity),
@@ -536,7 +603,12 @@ export class MasterDataService {
             availableStock: stock.availableStock,
             availability: stock.availability,
           };
-        }),
+        })
+        .sort(
+          (a, b) =>
+            byAvailability(a) - byAvailability(b) ||
+            a.no.localeCompare(b.no, "en"),
+        ),
     };
   }
 

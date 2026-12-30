@@ -1,24 +1,25 @@
-import { Boxes } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import type { VendorDetail } from "@orderpilot/shared";
-import { DemoBadge, PageHeader, SectionCard } from "@/components/common";
-import { Button } from "@/components/ui/button";
+import { DemoBadge, PageHeader } from "@/components/common";
+import { Fold } from "@/components/parts/Fold";
 import { useMasterDataVendor } from "@/lib/api/generated/endpoints/master-data/master-data";
+import { LeadCard } from "./LeadCard";
 import { paymentTermsLabel } from "./paymentTerms";
 import { KeyFacts, MaskedMoney, maskedColumnReason } from "./pieces";
+import { RecordFolds } from "./RecordFolds";
+import { RecordList } from "./RecordList";
 import { RecordNumber } from "./RecordNumber";
 import { BackToList, RecordSheet, RecordState } from "./RecordState";
-import { RecordTable } from "./RecordTable";
-import { BankAccounts } from "./VendorBank";
-import { purchaseOrderColumns, suppliedItemColumns } from "./vendorColumns";
+import { SideFigure } from "./SideFigure";
+import { VendorBank } from "./VendorBank";
+import { purchaseOrderColumns, purchaseOrderPhoneText } from "./vendorColumns";
+import { VendorItems } from "./VendorItems";
+import { vendorLead } from "./vendorLead";
 
 function VendorRecord({ vendor }: { vendor: VendorDetail }) {
   const { t } = useTranslation("master-data");
-  const fromSprs = vendor.openPurchaseOrders.some((po) => po.sprRecordNo);
-  const totalReason = maskedColumnReason(
-    vendor.openPurchaseOrders.map((po) => po.total),
-  );
+  const orders = vendor.openPurchaseOrders;
   return (
     <RecordSheet>
       <BackToList to="/master-data/vendors" label={t("vendor.back")} />
@@ -30,65 +31,55 @@ function VendorRecord({ vendor }: { vendor: VendorDetail }) {
             <DemoBadge kind="mockBusinessCentral" />
           </>
         }
-        actions={
-          // A way to another list, not this page's action: outlined, as on an item.
-          <Button asChild variant="outline" className="pointer-coarse:h-11">
-            <Link to={`/master-data/items?vendor=${vendor.no}`}>
-              <Boxes aria-hidden="true" />
-              {t("vendor.seeItems")}
-            </Link>
-          </Button>
-        }
       />
-      <KeyFacts
-        facts={[
-          {
-            id: "currency",
-            label: t("vendor.currency"),
-            value: vendor.currencyCode,
-          },
-          {
-            id: "terms",
-            label: t("vendor.paymentTerms"),
-            value: paymentTermsLabel(t, vendor.paymentTermsCode),
-          },
-          {
-            id: "balance",
-            label: t("vendor.balance"),
-            value: <MaskedMoney field={vendor.balanceLcy} />,
-          },
-        ]}
+      <LeadCard lead={vendorLead(vendor, t)}>
+        <SideFigure
+          label={t("vendor.owed")}
+          value={<MaskedMoney field={vendor.balanceLcy} />}
+        />
+      </LeadCard>
+      <RecordList
+        title={t("vendor.orders.title")}
+        caption={t("vendor.orders.caption")}
+        columns={purchaseOrderColumns(
+          t,
+          orders.some((po) => po.sprRecordNo),
+          maskedColumnReason(orders.map((po) => po.total)),
+        )}
+        rows={orders}
+        rowKey={(po) => po.no}
+        phoneText={purchaseOrderPhoneText(t)}
+        emptyText={t("vendor.orders.empty")}
       />
-      <BankAccounts vendor={vendor} />
-      <SectionCard
-        title={t("vendor.orders.title", {
-          count: vendor.openPurchaseOrders.length,
-        })}
-      >
-        <RecordTable
-          caption={t("vendor.orders.caption")}
-          columns={purchaseOrderColumns(t, fromSprs, totalReason)}
-          rows={vendor.openPurchaseOrders}
-          rowKey={(po) => po.no}
-          emptyText={t("vendor.orders.empty")}
-        />
-      </SectionCard>
-      <SectionCard
-        title={t("vendor.items.title", { count: vendor.items.length })}
-      >
-        <RecordTable
-          caption={t("vendor.items.caption")}
-          columns={suppliedItemColumns(t)}
-          rows={vendor.items}
-          rowKey={(item) => item.no}
-          emptyText={t("vendor.items.empty")}
-        />
-      </SectionCard>
+      <RecordFolds>
+        <VendorItems vendor={vendor} />
+        <VendorBank accounts={vendor.bankAccounts} />
+        <Fold summary={t("vendor.details.title")}>
+          <KeyFacts
+            facts={[
+              {
+                id: "terms",
+                label: t("vendor.details.paymentTerms"),
+                value: paymentTermsLabel(t, vendor.paymentTermsCode),
+              },
+              {
+                id: "currency",
+                label: t("vendor.details.currency"),
+                value: vendor.currencyCode,
+              },
+            ]}
+          />
+        </Fold>
+      </RecordFolds>
     </RecordSheet>
   );
 }
 
-/** One vendor: key facts, bank accounts masked by role, open purchase orders and items. */
+/**
+ * One vendor in three layers: what is late and what Spectra owes, then its open
+ * purchase orders in one list, then its items, its bank accounts (masked by
+ * role) and its terms, folded away.
+ */
 export default function VendorDetailPage() {
   const { t } = useTranslation("master-data");
   const { no = "" } = useParams();
@@ -96,6 +87,7 @@ export default function VendorDetailPage() {
   return (
     <RecordState
       query={query}
+      shape={{ sentence: 2, note: 1, rows: 6, folds: 3 }}
       back={<BackToList to="/master-data/vendors" label={t("vendor.back")} />}
       notFoundTitle={t("vendor.notFoundTitle")}
       notFoundDescription={t("vendor.notFoundDescription", { no })}

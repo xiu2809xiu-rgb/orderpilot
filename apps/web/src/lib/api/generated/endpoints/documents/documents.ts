@@ -21,6 +21,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DocumentPayeeDecide200,
+  DocumentPayeeDecideBody,
+  DocumentPayeeRead200,
   DocumentsConfirm200,
   DocumentsConfirmBody,
   DocumentsDecideField200,
@@ -1122,6 +1125,199 @@ export function useDocumentsRetry<TData = Awaited<ReturnType<typeof documentsRet
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDocumentsRetryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Who one of your own proforma invoices asks to be paid: whose paper it looks like, where each bank detail is printed, what a person decided, and how a vendor's details compare with the stored ones. Never a bank detail in full: the last four at most, and only for a role that may see them. 403 for a role that may not see prices, 404 for someone else's document, 409 while its type is not a proforma invoice
+ */
+export const documentPayeeRead = (
+    id: string,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<DocumentPayeeRead200>(
+      {url: `/api/v1/documents/${id}/payee`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getDocumentPayeeReadQueryKey = (id: string,) => {
+    return [
+    `/api/v1/documents/${id}/payee`
+    ] as const;
+    }
+
+
+export const getDocumentPayeeReadQueryOptions = <TData = Awaited<ReturnType<typeof documentPayeeRead>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentPayeeRead>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDocumentPayeeReadQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof documentPayeeRead>>> = ({ signal }) => documentPayeeRead(id, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof documentPayeeRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DocumentPayeeReadQueryResult = NonNullable<Awaited<ReturnType<typeof documentPayeeRead>>>
+export type DocumentPayeeReadQueryError = ErrorType<unknown>
+
+
+/** @summary Who one of your own proforma invoices asks to be paid: whose paper it looks like, where each bank detail is printed, what a person decided, and how a vendor's details compare with the stored ones. Never a bank detail in full: the last four at most, and only for a role that may see them. 403 for a role that may not see prices, 404 for someone else's document, 409 while its type is not a proforma invoice */
+export function useDocumentPayeeRead<TData = Awaited<ReturnType<typeof documentPayeeRead>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentPayeeRead>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentPayeeRead>>,
+          TError,
+          Awaited<ReturnType<typeof documentPayeeRead>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Who one of your own proforma invoices asks to be paid: whose paper it looks like, where each bank detail is printed, what a person decided, and how a vendor's details compare with the stored ones. Never a bank detail in full: the last four at most, and only for a role that may see them. 403 for a role that may not see prices, 404 for someone else's document, 409 while its type is not a proforma invoice */
+export function useDocumentPayeeRead<TData = Awaited<ReturnType<typeof documentPayeeRead>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentPayeeRead>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentPayeeRead>>,
+          TError,
+          Awaited<ReturnType<typeof documentPayeeRead>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Who one of your own proforma invoices asks to be paid: whose paper it looks like, where each bank detail is printed, what a person decided, and how a vendor's details compare with the stored ones. Never a bank detail in full: the last four at most, and only for a role that may see them. 403 for a role that may not see prices, 404 for someone else's document, 409 while its type is not a proforma invoice */
+export function useDocumentPayeeRead<TData = Awaited<ReturnType<typeof documentPayeeRead>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentPayeeRead>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Who one of your own proforma invoices asks to be paid: whose paper it looks like, where each bank detail is printed, what a person decided, and how a vendor's details compare with the stored ones. Never a bank detail in full: the last four at most, and only for a role that may see them. 403 for a role that may not see prices, 404 for someone else's document, 409 while its type is not a proforma invoice */
+export function useDocumentPayeeRead<TData = Awaited<ReturnType<typeof documentPayeeRead>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentPayeeRead>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDocumentPayeeReadQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Decide whose paper your own proforma invoice is: Spectra's own, or a vendor's by its Business Central number, with each bank detail taken as printed, typed, or not on the paper. Confirming the document hands a vendor's details to the bank-detail check. The same decision again answers 200 and writes nothing. 400 for a vendor that does not exist, for a detail in the wrong form, and for an answer the page itself contradicts; 403 without documents.review or for a role that may not see prices; 404 for someone else's document; 409 for a stale version, a document not in review, or one that asks nobody to be paid
+ */
+export const documentPayeeDecide = (
+    id: string,
+    documentPayeeDecideBody: DocumentPayeeDecideBody,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<DocumentPayeeDecide200>(
+      {url: `/api/v1/documents/${id}/payee`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: documentPayeeDecideBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getDocumentPayeeDecideQueryKey = (id: string,
+    documentPayeeDecideBody?: DocumentPayeeDecideBody,) => {
+    return [
+    'PUT', `/api/v1/documents/${id}/payee`, documentPayeeDecideBody
+    ] as const;
+    }
+
+
+export const getDocumentPayeeDecideQueryOptions = <TData = Awaited<ReturnType<typeof documentPayeeDecide>>, TError = ErrorType<unknown>>(id: string,
+    documentPayeeDecideBody: DocumentPayeeDecideBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentPayeeDecide>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDocumentPayeeDecideQueryKey(id,documentPayeeDecideBody);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof documentPayeeDecide>>> = ({ signal }) => documentPayeeDecide(id,documentPayeeDecideBody, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof documentPayeeDecide>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DocumentPayeeDecideQueryResult = NonNullable<Awaited<ReturnType<typeof documentPayeeDecide>>>
+export type DocumentPayeeDecideQueryError = ErrorType<unknown>
+
+
+/** @summary Decide whose paper your own proforma invoice is: Spectra's own, or a vendor's by its Business Central number, with each bank detail taken as printed, typed, or not on the paper. Confirming the document hands a vendor's details to the bank-detail check. The same decision again answers 200 and writes nothing. 400 for a vendor that does not exist, for a detail in the wrong form, and for an answer the page itself contradicts; 403 without documents.review or for a role that may not see prices; 404 for someone else's document; 409 for a stale version, a document not in review, or one that asks nobody to be paid */
+export function useDocumentPayeeDecide<TData = Awaited<ReturnType<typeof documentPayeeDecide>>, TError = ErrorType<unknown>>(
+ id: string,
+    documentPayeeDecideBody: DocumentPayeeDecideBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentPayeeDecide>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentPayeeDecide>>,
+          TError,
+          Awaited<ReturnType<typeof documentPayeeDecide>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Decide whose paper your own proforma invoice is: Spectra's own, or a vendor's by its Business Central number, with each bank detail taken as printed, typed, or not on the paper. Confirming the document hands a vendor's details to the bank-detail check. The same decision again answers 200 and writes nothing. 400 for a vendor that does not exist, for a detail in the wrong form, and for an answer the page itself contradicts; 403 without documents.review or for a role that may not see prices; 404 for someone else's document; 409 for a stale version, a document not in review, or one that asks nobody to be paid */
+export function useDocumentPayeeDecide<TData = Awaited<ReturnType<typeof documentPayeeDecide>>, TError = ErrorType<unknown>>(
+ id: string,
+    documentPayeeDecideBody: DocumentPayeeDecideBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentPayeeDecide>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentPayeeDecide>>,
+          TError,
+          Awaited<ReturnType<typeof documentPayeeDecide>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Decide whose paper your own proforma invoice is: Spectra's own, or a vendor's by its Business Central number, with each bank detail taken as printed, typed, or not on the paper. Confirming the document hands a vendor's details to the bank-detail check. The same decision again answers 200 and writes nothing. 400 for a vendor that does not exist, for a detail in the wrong form, and for an answer the page itself contradicts; 403 without documents.review or for a role that may not see prices; 404 for someone else's document; 409 for a stale version, a document not in review, or one that asks nobody to be paid */
+export function useDocumentPayeeDecide<TData = Awaited<ReturnType<typeof documentPayeeDecide>>, TError = ErrorType<unknown>>(
+ id: string,
+    documentPayeeDecideBody: DocumentPayeeDecideBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentPayeeDecide>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Decide whose paper your own proforma invoice is: Spectra's own, or a vendor's by its Business Central number, with each bank detail taken as printed, typed, or not on the paper. Confirming the document hands a vendor's details to the bank-detail check. The same decision again answers 200 and writes nothing. 400 for a vendor that does not exist, for a detail in the wrong form, and for an answer the page itself contradicts; 403 without documents.review or for a role that may not see prices; 404 for someone else's document; 409 for a stale version, a document not in review, or one that asks nobody to be paid */
+export function useDocumentPayeeDecide<TData = Awaited<ReturnType<typeof documentPayeeDecide>>, TError = ErrorType<unknown>>(
+ id: string,
+    documentPayeeDecideBody: DocumentPayeeDecideBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentPayeeDecide>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDocumentPayeeDecideQueryOptions(id,documentPayeeDecideBody,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

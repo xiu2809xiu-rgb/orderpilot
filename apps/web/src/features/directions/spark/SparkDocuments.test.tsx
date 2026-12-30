@@ -192,15 +192,15 @@ describe("Show page", () => {
     });
   });
 
-  it("describes each of two chips of one document by its own page, with unique ids", () => {
+  it("names each of two chips of one document by its own page, with unique ids", () => {
     serveDocument();
     mount([SOURCE, { ...SOURCE, label: "Document po.pdf, page 5", page: 5 }]);
     const links = screen.getAllByRole("link", { name: /Document po.pdf/ });
     expect(links).toHaveLength(2);
     const ids = links.map((link) => link.getAttribute("aria-describedby"));
     expect(new Set(ids).size).toBe(2);
-    expect(links[0]).toHaveAccessibleDescription(/page 2/);
-    expect(links[1]).toHaveAccessibleDescription(/page 5/);
+    expect(links[0]).toHaveAccessibleName("Document po.pdf, page 2");
+    expect(links[1]).toHaveAccessibleName("Document po.pdf, page 5");
   });
 
   it("drops the file when the page is hidden", async () => {

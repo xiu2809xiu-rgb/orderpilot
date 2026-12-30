@@ -1,15 +1,22 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 // Direct paths, never the "@/components/common" barrel: the barrel would put
 // every common component in the entry chunk (docs/architecture/patterns.md).
 import { Toaster } from "@/components/common/Toaster";
+import { melt } from "@/components/ui/placeholderRef";
 import { featureNamespaces } from "@/features/nav";
-import { apiClient } from "@/lib/api/instance";
-import { whenIdle } from "@/lib/deferred";
+import { prefetch, whenIdle } from "@/lib/deferred";
 import { loadRecordTabs } from "@/lib/loadRecordTabs";
-import { useSessionStore } from "@/stores/session";
 import { DemoMark } from "./DemoMark";
+import type { LiveUpdatesProps } from "./LiveUpdates";
 import { CrumbProvider } from "./pageCrumb";
 import { PageRegion } from "./PageRegion";
 import { PageWipe } from "./PageWipe";
@@ -20,6 +27,7 @@ import { Topbar } from "./Topbar";
 import { usePageArrival } from "./usePageArrival";
 import { matchesShortcut, shortcut } from "./shortcutRegistry";
 import { usePanelCollapsed } from "./usePanelCollapsed";
+import { useScheduledRefresh } from "./useScheduledRefresh";
 import { useScrollerStop } from "./useScrollerStop";
 import "./shell.css";
 
@@ -41,24 +49,19 @@ const RecordTabs = lazy(async () => ({
   default: (await loadRecordTabs()).RecordTabs,
 }));
 
+// Live updates (P-15): the stream from the server, what it brings up to date and the
+// notice of a changed page. A chunk of its own, asked for once the browser is idle. The
+// site works without it, so a chunk that does not arrive leaves nothing behind.
+const LiveUpdates = lazy<ComponentType<LiveUpdatesProps>>(() =>
+  import("./LiveUpdates").then(
+    (module) => ({ default: module.LiveUpdates }),
+    () => ({ default: () => null }),
+  ),
+);
+
 // Usage analytics (G-1): the consent banner and the page-view recorder. A separate
 // chunk, so the entry bundle does not grow.
 const AnalyticsRoot = lazy(() => import("@/features/monitoring/AnalyticsRoot"));
-
-/** Refreshes a minute before the access token ends, so a page never trips on it. */
-function useScheduledRefresh() {
-  const expiresAt = useSessionStore((state) => state.session?.expiresAt);
-  useEffect(() => {
-    if (!expiresAt) return;
-    const wait = Math.max(5_000, Date.parse(expiresAt) - Date.now() - 60_000);
-    const timer = setTimeout(() => {
-      void apiClient.refresh();
-    }, wait);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [expiresAt]);
-}
 
 /** Control K or Command K, from anywhere in the shell. */
 function usePaletteShortcut(toggle: () => void) {
@@ -102,6 +105,8 @@ export function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteUsed, setPaletteUsed] = useState(false);
   const [dock, setDock] = useState<HTMLElement | null>(null);
+  const [live, setLive] = useState(false);
+  const [drawing, setDrawing] = useState(0);
   const [collapsed, toggleCollapsed] = usePanelCollapsed();
   const main = useScrollToTopOnNewPage();
   const announcement = usePageArrival(main);
@@ -111,8 +116,10 @@ export function AppShell() {
   useEffect(
     () =>
       whenIdle(() => {
+        prefetch(melt);
         void loadPalette().catch(() => undefined);
         void loadSessionEnded().catch(() => undefined);
+        setLive(true);
       }),
     [],
   );
@@ -150,9 +157,19 @@ export function AppShell() {
               tabIndex={-1}
               className="dx-main min-h-0 flex-1 overflow-y-auto outline-none"
             >
-              <PageRegion />
+              <PageRegion drawing={drawing} />
               <DemoMark />
             </main>
+            {/* Right after `main`: shell.css makes room at its foot while the notice is open. */}
+            <Suspense fallback={null}>
+              {live ? (
+                <LiveUpdates
+                  onShown={() => {
+                    setDrawing((number) => number + 1);
+                  }}
+                />
+              ) : null}
+            </Suspense>
             <div
               role="status"
               aria-live="polite"
@@ -171,7 +188,7 @@ export function AppShell() {
         </Suspense>
       ) : null}
       <Toaster />
-      {/* Behind everything: on a page change its name glides across the aurora. */}
+      {/* Behind everything: on a page change its name glides across the ground. */}
       <PageWipe />
       <Suspense fallback={null}>
         <AnalyticsRoot dock={dock} />

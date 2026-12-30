@@ -28,18 +28,35 @@ const classesOf = (variant: Variant): string[] =>
 
 const STATES = ["disabled", "aria-disabled"] as const;
 
+/** A button that shows its own work refuses a press too, but keeps its colours. */
+const OFF = ["disabled", "aria-disabled:not-data-progress"] as const;
+
 describe("a button that cannot be used", () => {
   it.each(VARIANTS)(
     "draws a %s button in the disabled tokens, whether disabled or refused",
     (variant) => {
       const classes = classesOf(variant);
-      for (const state of STATES) {
-        expect(classes).toContain(`${state}:text-disabled-foreground!`);
+      for (const off of OFF) {
+        expect(classes).toContain(`${off}:text-disabled-foreground!`);
         expect(classes).toContain(
           FILLED.has(variant)
-            ? `${state}:bg-disabled!`
-            : `${state}:bg-transparent!`,
+            ? `${off}:bg-disabled!`
+            : `${off}:bg-transparent!`,
         );
+      }
+    },
+  );
+
+  it.each(VARIANTS)(
+    "keeps the colours of a %s button that shows its own work",
+    (variant) => {
+      const greys = classesOf(variant).filter(
+        (name) =>
+          name.startsWith("aria-disabled:") && /:(bg|text)-[^:]*$/.test(name),
+      );
+      expect(greys).toHaveLength(2);
+      for (const name of greys) {
+        expect(name).toMatch(/^aria-disabled:not-data-progress:/);
       }
     },
   );

@@ -15,7 +15,7 @@ export interface Refusal {
   readonly error: unknown;
 }
 
-const isCode = (word: string): word is DocumentReviewRefusal =>
+export const isRefusalCode = (word: string): word is DocumentReviewRefusal =>
   (DOCUMENT_REVIEW_REFUSALS as readonly string[]).includes(word);
 
 /**
@@ -28,8 +28,8 @@ export function refusalOf(
   error: unknown,
 ): Refusal {
   const details = error instanceof ApiError ? error.details : [];
-  const coded = details.find((detail) => isCode(detail.message));
-  const code = coded && isCode(coded.message) ? coded.message : null;
+  const code =
+    details.map(({ message }) => message).find(isRefusalCode) ?? null;
   return {
     scope,
     key,

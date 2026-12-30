@@ -58,6 +58,9 @@ export const authOptionsSchema = z.object({
       userId: z.uuid().optional(),
     }),
   ),
+  // When the demo last went back to its sample data (#731). Left out where that
+  // never happened: the pages then promise no fresh start every night.
+  demoResetAt: z.iso.datetime().optional(),
 });
 export type AuthOptions = z.infer<typeof authOptionsSchema>;
 

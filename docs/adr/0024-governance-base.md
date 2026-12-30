@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-01
+- **Amended:** 29 Dec 2026 ([#730](https://github.com/xiu2809xiu-rgb/orderpilot/issues/730)) by [ADR 0125](0125-a-demo-sign-in-sees-the-roles-and-never-changes-them.md): decision 1. A demo sign-in reads the matrix and never changes it, whatever its role holds.
 - **Story:** F-1
 
 ## Context

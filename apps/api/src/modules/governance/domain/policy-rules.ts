@@ -1,4 +1,7 @@
-import { NEVER_FOR_SYSTEM_ADMIN } from "@orderpilot/shared";
+import {
+  NEVER_FOR_SYSTEM_ADMIN,
+  isNeverInADemoSession,
+} from "@orderpilot/shared";
 import type { PolicyContext, PolicyRule } from "./authorisation-policy.js";
 
 /**
@@ -24,5 +27,20 @@ export class PermissionRule implements PolicyRule {
 
   refusal({ roleHoldsPermission }: PolicyContext): string | null {
     return roleHoldsPermission ? null : "the role does not hold the permission";
+  }
+}
+
+/**
+ * Anybody may take a demo sign-in, so it never changes what the roles may do,
+ * whatever its role holds (#730, ADR 0125). A request that does not say how
+ * its person came in is refused as well.
+ */
+export class DemoSessionRule implements PolicyRule {
+  readonly name = "demo-session";
+
+  refusal({ permission, demoSession }: PolicyContext): string | null {
+    return isNeverInADemoSession(permission) && demoSession !== false
+      ? "a demo sign-in never holds this permission"
+      : null;
   }
 }

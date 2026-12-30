@@ -49,11 +49,17 @@ export function withoutBlankTail(values: OrderFormInput): OrderFormInput {
   return { ...values, lines: lines.slice(0, last + 1) };
 }
 
-/** An order with nothing in it yet. The date is today, in Singapore. */
-export function blankOrder(today: string): OrderFormInput {
+/**
+ * An order with nothing in it yet, or with its customer alone when the page was
+ * opened for one. The date is today, in Singapore.
+ */
+export function blankOrder(
+  today: string,
+  customer: OrderFormInput["customer"] = null,
+): OrderFormInput {
   return {
     version: null,
-    customer: null,
+    customer,
     externalDocumentNo: "",
     orderDate: today,
     shipmentDate: "",

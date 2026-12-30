@@ -1,4 +1,6 @@
+import { TriangleAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /** The ids a control uses to be named and described by its row. */
@@ -42,22 +44,35 @@ export function SettingList({
  * is, one plain line about it, and on the right the control or the value.
  * Under a phone's `sm` width the control moves under the words. A function as
  * `control` receives the ids of the label and the description, so a switch or
- * a button can be named and described by them.
+ * a button can be named and described by them. A line that asks for something
+ * takes the `warning` tone, with the sign before it, instead of a banner: it is
+ * one row's business.
  */
 export function SettingRow({
   label,
   description,
+  waiting = false,
+  descriptionTone = "quiet",
   control,
   value,
   align = "center",
+  late = false,
   children,
 }: {
   label: ReactNode;
   description?: string;
+  /**
+   * The line about it is still on its way: a grey block stands for it, two
+   * lines high on a phone unless the line is `short`.
+   */
+  waiting?: boolean | "short";
+  descriptionTone?: "quiet" | "warning";
   control?: ReactNode | ((ids: RowIds) => ReactNode);
   /** A read-only answer, drawn where a control would be. */
   value?: string;
   align?: "center" | "start";
+  /** How high a row above it will be is not known: it is seen once that one is there. */
+  late?: boolean;
   /** A note under the row, such as an alert or the result of the control. */
   children?: ReactNode;
 }) {
@@ -72,17 +87,37 @@ export function SettingRow({
       className={cn(
         "grid gap-x-s4 gap-y-s2 py-s3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto]",
         align === "center" ? "sm:items-center" : "sm:items-start",
+        late && "dx-late",
       )}
     >
       <div className="min-w-0">
         <p id={labelId} className="fs-14 font-medium">
           {label}
         </p>
-        {description ? (
+        {waiting ? (
+          <Skeleton
+            aria-hidden="true"
+            className={cn(
+              "h-5 w-72 max-w-full",
+              waiting !== "short" && "max-sm:h-10",
+            )}
+          />
+        ) : description ? (
           <p
             id={descriptionId}
-            className="fs-14 max-w-prose text-faint-foreground"
+            className={cn(
+              "fs-14 max-w-prose",
+              descriptionTone === "warning"
+                ? "flex items-start gap-1 text-warning"
+                : "text-faint-foreground",
+            )}
           >
+            {descriptionTone === "warning" ? (
+              <TriangleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0"
+              />
+            ) : null}
             {description}
           </p>
         ) : null}
@@ -100,8 +135,22 @@ export function SettingRow({
 }
 
 /** The quiet line under a card: where a choice is kept, or who can change it. */
-export function SettingFootnote({ children }: { children: ReactNode }) {
+export function SettingFootnote({
+  late = false,
+  children,
+}: {
+  /** As in `SettingRow`. */
+  late?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <p className="fs-12 mt-s3 max-w-prose text-muted-foreground">{children}</p>
+    <p
+      className={cn(
+        "fs-12 mt-s3 max-w-prose text-muted-foreground",
+        late && "dx-late",
+      )}
+    >
+      {children}
+    </p>
   );
 }

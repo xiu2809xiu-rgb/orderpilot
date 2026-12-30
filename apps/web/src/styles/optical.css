@@ -42,14 +42,6 @@
       (0.5lh - var(--optical-cap-gap)) * var(--optical-keep, 1)
     );
   }
-
-  /* An icon that sat on the first line of trimmed text (it had mt-0.5, which
-     centres a 16 px icon on a 20 px line) moves up with the letters: the
-     margin it had, less the trim. Without it the icon would end up 5 px below
-     the capitals it belongs to. */
-  .icon-after-trim {
-    margin-top: calc(0.125rem - (0.5lh - var(--optical-cap-gap)));
-  }
 }
 
 /* HEADINGS: start where the content below starts.
@@ -84,8 +76,8 @@
    Icons that turn (a chevron that flips when a section opens) are left out
    by name: `translate` is applied outside `rotate`, so a nudge meant for a
    chevron pointing down would push it the wrong way once it points up. The
-   vertical chevrons are only corrected inside a select, where they do not
-   turn. Arrows are left alone: their bounding box is centred, and their
+   vertical chevrons are only corrected inside a select and a search list's
+   field, where they do not turn. Arrows are left alone: their bounding box is centred, and their
    heavy head is what makes them read as arrows. */
 .lucide-chevron-right:not([class*="rotate"]),
 .lucide-play {
@@ -96,6 +88,7 @@
   transform-box: border-box;
   translate: calc(var(--optical-unit) * -1) 0;
 }
+[data-slot="popover-trigger"][role="combobox"] .lucide-chevron-down,
 [data-slot="select-trigger"] .lucide-chevron-down {
   transform-box: border-box;
   translate: 0 var(--optical-unit);

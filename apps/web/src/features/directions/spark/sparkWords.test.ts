@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import {
   failureWords,
+  openSourceWords,
   problemWords,
   providerWords,
   sourceLink,
@@ -28,12 +29,36 @@ describe("where a source opens", () => {
     );
   });
 
+  it("is the page of the help guide in Settings", () => {
+    expect(
+      sourceLink({ kind: "help", id: "raise-spr", label: "Raise an SPR" }),
+    ).toBe("/settings?section=help&topic=raise-spr");
+  });
+
   it.each(["exception", "kpi", "query", "document"] as const)(
     "is nothing for a %s, which has no page yet",
     (kind) => {
       expect(sourceLink({ kind, id: "x", label: "x" })).toBeNull();
     },
   );
+});
+
+describe("what a source's link says it opens", () => {
+  it.each([
+    [{ kind: "order", id: "SO-1", label: "Order SO-1" }, "Open order SO-1"],
+    [{ kind: "item", id: "I-1", label: "Item I-1, Mouse" }, "Open item I-1"],
+    [
+      { kind: "help", id: "theme", label: "Change between light and dark" },
+      "Open this page of the help guide",
+    ],
+    // The chip itself says the file and the page.
+    [
+      { kind: "document", id: "x", label: "Document po.pdf, page 2", page: 2 },
+      "Open its review page",
+    ],
+  ] as const)("%o: %j", (source, words) => {
+    expect(openSourceWords(t, source)).toBe(words);
+  });
 });
 
 describe("the words of a tool step", () => {
@@ -47,6 +72,10 @@ describe("the words of a tool step", () => {
     ["get_document", "ran", "Read your upload"],
     ["get_document", "refused", "Was not allowed to read your upload"],
     ["find_documents", "failed", "Could not list your uploads"],
+    ["offer_to_open", "ran", "Checked what you may open"],
+    ["offer_to_open", "failed", "Could not check that place"],
+    ["search_help", "ran", "Looked in the help guide"],
+    ["search_help", "failed", "Could not look in the help guide"],
     ["made_up_tool", "ran", "Used a tool"],
     ["constructor", "failed", "A tool request failed"],
     ["__proto__", "refused", "A tool request was refused"],

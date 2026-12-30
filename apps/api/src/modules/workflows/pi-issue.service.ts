@@ -13,6 +13,7 @@ import { actorOf } from "./actor-of.js";
 import { OrderWorkflowService } from "./order-workflow.service.js";
 import { PaymentConfirmationRepository } from "./payment-confirmation.repository.js";
 import { PiRecordRepository } from "./pi-record.repository.js";
+import { RecordNumberService } from "./record-number.service.js";
 import { CONFIRM_PAYMENT_TITLE, PACK_ORDER_TITLE } from "./running-payments.js";
 import {
   WorkflowTaskRepository,
@@ -33,6 +34,7 @@ export class PiIssueService {
     @Inject(OrderWorkflowService)
     private readonly workflow: OrderWorkflowService,
     @Inject(PiRecordRepository) private readonly pis: PiRecordRepository,
+    @Inject(RecordNumberService) private readonly numbers: RecordNumberService,
     @Inject(PaymentConfirmationRepository)
     private readonly payments: PaymentConfirmationRepository,
     @Inject(WorkflowTaskRepository)
@@ -68,6 +70,7 @@ export class PiIssueService {
       info,
       now,
       async () => {
+        await this.giveNumber(task.orderRef, now);
         await this.pis.markSent(task.orderRef, auth.user.displayName, now);
         await this.tasks.setOpenById(task.id, false, now);
         await this.tasks.openTask({
@@ -81,6 +84,16 @@ export class PiIssueService {
         });
       },
     );
+  }
+
+  /**
+   * The PI of an order entered here takes its number when it first goes out
+   * (#749). It joins the transaction of the send, so one that fails uses up no
+   * number, and one that is taken back keeps its number for the next.
+   */
+  private async giveNumber(orderRef: string, now: Date): Promise<void> {
+    if ((await this.pis.numberOf(orderRef)) !== null) return;
+    await this.pis.add(orderRef, await this.numbers.next("PI", now));
   }
 
   /** Only while nothing has followed: no payment kept against it, nothing packed. */

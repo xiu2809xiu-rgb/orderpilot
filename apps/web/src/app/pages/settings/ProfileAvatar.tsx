@@ -1,17 +1,19 @@
 import type { Ref } from "react";
 import { AvailabilityControl } from "@/components/kit/availability-picker/AvailabilityControl";
-import { UserAvatar } from "@/components/parts/UserAvatar";
+import { UserAvatar, type ImageStatus } from "@/components/parts/UserAvatar";
 import type { UseAvailability } from "@/lib/useAvailability";
 
 /**
- * The 80 px avatar of the profile card, with the glass ring that sets the
- * person's availability over its corner. The ring is a button of its own, laid
- * over the avatar, and the card's "Change availability" button opens the same
- * menu (the Radix trigger is also the menu's anchor, so there is only one).
+ * The 80 px avatar of the profile card, with the button that sets the person's
+ * availability over its corner. It is a button of its own, laid over the
+ * avatar's ring where it is clear of the initials, and the card's "Change
+ * availability" button opens the same menu (the Radix trigger is also the
+ * menu's anchor, so there is only one).
  */
 export function ProfileAvatar({
   name,
   pictureId,
+  onImageStatus,
   availability,
   open,
   onOpenChange,
@@ -20,6 +22,8 @@ export function ProfileAvatar({
 }: {
   name: string;
   pictureId: string | undefined;
+  /** Tells the card when the picture loaded or failed, so it can say so in words. */
+  onImageStatus: (status: ImageStatus) => void;
   availability: UseAvailability;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -31,8 +35,8 @@ export function ProfileAvatar({
       <UserAvatar
         name={name}
         pictureId={pictureId}
-        className="size-20"
-        textClassName="fs-28"
+        onImageStatus={onImageStatus}
+        size={80}
       />
       {availability.status === "ready" ? (
         <AvailabilityControl
@@ -43,7 +47,7 @@ export function ProfileAvatar({
           open={open}
           onOpenChange={onOpenChange}
           onCloseAutoFocus={onCloseAutoFocus}
-          className="absolute top-[18%] left-[82%] -translate-x-1/2 -translate-y-1/2"
+          className="absolute top-[10%] left-[90%] -translate-x-1/2 -translate-y-1/2"
         />
       ) : null}
     </div>

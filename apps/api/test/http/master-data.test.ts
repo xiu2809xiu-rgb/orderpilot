@@ -14,6 +14,7 @@ import {
 } from "@orderpilot/shared";
 import { lastAgreedPrice, syntheticDataset } from "@orderpilot/synthetic-data";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { SalesOrder } from "../../src/modules/orders/domain/sales-order.js";
 import { SalesOrderRepository } from "../../src/modules/orders/sales-order.repository.js";
 import { API, call, demoSignIn, type Browser } from "../support/auth.js";
@@ -157,6 +158,63 @@ describe("master data routes (mock Business Central)", () => {
     );
     expect(byCode.data.map((row) => row.no)).toEqual(
       expect.arrayContaining(lk.map((c) => c.no)),
+    );
+  });
+
+  /** The numbers that a list answers for a search, and for its filters. */
+  const numbers = async (
+    list: "items" | "customers" | "vendors",
+    query: Record<string, string>,
+  ): Promise<string[]> => {
+    const asked = new URLSearchParams({ ...query, pageSize: "200" });
+    const res = await get("SUPPORT", `${M}/${list}?${asked.toString()}`);
+    expect(res.status, res.text).toBe(200);
+    const rows = z.object({ data: z.array(z.object({ no: z.string() })) });
+    return rows.parse(res.body).data.map((row) => row.no);
+  };
+
+  it("finds the words of a search one by one when nothing has them in one piece", async () => {
+    const monitor = await numbers("items", { search: "HP Monitor" });
+    expect(monitor).toHaveLength(1);
+    expect(await numbers("items", { search: "HP monitors" })).toEqual(monitor);
+    expect(await numbers("items", { search: "monitor hp" })).toEqual(monitor);
+    expect(await numbers("items", { search: "hp dell" })).toEqual([]);
+
+    const [first = "", second = ""] = customer.name.split(" ");
+    expect(
+      await numbers("customers", { search: `${second} ${first}` }),
+    ).toEqual([customer.no]);
+    const [name = "", kind = ""] = vendor.name.split(" ");
+    expect(await numbers("vendors", { search: `${kind} ${name}` })).toEqual([
+      vendor.no,
+    ]);
+  });
+
+  it("looks for them in the rows that the filters leave", async () => {
+    // "Systems" is in the name of a vendor, so its items have what was typed.
+    // TP-Link's item is a "System", and no other item of TP-Link has the word.
+    const brand = "TP-Link";
+    const typed = await numbers("items", { search: "systems" });
+    const own = dataset.items.filter(
+      (one) => one.brand === brand && one.description.includes("System"),
+    );
+    expect(typed.length).toBeGreaterThan(0);
+    expect(own).toHaveLength(1);
+    expect(typed).not.toContain(own[0]?.no);
+    expect(await numbers("items", { search: "systems", brand })).toEqual(
+      own.map((one) => one.no),
+    );
+
+    // The same with a customer's "(Pvt)", which stands without its marks in India.
+    const search = "Electronics (Pvt)";
+    const india = dataset.customers.filter(
+      (one) =>
+        one.countryRegionCode === "IN" && one.name.includes("Electronics Pvt"),
+    );
+    expect(await numbers("customers", { search })).not.toEqual([]);
+    expect(india).toHaveLength(1);
+    expect(await numbers("customers", { search, country: "IN" })).toEqual(
+      india.map((one) => one.no),
     );
   });
 
@@ -489,7 +547,7 @@ describe("master data routes (mock Business Central)", () => {
       const shown = customerResponseSchema.parse(
         (await get("SUPPORT", `${M}/customers/${customer.no}`)).body,
       );
-      const numbers = shown.data.openOrders.map((o) => o.orderNo);
+      const numbers = shown.data.orders.map((o) => o.orderNo);
       expect(numbers).toContain(orderNo);
       expect(numbers).not.toContain("SO-20261108-0002");
       const after = await figures();

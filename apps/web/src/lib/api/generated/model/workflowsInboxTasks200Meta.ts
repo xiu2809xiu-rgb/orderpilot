@@ -22,5 +22,10 @@ export type WorkflowsInboxTasks200Meta = {
      * @maximum 9007199254740991
      */
   total: number;
-  mock: true;
+  mock: boolean;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  samples: number;
 };

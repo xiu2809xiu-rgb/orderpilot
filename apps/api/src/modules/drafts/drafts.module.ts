@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AuditModule } from "../../audit/audit.module.js";
+import { UsersModule } from "../../users/users.module.js";
 import { AiModule } from "../ai/ai.module.js";
 import { MailModule } from "../mail/mail.module.js";
 import { OrdersModule } from "../orders/orders.module.js";
@@ -10,6 +11,7 @@ import { DraftAuditor } from "./draft-auditor.js";
 import { DraftOrderReader } from "./draft-order.reader.js";
 import { DraftRepository } from "./draft.repository.js";
 import { DraftSendService } from "./draft-send.service.js";
+import { DraftViews } from "./draft-views.js";
 import { DraftsController } from "./drafts.controller.js";
 import { DraftMockScripts } from "./drafts.mock-script.js";
 import { DraftsService } from "./drafts.service.js";
@@ -22,13 +24,21 @@ import { DraftsService } from "./drafts.service.js";
  * drafts.send. No customer receives anything.
  */
 @Module({
-  imports: [AiModule, AuditModule, MailModule, OrdersModule, WorkflowsModule],
+  imports: [
+    AiModule,
+    AuditModule,
+    MailModule,
+    OrdersModule,
+    UsersModule,
+    WorkflowsModule,
+  ],
   controllers: [DraftsController],
   providers: [
     DraftRepository,
     DraftOrderReader,
     DraftAuditor,
     DraftAccess,
+    DraftViews,
     DraftAiService,
     DraftMockScripts,
     DraftsService,

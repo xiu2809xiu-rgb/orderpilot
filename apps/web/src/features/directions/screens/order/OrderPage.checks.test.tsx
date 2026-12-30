@@ -1,16 +1,26 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Role } from "@orderpilot/shared";
+import type { ReactElement } from "react";
 import { ChecksTab } from "./ChecksTab";
 import {
   checksTabHooks,
   checksWith,
+  ORDER,
   price,
   quantity,
   unitPricePlace,
   type Check,
 } from "./checksTabTestKit";
+import { renderWithToasts } from "./orderPageTestKit";
 import { isPriceCheck } from "./priceChecks";
+import { stubApi } from "../orders/ordersTestKit";
+
+/** The tab needs a query client and a stubbed API, because its matches section asks for itself. */
+function render(element: ReactElement) {
+  stubApi();
+  return renderWithToasts(element, "/");
+}
 
 /**
  * The Checks tab for a role whose prices are masked. The tracker sends every
@@ -181,10 +191,80 @@ describe("what makes a check a money check, in the words of the check", () => {
   });
 });
 
+describe("the box a check's table scrolls in", () => {
+  const draw = (check: Check) =>
+    render(
+      <ChecksTab
+        orderNo={ORDER}
+        checks={[check]}
+        priceMask={null}
+        typedHere={false}
+        currentPoVersionNo={null}
+      />,
+    );
+  const pair = {
+    from: {
+      type: "CUSTOMER_PO",
+      label: "Customer PO",
+      shortLabel: "PO",
+      number: "PO-AE-4261",
+    },
+    to: {
+      type: "PACKING_LIST",
+      label: "Packing list",
+      shortLabel: "PL",
+      number: "PL-0069",
+    },
+  };
+  const line = {
+    fromItemNo: "I-0217",
+    fromDescription: "Wireless mouse",
+    toItemNo: "I-0217",
+    toDescription: "Wireless mouse",
+    fromQuantity: "120",
+    toQuantity: "108",
+    fromPrice: null,
+    toPrice: null,
+    matched: false,
+    action: null,
+  };
+  const field = {
+    label: "Payment terms",
+    fromValue: "30 days",
+    toValue: "60 days",
+    matched: false,
+    action: null,
+  };
+  const cases: [kind: string, check: Check, name: string][] = [
+    [
+      "item by item",
+      { ...quantity, pair, lines: [line] },
+      "Customer PO and Packing list, side by side",
+    ],
+    [
+      "field by field",
+      { ...quantity, pair, fields: [field] },
+      "Customer PO and Packing list, side by side",
+    ],
+    ["with one result", quantity, quantity.ruleLabel],
+  ];
+
+  // Wide tables scroll sideways on a phone. The shared box takes a tab stop
+  // when it does, so a person with a keyboard reaches the last column.
+  it.each(cases)("is the shared one, with a name: a table %s", (...given) => {
+    const [, check, name] = given;
+    draw(check);
+    const region = screen.getByRole("region", { name });
+    expect(region).toHaveClass("sr-region");
+    expect(within(region).getByRole("table")).toBeInTheDocument();
+  });
+});
+
 describe("the PO version a check ran on", () => {
   const draw = (currentPoVersionNo: number | null, checks: Check[]) =>
     render(
       <ChecksTab
+        orderNo={ORDER}
         checks={checks}
         priceMask={null}
         typedHere={false}
@@ -216,6 +296,7 @@ describe("the PO version a check ran on", () => {
   it("says typed-in orders are not checked, including every PO version, for a revised order", () => {
     const view = render(
       <ChecksTab
+        orderNo={ORDER}
         checks={[]}
         priceMask={null}
         typedHere
@@ -227,8 +308,10 @@ describe("the PO version a check ran on", () => {
         "Orders typed in here are not checked, and that includes every PO version of this order. Checks run on documents that have been read.",
       ),
     ).toBeVisible();
-    view.rerender(
+    view.unmount();
+    render(
       <ChecksTab
+        orderNo={ORDER}
         checks={[]}
         priceMask={null}
         typedHere

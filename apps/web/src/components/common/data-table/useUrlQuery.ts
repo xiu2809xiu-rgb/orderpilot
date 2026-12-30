@@ -1,6 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router";
-import { DEFAULT_QUERY, type TableFilters, type TableQuery } from "./types";
+import {
+  DEFAULT_QUERY,
+  type TableFilters,
+  type TableQuery,
+  type TableSort,
+} from "./types";
 
 /**
  * What one filter takes: a list of values, null for any text, or "date" for
@@ -182,10 +187,15 @@ export function useUrlQuery(
   return [query, setQuery];
 }
 
-/** The query as the API takes it: page, search, sort and the filters that are text. */
+/**
+ * The query as the API takes it: page, search, sort and the filters that are
+ * text. `unsorted` is the order to ask for while the viewer has chosen none,
+ * such as the late ones first.
+ */
 export function apiParams(
   query: TableQuery,
   sortable: readonly string[],
+  unsorted?: TableSort,
 ): Record<string, string | number> {
   const params: Record<string, string | number> = {
     page: query.page,
@@ -195,9 +205,12 @@ export function apiParams(
   for (const [id, value] of Object.entries(query.filters)) {
     if (typeof value === "string") params[id] = value;
   }
-  if (query.sort && sortable.includes(query.sort.columnId)) {
-    params.sort = query.sort.columnId;
-    params.direction = query.sort.direction;
+  const chosen =
+    query.sort && sortable.includes(query.sort.columnId) ? query.sort : null;
+  const sort = chosen ?? unsorted;
+  if (sort) {
+    params.sort = sort.columnId;
+    params.direction = sort.direction;
   }
   return params;
 }
@@ -228,9 +241,16 @@ export async function* rowPages<Row>(
   }
 }
 
-/** Every row of a list, a page at a time, for an export. */
-export async function allPages<Row>(fetchPage: FetchPage<Row>): Promise<Row[]> {
+/** Every row of a list, a page at a time, for an export. `tell` hears how many are in. */
+export async function allPages<Row>(
+  fetchPage: FetchPage<Row>,
+  tell?: (done: number, total: number) => void,
+): Promise<Row[]> {
   const rows: Row[] = [];
-  for await (const page of rowPages(fetchPage)) rows.push(...page.rows);
+  for await (const page of rowPages(fetchPage)) {
+    rows.push(...page.rows);
+    // The list can grow while it is read.
+    tell?.(rows.length, Math.max(page.total, rows.length));
+  }
   return rows;
 }

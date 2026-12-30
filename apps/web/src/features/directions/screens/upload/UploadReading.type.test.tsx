@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
+import { choose } from "@/test/choose";
 import { server } from "@/test/server";
 import { fieldsView, serveFields } from "./fieldsHarness";
 import { classification } from "./typeHarness";
@@ -43,6 +44,19 @@ function serveView(over: Record<string, unknown>) {
 }
 
 describe("where a document at rest goes", () => {
+  it("has the form kit's words before a form is opened, so that opening one never blanks the page", async () => {
+    // Nothing else in this file asks for them.
+    expect(i18n.hasLoadedNamespace("form")).toBe(false);
+    serveView({
+      classification: classification({ type: "CUSTOMER_PO" }),
+      fieldsRead: true,
+    });
+    serveFields();
+    upload(undefined, ADDRESS);
+    await screen.findByRole("group", { name: "Fields found" });
+    expect(i18n.hasLoadedNamespace("form")).toBe(true);
+  });
+
   it("shows the fields of a customer PO whose fields were read", async () => {
     serveView({
       classification: classification({ type: "CUSTOMER_PO" }),
@@ -228,7 +242,8 @@ describe("where a document at rest goes", () => {
     await user.click(
       await screen.findByRole("button", { name: "Change type" }),
     );
-    await user.selectOptions(
+    await choose(
+      user,
       screen.getByLabelText("Type of the document"),
       "Proforma invoice",
     );

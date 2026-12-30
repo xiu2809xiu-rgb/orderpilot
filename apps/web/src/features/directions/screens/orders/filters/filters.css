@@ -1,0 +1,14 @@
+/* The Filters panel of the Orders list (FiltersPanel.tsx): one thing under
+   another on one left edge, with room around each and nothing in a box. */
+.of-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* What narrows the list ends here, and how it is laid out begins. */
+.of-view {
+  padding-top: 1.5rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
