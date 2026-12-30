@@ -1,13 +1,12 @@
 import { randomUUID } from "node:crypto";
-import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { discardIfOpen, startDraft } from "../src/drafts.js";
 import {
   expect,
+  expectNoAxeFaults,
   expectRefused,
   signInAs,
   test,
-  WCAG_TAGS,
 } from "../src/index.js";
 import { deleteMail, mailWithSubject, plainText } from "../src/mail.js";
 
@@ -26,11 +25,7 @@ async function sampleOrder(page: Page): Promise<string> {
 async function expectAccessible(page: Page, selector: string): Promise<void> {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    const { violations } = await new AxeBuilder({ page })
-      .include(selector)
-      .withTags(WCAG_TAGS)
-      .analyze();
-    expect(violations, `${selector} in the ${scheme} theme`).toEqual([]);
+    await expectNoAxeFaults(page, selector);
   }
   await page.emulateMedia({ colorScheme: "light" });
 }

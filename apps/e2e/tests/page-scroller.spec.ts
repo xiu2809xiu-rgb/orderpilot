@@ -1,6 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, signInAs, test } from "../src/index.js";
+import { expect, expectNoAxeFaults, signInAs, test } from "../src/index.js";
 
 // Issue #436: `main` is the one box that scrolls the page. While a loading
 // shape taller than the screen fills it, it scrolls and holds nothing that
@@ -126,15 +125,7 @@ test.describe("The page's scroller is reachable by keyboard", () => {
       // look in between, or it would report the page's own fix as the fault.
       await expect(main(page)).toHaveAttribute("tabindex", "0");
 
-      const { violations } = await new AxeBuilder({ page })
-        .withRules(["scrollable-region-focusable"])
-        .analyze();
-      expect(
-        violations.map(({ id, nodes }) => ({
-          id,
-          targets: nodes.map((node) => node.target.join(" ")),
-        })),
-      ).toEqual([]);
+      await expectNoAxeFaults(page, "#main");
     } finally {
       release();
     }
