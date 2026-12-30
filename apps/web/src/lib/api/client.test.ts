@@ -10,7 +10,13 @@ import { describe, expect, it, vi } from "vitest";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { must } from "@/test/must";
 import { ApiClient, type ApiClientOptions } from "./client";
-import { ApiError, ContractError, NetworkError, traceIdOf } from "./errors";
+import {
+  AnotherPersonError,
+  ApiError,
+  ContractError,
+  NetworkError,
+  traceIdOf,
+} from "./errors";
 
 function reply(status: number, body: unknown, headers: HeadersInit = {}) {
   return new Response(JSON.stringify(body), { status, headers });
@@ -332,7 +338,10 @@ describe("ApiClient when a renewal does not work", () => {
     expect(traceIdOf(failed.outcome === "failed" ? failed.error : null)).toBe(
       "trace-500",
     );
-    expect(await client.refresh()).toEqual({ outcome: "ended" });
+    expect(await client.refresh()).toMatchObject({
+      outcome: "ended",
+      error: { code: "SESSION_EXPIRED" },
+    });
   });
 });
 
@@ -492,6 +501,259 @@ describe("ApiClient.catchUp, for what asks by itself", () => {
     expect(await client.catchUp()).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+});
+
+describe("ApiClient, for a page that may be somebody else's by now", () => {
+  const other = sessionFor("FINANCE");
+  const ok = () => reply(200, { data: { ok: true } });
+  const me = (who: typeof session) => () => reply(200, { data: who });
+  const over = () => reply(401, errorBody("SESSION_EXPIRED"));
+  const lost = () => Promise.reject<Response>(new TypeError("Failed to fetch"));
+
+  /** Support's tab, and the cookies every tab of the browser shares. */
+  function supportsTab(responses: (() => Response | Promise<Response>)[]) {
+    const cookies: Record<string, string> = { op_csrf: "supports" };
+    const made = setup(responses, cookies);
+    made.client.markSessionStarted(session.user.id);
+    return { ...made, cookies };
+  }
+
+  const press = (client: ApiClient) =>
+    client.request({
+      method: "POST",
+      url: "/api/v1/orders/SO-0006/cancel",
+      body: { reason: "Synthetic" },
+    });
+
+  it("asks nothing extra while the session is the one this tab knows", async () => {
+    const { client, fetchMock } = supportsTab([ok]);
+    await press(client);
+    expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel"]);
+  });
+
+  it("goes on for the same person, and spends no refresh token on asking", async () => {
+    const { client, fetchMock, cookies, onSessionRefreshed } = supportsTab([
+      me(session),
+      ok,
+      ok,
+    ]);
+    cookies.op_csrf = "renewed";
+    await press(client);
+    expect(asked(fetchMock)).toEqual(["/auth/me", "/orders/SO-0006/cancel"]);
+    expect(sentHeaders(fetchMock, 1)[HEADERS.csrf]).toBe("renewed");
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(session);
+    // Known from now on.
+    await press(client);
+    expect(asked(fetchMock)).toHaveLength(3);
+  });
+
+  it("sends nothing for another person, and tells the app who is signed in now", async () => {
+    const { client, fetchMock, cookies, onSessionRefreshed } = supportsTab([
+      me(other),
+      ok,
+    ]);
+    cookies.op_csrf = "theirs";
+    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+    // The page is theirs now, and so is what is pressed in it.
+    await press(client);
+    expect(asked(fetchMock)).toEqual(["/auth/me", "/orders/SO-0006/cancel"]);
+  });
+
+  it.each([
+    ["an answer", (client: ApiClient) => client.call(authRoutes.me)],
+    [
+      "a file",
+      (client: ApiClient) =>
+        client.download("/api/v1/documents/1/file", {
+          mediaType: DOCUMENT_FILE_MEDIA_TYPE,
+          maxBytes: 10,
+        }),
+    ],
+    [
+      "live news",
+      (client: ApiClient) =>
+        client.stream("/api/v1/live", {
+          mediaType: "text/event-stream",
+          signal: new AbortController().signal,
+        }),
+    ],
+    [
+      "a file it sends",
+      (client: ApiClient) =>
+        client.upload(pictureRoutes.upload, new Blob(["x"])),
+    ],
+  ])("does not ask as another person either: %s", async (_what, ask) => {
+    const { client, fetchMock, cookies } = supportsTab([me(other)]);
+    cookies.op_csrf = "theirs";
+    await expect(ask(client)).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+  });
+
+  it("asks once for all that is pressed or asked at the same time", async () => {
+    const { client, fetchMock, cookies } = supportsTab([me(other)]);
+    cookies.op_csrf = "theirs";
+    const outcomes = await Promise.allSettled([
+      press(client),
+      client.call(authRoutes.me),
+      press(client),
+    ]);
+    expect(outcomes.map(({ status }) => status)).toEqual([
+      "rejected",
+      "rejected",
+      "rejected",
+    ]);
+    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+  });
+
+  it("sends nothing while nobody says who is signed in, and finds out at the next press", async () => {
+    const { client, fetchMock, cookies, onSessionEnded } = supportsTab([
+      lost,
+      me(session),
+      ok,
+    ]);
+    cookies.op_csrf = "renewed";
+    await expect(press(client)).rejects.toBeInstanceOf(NetworkError);
+    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+    await press(client);
+    expect(asked(fetchMock)).toEqual([
+      "/auth/me",
+      "/auth/me",
+      "/orders/SO-0006/cancel",
+    ]);
+  });
+
+  it("sends nothing when the other session is over as well, and says so", async () => {
+    const { client, fetchMock, cookies, onSessionEnded } = supportsTab([
+      over,
+      over,
+    ]);
+    cookies.op_csrf = "theirs";
+    await expect(press(client)).rejects.toMatchObject({
+      code: "SESSION_EXPIRED",
+    });
+    expect(asked(fetchMock)).toEqual(["/auth/me", "/auth/refresh"]);
+    expect(onSessionEnded).toHaveBeenCalledOnce();
+  });
+
+  it("leaves it to the server to refuse when another tab signed out", async () => {
+    const { client, fetchMock, cookies, onSessionEnded } = supportsTab([
+      () => reply(401, errorBody("UNAUTHENTICATED", "trace-first")),
+      () => reply(403, errorBody("CSRF_INVALID")),
+    ]);
+    delete cookies.op_csrf;
+    // The words are those of the first refusal: they fit what has happened.
+    await expect(press(client)).rejects.toMatchObject({
+      code: "UNAUTHENTICATED",
+      traceId: "trace-first",
+    });
+    expect(asked(fetchMock)).toEqual([
+      "/orders/SO-0006/cancel",
+      "/auth/refresh",
+    ]);
+    expect(onSessionEnded).toHaveBeenCalledOnce();
+  });
+
+  it("asks again when somebody signs in while it learns who is there", async () => {
+    const { client, fetchMock, cookies } = supportsTab([
+      () => {
+        cookies.op_csrf = "theirs";
+        return reply(200, { data: session });
+      },
+      me(other),
+    ]);
+    cookies.op_csrf = "renewed";
+    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(asked(fetchMock)).toEqual(["/auth/me", "/auth/me"]);
+  });
+
+  it("does not take their cookies for its own when they sign in as the page opens", async () => {
+    const cookies = { op_csrf: "supports" };
+    const { client, fetchMock } = setup(
+      [
+        () => {
+          cookies.op_csrf = "theirs";
+          return reply(200, { data: session });
+        },
+        me(other),
+      ],
+      cookies,
+    );
+    expect(await client.me()).toEqual(session);
+    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(asked(fetchMock)).toEqual(["/auth/me", "/auth/me"]);
+  });
+
+  it("names the session it was checked for, should the cookies change as it goes out", async () => {
+    const { client, fetchMock, cookies } = supportsTab([ok]);
+    await client.request({
+      method: "POST",
+      url: "/api/v1/orders/SO-0006/cancel",
+      body: {
+        // Written out after the check, and before the request leaves.
+        get reason() {
+          cookies.op_csrf = "theirs";
+          return "Synthetic";
+        },
+      },
+    });
+    expect(sentHeaders(fetchMock, 0)[HEADERS.csrf]).toBe("supports");
+  });
+
+  it("does not send a refused request again when somebody else signed in while it was away", async () => {
+    const { client, fetchMock, cookies, onSessionRefreshed } = supportsTab([
+      () => {
+        cookies.op_csrf = "theirs";
+        return over();
+      },
+      me(other),
+    ]);
+    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel", "/auth/me"]);
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+  });
+
+  it("does not send it again either when they signed in at this very tab", async () => {
+    const { client, fetchMock, cookies } = supportsTab([
+      () => {
+        // The answer of their sign-in was here before the refusal.
+        cookies.op_csrf = "theirs";
+        client.markSessionStarted(other.user.id);
+        return over();
+      },
+      me(other),
+    ]);
+    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel", "/auth/me"]);
+  });
+
+  it.each([
+    [
+      "a sign-in",
+      "/auth/demo-login",
+      me(session),
+      (client: ApiClient) =>
+        client.call(authRoutes.demoLogin, { role: "SUPPORT" }),
+    ],
+    [
+      "a sign-out",
+      "/auth/logout",
+      ok,
+      (client: ApiClient) => client.call(authRoutes.logout),
+    ],
+  ])(
+    "never holds back %s, whoever is signed in",
+    async (_what, path, answer, send) => {
+      const { client, fetchMock, cookies } = supportsTab([answer]);
+      cookies.op_csrf = "theirs";
+      await send(client);
+      expect(asked(fetchMock)).toEqual([path]);
+      // The server lets it pass: it names the session that is open now.
+      expect(sentHeaders(fetchMock, 0)[HEADERS.csrf]).toBe("theirs");
+    },
+  );
 });
 
 describe("ApiClient raw bodies", () => {

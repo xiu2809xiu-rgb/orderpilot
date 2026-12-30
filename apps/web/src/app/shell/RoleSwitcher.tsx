@@ -17,7 +17,7 @@ import { useSessionStore } from "@/stores/session";
 import { splitDemoRoles, type DemoRole } from "../demoRoles";
 import { RoleButton } from "./RoleButton";
 import { RoleItem } from "./RoleItem";
-import { announceStay, landingAfterSwitch, startAsNewRole } from "./roleSwitch";
+import { landAs } from "./roleSwitch";
 
 // Only needed when someone switches over unsaved input.
 const RoleSwitchDialog = lazy(() =>
@@ -64,12 +64,7 @@ export function RoleSwitcher() {
   async function switchTo(role: Role) {
     if (role === current) return;
     const session = await demoLogin(role);
-    // The sign-in has emptied the query cache already; this drops what is kept beside it.
-    await startAsNewRole(queryClient);
-    const landing = landingAfterSwitch(pathname, session);
-    // Staying put needs no navigation: the sign-in's reset already redraws the page.
-    if (landing !== pathname) await navigate(landing);
-    else announceStay(pathname);
+    await landAs(session, { client: queryClient, pathname, navigate });
   }
 
   // A switch drops what forms and reviews hold, so unsaved input is asked about first.

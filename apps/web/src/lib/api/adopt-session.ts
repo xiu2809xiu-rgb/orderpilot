@@ -1,4 +1,5 @@
 import type { Session } from "@orderpilot/shared";
+import { toast } from "@/components/common/toast";
 import { forgetShown, queryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
 
@@ -14,11 +15,51 @@ import { useSessionStore } from "@/stores/session";
  *
  * Its own file so the API client's instance and the sign-in calls can both
  * import it: it needs the query client and the store, and not the other way.
+ * It answers whether the tab has gone to another person.
  */
-export function adoptSession(session: Session): void {
+export function adoptSession(session: Session): boolean {
   const before = useSessionStore.getState();
-  if (before.session !== null && before.session.user.id !== session.user.id) {
+  const isAnother =
+    before.session !== null && before.session.user.id !== session.user.id;
+  if (isAnother) {
     forgetShown(queryClient);
+    toast.clear();
   }
   before.setSession(session);
+  return isAnother;
+}
+
+let signInsHere = 0;
+
+/** Runs a sign-in of this tab's own, so that nobody takes it for one at another tab. */
+export async function signInHere<T>(work: () => Promise<T>): Promise<T> {
+  signInsHere += 1;
+  try {
+    return await work();
+  } finally {
+    signInsHere -= 1;
+  }
+}
+
+type TakenOverListener = (session: Session) => void;
+const listeners = new Set<TakenOverListener>();
+
+/**
+ * Tells when this tab has become another person's because they signed in at
+ * another tab of the browser. Returns the way to stop listening.
+ */
+export function onTakenOver(listener: TakenOverListener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/**
+ * Takes in the session that a renewal has brought. It is another person's only
+ * when somebody has signed in elsewhere: at another tab, or here a moment ago.
+ */
+export function adoptRenewed(session: Session): void {
+  if (!adoptSession(session) || signInsHere > 0) return;
+  for (const listener of [...listeners]) listener(session);
 }

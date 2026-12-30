@@ -29,6 +29,7 @@ import { matchesShortcut, shortcut } from "./shortcutRegistry";
 import { usePanelCollapsed } from "./usePanelCollapsed";
 import { useScheduledRefresh } from "./useScheduledRefresh";
 import { useScrollerStop } from "./useScrollerStop";
+import { useTakenOver } from "./useTakenOver";
 import "./shell.css";
 
 // The palette (and cmdk) and the session-ended dialog stay out of the entry
@@ -112,6 +113,16 @@ export function AppShell() {
   const announcement = usePageArrival(main);
   useScrollerStop(main);
   useScheduledRefresh();
+  const drawAnew = () => {
+    setDrawing((number) => number + 1);
+  };
+  useTakenOver(drawAnew);
+  // A control that had the focus is gone with the page that was drawn before.
+  useEffect(() => {
+    if (drawing > 0 && document.activeElement === document.body) {
+      main.current?.focus({ preventScroll: true });
+    }
+  }, [drawing, main]);
   useGlobalShortcuts();
   useEffect(
     () =>
@@ -162,13 +173,7 @@ export function AppShell() {
             </main>
             {/* Right after `main`: shell.css makes room at its foot while the notice is open. */}
             <Suspense fallback={null}>
-              {live ? (
-                <LiveUpdates
-                  onShown={() => {
-                    setDrawing((number) => number + 1);
-                  }}
-                />
-              ) : null}
+              {live ? <LiveUpdates onShown={drawAnew} /> : null}
             </Suspense>
             <div
               role="status"

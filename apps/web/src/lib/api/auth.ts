@@ -5,10 +5,11 @@ import {
   type Role,
   type Session,
 } from "@orderpilot/shared";
+import { toast } from "@/components/common/toast";
 import { removeDraftsOf } from "@/lib/draft-keys";
 import { queryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
-import { adoptSession } from "./adopt-session";
+import { adoptSession, signInHere } from "./adopt-session";
 import { endsSession, waitBeforeTrying } from "./errors";
 import { apiClient } from "./instance";
 
@@ -18,16 +19,16 @@ export async function fetchAuthOptions(): Promise<AuthOptions> {
 
 /** Adopts a session the server has issued. The second step calls it once its code is right and its green hold is over. */
 export function finishSignIn(session: Session): Session {
-  apiClient.markSessionStarted();
+  apiClient.markSessionStarted(session.user.id);
   // The guard for a different person is in adoptSession, which a silent
   // refresh goes through as well.
   adoptSession(session);
   return session;
 }
 
-export async function demoLogin(role: Role): Promise<Session> {
-  return finishSignIn(
-    (await apiClient.call(authRoutes.demoLogin, { role })).data,
+export function demoLogin(role: Role): Promise<Session> {
+  return signInHere(async () =>
+    finishSignIn((await apiClient.call(authRoutes.demoLogin, { role })).data),
   );
 }
 
@@ -49,6 +50,7 @@ export async function forgetSession(): Promise<void> {
   // drawn again without asking. So every kept answer goes with the session:
   // the next person to sign in at this tab starts with none. Requests still
   // on their way are stopped first, so none can land afterwards.
+  toast.clear();
   await queryClient.cancelQueries();
   queryClient.clear();
 }
@@ -72,7 +74,7 @@ async function whoIsSignedIn(): Promise<Session> {
   const started = Date.now();
   for (const usual of OPENING_WAITS_MS) {
     try {
-      return (await apiClient.call(authRoutes.me)).data;
+      return await apiClient.me();
     } catch (error) {
       const wait = waitBeforeTrying(error, usual);
       const tooLate = Date.now() - started + wait > OPENING_LIMIT_MS;
@@ -80,7 +82,7 @@ async function whoIsSignedIn(): Promise<Session> {
       await new Promise((resolve) => setTimeout(resolve, wait));
     }
   }
-  return (await apiClient.call(authRoutes.me)).data;
+  return apiClient.me();
 }
 
 let booting: Promise<void> | null = null;
@@ -93,7 +95,7 @@ export function bootstrapSession(): Promise<void> {
       return;
     }
     try {
-      finishSignIn(await whoIsSignedIn());
+      adoptSession(await whoIsSignedIn());
     } catch (error) {
       if (!endsSession(error)) {
         // A renewal on the way may have said who is signed in. Then the app is
