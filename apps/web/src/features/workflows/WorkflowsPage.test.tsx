@@ -1,6 +1,13 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+} from "vitest";
 import { PanelEntryRow } from "@/app/shell/PanelEntryRow";
 import i18n from "@/i18n";
 import {
@@ -11,10 +18,13 @@ import {
   getWorkflowsMyTasksMockHandler,
   getWorkflowsMyTasksResponseMock,
 } from "@/lib/api/generated/endpoints/workflows/workflows.msw";
+import { apiClient } from "@/lib/api/instance";
+import { useLiveUpdates } from "@/lib/live/useLiveUpdates";
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
 import { headBlocks } from "@/test/headBlocks";
 import { holdBack } from "@/test/holdBack";
+import { lineAnswer, openLine } from "@/test/liveLine";
 import { server } from "@/test/server";
 import workflows from "./index";
 import { renderWorkflowPage } from "./render";
@@ -230,33 +240,41 @@ describe("the task inbox", () => {
   });
 
   it("shows the menu's number, and both follow another person's work without a reload (#703)", async () => {
-    // Only the interval is ours to move: the requests keep their real time.
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    try {
-      let waiting: unknown[] = [TASK];
-      server.use(getWorkflowsMyTasksMockHandler(() => page(waiting, 3)));
-      const entry = workflows.menu.find((each) => each.count);
-      if (!entry) throw new Error("the inbox has no menu entry with a count");
-      renderWorkflowPage(
-        <>
-          <PanelEntryRow entry={entry} current collapsed={false} />
-          <WorkflowsPage />
-        </>,
-        { role: "SUPPORT", route: "/", path: "/" },
-      );
-      expect(
-        await screen.findByRole("link", { name: /^My tasks\s*1\s*waiting$/ }),
-      ).toBeVisible();
-      expect(await screen.findByText("1 record")).toBeInTheDocument();
-      waiting = [TASK, SPR_TASK];
-      vi.advanceTimersByTime(30_000);
-      expect(
-        await screen.findByRole("link", { name: /^My tasks\s*2\s*waiting$/ }),
-      ).toBeVisible();
-      expect(await screen.findByText("2 records")).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
+    /** The live updates, which the app runs beside every page. */
+    function LiveUpdates() {
+      useLiveUpdates();
+      return null;
     }
+    const line = openLine();
+    let waiting: unknown[] = [TASK];
+    server.use(
+      getWorkflowsMyTasksMockHandler(() => page(waiting, 3)),
+      http.get("*/api/v1/live", () => lineAnswer(line)),
+    );
+    apiClient.markSessionStarted();
+    onTestFinished(() => {
+      apiClient.reset();
+    });
+    const entry = workflows.menu.find((each) => each.count);
+    if (!entry) throw new Error("the inbox has no menu entry with a count");
+    renderWorkflowPage(
+      <>
+        <PanelEntryRow entry={entry} current collapsed={false} />
+        <WorkflowsPage />
+        <LiveUpdates />
+      </>,
+      { role: "SUPPORT", route: "/", path: "/" },
+    );
+    expect(
+      await screen.findByRole("link", { name: /^My tasks\s*1\s*waiting$/ }),
+    ).toBeVisible();
+    expect(await screen.findByText("1 record")).toBeInTheDocument();
+    waiting = [TASK, SPR_TASK];
+    line.tell("workflows");
+    expect(await screen.findByText("2 records")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: /^My tasks\s*2\s*waiting$/ }),
+    ).toBeVisible();
   });
 
   it("leads each row with the customer and amount, quietly, with Business Central's number once it exists", async () => {

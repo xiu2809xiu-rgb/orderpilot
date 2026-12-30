@@ -8,6 +8,7 @@ import {
   GOOD_MS,
   HIDDEN_MS,
   keepConnected,
+  LISTEN_EVERY_MS,
   LONGEST_WAIT_MS,
   SILENCE_MS,
 } from "./live-connection";
@@ -39,12 +40,14 @@ function setup(refusals: Error[] = [], newLine: () => Line = openLine) {
     return Promise.resolve(line.body);
   });
   const onOpen = vi.fn();
+  const onClose = vi.fn();
   const onChange = vi.fn<(lists: readonly LiveList[]) => void>();
-  const stop = keepConnected({ open, onOpen, onChange });
+  const stop = keepConnected({ open, onOpen, onClose, onChange });
   stops.push(stop);
   return {
     open,
     onOpen,
+    onClose,
     onChange,
     stop,
     signals,
@@ -54,6 +57,9 @@ function setup(refusals: Error[] = [], newLine: () => Line = openLine) {
 
 const stops: (() => void)[] = [];
 const settle = () => vi.advanceTimersByTimeAsync(0);
+/** What the server sends when a list has changed. */
+const news = (list: LiveList) =>
+  `data: ${JSON.stringify({ lists: [list] })}\n\n`;
 const busy = (retryAfterSeconds: number | null = null) =>
   new ApiError("RATE_LIMITED", "busy", 429, "t", [], true, retryAfterSeconds);
 
@@ -104,7 +110,7 @@ describe("keepConnected, while the line is open", () => {
     await vi.advanceTimersByTimeAsync(SILENCE_MS - 1);
     expect(must(signals[0]).aborted).toBe(false);
 
-    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(LISTEN_EVERY_MS);
     expect(must(signals[0]).aborted).toBe(true);
     await vi.advanceTimersByTimeAsync(FIRST_WAIT_MS);
     expect(open).toHaveBeenCalledTimes(2);
@@ -121,6 +127,16 @@ describe("keepConnected, while the line is open", () => {
     expect(open).toHaveBeenCalledTimes(2);
   });
 
+  it("notices soon after a sleep of the computer, in which every timer stood still", async () => {
+    const { open, signals } = setup();
+    await settle();
+    vi.setSystemTime(Date.now() + SILENCE_MS);
+    await vi.advanceTimersByTimeAsync(LISTEN_EVERY_MS);
+    expect(must(signals[0]).aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(FIRST_WAIT_MS);
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
   it("opens a new line after a message it cannot read, so that nothing is missed", async () => {
     const { line, open, onOpen, onChange } = setup();
     await settle();
@@ -132,6 +148,65 @@ describe("keepConnected, while the line is open", () => {
     await vi.advanceTimersByTimeAsync(FIRST_WAIT_MS);
     expect(open).toHaveBeenCalledTimes(2);
     expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("keepConnected, and what it says of the end of the line", () => {
+  it.each<[string, (page: ReturnType<typeof setup>) => Promise<unknown>]>([
+    [
+      "the server ends it",
+      (page) => {
+        page.line().end();
+        return settle();
+      },
+    ],
+    ["it falls silent", () => vi.advanceTimersByTimeAsync(SILENCE_MS)],
+    [
+      "nobody looks at the tab",
+      () => {
+        look("hidden");
+        return vi.advanceTimersByTimeAsync(HIDDEN_MS);
+      },
+    ],
+    [
+      "nobody listens any more",
+      (page) => {
+        page.stop();
+        return settle();
+      },
+    ],
+  ])("says so once, when %s", async (_how, end) => {
+    const page = setup();
+    await settle();
+    expect(page.onClose).not.toHaveBeenCalled();
+    await end(page);
+    expect(page.onClose).toHaveBeenCalledOnce();
+    // Nor again for what the old line does after that.
+    page.stop();
+    await settle();
+    expect(page.onClose).toHaveBeenCalledOnce();
+  });
+
+  it("says nothing for one that never opened", async () => {
+    const page = setup([new TypeError("nobody answers"), busy(40)]);
+    await settle();
+    await vi.advanceTimersByTimeAsync(FIRST_WAIT_MS);
+    expect(page.open).toHaveBeenCalledTimes(2);
+    page.stop();
+    await settle();
+    expect(page.onClose).not.toHaveBeenCalled();
+  });
+
+  it("hears nothing more from a line that it has given up, not even what had arrived", async () => {
+    const page = setup();
+    await settle();
+    page.onChange.mockImplementationOnce(() => {
+      page.stop();
+    });
+    // Two pieces of news that come at once.
+    page.line().say(`${news("orders")}${news("documents")}`);
+    await settle();
+    expect(page.onChange).toHaveBeenCalledExactlyOnceWith(["orders"]);
   });
 });
 
@@ -219,6 +294,23 @@ describe("keepConnected, when the line ends", () => {
     expect(open).toHaveBeenCalledTimes(4);
     await vi.advanceTimersByTimeAsync(1);
     expect(open).toHaveBeenCalledTimes(5);
+  });
+});
+
+describe("keepConnected, when the network is back", () => {
+  it("does not trust the line of before, which has not broken yet", async () => {
+    const { open, signals, onOpen, onClose } = setup();
+    await settle();
+    window.dispatchEvent(new Event("online"));
+    expect(must(signals[0]).aborted).toBe(true);
+    expect(onClose).toHaveBeenCalledOnce();
+    await settle();
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    // The old one asks for no other line when it ends.
+    await vi.advanceTimersByTimeAsync(LONGEST_WAIT_MS);
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(must(signals[1]).aborted).toBe(false);
   });
 });
 
@@ -343,6 +435,17 @@ describe("keepConnected, in front of nobody", () => {
     use();
     await settle();
     expect(page.open).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not take a dead line for a living one when somebody is back", async () => {
+    const { open, signals } = setup();
+    await settle();
+    // The computer slept, and has just woken up under their hand.
+    vi.setSystemTime(Date.now() + 31 * 60_000);
+    use();
+    expect(must(signals[0]).aborted).toBe(true);
+    await settle();
+    expect(open).toHaveBeenCalledTimes(2);
   });
 
   it("does not try when the network is back and they are not", async () => {

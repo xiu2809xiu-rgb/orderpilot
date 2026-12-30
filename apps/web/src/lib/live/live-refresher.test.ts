@@ -1,4 +1,5 @@
 import {
+  hashKey,
   QueryClient,
   QueryObserver,
   type QueryFunctionContext,
@@ -35,7 +36,7 @@ const catchUp = vi.fn<() => Promise<boolean>>();
 function page(
   queryKey: readonly unknown[],
   first: unknown,
-  options: { meta?: LiveMeta; refetchInterval?: number } = {},
+  options: { meta?: LiveMeta } = {},
 ) {
   const says = (answer: unknown) => () =>
     answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
@@ -393,6 +394,171 @@ describe("a list, while a person is in the middle of something", () => {
     expect(list.shows()).toEqual(["after the press"]);
     await firstRound();
     expect(list.shows()).toEqual(["newest"]);
+  });
+});
+
+describe("a list, when a person begins something while the answer is on its way", () => {
+  /** The list has been asked for, and its answer comes when the test says. */
+  async function askSlowly(list: ReturnType<typeof page>) {
+    await settle();
+    list.now("unused");
+    let give: (answer: unknown) => void = () => undefined;
+    list.ask.mockImplementationOnce(
+      () =>
+        new Promise((resolve, reject) => {
+          give = (answer) => {
+            if (answer instanceof Error) reject(answer);
+            else resolve(answer);
+          };
+        }),
+    );
+    refresher.told(["orders"]);
+    await firstRound();
+    expect(list.ask).toHaveBeenCalledOnce();
+    working = true;
+    return async (answer: unknown) => {
+      give(answer);
+      await settle();
+    };
+  }
+
+  it("keeps its rows, and shows the newest when they are done", async () => {
+    const list = page(LIST, ["a"]);
+    const answer = await askSlowly(list);
+    list.ask.mockResolvedValue(["newest"]);
+    await answer(["b"]);
+    await vi.advanceTimersByTimeAsync(LOOK_AGAIN_MS * 5);
+    expect(list.states).toEqual([]);
+    expect(list.ask).toHaveBeenCalledOnce();
+
+    working = false;
+    await lookAgain();
+    expect(list.shows()).toEqual(["newest"]);
+  });
+
+  it("keeps them too when the list is no longer theirs", async () => {
+    const list = page(LIST, ["a"]);
+    const answer = await askSlowly(list);
+    list.ask.mockRejectedValue(refusal(403));
+    await answer(refusal(403));
+    expect(list.states).toEqual([]);
+
+    working = false;
+    await lookAgain();
+    expect(list.result().isError).toBe(true);
+  });
+
+  it("is not asked for again for the same rows", async () => {
+    const list = page(LIST, ["a"]);
+    const answer = await askSlowly(list);
+    await answer(["a"]);
+    working = false;
+    await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS);
+    expect(list.ask).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the count of a list whose page is open", () => {
+  /** As `useCountInStep` says it, beside the menu's own. Returns the way to close the page. */
+  const comesWith = ({ ask }: ReturnType<typeof page>) =>
+    new QueryObserver(client, {
+      queryKey: COUNT,
+      queryFn: ask,
+      enabled: false,
+      meta: { ...COUNT_META, broughtBy: hashKey(LIST) },
+    }).subscribe(() => undefined);
+
+  const openPage = (rows: unknown) => {
+    const list = page(LIST, rows);
+    const count = page(COUNT, 1, { meta: COUNT_META });
+    const close = comesWith(count);
+    return {
+      list,
+      count,
+      close: () => {
+        close();
+        list.stop();
+      },
+    };
+  };
+
+  it("is left to the page, whose answer brings it", async () => {
+    const { list, count } = openPage(["a"]);
+    await settle();
+    list.now(["a", "b"]);
+    count.now(2);
+    refresher.told(["orders"]);
+    await firstRound();
+    expect(list.shows()).toEqual(["a", "b"]);
+    await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS);
+    expect(list.ask).toHaveBeenCalledOnce();
+    expect(count.ask).not.toHaveBeenCalled();
+  });
+
+  it("waits with the page for a person who is in the middle of something", async () => {
+    const { list, count } = openPage(["a"]);
+    await settle();
+    list.now(["a", "b"]);
+    count.now(2);
+    working = true;
+    refresher.told(["orders"]);
+    await vi.advanceTimersByTimeAsync(LOOK_AGAIN_MS * 5);
+    expect(count.states).toEqual([]);
+    expect(list.states).toEqual([]);
+
+    working = false;
+    await lookAgain();
+    expect(list.shows()).toEqual(["a", "b"]);
+    expect(count.ask).not.toHaveBeenCalled();
+  });
+
+  it("is asked for by itself when the page is closed before its turn", async () => {
+    const { list, count, close } = openPage(["a"]);
+    await settle();
+    list.now(["a", "b"]);
+    count.now(2);
+    working = true;
+    refresher.told(["orders"]);
+    await vi.advanceTimersByTimeAsync(LOOK_AGAIN_MS * 2);
+    close();
+    await lookAgain();
+    expect(count.shows()).toBe(2);
+    expect(list.ask).not.toHaveBeenCalled();
+  });
+
+  it("goes on waiting while the server does not answer the page", async () => {
+    const { list, count, close } = openPage(["a"]);
+    await settle();
+    list.now(down());
+    count.now(2);
+    refresher.told(["orders"]);
+    await firstRound();
+    expect(list.ask).toHaveBeenCalledOnce();
+    expect(count.ask).not.toHaveBeenCalled();
+    close();
+    await lookAgain();
+    expect(count.shows()).toBe(2);
+  });
+
+  it("makes the page ask when only the count was found out of date", async () => {
+    const { list, count, close } = openPage(["a"]);
+    await settle();
+    close();
+    count.now(down());
+    refresher.told(["orders"]);
+    await firstRound();
+    expect(count.ask).toHaveBeenCalledOnce();
+
+    // The page is opened again, and asks for itself while the count still waits.
+    const again = page(LIST, ["a", "b"]);
+    const stop = comesWith(count);
+    await settle();
+    again.ask.mockClear();
+    await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS * 2);
+    expect(again.ask).toHaveBeenCalledOnce();
+    expect(count.ask).toHaveBeenCalledOnce();
+    expect(list.ask).toHaveBeenCalledOnce();
+    stop();
   });
 });
 
@@ -868,19 +1034,57 @@ describe("when the stream has just opened", () => {
     expect(other.ask).not.toHaveBeenCalled();
   });
 
-  it("leaves out a count that is fresh and asks again by itself soon", async () => {
-    const polling = { meta: COUNT_META, refetchInterval: 30_000 };
-    const count = page(COUNT, 1, polling);
+  it("asks for what the page has asked for only now as well, because nothing asks for it later", async () => {
+    const count = page(COUNT, 1, { meta: COUNT_META });
     await settle();
     count.now(2);
     refresher.opened();
-    await vi.advanceTimersByTimeAsync(LOOK_AGAIN_MS);
-    expect(count.ask).not.toHaveBeenCalled();
-
-    await vi.advanceTimersByTimeAsync(5_000);
-    refresher.opened();
     await firstRound();
     expect(count.shows()).toBe(2);
+  });
+});
+
+describe("a look, while nobody tells of a change", () => {
+  it("asks for the lists and the counts, and not for a page about one record", async () => {
+    const list = page(LIST, ["a"]);
+    const count = page(COUNT, 1, { meta: COUNT_META });
+    const order = page(RECORD, { step: 1 });
+    const other = page(["auth", "options"], "same");
+    await settle();
+    list.now(["b"]);
+    count.now(2);
+    order.now({ step: 2 });
+    other.now("other");
+    refresher.look();
+    await firstRound();
+    expect(list.shows()).toEqual(["b"]);
+    expect(count.shows()).toBe(2);
+    expect(order.ask).not.toHaveBeenCalled();
+    expect(other.ask).not.toHaveBeenCalled();
+  });
+
+  it("waits for a person who is in the middle of something, as news does", async () => {
+    const list = page(LIST, ["a"]);
+    await settle();
+    list.now(["b"]);
+    working = true;
+    refresher.look();
+    await vi.advanceTimersByTimeAsync(LOOK_AGAIN_MS * 5);
+    expect(list.ask).not.toHaveBeenCalled();
+    working = false;
+    await lookAgain();
+    expect(list.shows()).toEqual(["b"]);
+  });
+
+  it("makes the page that is opened next ask, and does not ask for it itself", async () => {
+    const list = page(LIST, ["a"]);
+    await settle();
+    list.stop();
+    list.now(["b"]);
+    refresher.look();
+    await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS);
+    expect(list.ask).not.toHaveBeenCalled();
+    expect(list.query().isStale()).toBe(true);
   });
 });
 

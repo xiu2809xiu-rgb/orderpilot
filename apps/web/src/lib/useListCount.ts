@@ -17,16 +17,6 @@ export interface ListCount {
   readonly samples: number;
 }
 
-/**
- * A count changes when anyone works. The live updates tell of it within
- * seconds. It also asks again by itself, every half minute while somebody is at
- * the tab and when they come back to it, for when the updates do not arrive.
- */
-export const KEEP_FRESH = {
-  refetchInterval: 30_000,
-  refetchOnWindowFocus: true,
-} as const;
-
 async function countOf(api: string, signal: AbortSignal): Promise<ListCount> {
   const joiner = api.includes("?") ? "&" : "?";
   const body = await apiClient.request<unknown>({
@@ -37,13 +27,15 @@ async function countOf(api: string, signal: AbortSignal): Promise<ListCount> {
   return listSchema.parse(body).meta;
 }
 
-/** One key for one list: whoever asks about it shares the answer. */
+/**
+ * One key for one list: whoever asks about it shares the answer. A count
+ * changes when anyone works, and the live updates ask for it again then.
+ */
 export function listCountQuery(api: string) {
   return queryOptions({
     queryKey: ["list-count", api],
     queryFn: ({ signal }) => countOf(api, signal),
     meta: { address: api, whenChanged: "at once" },
-    ...KEEP_FRESH,
   });
 }
 

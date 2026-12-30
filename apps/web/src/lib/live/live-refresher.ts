@@ -10,8 +10,9 @@ import { anyFormOpen } from "@/lib/dirty-forms";
 import { isHere, onPresence } from "@/lib/presence";
 import type { HeldChanges } from "./held-changes";
 import {
-  asksByItself,
+  broughtBy,
   isAbout,
+  isLive,
   looksTheSame,
   whenChanged,
 } from "./live-queries";
@@ -24,8 +25,6 @@ export const ROUNDS_AT_ONCE = 5;
 export const NEXT_ROUND_MS = 10_000;
 /** How soon to look again at what waits for the person, or for a request of its own. */
 export const LOOK_AGAIN_MS = 1_000;
-/** An answer this young need not be asked for again when it is about to be asked for anyway. */
-const YOUNG_MS = 5_000;
 /** Within this time of opening a page nobody has read it yet. */
 export const JUST_OPENED_MS = 5_000;
 
@@ -37,7 +36,9 @@ const isRefusal = (error: unknown) =>
  * Brings the open page up to date when the server tells that a list has
  * changed. It asks in the background, with the query's own function, and hands
  * over an answer only when it is there: no loading state, no error where there
- * was a list, and nothing at all when the answer is the same.
+ * was a list, and nothing at all when the answer is the same. A list keeps its
+ * rows while a person is in the middle of something, however the news came, so
+ * nothing else may ask for a live list in the background.
  */
 export class LiveRefresher {
   readonly #client: QueryClient;
@@ -76,21 +77,20 @@ export class LiveRefresher {
 
   /** These lists have changed. */
   told(lists: readonly LiveList[]): void {
-    for (const query of this.#client.getQueryCache().getAll()) {
-      if (isAbout(query, lists)) this.#mark(query);
-    }
-    this.#schedule();
+    this.#markAll((query) => isAbout(query, lists));
   }
 
   /** The stream has just opened, and what changed before that was not told: everything live may be out of date. */
   opened(): void {
-    for (const query of this.#client.getQueryCache().getAll()) {
-      if (!isAbout(query, LIVE_LIST_NAMES)) continue;
-      const age = Date.now() - query.state.dataUpdatedAt;
-      if (age < YOUNG_MS && asksByItself(query)) continue;
-      this.#mark(query);
-    }
-    this.#schedule();
+    this.told(LIVE_LIST_NAMES);
+  }
+
+  /**
+   * Time to look, because nobody tells of a change at the moment. A page about
+   * one record is left out: it is asked about when the stream opens.
+   */
+  look(): void {
+    this.#markAll((query) => isLive(query) && whenChanged(query) !== "tell");
   }
 
   stop(): void {
@@ -101,10 +101,14 @@ export class LiveRefresher {
     this.#held.clear();
   }
 
-  #mark(query: Query): void {
-    // Nobody looks at it: the page that needs it next asks then.
-    if (query.isActive()) this.#waiting.add(query);
-    else query.invalidate();
+  #markAll(isMeant: (query: Query) => boolean): void {
+    for (const query of this.#client.getQueryCache().getAll()) {
+      if (!isMeant(query)) continue;
+      // Nobody looks at an inactive one: the page that needs it next asks then.
+      if (query.isActive()) this.#waiting.add(query);
+      else query.invalidate();
+    }
+    this.#schedule();
   }
 
   #schedule(wait = this.#nextRound()): void {
@@ -143,7 +147,12 @@ export class LiveRefresher {
     const due = this.#due();
     if (due.length > 0) {
       this.#rounds -= 1;
-      await Promise.all(due.map((query) => this.#ask(query)));
+      await Promise.all(
+        due.map(async (query) => {
+          await this.#ask(query);
+          this.#dropItsCounts(query);
+        }),
+      );
       this.#schedule();
     } else {
       this.#schedule(LOOK_AGAIN_MS);
@@ -154,7 +163,10 @@ export class LiveRefresher {
   #due(): Query[] {
     // The person's own change is on its way, and its page asks again when it is done.
     if (this.#client.isMutating() > 0) return [];
-    const busy = this.#busy();
+    for (const query of [...this.#waiting]) {
+      const page = this.#pageOf(query);
+      if (page && !this.#asking.has(page)) this.#waiting.add(page);
+    }
     return [...this.#waiting].filter((query) => {
       if (!query.isActive()) {
         this.#waiting.delete(query);
@@ -164,10 +176,35 @@ export class LiveRefresher {
       // Its own request may have left before the change: look again when it is back.
       if (query.state.fetchStatus !== "idle") return false;
       if (this.#asking.has(query)) return false;
-      if (busy && whenChanged(query) === "refresh") return false;
+      if (this.#pageOf(query) || this.#mustStay(query)) return false;
       this.#waiting.delete(query);
       return true;
     });
+  }
+
+  /**
+   * The open page whose list this query counts. Its answer brings the count, so
+   * that the number and the rows it stands for change together. The count waits
+   * until then, or until the page is closed, and is asked for by itself.
+   */
+  #pageOf(query: Query): Query | undefined {
+    const hash = broughtBy(query);
+    const page =
+      hash === undefined ? undefined : this.#client.getQueryCache().get(hash);
+    return page?.isActive() ? page : undefined;
+  }
+
+  /** The counts that waited for this page have come with its answer, unless it waits for another one. */
+  #dropItsCounts(page: Query): void {
+    if (this.#waiting.has(page)) return;
+    for (const query of this.#waiting) {
+      if (this.#pageOf(query) === page) this.#waiting.delete(query);
+    }
+  }
+
+  /** Whether its rows must not move now, because a person is in the middle of something. */
+  #mustStay(query: Query): boolean {
+    return whenChanged(query) === "refresh" && this.#busy();
   }
 
   async #ask(query: Query): Promise<void> {
@@ -210,6 +247,11 @@ export class LiveRefresher {
       this.#held.drop(query);
       return;
     }
+    if (this.#mustStay(query)) {
+      // They have begun something while the answer was on its way.
+      this.#waiting.add(query);
+      return;
+    }
     if (whenChanged(query) !== "tell" || !this.#isTaken(query)) {
       this.#client.setQueryData(query.queryKey, data);
       return;
@@ -223,6 +265,10 @@ export class LiveRefresher {
   #refused(query: Query): void {
     // A page that already shows a refusal has nothing to lose, and nothing new to say.
     if (query.state.status === "error") return;
+    if (this.#mustStay(query)) {
+      this.#waiting.add(query);
+      return;
+    }
     if (whenChanged(query) === "tell") {
       if (this.#held.of(query)?.fresh === null) return;
       this.#held.hold(query, { shown: query.state.data, fresh: null });

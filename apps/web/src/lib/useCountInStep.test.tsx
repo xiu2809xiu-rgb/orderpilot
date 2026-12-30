@@ -1,13 +1,21 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
+import {
+  hashKey,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { broughtBy } from "@/lib/live/live-queries";
+import { must } from "@/test/must";
 import { server } from "@/test/server";
 import { useCountInStep } from "./useCountInStep";
 import { listCountQuery, type ListCount } from "./useListCount";
 
 const API = "/workflows/tasks?source=stored";
+const COUNT = listCountQuery(API).queryKey;
+const LIST = ["/api/v1/workflows/tasks", { source: "stored", pageSize: 50 }];
 const EARLIER = 1_000;
 const LATER = 2_000;
 
@@ -29,59 +37,113 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-const known = () => client.getQueryData(listCountQuery(API).queryKey);
+const known = () => client.getQueryData(COUNT);
 const menuSays = (count: ListCount, updatedAt: number) => {
-  client.setQueryData(listCountQuery(API).queryKey, count, { updatedAt });
+  client.setQueryData(COUNT, count, { updatedAt });
 };
+const theCount = () =>
+  must(client.getQueryCache().find({ queryKey: COUNT, exact: true }));
 
-function openPage(count: ListCount | undefined, updatedAt: number) {
-  const refetch = vi.fn();
-  renderHook(
-    () => {
-      useCountInStep(API, { count, updatedAt, refetch });
+interface Page {
+  count: ListCount | undefined;
+  updatedAt?: number;
+  isFetching?: boolean;
+}
+
+function openPage(page: Page) {
+  return renderHook(
+    ({ count, updatedAt = LATER, isFetching = false }: Page) => {
+      useCountInStep(
+        API,
+        { queryKey: LIST, dataUpdatedAt: updatedAt, isFetching },
+        count,
+      );
     },
-    { wrapper },
+    { wrapper, initialProps: page },
   );
-  return refetch;
 }
 
 describe("a page and the count that leads to it", () => {
-  it("writes the size of a newer page into the count", () => {
+  it("writes the size of the page into the count, with the time of its answer", () => {
     menuSays({ total: 5, samples: 3 }, EARLIER);
-    const refetch = openPage({ total: 4, samples: 3 }, LATER);
+    openPage({ count: { total: 4, samples: 3 } });
     expect(known()).toEqual({ total: 4, samples: 3 });
-    expect(refetch).not.toHaveBeenCalled();
+    expect(theCount().state.dataUpdatedAt).toBe(LATER);
   });
 
-  it("makes an older page ask again when the count has moved on", () => {
-    menuSays({ total: 6, samples: 3 }, LATER);
-    const refetch = openPage({ total: 4, samples: 3 }, EARLIER);
-    expect(refetch).toHaveBeenCalledExactlyOnceWith({ cancelRefetch: false });
-    // The older page never overwrites the newer number.
-    expect(known()).toEqual({ total: 6, samples: 3 });
+  it("writes it too when only the samples are others", () => {
+    menuSays({ total: 4, samples: 3 }, EARLIER);
+    openPage({ count: { total: 4, samples: 2 } });
+    expect(known()).toEqual({ total: 4, samples: 2 });
   });
 
-  it("asks nothing while the two agree, whichever is newer", () => {
-    menuSays({ total: 4, samples: 3 }, LATER);
-    expect(openPage({ total: 4, samples: 3 }, EARLIER)).not.toHaveBeenCalled();
-    expect(known()).toEqual({ total: 4, samples: 3 });
+  it("does so again when the count has moved on and the page has not", async () => {
+    openPage({ count: { total: 4, samples: 3 }, updatedAt: EARLIER });
+    act(() => {
+      menuSays({ total: 6, samples: 3 }, LATER);
+    });
+    // The page hears of it in a later task.
+    await waitFor(() => {
+      expect(known()).toEqual({ total: 4, samples: 3 });
+    });
+  });
+
+  it("follows each answer of the page", () => {
+    const { rerender } = openPage({ count: { total: 4, samples: 3 } });
+    rerender({ count: { total: 7, samples: 3 }, updatedAt: LATER + 1 });
+    expect(known()).toEqual({ total: 7, samples: 3 });
+  });
+
+  it("leaves a count that says the same as it is", () => {
+    menuSays({ total: 4, samples: 3 }, EARLIER);
+    openPage({ count: { total: 4, samples: 3 } });
+    expect(theCount().state.dataUpdatedAt).toBe(EARLIER);
   });
 
   it("fills a count that nobody has asked for yet", () => {
-    openPage({ total: 4, samples: 3 }, LATER);
+    openPage({ count: { total: 4, samples: 3 } });
     expect(known()).toEqual({ total: 4, samples: 3 });
   });
 
   it("leaves the count alone until the page has an answer", () => {
     menuSays({ total: 5, samples: 3 }, EARLIER);
-    const refetch = openPage(undefined, 0);
+    openPage({ count: undefined });
     expect(known()).toEqual({ total: 5, samples: 3 });
-    expect(refetch).not.toHaveBeenCalled();
+  });
+
+  it("waits for an answer that is on its way to the page", () => {
+    menuSays({ total: 5, samples: 3 }, LATER);
+    const shown = { total: 4, samples: 3 };
+    // Opened again over the rows of before, while it asks for the ones of now.
+    const { rerender } = openPage({
+      count: shown,
+      updatedAt: EARLIER,
+      isFetching: true,
+    });
+    expect(known()).toEqual({ total: 5, samples: 3 });
+    rerender({ count: { total: 5, samples: 3 }, updatedAt: LATER + 1 });
+    expect(known()).toEqual({ total: 5, samples: 3 });
+    rerender({ count: shown, updatedAt: LATER + 2 });
+    expect(known()).toEqual(shown);
+  });
+
+  it("tells the live updates that the count comes with the page, while it does", () => {
+    const { rerender, unmount } = openPage({
+      count: { total: 4, samples: 3 },
+    });
+    expect(broughtBy(theCount())).toBe(hashKey(LIST));
+    // Other filters, whose answer is not there yet.
+    rerender({ count: undefined });
+    expect(broughtBy(theCount())).toBeUndefined();
+    rerender({ count: { total: 1, samples: 0 } });
+    expect(broughtBy(theCount())).toBe(hashKey(LIST));
+    unmount();
+    expect(broughtBy(theCount())).toBeUndefined();
   });
 
   it("asks the server for nothing of its own", async () => {
-    openPage(undefined, 0);
-    openPage({ total: 4, samples: 3 }, LATER);
+    openPage({ count: undefined });
+    openPage({ count: { total: 4, samples: 3 } });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(requests).toBe(0);
   });

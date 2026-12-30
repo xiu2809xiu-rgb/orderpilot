@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { EmptyState, RecordLink, StatusBadge } from "@/components/common";
 import { Fold } from "@/components/parts/Fold";
 import { useWorkflowsNoticesForMe } from "@/lib/api/generated/endpoints/workflows/workflows";
-import { KEEP_FRESH } from "@/lib/useListCount";
 import { useOrderLinks } from "@/features/directions/screens/home/homeLinks";
 import { formatDate, formatDateTime } from "./format";
 import { InboxSection } from "./InboxSection";
@@ -20,10 +19,7 @@ const TONES = { REMINDER: "info", ESCALATION: "danger" } as const;
  * stored orders, which is also the number on the bell, or about the samples.
  */
 export function useSentToMe(source: OrderSource) {
-  return useWorkflowsNoticesForMe(
-    { source, pageSize: MAX_SHOWN },
-    { query: KEEP_FRESH },
-  );
+  return useWorkflowsNoticesForMe({ source, pageSize: MAX_SHOWN });
 }
 
 function NoticeRow({ notice }: { notice: WorkflowNotice }) {

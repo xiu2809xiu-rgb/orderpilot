@@ -16,7 +16,7 @@ function clientForTest(): QueryClient {
 }
 
 describe("back on the network", () => {
-  it("asks for the lists again, and leaves a page about one record as it is", async () => {
+  it("asks again for what is not live, and leaves the rest to the live updates", async () => {
     const client = createQueryClient();
     client.mount();
     const asked: string[] = [];
@@ -41,11 +41,11 @@ describe("back on the network", () => {
     onlineManager.setOnline(false);
     onlineManager.setOnline(true);
 
-    // The last of the three was asked for, so the one before it had its turn.
+    // The last of the three was asked for, so the ones before it had their turn.
     await vi.waitFor(() => {
       expect(asked).toContain("what is not live");
     });
-    expect(asked).toEqual(["the list", "what is not live"]);
+    expect(asked).toEqual(["what is not live"]);
     stops.forEach((stop) => {
       stop();
     });
