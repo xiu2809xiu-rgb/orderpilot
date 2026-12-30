@@ -9,6 +9,8 @@ import { TASK_KINDS, type TaskKind } from "@orderpilot/shared";
  */
 export const TASK_AMOUNT_BASIS: Readonly<Record<TaskKind, "cost" | "price">> = {
   REVIEW_FIELDS: "price",
+  CHECK_STOCK: "price",
+  REQUEST_PO_REVISION: "price",
   RAISE_SPR: "cost",
   APPROVE_SPR: "cost",
   PLACE_VENDOR_PO: "cost",
