@@ -538,7 +538,7 @@ At 03:30 Singapore time the live demo goes back to its sample data ([ADR 0126](.
 Warehouse and Logistics could read an order's amount on a task and in an order's flow while the Orders page hid it. The rule is one: an amount built from the selling price follows `item.unitPrice`'s rule, whichever page shows it.
 
 - **One function:** `maskAmount(role, value)` in `masking.ts`. A missing role is nobody, so a field with a rule is hidden from it.
-- **Tasks:** `toTaskView` in area 2 masks a task's amount and expected payment with the role of the person asking, never the role whose inbox is read.
+- **Tasks:** `toTaskView` in area 2 masks a task's amount and expected payment with the role of the person asking, never the role whose inbox is read. An SPR task's amount is a cost, and follows the item cost's rule since #382.
 - **Flow:** `maskFlow` in `workflows/domain/flow-view.ts` is pure: a new object, the input untouched, a missing or unknown role masked. The route passes the role of the person asking. The amount due and each confirmed amount are masked fields.
 - **Timeline text:** a payment's line says it was confirmed and not how much, since the line reaches every role.
 - **Finance's confirm route** returns the plain record the caller just entered. Only `payments.confirm` opens it: Finance by default, and never the system admin.
@@ -578,6 +578,20 @@ The tracker list (`GET /tracker/orders`) sent every role each order's value in p
 - **On screen:** Home's overdue block and the kit sheet draw the Orders page's mask, with the reason, in place of the figure. Since #734 the block asks for the late orders with no sort, and only its first order shows a value. No masked role has it in the default matrix: Warehouse and Logistics have an inbox, and the System admin gets the business rules.
 - **Not done here:** an order's checks (`GET /tracker/orders/:orderNo`) and the exceptions queue still send plain figures. They are parts 3 and 2 of #291.
 - **Tests:** `test/http/governance-tracker-list-prices.test.ts` (nine cases: no figure anywhere in the answer for Warehouse, Logistics or a System admin given the tracker, every figure for the roles with prices, the person asking decides, the Orders page agrees, the sort both ways, and `no-store`), `tracker-view.test.ts`, three cases in `checks.test.ts`, the contract's case in `packages/shared`, `HomeBlocks.test.tsx` and `TableSection.test.tsx`. Each rule was broken on purpose and its test seen failing.
+
+## An SPR's cost and amount (#382)
+
+An SPR's page sent its unit cost and amount in plain form to every role that reads SPRs, and an SPR task carried the same amount under the selling price's rule, so Support and the Auditor read what the Items page hides from them. Both now follow the item cost's rule, for the person asking. [ADR 0129](../adr/0129-an-sprs-cost-follows-the-item-costs-rule.md) records why.
+
+- **One function per rule:** `maskCost(role, value)` sits beside `maskAmount` in `masking.ts`, with the rule of `item.unitCost`: the product manager, the approvers, Finance and Management see it. The Items page masks an item's cost with the same rule.
+- **The SPR page:** `toSprView` in area 2's `workflows/domain/spr-view.ts` masks the unit cost and the amount with the role of the person asking, never the requester's, and a missing or unknown role is masked. `WorkflowsService.spr` masks last, and the route sends `Cache-Control: no-store`.
+- **The tasks:** `TASK_AMOUNT_BASIS` in `workflows/domain/task-amounts.ts` names every task kind's amount as a cost or a price. `toTaskView` masks the three SPR kinds with `maskCost` and the others with `maskAmount`, and the read model's SPR kinds are the cost kinds.
+- **The Auditor** no longer sees an SPR's cost, on its page or on a task, as on the Items page. It still sees an order's amount and a payment.
+- **Decisions** are still judged on the stored amount, in plain form.
+- **The contract:** `sprDetailSchema.unitCost` and `amount` are masked fields, and `unmaskedSprDetailSchema` keeps the plain figures for the server (`packages/shared/src/workflows/spr.ts`).
+- **On screen:** the SPR page draws each through `SprMoney`: the currency and the figure, or the lock with its reason.
+- **Not done here:** the policy's refusal rows in the audit trail keep an SPR's amount in `changes.amount`, which is [#480](https://github.com/xiu2809xiu-rgb/orderpilot/issues/480)'s, with the confirmed payment's. When P-60 brings the SPR list, it must mask before it sorts or searches (ADR 0129, decision 7).
+- **Tests:** `test/http/governance-spr-costs.test.ts` (eight cases: all 46 synthetic SPRs for each role that reads them, no figure anywhere in a masked answer, Finance, Warehouse, Logistics and a System admin given `spr.read`, the person asking decides, `no-store`, the Auditor's inboxes, and a decision on the stored amount with limits on), `spr-view.test.ts`, `task-view.test.ts`, the service's case in `mock-workflow-read-model.test.ts`, the rule's cases in `governance-domain.test.ts`, the contract's cases in `packages/shared` and `SprApprovalPage.test.tsx`. Each rule was broken on purpose and its test seen failing.
 
 ## Options to consider, not built
 

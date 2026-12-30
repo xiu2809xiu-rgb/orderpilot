@@ -158,6 +158,20 @@ export function maskAmount(
   return mask(SAMPLE_RULES, role, "item.unitPrice", value);
 }
 
+/**
+ * An item's cost, or an amount built from it: an SPR's unit cost and amount,
+ * which is the quantity times that cost (#382). It follows the item cost's
+ * rule, the one the Items page uses, which is narrower than the selling
+ * price's: Support and the Auditor see what a customer pays, not what Spectra
+ * pays. As with `maskAmount`, mask with the role of the person asking.
+ */
+export function maskCost(
+  role: Role | null | undefined,
+  value: string,
+): MaskedField {
+  return mask(SAMPLE_RULES, role, "item.unitCost", value);
+}
+
 const bankHoldRule = (field: string, label: string): MaskingRule => ({
   field,
   label,
