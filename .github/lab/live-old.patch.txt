@@ -1,0 +1,17 @@
+diff --git b/apps/api/src/live/live-tables.ts a/apps/api/src/live/live-tables.ts
+index 609b4bbac..cf0227026 100644
+--- b/apps/api/src/live/live-tables.ts
++++ a/apps/api/src/live/live-tables.ts
+@@ -19,9 +19,9 @@ export const LISTS_OF_TABLE: Readonly<Record<TableName, readonly LiveList[]>> =
+     SalesOrderPoVersion: ["orders"],
+     SalesOrderPoVersionLine: ["orders"],
+ 
+-    // Workflows. The status of an order comes from its workflow, and so does whether it still has to ship.
+-    WorkflowDefinition: ["workflows", "orders", "master-data"],
+-    WorkflowInstance: ["workflows", "orders", "master-data"],
++    // Workflows. The status of an order comes from its workflow.
++    WorkflowDefinition: ["workflows", "orders"],
++    WorkflowInstance: ["workflows", "orders"],
+     WorkflowTask: ["workflows"],
+     WorkflowRecord: ["workflows"],
+     WorkflowNotification: ["workflows"],

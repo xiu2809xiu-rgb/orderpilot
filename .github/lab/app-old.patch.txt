@@ -1,0 +1,526 @@
+diff --git b/apps/api/src/live/live-tables.ts a/apps/api/src/live/live-tables.ts
+index 609b4bbac..cf0227026 100644
+--- b/apps/api/src/live/live-tables.ts
++++ a/apps/api/src/live/live-tables.ts
+@@ -19,9 +19,9 @@ export const LISTS_OF_TABLE: Readonly<Record<TableName, readonly LiveList[]>> =
+     SalesOrderPoVersion: ["orders"],
+     SalesOrderPoVersionLine: ["orders"],
+ 
+-    // Workflows. The status of an order comes from its workflow, and so does whether it still has to ship.
+-    WorkflowDefinition: ["workflows", "orders", "master-data"],
+-    WorkflowInstance: ["workflows", "orders", "master-data"],
++    // Workflows. The status of an order comes from its workflow.
++    WorkflowDefinition: ["workflows", "orders"],
++    WorkflowInstance: ["workflows", "orders"],
+     WorkflowTask: ["workflows"],
+     WorkflowRecord: ["workflows"],
+     WorkflowNotification: ["workflows"],
+diff --git b/apps/api/src/modules/master-data/domain/order-mapping.ts a/apps/api/src/modules/master-data/domain/order-mapping.ts
+index f9a21a3c5..53109374b 100644
+--- b/apps/api/src/modules/master-data/domain/order-mapping.ts
++++ a/apps/api/src/modules/master-data/domain/order-mapping.ts
+@@ -3,8 +3,9 @@ import type { MasterDataSalesOrder } from "./master-data-reader.js";
+ 
+ /**
+  * Master data's view of an order. A sample maps to exactly what the mock of
+- * Business Central reports for it. A stored order that no workflow runs has no
+- * status, so its capture state is the nearest honest word.
++ * Business Central reports for it. A stored order carries no workflow status
++ * here (the orders service overlays it, master data does not), so its capture
++ * state is the nearest honest word.
+  */
+ export function toMasterDataSalesOrder(
+   facts: OrderFacts,
+diff --git b/apps/api/src/modules/master-data/master-data.module.ts a/apps/api/src/modules/master-data/master-data.module.ts
+index f6614ee44..30eadb786 100644
+--- b/apps/api/src/modules/master-data/master-data.module.ts
++++ a/apps/api/src/modules/master-data/master-data.module.ts
+@@ -4,7 +4,6 @@ import { syntheticSourceProvider } from "../../common/synthetic-source.js";
+ import { ConnectorsModule } from "../connectors/connectors.module.js";
+ import { GovernanceModule } from "../governance/governance.module.js";
+ import { OrderDirectoryModule } from "../orders/directory/order-directory.module.js";
+-import { OrderStatusModule } from "../workflows/order-status.module.js";
+ import { MASTER_DATA_READER } from "./domain/master-data-reader.js";
+ import { MasterDataController } from "./master-data.controller.js";
+ import { MasterDataService } from "./master-data.service.js";
+@@ -22,12 +21,7 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
+  * app owns stay on the synthetic source.
+  */
+ @Module({
+-  imports: [
+-    OrderDirectoryModule,
+-    ConnectorsModule,
+-    GovernanceModule,
+-    OrderStatusModule,
+-  ],
++  imports: [OrderDirectoryModule, ConnectorsModule, GovernanceModule],
+   controllers: [MasterDataController],
+   providers: [
+     syntheticSourceProvider,
+diff --git b/apps/api/src/modules/master-data/master-data.service.ts a/apps/api/src/modules/master-data/master-data.service.ts
+index e21cb411d..c9c422075 100644
+--- b/apps/api/src/modules/master-data/master-data.service.ts
++++ a/apps/api/src/modules/master-data/master-data.service.ts
+@@ -26,12 +26,6 @@ import {
+   ORDER_DIRECTORY,
+   type OrderDirectory,
+ } from "../orders/domain/order-directory.js";
+-import type { OrderFacts } from "../orders/domain/order-facts.js";
+-import {
+-  inItsWorkflow,
+-  mayHaveWorkflow,
+-} from "../orders/domain/order-in-workflow.js";
+-import { WorkflowOrderStatusReader } from "../workflows/workflow-order-status-reader.js";
+ import { SAMPLE_RULES, mask } from "../governance/domain/masking.js";
+ import {
+   byExpected,
+@@ -215,8 +209,6 @@ export class MasterDataService {
+     @Inject(MASTER_DATA_READER) private readonly reader: MasterDataReader,
+     @Inject(ORDER_DIRECTORY) private readonly directory: OrderDirectory,
+     @Inject(Clock) private readonly clock: Clock,
+-    @Inject(WorkflowOrderStatusReader)
+-    private readonly workflow: WorkflowOrderStatusReader,
+   ) {}
+ 
+   /** The day it is in Singapore, which is when a delivery turns late. */
+@@ -229,38 +221,10 @@ export class MasterDataService {
+    * `MasterDataReader.salesOrders()` stays on the port for P-20, but nothing
+    * here asks it, or a stored order would be missing from items and customers.
+    */
+-  private async listedOrders(): Promise<readonly OrderFacts[]> {
+-    return (await this.directory.list()).filter(listedInMasterData);
+-  }
+-
+-  /**
+-   * The orders for an item's band alone. Only a shortfall counts there, and an
+-   * order entered here brings none, so the workflow has nothing to add.
+-   */
+-  private async ordersForBands(): Promise<readonly MasterDataSalesOrder[]> {
+-    return (await this.listedOrders()).map(toMasterDataSalesOrder);
+-  }
+-
+-  /**
+-   * The orders for a page that counts or lists the open ones. Only area 2's
+-   * workflow knows whether one entered here still has to ship (#773). When it
+-   * cannot be asked the page fails, because a count that includes cancelled
+-   * orders would look right.
+-   */
+-  private async ordersInTheirWorkflow(): Promise<
+-    readonly MasterDataSalesOrder[]
+-  > {
+-    const listed = await this.listedOrders();
+-    const standings = await this.workflow.standingOf(
+-      listed.filter(mayHaveWorkflow).map((facts) => facts.orderNo),
+-    );
+-    return listed.map((facts) =>
+-      toMasterDataSalesOrder(
+-        mayHaveWorkflow(facts)
+-          ? inItsWorkflow(facts, standings.get(facts.orderNo))
+-          : facts,
+-      ),
+-    );
++  private async salesOrders(): Promise<readonly MasterDataSalesOrder[]> {
++    return (await this.directory.list())
++      .filter(listedInMasterData)
++      .map(toMasterDataSalesOrder);
+   }
+ 
+   private field(role: Role, field: string, value: string): MaskedField {
+@@ -303,7 +267,7 @@ export class MasterDataService {
+   ): Promise<MasterDataPage<ItemRow>> {
+     const [items, orders, names] = await Promise.all([
+       this.reader.items(),
+-      this.ordersForBands(),
++      this.salesOrders(),
+       this.vendorNames(),
+     ]);
+     const vendorOf = (item: MasterDataItem) => names.get(item.vendorNo) ?? "";
+@@ -380,7 +344,7 @@ export class MasterDataService {
+     const [items, orders, purchaseOrders, sprs, names, customers] =
+       await Promise.all([
+         this.reader.items(),
+-        this.ordersInTheirWorkflow(),
++        this.salesOrders(),
+         this.reader.purchaseOrders(),
+         this.reader.sprs(),
+         this.vendorNames(),
+@@ -447,7 +411,7 @@ export class MasterDataService {
+   ): Promise<MasterDataPage<CustomerRow>> {
+     const [customers, orders] = await Promise.all([
+       this.reader.customers(),
+-      this.ordersInTheirWorkflow(),
++      this.salesOrders(),
+     ]);
+     const left = customers.filter(
+       (customer) =>
+@@ -475,7 +439,7 @@ export class MasterDataService {
+   async customer(no: string, role: Role): Promise<CustomerDetail> {
+     const [customers, orders] = await Promise.all([
+       this.reader.customers(),
+-      this.ordersInTheirWorkflow(),
++      this.salesOrders(),
+     ]);
+     const customer = customers.find((candidate) => candidate.no === no);
+     if (!customer) throw new NotFoundError("Customer");
+@@ -554,7 +518,7 @@ export class MasterDataService {
+       this.reader.vendors(),
+       this.reader.items(),
+       this.reader.purchaseOrders(),
+-      this.ordersForBands(),
++      this.salesOrders(),
+     ]);
+     const vendor = vendors.find((candidate) => candidate.no === no);
+     if (!vendor) throw new NotFoundError("Vendor");
+diff --git b/apps/api/src/modules/orders/domain/order-facts.ts a/apps/api/src/modules/orders/domain/order-facts.ts
+index af06c81fb..aa2b9ff29 100644
+--- b/apps/api/src/modules/orders/domain/order-facts.ts
++++ a/apps/api/src/modules/orders/domain/order-facts.ts
+@@ -32,8 +32,8 @@ export interface OrderFactsOverdue {
+ /**
+  * One order as everything else asks for it, whether it is a sample or a stored
+  * row. Neither kind invents what it does not have: a sample has no capture
+- * state, and a stored order has no owner and carries no workflow status. The
+- * pages lay area 2's label over a submitted one with `inItsWorkflow` (ADR 0073).
++ * state, and a stored order has no owner and carries no workflow status: the
++ * orders service overlays area 2's label for a submitted one (ADR 0073).
+  */
+ export interface OrderFacts {
+   readonly orderNo: string;
+diff --git b/apps/api/src/modules/orders/orders.service.ts a/apps/api/src/modules/orders/orders.service.ts
+index ee10ef8e3..1910db3f2 100644
+--- b/apps/api/src/modules/orders/orders.service.ts
++++ a/apps/api/src/modules/orders/orders.service.ts
+@@ -19,7 +19,6 @@ import {
+ import type { OrderEntry } from "./domain/order-entry.js";
+ import type { OrderFacts } from "./domain/order-facts.js";
+ import { filterOrders } from "./domain/order-filter.js";
+-import { inItsWorkflow, mayHaveWorkflow } from "./domain/order-in-workflow.js";
+ import { OrderMasking } from "./domain/order-masking.js";
+ import { sortOrders } from "./domain/order-sorter.js";
+ import { ShortageCalculator } from "./domain/shortage-calculator.js";
+@@ -99,47 +98,55 @@ export class OrdersService {
+   private async stillShort(
+     entries: readonly OrderEntry[],
+   ): Promise<OrderEntry[]> {
+-    const standings = await this.workflow.standingOf(
+-      entries
+-        .filter(
+-          ({ facts, shortages }) =>
+-            mayHaveWorkflow(facts) && shortages.length > 0,
+-        )
+-        .map(({ facts }) => facts.orderNo),
++    const short = entries
++      .filter(
++        ({ facts, shortages }) =>
++          facts.source === "stored" &&
++          facts.captureState === "submitted" &&
++          shortages.length > 0,
++      )
++      .map(({ facts }) => facts.orderNo);
++    if (short.length === 0) return [...entries];
++    const done = await this.workflow.doneWithStock(short);
++    return entries.map((entry) =>
++      done.has(entry.facts.orderNo) ? { ...entry, shortages: [] } : entry,
+     );
+-    return entries.map((entry) => {
+-      const standing = standings.get(entry.facts.orderNo);
+-      return standing && standing.goodsLeft !== "to-pack"
+-        ? { ...entry, shortages: [] }
+-        : entry;
+-    });
+   }
+ 
+   /**
+-   * Area 2's label for the submitted stored orders among these entries, the
+-   * team that holds each, null where its workflow holds none (ADR 0073), and
+-   * nothing left to ship once the goods have left (#773). All of it comes from
+-   * one answer of the reader. Area 1 only reads. It runs on the page being
+-   * shown, after filter, sort and paging, because nothing filters or sorts on
+-   * it, so the one query is bounded by the page size. It must not run before
+-   * `entries` builds its set of live orders, which compares the facts objects
+-   * themselves.
++   * Area 2's label for the submitted stored orders among these entries, and
++   * the team that holds each, null where its workflow holds none (ADR 0073).
++   * Both come from one answer of the reader. Area 1 only reads. It runs on
++   * the page being shown, after filter, sort and paging, because nothing
++   * filters or sorts on the label, so the one query is bounded by the page
++   * size. It must not run before `entries` builds its set of live orders,
++   * which compares the facts objects themselves.
+    */
+   private async withWorkflow(
+     entries: readonly OrderEntry[],
+   ): Promise<OrderEntry[]> {
+-    const standings = await this.workflow.standingOf(
+-      entries
+-        .filter(({ facts }) => mayHaveWorkflow(facts))
+-        .map(({ facts }) => facts.orderNo),
+-    );
++    const submitted = entries
++      .filter(
++        ({ facts }) =>
++          facts.source === "stored" && facts.captureState === "submitted",
++      )
++      .map(({ facts }) => facts.orderNo);
++    if (submitted.length === 0) return [...entries];
++    const held = await this.workflow.statusOfMany(submitted);
+     return entries.map((entry) => {
+-      if (!mayHaveWorkflow(entry.facts)) return entry;
+-      const standing = standings.get(entry.facts.orderNo);
++      if (
++        entry.facts.source !== "stored" ||
++        entry.facts.captureState !== "submitted"
++      ) {
++        return entry;
++      }
++      const report = held.get(entry.facts.orderNo);
+       return {
+         ...entry,
+-        facts: inItsWorkflow(entry.facts, standing),
+-        workflowOwnerRole: standing?.heldBy ?? null,
++        facts: { ...entry.facts, workflowStatus: report?.status.label ?? null },
++        // The report names a team to ask even for a cancelled or closed order,
++        // but no team holds one.
++        workflowOwnerRole: report?.open ? report.ownerRole : null,
+       };
+     });
+   }
+@@ -220,7 +227,7 @@ export class OrdersService {
+       // Only a submitted order has a PO version: a draft is edited in place and a void order never was submitted (ADR 0074).
+       poVersionNo:
+         facts.captureState === "submitted" ? facts.poVersionNo : null,
+-      lines: entry.facts.lines.map((line) => ({
++      lines: facts.lines.map((line) => ({
+         lineNo: line.lineNo,
+         itemNo: line.itemNo,
+         description: line.description,
+diff --git b/apps/api/src/modules/workflows/domain/order-state-machine.ts a/apps/api/src/modules/workflows/domain/order-state-machine.ts
+index 857b227fc..35a79a3be 100644
+--- b/apps/api/src/modules/workflows/domain/order-state-machine.ts
++++ a/apps/api/src/modules/workflows/domain/order-state-machine.ts
+@@ -480,40 +480,34 @@ export function navisionStatusOf(state: OrderSnapshot): NavisionStatus | null {
+   }
+ }
+ 
+-/**
+- * What is still to be done with an order's goods: take them from stock, ship
+- * what is packed, or nothing.
+- */
+-export type GoodsLeft = "to-pack" | "to-ship" | "none";
+-
+-const GOODS_LEFT: Readonly<Record<OrderStatus, GoodsLeft>> = {
+-  Received: "to-pack",
+-  Confirmed: "to-pack",
+-  StockChecked: "to-pack",
+-  AwaitingSpr: "to-pack",
+-  SprApproved: "to-pack",
+-  AwaitingPayment: "to-pack",
+-  Paid: "to-pack",
+-  OnHold: "to-pack",
+-  // The warehouse has packed them, so today's stock no longer matters.
+-  Packing: "to-ship",
+-  Invoiced: "to-ship",
+-  // The forwarder has them, or the order is over.
+-  Released: "none",
+-  AwaitingShippingDocuments: "none",
+-  Closed: "none",
+-  Cancelled: "none",
++/** Whether an order still has goods to take from stock, by its status. */
++const NEEDS_STOCK: Readonly<Record<OrderStatus, boolean>> = {
++  Received: true,
++  Confirmed: true,
++  StockChecked: true,
++  AwaitingSpr: true,
++  SprApproved: true,
++  AwaitingPayment: true,
++  Paid: true,
++  OnHold: true,
++  // The warehouse has packed the goods, so today's stock no longer matters.
++  Packing: false,
++  Invoiced: false,
++  Released: false,
++  AwaitingShippingDocuments: false,
++  Closed: false,
++  Cancelled: false,
+ };
+ 
+ /**
+- * An order can be short of stock only while its goods are to pack, and it is
+- * still to ship until none are left. A held order is where it was held.
++ * Whether the order still needs goods from stock, so that it can be short of
++ * them. A held order is where it was held.
+  */
+-export function goodsLeftOf(
++export function needsStock(
+   state: Pick<OrderSnapshot, "status" | "resumeTo">,
+-): GoodsLeft {
++): boolean {
+   const status = state.status === "OnHold" ? state.resumeTo : state.status;
+-  return GOODS_LEFT[status ?? "OnHold"];
++  return NEEDS_STOCK[status ?? "OnHold"];
+ }
+ 
+ /**
+diff --git b/apps/api/src/modules/workflows/workflow-order-status-reader.ts a/apps/api/src/modules/workflows/workflow-order-status-reader.ts
+index c78c8d0f3..c0aacea51 100644
+--- b/apps/api/src/modules/workflows/workflow-order-status-reader.ts
++++ a/apps/api/src/modules/workflows/workflow-order-status-reader.ts
+@@ -1,10 +1,10 @@
+ import { Inject, Injectable } from "@nestjs/common";
+-import type { OrderStatus, Role } from "@orderpilot/shared";
++import type { OrderStatus } from "@orderpilot/shared";
+ import type {
+   OrderStatusReader,
+   ReportedOrderStatus,
+ } from "../checks/domain/order-status-reader.js";
+-import { goodsLeftOf, type GoodsLeft } from "./domain/order-state-machine.js";
++import { needsStock } from "./domain/order-state-machine.js";
+ import {
+   OrderWorkflowService,
+   type OrderStatusView,
+@@ -27,15 +27,6 @@ const STATUS_LABELS: Readonly<Record<OrderStatus, string>> = {
+   Cancelled: "Cancelled",
+ };
+ 
+-/** Where an order stands, for a page of area 1 that shows it. */
+-export interface OrderStanding {
+-  /** Its state in the words of the Orders list. */
+-  readonly label: string;
+-  /** The team that holds it, or null once nothing is left to do on it. */
+-  readonly heldBy: Role | null;
+-  readonly goodsLeft: GoodsLeft;
+-}
+-
+ function reportOf(view: OrderStatusView): ReportedOrderStatus {
+   return {
+     orderNo: view.orderRef,
+@@ -73,28 +64,15 @@ export class WorkflowOrderStatusReader implements OrderStatusReader {
+   }
+ 
+   /**
+-   * Where these orders stand. One the machine never ran is left out, and asking
+-   * about none costs nothing.
++   * Those of these orders that need nothing more from stock: their goods are
++   * packed, or they were cancelled. An order the machine never ran is not one.
+    */
+-  async standingOf(
++  async doneWithStock(
+     orderNos: readonly string[],
+-  ): Promise<ReadonlyMap<string, OrderStanding>> {
+-    if (orderNos.length === 0) return new Map();
++  ): Promise<ReadonlySet<string>> {
+     const views = await this.workflow.statusOfMany(orderNos);
+-    return new Map(
+-      [...views].map(([no, view]) => {
+-        const { status, ownerRole, open } = reportOf(view);
+-        return [
+-          no,
+-          {
+-            label: status.label,
+-            // The report names a team to ask even for a cancelled or closed
+-            // order, but no team holds one.
+-            heldBy: open ? ownerRole : null,
+-            goodsLeft: goodsLeftOf(view),
+-          },
+-        ];
+-      }),
++    return new Set(
++      [...views].filter(([, view]) => !needsStock(view)).map(([no]) => no),
+     );
+   }
+ }
+diff --git b/apps/api/src/modules/workflows/workflows.module.ts a/apps/api/src/modules/workflows/workflows.module.ts
+index fda450c14..5b0b73c1c 100644
+--- b/apps/api/src/modules/workflows/workflows.module.ts
++++ a/apps/api/src/modules/workflows/workflows.module.ts
+@@ -1,3 +1,4 @@
++import { AppConfig } from "../../config/app-config.js";
+ import { Module } from "@nestjs/common";
+ import { AuditModule } from "../../audit/audit.module.js";
+ import { RolePermissionRepository } from "../../auth/role-permission.repository.js";
+@@ -10,12 +11,15 @@ import { OrderDirectoryModule } from "../orders/directory/order-directory.module
+ import { CompositeWorkflowReadModel } from "./composite-workflow-read-model.js";
+ import { CommandReplayService } from "./command-replay.service.js";
+ import { ApprovalPolicy } from "./domain/approval-policy.js";
++import {
++  DEFAULT_ORDER_FLOW_RULES,
++  ORDER_FLOW_RULES,
++} from "./domain/order-state-machine.js";
+ import { DocumentConfigRepository } from "./document-config.repository.js";
+ import { MockApprovalPolicy } from "./mock/mock-approval-policy.js";
+ import { MockDecisionOverlay } from "./mock/mock-decision-overlay.js";
+ import { MockWorkflowActions } from "./mock/mock-workflow-actions.js";
+ import { MockWorkflowReadModel } from "./mock-workflow-read-model.js";
+-import { OrderStatusModule } from "./order-status.module.js";
+ import { OrderWorkflowRepository } from "./order-workflow.repository.js";
+ import { PaymentConfirmationRepository } from "./payment-confirmation.repository.js";
+ import { PiIssueService } from "./pi-issue.service.js";
+@@ -31,6 +35,7 @@ import { SprRecordRepository } from "./spr-record.repository.js";
+ import { SprRoutingService } from "./spr-routing.service.js";
+ import { StockCheckReader } from "./stock-check-reader.js";
+ import { StoredWorkflowReadModel } from "./stored-workflow-read-model.js";
++import { OrderWorkflowService } from "./order-workflow.service.js";
+ import { TaskSlaService } from "./task-sla.service.js";
+ import { TaskSweepService } from "./task-sweep.service.js";
+ import { WorkflowCheckReporter } from "./workflow-check-reporter.js";
+@@ -39,6 +44,7 @@ import { WorkflowCommandRepository } from "./workflow-command.repository.js";
+ import { WorkflowNoticeRepository } from "./workflow-notice.repository.js";
+ import { WorkflowSweepJob } from "./workflow-sweep.job.js";
+ import { WorkflowTaskRepository } from "./workflow-task.repository.js";
++import { WorkflowOrderStatusReader } from "./workflow-order-status-reader.js";
+ import { RecordNumberRepository } from "./record-number.repository.js";
+ import { RecordNumberService } from "./record-number.service.js";
+ import { WorkflowReadModel } from "./workflow-read-model.js";
+@@ -53,13 +59,12 @@ import { WorkflowsService } from "./workflows.service.js";
+  * which runs the state machine (C-2) and is what other areas read status from.
+  */
+ @Module({
+-  // Neither the order directory nor master data imports this module, so neither makes a cycle.
++  // The order directory and master data import no feature, so neither makes a cycle.
+   imports: [
+     AuditModule,
+     GovernanceModule,
+     MasterDataModule,
+     OrderDirectoryModule,
+-    OrderStatusModule,
+     QueueModule,
+     UsersModule,
+   ],
+@@ -72,7 +77,6 @@ import { WorkflowsService } from "./workflows.service.js";
+     DocumentConfigRepository,
+     RecordNumberRepository,
+     RecordNumberService,
+-    // Stateless, so a second instance beside OrderStatusModule's is harmless.
+     OrderWorkflowRepository,
+     SprRecordRepository,
+     SprApprovalService,
+@@ -96,7 +100,18 @@ import { WorkflowsService } from "./workflows.service.js";
+     WorkflowSweepJob,
+     // Stateless, so a second instance beside AuthModule's is harmless.
+     RolePermissionRepository,
++    OrderWorkflowService,
++    WorkflowOrderStatusReader,
+     WorkflowCheckReporter,
++    // The open rules are settings (A-21): a sales approval only while SALES_APPROVAL is on.
++    {
++      provide: ORDER_FLOW_RULES,
++      inject: [AppConfig],
++      useFactory: (config: AppConfig) => ({
++        ...DEFAULT_ORDER_FLOW_RULES,
++        salesApprovalRequired: config.workflows.salesApproval,
++      }),
++    },
+     MockWorkflowReadModel,
+     StoredWorkflowReadModel,
+     StockCheckReader,
+@@ -104,9 +119,9 @@ import { WorkflowsService } from "./workflows.service.js";
+     { provide: ApprovalPolicy, useClass: MockApprovalPolicy },
+   ],
+   exports: [
+-    // The state machine and the reader of an order's status.
+-    OrderStatusModule,
+     RecordNumberService,
++    OrderWorkflowService,
++    WorkflowOrderStatusReader,
+     WorkflowCheckReporter,
+     WorkflowOrderHandoff,
+   ],
