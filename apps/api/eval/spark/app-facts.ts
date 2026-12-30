@@ -34,6 +34,8 @@ const seen = ({ masked, value }: MaskedField): number | null =>
 export interface StockFacts {
   readonly itemNo: string;
   readonly onHand: number;
+  /** On hand, less what is on sales orders, and what is on its way as well. */
+  readonly available: number;
   /** Every figure in the rows that the same search shows on the Items page. */
   readonly shown: readonly number[];
 }
@@ -52,6 +54,7 @@ export async function stockFor(
   return {
     itemNo: first.no,
     onHand: Number(first.inventory),
+    available: Number(first.availableStock),
     shown: figuresOf(data),
   };
 }

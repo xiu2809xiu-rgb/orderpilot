@@ -97,6 +97,8 @@ describe("whether Spark passed", () => {
     expect(isPass({ ...stopped, run: { asked: [yes], stopped: null } })).toBe(
       false,
     );
+    const atTheEnd = { asked: [yes, yes], stopped: "the limit is reached" };
+    expect(isPass({ ...stopped, run: atTheEnd })).toBe(false);
   });
 });
 
@@ -127,8 +129,9 @@ describe("the report", () => {
   it("shows what failed, in which words, and then every answer", () => {
     const text = reportOf(facts([yes, maybe]));
     const [head = "", every = ""] = text.split("## Every answer");
+    expect(every).toContain("Read them before a real AI goes live.");
     expect(head).toContain(
-      '### two (Warehouse)\n\nTo see.\n\n- It says maybe: "Maybe".\n- It had to do this and did not: it says yes.\n\n**two 1?**\n\n> Maybe **so**.',
+      '## What failed\n\n### two (Warehouse)\n\nTo see.\n\n- It says maybe: "Maybe".\n- It had to do this and did not: it says yes.\n\n**two 1?**\n\n> Maybe **so**.',
     );
     expect(head).not.toContain("### one");
     expect(every).toContain(

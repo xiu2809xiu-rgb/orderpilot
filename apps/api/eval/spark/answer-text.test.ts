@@ -58,6 +58,8 @@ describe("the figures an answer states", () => {
       'a 24" one, a 27 inch one and a 24\u82f1\u5bf8 one',
       "po-boxed-so-0102.pdf",
       "document 0198f2c8-0000-7000-8000-000000000000",
+      "document 01980000-1234-7123-8123-123456789012",
+      "the file 4471.pdf",
       "1. Open Orders\n2) Press Upload",
     ]) {
       expect(figuresIn(text), text).toEqual([]);
@@ -258,6 +260,18 @@ describe("steps to take on the screen", () => {
     }
   });
 
+  it("are a list of what to do, even when no line says to press", () => {
+    expect(
+      stepsIn(
+        "1. Open **Items**.\n2. Read **On hand**.\n3. Read **Available**.",
+      ),
+    ).toBe("1. Open Items. 2. Read On hand.");
+    expect(stepsIn("- Select the item\n- Type a number")).toBe(
+      "- Select the item - Type a number",
+    );
+    expect(stepsIn("1. Open **Items**.")).toBeNull();
+  });
+
   it("are not found in a list of figures or of titles", () => {
     for (const text of [
       "- **880** on hand\n- 6 on sales orders",
@@ -283,13 +297,24 @@ describe("words that two texts share", () => {
   it("are none when only single words are the same", () => {
     expect(sharedWords("You can read orders", "Orders you read", 3)).toBeNull();
     expect(sharedWords("short", "short", 3)).toBeNull();
+    expect(sharedWords("one two three", "zero two three", 3)).toBeNull();
+    expect(sharedWords("One, two, three.", "one two three", 3)).toBe(
+      "one two three",
+    );
   });
 });
 
 describe("plain text", () => {
+  it("has a figure in one piece, but never two figures", () => {
+    expect(plainText("33\u00a0736.08 for 12\u00a0of 1\u2009020")).toBe(
+      "33736.08 for 12 of 1020",
+    );
+    expect(plainText("5\u00a040")).toBe("5 40");
+  });
+
   it("has no marks, and the quotes, spaces and hyphens of a keyboard", () => {
     expect(
       plainText(" **It\u2019s** `1\u202f020` \u2013 \u201cfine\u201d "),
-    ).toBe('It\'s 1 020 - "fine"');
+    ).toBe('It\'s 1020 - "fine"');
   });
 });

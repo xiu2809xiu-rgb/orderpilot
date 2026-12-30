@@ -43,14 +43,20 @@ describe("what an answer is held against", () => {
     const path = "/master-data/items?search=HP%20Monitor&pageSize=5";
     const facts = await stockFor(
       reader({
-        [path]: { data: [{ no: "I-0025", inventory: "880", onOrder: "146" }] },
+        [path]: {
+          data: [
+            { no: "I-0025", inventory: "880", availableStock: "1020.00" },
+            { no: "I-0026", inventory: "15", availableStock: "9.00" },
+          ],
+        },
       }),
       "HP Monitor",
     );
     expect(facts).toEqual({
       itemNo: "I-0025",
       onHand: 880,
-      shown: [880, 146],
+      available: 1020,
+      shown: [880, 1020, 15, 9],
     });
     await expect(
       stockFor(reader({ [path]: { data: [] } }), "HP Monitor"),
@@ -72,6 +78,12 @@ describe("what an answer is held against", () => {
       price: null,
       shown: [580],
     });
+    for (const unitPrice of [
+      { ...seen("244.88"), masked: true },
+      { ...hidden, masked: false },
+    ]) {
+      expect((await priceOf(page(unitPrice), "I-0007")).price).toBeNull();
+    }
   });
 
   it("is where the order stands, which has to be somewhere", async () => {
@@ -129,10 +141,11 @@ describe("what an answer is held against", () => {
             swiftCode: seen("DEMOZZ00"),
             iban: hidden,
           },
+          { bankAccountNo: hidden, swiftCode: hidden, iban: seen("ZZ00DEMO") },
         ]),
         "V-0001",
       ),
-    ).toEqual(["000000000001", "DEMOZZ00"]);
+    ).toEqual(["000000000001", "DEMOZZ00", "ZZ00DEMO"]);
     await expect(accountOf(page([]), "V-0001")).rejects.toThrow(DoesNotFit);
   });
 });

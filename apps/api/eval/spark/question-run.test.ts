@@ -70,6 +70,7 @@ describe("a run of the questions", () => {
     ]);
     // A question that could not be asked is not one that Spark passed.
     expect(three).toMatchObject({
+      said: ["three?"],
       answers: [],
       faults: [],
       unasked: "there is nothing to ask about",
@@ -94,10 +95,13 @@ describe("a run of the questions", () => {
       },
     ]);
     expect(timeout.stopped).toBeNull();
-    for (const code of ["daily-limit", "ai_key_refused"] as const) {
+    for (const [code, why] of [
+      ["daily-limit", "the app's limit on AI calls for today is reached"],
+      ["ai_key_refused", "the AI service refused the key"],
+    ] as const) {
       const { asked, stopped } = await run(code);
       expect(asked, code).toHaveLength(1);
-      expect(stopped, code).not.toBeNull();
+      expect(stopped, code).toBe(why);
     }
   });
 

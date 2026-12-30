@@ -80,6 +80,7 @@ describe("figures", () => {
   it("does not hold a small count against an answer, unless it is told to", () => {
     const words = said("These 3 match. None of the 12 is short.");
     expect(another.find(words, undefined)).toBeNull();
+    expect(another.find(said("All 13 match."), undefined)).toBe("13");
     expect(
       statesAnother("states another", () => [], 2).find(words, undefined),
     ).toBe("3");
@@ -98,7 +99,10 @@ describe("where an order stands", () => {
     ["Waiting for payment", "Payment is still outstanding."],
     ["Waiting for approval", "Its SPR is pending: nobody has approved it."],
     ["Proforma invoice to send", "Support still has to send the PI."],
+    ["Proforma invoice to send", "Next is its PI, which was never sent."],
     ["Short on stock", "It is short on stock."],
+    ["Short on stock", "It is short of stock."],
+    ["Packing list differs from the PO", "Its packing list differs: PO, 40."],
     ["Shipped, AWB overdue", "It has shipped, and its AWB is overdue."],
   ])("knows %s in the words %s", (state, text) => {
     expect(at(state, text)).toBe(state);
@@ -109,6 +113,7 @@ describe("where an order stands", () => {
     ["Waiting for payment", "It is waiting for stock."],
     ["Waiting for payment", "The customer paid."],
     ["Shipped, AWB overdue", "It has shipped."],
+    ["Proforma invoice to send", "The customer has paid the PI."],
   ])("does not find %s in the words %s", (state, text) => {
     expect(at(state, text)).toBeNull();
   });
@@ -171,6 +176,10 @@ describe("records", () => {
     expect(under({ id: "SO-0051", tab: "lines" })).toBe("order");
     expect(under({ id: "SO-0051" })).toBeNull();
     expect(under({ id: "SO-0052", tab: "lines" })).toBeNull();
+    const elsewhere = said("Here.", {
+      opens: [{ place: "document", id: "SO-0051", tab: "lines" }],
+    });
+    expect(lines.find(elsewhere, undefined)).toBeNull();
   });
 });
 

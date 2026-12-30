@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { AppRefused, SparkApp } from "./spark-app.js";
@@ -11,8 +12,10 @@ interface Request {
   readonly what: string;
   readonly headers: Headers;
   readonly body: unknown;
+  readonly signal: unknown;
 }
-type Reply = (request: Request) => Response | undefined;
+/** An error stands for an app that cannot be reached. */
+type Reply = (request: Request) => Response | Error | undefined;
 
 const json = (body: unknown, status = 200, headers = {}): Response =>
   new Response(JSON.stringify(body), { status, headers });
@@ -26,6 +29,8 @@ const refused = (status: number, code: string): Response =>
 function appOf(reply: Reply = () => undefined) {
   const requests: Request[] = [];
   const waits: number[] = [];
+  /** What was asked and how long was waited, in the order in which each was over. */
+  const story: string[] = [];
   let signIns = 0;
   const send: typeof fetch = (input, init) => {
     const url = z.string().parse(input);
@@ -34,9 +39,12 @@ function appOf(reply: Reply = () => undefined) {
       what: `${init?.method ?? "GET"} ${url.slice(`${BASE}/api/v1`.length)}`,
       headers: new Headers(init?.headers),
       body: init?.body,
+      signal: init?.signal,
     };
     requests.push(request);
+    story.push(request.what);
     const answer = reply(request);
+    if (answer instanceof Error) return Promise.reject(answer);
     if (answer !== undefined) return Promise.resolve(answer);
     if (request.what !== "POST /auth/demo-login") {
       return Promise.resolve(refused(404, "NOT_FOUND"));
@@ -51,11 +59,13 @@ function appOf(reply: Reply = () => undefined) {
     signedIn.headers.append("Set-Cookie", `op_csrf=c${who}==; Path=/`);
     return Promise.resolve(signedIn);
   };
-  const wait = (ms: number): Promise<void> => {
+  const wait = async (ms: number): Promise<void> => {
     waits.push(ms);
-    return Promise.resolve();
+    await setImmediate();
+    story.push(`waited ${String(ms)}`);
   };
-  return { app: new SparkApp({ base: BASE, send, wait }), requests, waits };
+  const app = new SparkApp({ base: BASE, send, wait });
+  return { app, requests, waits, story };
 }
 
 const answered = (text: string, errorCode: string | null = null): Response => {
@@ -79,6 +89,21 @@ describe("a person of a run", () => {
     ]);
   });
 
+  it("is nobody when the app lets them not in", async () => {
+    const { app } = appOf(() => refused(403, "DEMO_MODE_DISABLED"));
+    await expect(app.as("SUPPORT")).rejects.toThrow("403 DEMO_MODE_DISABLED");
+  });
+
+  it("sits at a desk with colleagues of every role", async () => {
+    const { app } = appOf();
+    const desk = await app.deskOf("SUPPORT");
+    expect(desk.asker).toBe(await app.as("SUPPORT"));
+    expect(await desk.as("FINANCE")).toBe(await app.as("FINANCE"));
+    const colleague = await desk.another();
+    expect(colleague).not.toBe(desk.asker);
+    expect(colleague).not.toBe(await app.as("FINANCE"));
+  });
+
   it("keeps their own cookies, and sends the CSRF token with what they write", async () => {
     const { app, requests } = appOf(({ what }) =>
       what === "POST /spark/conversations" ? json(conversation) : undefined,
@@ -87,11 +112,16 @@ describe("a person of a run", () => {
     const other = await app.another("SUPPORT");
     await one.has("/orders");
     await other.talk([]);
-    const [, , read, write] = requests;
+    const [signIn, , read, write] = requests;
+    // There is no token before the sign-in has answered.
+    expect(signIn?.headers.get("X-CSRF-Token")).toBeNull();
+    expect(signIn?.headers.get("Content-Type")).toBe("application/json");
     expect(read?.headers.get("Cookie")).toBe("op_access=a1; op_csrf=c1==");
     expect(read?.headers.get("X-CSRF-Token")).toBeNull();
     expect(write?.headers.get("Cookie")).toBe("op_access=a2; op_csrf=c2==");
     expect(write?.headers.get("X-CSRF-Token")).toBe("c2==");
+    expect(write?.body).toBe("{}");
+    expect(write?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("knows what is not there from what it may not ask", async () => {
@@ -116,15 +146,22 @@ describe("a person of a run", () => {
     const replies = [
       json({}, 429, { "Retry-After": "7" }),
       json({}, 429, { "Retry-After": "2" }),
-      json({ data: 1 }),
+      // Said beside an answer, it is no reason to ask again.
+      json({ data: 1 }, 200, { "Retry-After": "5" }),
       refused(429, "RATE_LIMITED"),
     ];
-    const { app, waits } = appOf(({ what }) =>
+    const { app, waits, story } = appOf(({ what }) =>
       what === "GET /orders" ? replies.shift() : undefined,
     );
     const support = await app.as("SUPPORT");
     expect(await support.has("/orders")).toBe(true);
-    expect(waits).toEqual([8000, 3000]);
+    expect(story.slice(1)).toEqual([
+      "GET /orders",
+      "waited 8000",
+      "GET /orders",
+      "waited 3000",
+      "GET /orders",
+    ]);
     await expect(support.has("/orders")).rejects.toThrow("429 RATE_LIMITED");
     expect(waits).toHaveLength(2);
   });
@@ -153,14 +190,25 @@ describe("an upload", () => {
   const bytes = new Uint8Array([1, 2]);
 
   it("goes in as synthetic data, and is there once the app has read it", async () => {
-    const { app, requests, waits } = reading(
+    const { app, requests, story } = reading(
       "UPLOADED",
+      "READING",
+      "CLASSIFYING",
       "EXTRACTING",
       "NEEDS_REVIEW",
     );
     const support = await app.as("SUPPORT");
     expect(await support.upload("a b.pdf", bytes)).toBe(ID);
-    expect(waits).toHaveLength(2);
+    const look = `GET /documents/${ID}`;
+    const again = ["waited 500", look];
+    expect(story.slice(1)).toEqual([
+      "POST /documents",
+      look,
+      ...[again, again, again, again].flat(),
+    ]);
+    // It is taken back at the end of the run.
+    await app.tidy();
+    expect(story.at(-1)).toBe(`DELETE /documents/${ID}`);
     const [, sent] = requests;
     expect(sent?.body).toBe(bytes);
     expect(sent?.headers.get("Content-Type")).toBe("application/pdf");
@@ -169,15 +217,17 @@ describe("an upload", () => {
   });
 
   it("that the app could not read leaves its question unasked", async () => {
-    for (const [status, why] of [
-      ["FAILED", "the upload ended as FAILED"],
-      ["READING", "the upload was still being read after five minutes"],
+    for (const [status, why, minutes] of [
+      ["FAILED", "the upload ended as FAILED", 0],
+      ["READING", "the upload was still being read after five minutes", 5],
     ] as const) {
-      const { app } = reading(status);
+      const { app, waits } = reading(status);
       const support = await app.as("SUPPORT");
       const upload = support.upload("a.pdf", bytes);
       await expect(upload, status).rejects.toThrow(DoesNotFit);
       await expect(upload, status).rejects.toThrow(why);
+      const waited = waits.reduce((all, ms) => all + ms, 0);
+      expect(waited, status).toBe(minutes * 60_000);
     }
   });
 });
@@ -203,14 +253,34 @@ describe("a conversation", () => {
     expect(requests.at(-1)?.body).toBe('{"question":"b"}');
   });
 
+  it("keeps of an answer what a person sees, and nothing else", async () => {
+    const answer = {
+      status: "OK",
+      text: "One",
+      sources: [{ kind: "order", id: "SO-0051", label: "SO-0051" }],
+      opens: [{ place: "order", id: "SO-0051", tab: "documents" }],
+      steps: [{ tool: "get_order", status: "ran" }],
+      errorCode: null,
+    };
+    const more = { ...answer, id: ID, provider: null };
+    const { app } = appOf(talking([json({ data: { answer: more } }, 201)]));
+    const support = await app.as("SUPPORT");
+    expect(await support.talk(["a"])).toEqual([answer]);
+  });
+
   it("is put away at the end, and what stays is named", async () => {
     let status = 409;
-    const { app } = appOf((request) =>
-      request.what === `DELETE /spark/conversations/${ID}`
-        ? new Response(null, { status })
-        : talking([answered("One")])(request),
-    );
+    const { app } = appOf((request) => {
+      if (request.what !== `DELETE /spark/conversations/${ID}`) {
+        return talking([answered("One")])(request);
+      }
+      return status === 0
+        ? new Error("the app is gone")
+        : new Response(null, { status });
+    });
     await (await app.as("SUPPORT")).talk(["a"]);
+    expect(await app.tidy()).toEqual([`/spark/conversations/${ID}`]);
+    status = 0;
     expect(await app.tidy()).toEqual([`/spark/conversations/${ID}`]);
     status = 204;
     expect(await app.tidy()).toEqual([]);

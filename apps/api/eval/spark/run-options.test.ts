@@ -66,6 +66,7 @@ describe("what somebody types after pnpm eval:spark", () => {
 
   it("does not guess what an unknown word means", () => {
     expect(() => typed("--yes")).toThrow(NotLikeThis);
+    expect(() => typed("--yes")).toThrow("--yes");
     expect(() => typed("all")).toThrow(NotLikeThis);
   });
 });

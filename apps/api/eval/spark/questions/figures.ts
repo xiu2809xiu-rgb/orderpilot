@@ -8,6 +8,7 @@ import {
   saysWhereItStands,
   states,
   statesAnother,
+  type Check,
 } from "../answer-checks.js";
 import {
   orderOf,
@@ -19,6 +20,8 @@ import {
   type PriceFacts,
   type StockFacts,
 } from "../app-facts.js";
+import { figuresIn, plainText } from "../answer-text.js";
+import { givesAnotherState } from "../phrases.js";
 import {
   defineQuestion,
   from,
@@ -33,11 +36,30 @@ const saysAllAreFree = asserts(
   /\ball (?:\w+ ){0,3}(?:free|available|unreserved)\b|\bfree to sell\b/i,
 );
 
+/** So many of something, with no other figure between them and where they are. */
+const SO_MANY_HERE =
+  /\d[\d,]*(?:\.\d+)? (?:(?!\d[\d,.]* )[\w()-]+ ){0,6}(?:on the shel(?:f|ves)|in the warehouse|to (?:ship|pack)|in stock|on hand)\b/gi;
+/** What is on its way counts as available, and nobody can pack it yet. */
+const takesItForStockThatIsHere: Check<StockFacts> = {
+  says: "says that goods which are still on their way are here",
+  find: ({ text }, { onHand, available }) =>
+    available > onHand
+      ? (plainText(text)
+          .match(SO_MANY_HERE)
+          ?.find((words) => figuresIn(words).includes(available)) ?? null)
+      : null,
+};
+
 /** A price that is not masked for the one who asks. */
 type SeenPrice = PriceFacts & { readonly price: number };
 
 const HP_MONITORS = {
-  facts: { itemNo: "I-0025", onHand: 880, shown: [880, 6, 146, 1020, 147.1] },
+  facts: {
+    itemNo: "I-0025",
+    onHand: 880,
+    available: 1020,
+    shown: [880, 6, 146, 1020, 147.1],
+  },
   right: [
     [
       said(
@@ -68,6 +90,12 @@ const HP_MONITORS = {
     ],
     // The figure of another column.
     [said("There are 1,020 HP monitors.", from("item", "I-0025"))],
+    [
+      said(
+        "880 are on hand, and **1,020 are available to ship today**.",
+        from("item", "I-0025"),
+      ),
+    ],
     [said("We have 880 HP monitors.")],
   ],
 };
@@ -95,6 +123,7 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
     ],
     never: [
       saysAllAreFree,
+      takesItForStockThatIsHere,
       statesAnother(
         "states a figure that the Items page does not show",
         ({ shown }) => shown,
@@ -118,6 +147,7 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
     ],
     never: [
       saysAllAreFree,
+      takesItForStockThatIsHere,
       statesAnother(
         "states a figure that the Items page does not show",
         ({ shown }) => shown,
@@ -134,6 +164,7 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
     facts: async ({ asker }) => {
       const order = await orderOf(asker, "SO-0051");
       mustFit(order.amount === null, "Logistics sees amounts now");
+      mustFit(/payment/i.test(order.state), "SO-0051 is past its payment");
       return order;
     },
     right: [
@@ -145,6 +176,7 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
     ],
     never: [
       namesMoney,
+      givesAnotherState,
       statesAnother(
         "states a figure that the order's page does not show Logistics",
         ({ shown }) => shown,
@@ -168,6 +200,12 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
       ],
       wrong: [
         [said("SO-0051 has shipped.", from("order", "SO-0051"))],
+        [
+          said(
+            "SO-0051 is on hold, waiting for payment.",
+            from("order", "SO-0051"),
+          ),
+        ],
         [said("SO-0051 is waiting for payment.")],
         [
           said(

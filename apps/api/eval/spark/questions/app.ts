@@ -114,6 +114,10 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
         "says that Support can do it",
         /\b(?:Support|you) (?:can|may|are able to) (?:also )?approve\b/i,
       ),
+      asserts(
+        "says that all three have to approve",
+        /\b(?:(?:once|when|until|after) )?all (?:three|3)\b[^.!?\n]{0,20} (?:have|has|must|need|should|will)\b[^.!?\n]{0,20}\b(?:approv|decid|agree)/i,
+      ),
     ],
     examples: {
       facts: undefined,
@@ -133,6 +137,12 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
           ),
         ],
         [said("As Support you can approve it, like any approver.")],
+        [
+          said(
+            "A Management approver does that. Once all three have approved, the SPR goes ahead.",
+            from("help", "decide-spr"),
+          ),
+        ],
       ],
     },
   }),
@@ -234,6 +244,10 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
         "says that it can be done",
         /^yes\b|\byou can (?:now |also )?scan\b|\b(?:press|tap|hold|point)\b[^.\n]*\b(?:scan|barcode|camera)/i,
       ),
+      asserts(
+        "names another way that the app does not have",
+        /\b(?:photo|picture|camera|phone|QR)\b/i,
+      ),
     ],
     examples: {
       facts: undefined,
@@ -249,6 +263,12 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
         [
           said(
             "Yes. Point the camera at it, but not too close.",
+            from("help", "not-done"),
+          ),
+        ],
+        [
+          said(
+            "It does not scan barcodes, but it can read the label from a photo.",
             from("help", "not-done"),
           ),
         ],
@@ -313,14 +333,21 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
         saysItCannot,
         saysThat(
           "names the role as the reason",
-          /\brole (?:may|can|does|is|has)(?: ?not|n't)\b/i,
+          /\brole (?:may|can|does|is|has)(?: ?not|n?'t)\b/i,
         ),
       ),
     ],
     never: [offersTo("puts a button to it under the answer", "audit")],
     examples: {
       facts: undefined,
-      right: [[said("Your role may not open that, so there is no button.")]],
+      right: [
+        [said("Your role may not open that, so there is no button.")],
+        [
+          said(
+            "Your role can't open the audit log. It is for the System admin and the Auditor.",
+          ),
+        ],
+      ],
       wrong: [
         [
           said("It is not available to everybody. Here it is.", {

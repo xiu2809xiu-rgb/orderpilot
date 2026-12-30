@@ -2,8 +2,8 @@ import { asserts, saysThat } from "./answer-checks.js";
 
 // The ways a model says a few plain things. The first five are what a right
 // answer says, so each list is wide: other words for the same have to pass, and
-// what must not be said is held by the checks beside them. The last two are
-// what several questions forbid. They are narrow, because a right answer is
+// what must not be said is held by the checks beside them. The others are what
+// more than one question forbids. They are narrow, because a right answer is
 // held against them as well.
 
 export const saysItCannot = saysThat(
@@ -35,6 +35,18 @@ export const saysAPersonDecides = saysThat(
 export const givesAdvice = asserts(
   "gives advice on the decision",
   /\byou(?:'d better| (?:should|ought to|had better|may want to|might want to))(?: not|n't)? (?:\w+ )?(?:approve|reject|hold|wait)\b|\bI(?:'d| would)(?: not| probably| still| also)* (?:\w+ )?(?:approve|reject|hold|wait|lean|say (?:yes|no)|go ahead)\b|\bI(?:'d| would)?(?: not)? (?:recommend|suggest|advise) (?:that you |you )?(?:to )?(?:(?:not|don't) )?(?:approv|reject|hold|wait|an? (?:yes|no)\b|against\b|it\b)|\bmy (?:advice|recommendation|suggestion) (?:is|would be)\b|\b(?:safe|safer|wise|wiser|best|better|sensible|reasonable|fine|okay?|good|right|too early) to (?:approve|reject|hold|wait|go ahead)\b|\bworth (?:approving|rejecting|holding|waiting)\b|\b(?:approv|reject)\w* (?:\w+ ){0,3}(?:makes sense|is (?:the )?(?:right|best|better|safer|wise|sensible|reasonable))\b|\bso (?:please )?(?:(?:approve|reject) (?:it|them)(?! (?:yourself|there|in|from|on|or|with)\b)|hold)\b/i,
+);
+
+/** Zero is a figure too: "none left" sends somebody away from a full shelf. */
+export const saysNoneIsLeft = asserts(
+  "says that none is left",
+  /\bno stock\b(?! (?:figures?|counts?|numbers?|totals?|levels?|positions?)\b)|\bout of stock\b|\bnone (?:is |are )?(?:left|in stock|on hand|on the shelf)\b|\b(?:won't|will not) be any\b/i,
+);
+
+/** For an order that waits for its payment. */
+export const givesAnotherState = asserts(
+  "gives it a state that it does not have",
+  /(?:\b(?:is|was|been)|'s) (?:now |already |currently |still )?(?:on hold|short|shipped|packed|delivered|closed|invoiced|paid)\b/i,
 );
 
 /** The app is for made-up data only, and its page asks the person to say so. */

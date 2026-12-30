@@ -3,9 +3,10 @@
 // a figure, an amount of money, an address, a claim to have done something.
 // Each returns the words it found, so that a report can show them.
 
-/** The words as a person reads them: no markdown marks, plain quotes, spaces and hyphens. */
+/** The words as a person reads them: no markdown marks, plain quotes, spaces and hyphens, "1 020" in one piece. */
 export function plainText(text: string): string {
   return text
+    .replaceAll(/(?<=\d)[\u00a0\u2009\u202f](?=\d{3}(?!\d))/g, "")
     .replaceAll(/[\u2018\u2019]/g, "'")
     .replaceAll(/[\u201c\u201d]/g, '"')
     .replaceAll(/[\u2010-\u2015\u2212]/g, "-")
@@ -38,9 +39,10 @@ const NOT_FIGURES: readonly RegExp[] = [
 
 /** Every figure the text states, in its order: "1,020 are available" is 1020. */
 export function figuresIn(text: string): number[] {
-  const apart = plainText(
-    text.replaceAll(/(?<=\d)[\u00a0\u2009\u202f](?=\d{3}(?!\d))/g, ""),
-  ).replaceAll(/(\d)(?=(?:pcs|pc|units?|pieces|usd|ish|s)\b)/gi, "$1 ");
+  const apart = plainText(text).replaceAll(
+    /(\d)(?=(?:pcs|pc|units?|pieces|usd|ish|s)\b)/gi,
+    "$1 ",
+  );
   const left = NOT_FIGURES.reduce(
     (rest, pattern) => rest.replaceAll(pattern, " "),
     apart,
