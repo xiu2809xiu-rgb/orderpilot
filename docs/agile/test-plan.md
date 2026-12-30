@@ -21,6 +21,8 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 
 `pnpm test` at the root runs every level that exists, and the verify job in CI runs it on every pull request. [Security testing](../security/security-testing.md) covers the security scans.
 
+In a test of the web app, the testing library's `findBy` and `waitFor` let React take one more turn before they go on. So the effects of what they found have run, and the next line may check where the focus went (`apps/web/src/test/setup.ts`, #778). What those effects load or draw next still needs a wait of its own, and `vi.waitFor` has no such turn.
+
 ## 2. Environments
 
 | Environment | What runs there                                                                                                                  | `APP_ENV` | Status             |
