@@ -386,9 +386,10 @@ test.describe("An order's page on a phone", () => {
     await expectNoAxeFaults(page, "main");
 
     await page.goto("/orders/SO-0006?tab=checks");
+    const check = page.locator(".od-check").first();
     // A check that passed is folded until somebody asks for it.
-    await page.getByRole("button", { name: "Details" }).first().click();
-    const table = page.getByRole("region", { name: /, side by side$/ }).first();
+    await check.getByRole("button", { name: "Details", exact: true }).click();
+    const table = check.getByRole("region", { name: /, side by side$/ });
     await expect(table).toBeVisible();
     await expectNoAxeFaults(page, "main");
     await table.focus();

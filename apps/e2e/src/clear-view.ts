@@ -29,10 +29,11 @@ const BESIDE = [
 const GROUNDS = [".df-bar"];
 
 /**
- * A finger's room round a small sign. Nothing is drawn in it, but it reaches
- * over the words beside it: shell.availability.test.ts.
+ * Words under the room that a finger has round a small button. Nothing is drawn
+ * there, but axe takes it for something that hides them. They go over it: with
+ * the button under them, axe calls the button too small to press.
  */
-const REACHES_OVER = [".dx-person-dot"];
+const UNDER_A_BUTTONS_ROOM = [".dx-person .truncate"];
 
 /**
  * Clears the view for axe. The function it gives back leaves the page as it was
@@ -50,7 +51,7 @@ const REACHES_OVER = [".dx-person-dot"];
  */
 export function clearTheView(page: Page): Promise<JSHandle<() => void>> {
   return page.evaluateHandle(
-    ({ away, beside, grounds, reachesOver }) => {
+    ({ away, beside, grounds, under }) => {
       const undo: (() => void)[] = [];
       const set = (el: HTMLElement, name: string, value: string) => {
         const before = el.style.getPropertyValue(name);
@@ -110,7 +111,7 @@ export function clearTheView(page: Page): Promise<JSHandle<() => void>> {
       sheet.textContent = `
         ${away.join(",")} { display: none !important; }
         ${drawn.join(",")} { content: none !important; }
-        ${reachesOver.join(",")} { z-index: -1 !important; }`;
+        ${under.join(",")} { position: relative !important; z-index: 1 !important; }`;
       document.head.append(sheet);
       undo.push(() => {
         sheet.remove();
@@ -145,7 +146,7 @@ export function clearTheView(page: Page): Promise<JSHandle<() => void>> {
       away: AWAY,
       beside: BESIDE,
       grounds: GROUNDS,
-      reachesOver: REACHES_OVER,
+      under: UNDER_A_BUTTONS_ROOM,
     },
   );
 }

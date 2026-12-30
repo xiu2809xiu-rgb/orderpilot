@@ -80,8 +80,10 @@ test.describe("Words in the app's own parts", () => {
     const inside = "[role=dialog]";
     expect(await axeFaults(page, { inside })).toEqual([]);
     await expect(last).not.toBeInViewport();
+    const id = (await last.getAttribute("id")) ?? "no id";
     await makePale(last);
-    expectTooPale(await axeFaults(page, { inside }), await last.innerText());
+    // Its id: axe leaves the words out of an entry with this many attributes.
+    expectTooPale(await axeFaults(page, { inside }), id);
 
     // axe judges the words typed into a field, and an empty one by its room.
     await palette.getByRole("combobox").fill("SO-0006");
@@ -103,6 +105,35 @@ test.describe("Words in the app's own parts", () => {
     await makePale(last);
     // The place, because a word that is explained stands in an element of its own.
     expectTooPale(await axeFaults(page), ".jr-label");
+  });
+
+  test.describe("on a touch screen", () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: LAPTOP });
+
+    test("beside a small button that has room for a finger", async ({
+      page,
+    }) => {
+      await signInAs(page, "SUPPORT");
+      await page.goto("/orders");
+      const role = page.locator(".dx-person .truncate").last();
+      const button = page.locator(".dx-person-dot");
+      await expect(button).toBeVisible();
+      // The room lies over the middle of the word, which is where axe asks.
+      const words = await role.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const { left, right, top, bottom } = range.getBoundingClientRect();
+        return { x: (left + right) / 2, y: (top + bottom) / 2 };
+      });
+      const over = await button.evaluate(
+        (el, { x, y }) => el.contains(document.elementFromPoint(x, y)),
+        words,
+      );
+      expect(over).toBe(true);
+      expect(await axeFaults(page)).toEqual([]);
+      await makePale(role);
+      expectTooPale(await axeFaults(page), await role.innerText());
+    });
   });
 });
 
