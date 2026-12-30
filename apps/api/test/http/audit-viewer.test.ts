@@ -204,7 +204,10 @@ describe("audit viewer: reading the trail over HTTP", () => {
         csrf: true,
       });
       expect(res.status).toBe(404);
-      const refusals = await list("AUDITOR", "?refusalsOnly=true&pageSize=5");
+      const refusals = await list(
+        "SYSTEM_ADMIN",
+        "?refusalsOnly=true&pageSize=5",
+      );
       expect(refusals.body.data[0]).toMatchObject({
         action: "document.delete-refused",
         actorRole: "SUPPORT",

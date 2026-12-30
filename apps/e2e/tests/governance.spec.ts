@@ -28,8 +28,10 @@ import { codeAt, stepOf } from "../src/totp.js";
 // an allowed role sees the action, and a role without the permission sees no
 // button and is refused by the server. After ADR 0058's cut no role reads the
 // matrix without managing it, and a spec may not grant one, because the specs
-// run side by side. So GovernancePage.test.tsx checks the hidden button, and
-// this spec keeps the server's refusal.
+// run side by side. A demo sign-in does read it and never changes it (#730), so
+// this spec checks the missing button there. GovernancePage.test.tsx checks it
+// for a role that may only read, and this spec keeps the refusal of a role that
+// may do neither.
 
 // Warehouse and Logistics hold the same defaults, so if the server ever let
 // this through, the copy would change nothing for the specs beside it.
@@ -105,7 +107,7 @@ test.describe("Governance: the role and permission matrix", () => {
     const allowed = await callAs("SYSTEM_ADMIN", "PUT", cell, body, byPassword);
     expect(allowed.status).toBe(200);
 
-    await signInAs(page, "AUDITOR");
+    // The page is still that demo sign-in's, and it may read the trail.
     await page.goto(`/audit?q=${traceId}`);
     await page.getByRole("button", { name: /^Details of event/ }).click();
     const details = page.getByRole("dialog");
