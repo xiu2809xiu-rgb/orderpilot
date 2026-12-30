@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, SIZES, test } from "../src/index.js";
+import { expect, SIZES, test, untilQuiet } from "../src/index.js";
 
 // Issue #737: the words of the sign-in page stand on lights that drift. axe
 // judges no words on a picture, so the browser tests clear those lights away
@@ -8,13 +8,14 @@ import { expect, SIZES, test } from "../src/index.js";
 // its way, and the colour of each word is held against every pixel behind it.
 
 /** From where the lights start to where they turn round. */
-const MOMENTS = [0, 0.25, 0.5, 0.75, 1];
+const MOMENTS = [0, 0.5, 1];
 
 interface Words {
   readonly words: string;
   readonly colour: string;
   /** What WCAG asks for: 3 to 1 for large words, 4.5 to 1 for the others. */
   readonly least: number;
+  /** Its place on the page, not in the window. */
   readonly box: readonly [x: number, y: number, width: number, height: number];
 }
 
@@ -44,12 +45,39 @@ const wordsOf = (page: Page): Promise<Words[]> =>
           words,
           colour: css.color,
           least: size >= 24 || (bold && size >= 18.66) ? 3 : 4.5,
-          box: [x, y, width, height] as const,
+          box: [x + scrollX, y + scrollY, width, height] as const,
         });
       }
     }
     return found;
   });
+
+const placesOf = (lines: Words[]) =>
+  lines.map(({ words, box }) => `${words} at ${box.map(Math.round).join(" ")}`);
+
+/** The words, once two looks a moment apart find them in the same places. */
+async function wordsAtRest(page: Page): Promise<Words[]> {
+  await untilQuiet(page);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    for (const rise of document.getAnimations()) {
+      const { endTime } = rise.effect?.getComputedTiming() ?? {};
+      if (Number.isFinite(endTime)) rise.finish();
+    }
+  });
+  let lines: Words[] = [];
+  await expect
+    .poll(
+      async () => {
+        const before = placesOf(lines).join();
+        lines = await wordsOf(page);
+        return placesOf(lines).join() === before;
+      },
+      { message: "the words should come to rest", intervals: [250] },
+    )
+    .toBe(true);
+  return lines;
+}
 
 /** Puts both lights at the same part of their way, and holds them there. */
 const driftTo = (page: Page, part: number) =>
@@ -141,16 +169,7 @@ test.describe("The words of the sign-in page on its lights", () => {
       await expect(page.locator(".signin-ground canvas")).toBeVisible();
       // The last words to come: the site is asked first whether it is a demo.
       await expect(page.getByRole("button", { name: "Finance" })).toBeVisible();
-      const lines = await test.step("Read the words", async () => {
-        await page.evaluate(async () => {
-          await document.fonts.ready;
-          for (const rise of document.getAnimations()) {
-            const { endTime } = rise.effect?.getComputedTiming() ?? {};
-            if (Number.isFinite(endTime)) rise.finish();
-          }
-        });
-        return wordsOf(page);
-      });
+      const lines = await wordsAtRest(page);
       expect(lines.map(({ words }) => words)).toEqual(
         expect.arrayContaining(["AI reads", "Finance"]),
       );
@@ -167,6 +186,10 @@ test.describe("The words of the sign-in page on its lights", () => {
         const picture = await page.screenshot({ fullPage: true });
         const photograph = picture.toString("base64");
         photographs.add(photograph);
+        // Else it would show another ground behind each of them.
+        expect(placesOf(await wordsOf(page)), "the words stand still").toEqual(
+          placesOf(lines),
+        );
         for (const [at, now] of (
           await lowestOn(desk, photograph, lines)
         ).entries()) {

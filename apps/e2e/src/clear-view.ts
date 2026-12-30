@@ -29,6 +29,12 @@ const BESIDE = [
 const GROUNDS = [".df-bar"];
 
 /**
+ * A finger's room round a small sign. Nothing is drawn in it, but it reaches
+ * over the words beside it: shell.availability.test.ts.
+ */
+const REACHES_OVER = [".dx-person-dot"];
+
+/**
  * Clears the view for axe. The function it gives back leaves the page as it was
  * found.
  *
@@ -44,7 +50,7 @@ const GROUNDS = [".df-bar"];
  */
 export function clearTheView(page: Page): Promise<JSHandle<() => void>> {
   return page.evaluateHandle(
-    ({ away, beside, grounds }) => {
+    ({ away, beside, grounds, reachesOver }) => {
       const undo: (() => void)[] = [];
       const set = (el: HTMLElement, name: string, value: string) => {
         const before = el.style.getPropertyValue(name);
@@ -103,7 +109,8 @@ export function clearTheView(page: Page): Promise<JSHandle<() => void>> {
       const sheet = document.createElement("style");
       sheet.textContent = `
         ${away.join(",")} { display: none !important; }
-        ${drawn.join(",")} { content: none !important; }`;
+        ${drawn.join(",")} { content: none !important; }
+        ${reachesOver.join(",")} { z-index: -1 !important; }`;
       document.head.append(sheet);
       undo.push(() => {
         sheet.remove();
@@ -134,6 +141,11 @@ export function clearTheView(page: Page): Promise<JSHandle<() => void>> {
         for (const back of undo.reverse()) back();
       };
     },
-    { away: AWAY, beside: BESIDE, grounds: GROUNDS },
+    {
+      away: AWAY,
+      beside: BESIDE,
+      grounds: GROUNDS,
+      reachesOver: REACHES_OVER,
+    },
   );
 }

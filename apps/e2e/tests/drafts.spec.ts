@@ -25,6 +25,15 @@ async function sampleOrder(page: Page): Promise<string> {
 async function expectAccessible(page: Page, selector: string): Promise<void> {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
+    // The page follows its device a moment later, and has its new colours in
+    // the frame after that.
+    await expect(page.locator("html")).toHaveCSS("color-scheme", scheme);
+    await page.evaluate(
+      () =>
+        new Promise((drawn) => {
+          requestAnimationFrame(() => requestAnimationFrame(drawn));
+        }),
+    );
     await expectNoAxeFaults(page, selector);
   }
   await page.emulateMedia({ colorScheme: "light" });

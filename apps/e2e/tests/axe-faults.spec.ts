@@ -33,33 +33,41 @@ function expectTooPale(faults: readonly string[], ...places: string[]) {
 }
 
 test.describe("Words in the app's own parts", () => {
-  test("in a list, on the first screen, below it, and in the bar over it", async ({
-    page,
-  }) => {
-    await signInAs(page, "SUPPORT");
-    await page.goto("/orders?source=sample");
-    const numbers = page.getByRole("link", { name: /^SO-\d{4}$/ });
-    const first = numbers.first();
-    const last = numbers.last();
-    await expect(first).toBeVisible();
-    expect(await axeFaults(page)).toEqual([]);
+  for (const colorScheme of ["light", "dark"] as const) {
+    test.describe(`in the ${colorScheme} theme`, () => {
+      test.use({ colorScheme });
 
-    // Some words are under the bar now, which is not a fault of theirs.
-    await page.locator("main tbody tr").first().getByRole("checkbox").click();
-    const ticked = page.getByText("1 ticked");
-    await expect(ticked).toBeVisible();
-    expect(await axeFaults(page)).toEqual([]);
+      test("in a list, on the first screen, below it, and in the bar over it", async ({
+        page,
+      }) => {
+        await signInAs(page, "SUPPORT");
+        await page.goto("/orders?source=sample");
+        const numbers = page.getByRole("link", { name: /^SO-\d{4}$/ });
+        const first = numbers.first();
+        const last = numbers.last();
+        await expect(first).toBeVisible();
+        expect(await axeFaults(page)).toEqual([]);
 
-    const box = await last.boundingBox();
-    expect(box?.y).toBeGreaterThan(LAPTOP.height);
-    for (const words of [first, last, ticked]) await makePale(words);
-    expectTooPale(
-      await axeFaults(page),
-      await first.innerText(),
-      await last.innerText(),
-      await ticked.innerText(),
-    );
-  });
+        // A chosen row has a light of its own, and some words are under the bar
+        // now, which is not a fault of theirs.
+        const row = page.locator("main tbody tr").first();
+        await row.getByRole("checkbox").click();
+        const ticked = page.getByText("1 ticked");
+        await expect(ticked).toBeVisible();
+        expect(await axeFaults(page)).toEqual([]);
+
+        const box = await last.boundingBox();
+        expect(box?.y).toBeGreaterThan(LAPTOP.height);
+        for (const words of [first, last, ticked]) await makePale(words);
+        expectTooPale(
+          await axeFaults(page),
+          await first.innerText(),
+          await last.innerText(),
+          await ticked.innerText(),
+        );
+      });
+    });
+  }
 
   test("in a dialog, down to the end of its list", async ({ page }) => {
     await signInAs(page, "SUPPORT");
@@ -74,6 +82,13 @@ test.describe("Words in the app's own parts", () => {
     await expect(last).not.toBeInViewport();
     await makePale(last);
     expectTooPale(await axeFaults(page, { inside }), await last.innerText());
+
+    // axe judges the words typed into a field, and an empty one by its room.
+    await palette.getByRole("combobox").fill("SO-0006");
+    await expect(
+      palette.getByRole("option", { name: /SO-0006/ }),
+    ).toBeVisible();
+    expect(await axeFaults(page, { inside })).toEqual([]);
   });
 
   test("in a strip that a phone has to push along", async ({ page }) => {
@@ -86,7 +101,8 @@ test.describe("Words in the app's own parts", () => {
     const box = await last.boundingBox();
     expect(box?.x).toBeGreaterThan(PHONE.width);
     await makePale(last);
-    expectTooPale(await axeFaults(page), await last.innerText());
+    // The place, because a word that is explained stands in an element of its own.
+    expectTooPale(await axeFaults(page), ".jr-label");
   });
 });
 
@@ -235,6 +251,30 @@ test.describe("On a page made up for it", () => {
     expect(await axeFaults(page)).toEqual([]);
   });
 
+  test("the name of a group does not count once all that it names is off", async ({
+    page,
+  }) => {
+    const named = (second: string) => `
+      <div class="around">
+        <p id="name">What is <b>this file</b>?</p>
+      </div>
+      <div role="group" aria-labelledby="name" aria-disabled="true"></div>
+      <div role="group" aria-labelledby="name" ${second}></div>`;
+    // Too pale, and axe is silent: nobody can answer the question now.
+    const pale = "#name { color: #ccc }";
+    await show(page, named(`aria-disabled="true"`), pale);
+    expect(await axeFaults(page)).toEqual([]);
+    await show(page, named(""), pale);
+    expectTooPale(await axeFaults(page), "What is", "<b>this file</b>");
+    // Out of everybody's reach, so that axe is silent for another reason.
+    const cutOff = `.around { width: 200px; overflow: hidden }
+      #name { margin-left: 300px }`;
+    await show(page, named(""), cutOff);
+    expect(await axeFaults(page)).toEqual([
+      'axe says nothing of the colour of <p class=""> "What is this file?"; <b class=""> "this file"',
+    ]);
+  });
+
   test("a message that comes or goes while axe looks does not count", async ({
     page,
   }) => {
@@ -343,6 +383,35 @@ test.describe("On a page made up for it", () => {
     expect(await axeFaults(page, { inside: "[role=dialog]" })).toEqual([]);
   });
 
+  test("a message under an open dialog's dark sheet does not count, and one in the dialog does", async ({
+    page,
+  }) => {
+    const over = (mark: string, ground = "#fff") => `
+      <main ${mark}><p>Behind</p></main>
+      <div style="position: fixed; bottom: 0">
+        <p aria-live="polite">Saved</p>
+        <p aria-live="polite" class="cut">Sent</p>
+      </div>
+      <div style="position: fixed; inset: 0; background: rgb(0 0 0 / 0.5)"></div>
+      <div role="dialog" aria-label="Open" style="position: fixed; inset: 0 0 auto; background: ${ground}">
+        <p aria-live="polite">Sending</p>
+      </div>`;
+    // Radix leaves out what a screen reader is to hear, so it stays unmarked.
+    const css = `.cut { width: 1px; overflow: hidden; text-indent: 9px }`;
+    const away = `aria-hidden="true" data-aria-hidden="true"`;
+    await show(page, over(away), css);
+    expect(await axeFaults(page)).toEqual([]);
+    await show(page, over(""), css);
+    expect(await axeFaults(page)).toEqual([
+      expect.stringMatching(/cannot judge color-contrast.*Saved/),
+      expect.stringMatching(/says nothing of.*Sent/),
+    ]);
+    await show(page, over(away, "linear-gradient(#fff, #eee)"), css);
+    expect(await axeFaults(page)).toEqual([
+      expect.stringMatching(/cannot judge color-contrast.*Sending/),
+    ]);
+  });
+
   test("a broken rule counts outside the part that was asked about", async ({
     page,
   }) => {
@@ -364,17 +433,43 @@ test.describe("On a page made up for it", () => {
     ]);
   });
 
-  test("buttons too small to press are a fault, a rule that axe leaves off by itself", async ({
+  test("a long list may do without a stop for Tab only while it is open", async ({
     page,
   }) => {
     await show(
       page,
-      `<button aria-label="One"></button><button aria-label="Two"></button>`,
-      `button { width: 12px; height: 12px; padding: 0; border: 0 }`,
+      `<div role="listbox" aria-label="Open" style="height: 100px; overflow: hidden auto">
+        ${'<p role="option" aria-selected="false" tabindex="-1">One of many</p>'.repeat(20)}
+      </div>`,
     );
+    const inside = "[role=listbox]";
+    expect(await axeFaults(page, { inside, menuOpen: true })).toEqual([]);
+    expect(await axeFaults(page, { inside })).toEqual([
+      expect.stringContaining("axe cannot judge scrollable-region-focusable"),
+    ]);
+  });
+
+  test("buttons too small to press are a fault, but for the marks over a document's page", async ({
+    page,
+  }) => {
+    const small = (each: string) =>
+      show(
+        page,
+        `<button aria-label="One" ${each}></button>
+        <button aria-label="Two" ${each}></button>`,
+        `button { width: 12px; height: 12px; padding: 0; border: 0 }`,
+      );
+    await small("");
     expect(await axeFaults(page)).toEqual([
       expect.stringContaining("axe finds target-size"),
     ]);
+    // Out of the way of Tab, axe asks whether it is meant to be pressed at all.
+    await small(`tabindex="-1"`);
+    expect(await axeFaults(page)).toEqual([
+      expect.stringContaining("axe cannot judge target-size"),
+    ]);
+    await small(`tabindex="-1" class="dx-box"`);
+    expect(await axeFaults(page)).toEqual([]);
   });
 
   test("a list that is not open does not pass unseen", async ({ page }) => {

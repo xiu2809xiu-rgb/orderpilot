@@ -31,12 +31,19 @@ for (const { size, use } of SIZES) {
   test.describe(size, () => {
     test.use(use);
 
-    for (const tab of ["documents", "checks"]) {
-      test(`the ${tab} of an order`, async ({ page, picture }) => {
-        await openPage(page, "SUPPORT", `/orders/SO-0006?tab=${tab}`);
-        await picture(`words-${tab}-${size}`);
-      });
-    }
+    test("the documents of an order", async ({ page, picture }) => {
+      await openPage(page, "SUPPORT", "/orders/SO-0006?tab=documents");
+      await picture(`words-documents-${size}`, page.getByRole("tabpanel"));
+    });
+
+    test("a check of an order", async ({ page, picture }) => {
+      await openPage(page, "SUPPORT", "/orders/SO-0006?tab=checks");
+      const check = page.locator(".od-check").first();
+      await check.getByRole("button", { name: "Details" }).click();
+      const table = check.getByRole("region", { name: /, side by side$/ });
+      await expect(table).toBeVisible();
+      await picture(`words-check-${size}`, check);
+    });
 
     test("a long search", async ({ page, picture }) => {
       await openPage(page, "SUPPORT", "/orders");

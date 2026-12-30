@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { clearTheView } from "./clear-view.js";
-import { withoutAnswer, wordsIn } from "./judged-words.js";
+import { KEPT_AWAY, withoutAnswer, wordsIn } from "./judged-words.js";
 
 // The one place that runs axe in the browser tests: eslint.config.js holds that.
 
@@ -52,13 +52,20 @@ function told(what: string, { id, help, nodes }: Rule): string {
   return `axe ${what} ${id} (${help}) at ${few(places)}`;
 }
 
-/**
- * Words drawn in a gradient, whose colour axe cannot read. tokens.test.ts holds
- * the large ones at 3 to 1 along their whole length, and at 4.5 to 1 the two
- * inks that the light over an answer on its way passes between.
- */
-function isMeasuredElsewhere(spot: Spot): boolean {
+/** What axe leaves to a person to decide, where a test decides it. */
+function isDecided(rule: string, spot: Spot, menuOpen: boolean): boolean {
   const tag = /^<[^>]*>/.exec(spot.html)?.[0] ?? "";
+  if (rule === "target-size") {
+    // The marks over a document's page are as large as the words they lie on.
+    // Each does what its row in the list beside it does, which WCAG 2.5.8 takes
+    // for enough: FieldsFound.test.tsx.
+    return tag.includes("dx-box");
+  }
+  // A long list needs no stop for Tab while its arrow keys push it along.
+  if (rule === "scrollable-region-focusable") return menuOpen;
+  // Words drawn in a gradient, whose colour axe cannot read. tokens.test.ts
+  // holds the large ones at 3 to 1 along their whole length, and at 4.5 to 1 the
+  // two inks that the light over an answer on its way passes between.
   const { messageKey, expectedContrastRatio } = reading(spot);
   if (messageKey !== "bgGradient") return false;
   if (tag.includes("kit-shiny-text")) return true;
@@ -67,30 +74,32 @@ function isMeasuredElsewhere(spot: Spot): boolean {
 
 /**
  * What axe could not judge, less what does not count: what an open dialog or
- * menu keeps from everybody, which Radix marks, and what stands outside
- * `inside`.
+ * menu keeps from everybody, and what stands outside `inside`.
  */
 async function leftOpen(
   page: Page,
   rules: Rule[],
-  inside: string,
+  { inside, menuOpen }: { inside: string; menuOpen: boolean },
 ): Promise<Rule[]> {
   const away = await page.evaluate(
-    ([names, part]) =>
+    ([names, part, keptAway]) =>
       names.filter((name) => {
         const el = document.querySelector(name);
-        return (
-          el && (!el.closest(part) || el.closest('[data-aria-hidden="true"]'))
-        );
+        return el && (!el.closest(part) || el.closest(keptAway));
       }),
-    [rules.flatMap(({ nodes }) => nodes.map(selectorOf)), inside] as const,
+    [
+      rules.flatMap(({ nodes }) => nodes.map(selectorOf)),
+      inside,
+      KEPT_AWAY,
+    ] as const,
   );
   return rules
     .map((rule) => ({
       ...rule,
       nodes: rule.nodes.filter(
         (spot) =>
-          !away.includes(selectorOf(spot)) && !isMeasuredElsewhere(spot),
+          !away.includes(selectorOf(spot)) &&
+          !isDecided(rule.id, spot, menuOpen),
       ),
     }))
     .filter(({ nodes }) => nodes.length > 0);
@@ -108,7 +117,8 @@ interface Look {
    * A select or a menu is open. Radix hides the rest of the page from a screen
    * reader meanwhile, and axe objects that its buttons could still take the
    * keyboard's place, which it says of no open dialog. They could not: the
-   * caller shows that Tab stays in the list.
+   * caller shows that Tab stays in the list, and that the arrow keys reach all
+   * of it.
    */
   menuOpen?: boolean;
 }
@@ -148,7 +158,7 @@ export async function axeFaults(
       .flatMap(({ nodes }) => nodes)
       .map(selectorOf);
     const silent = await withoutAnswer(words, answered);
-    const open = await leftOpen(page, incomplete, inside);
+    const open = await leftOpen(page, incomplete, { inside, menuOpen });
     return [
       ...violations.map((rule) => told("finds", rule)),
       ...open.map((rule) => told("cannot judge", rule)),
