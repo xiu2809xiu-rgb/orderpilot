@@ -92,9 +92,13 @@ Where to record an accepted or dismissed finding:
 
 ### Accepted and dismissed findings
 
-None today. The last accepted finding, GHSA-g3hv-75wg-m249 (minimatch below 11.0.1, moderate), was accepted on 2026-10-31, renewed once, and left `osv-scanner.toml` and the `audit.ignore` list of `pnpm-workspace.yaml` on 2026-12-02: a forced version now moves the ESLint tools from minimatch 10 to 11 (11.0.10 since 2026-12-10, for GHSA-3924-r96c-gp9w), and the whole lint run passes on it.
+| Finding                                                                                           | Tool        | Outcome  | Reason                                                                                                                                                                                                                                                                                                       | Recorded   | Review                                                     |
+| ------------------------------------------------------------------------------------------------- | ----------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ---------------------------------------------------------- |
+| [GHSA-p9q2-3w37-w9wr](https://osv.dev/GHSA-p9q2-3w37-w9wr): minimatch 11.0.0 to 11.0.24, moderate | OSV-Scanner | Accepted | A glob pattern made for it takes seconds to compile. Here minimatch only gets patterns that we or our tools write, and nothing a user sends. The first fixed version came out on 2026-12-25, and our 7-day rule lets it in from 2027-01-02 ([#761](https://github.com/xiu2809xiu-rgb/orderpilot/issues/761)) | 2026-12-30 | 2027-01-02; the scan fails again by itself from 2027-01-06 |
 
-When a finding is accepted or dismissed, record it here in a table with these columns: Finding, Tool, Outcome, Reason, Recorded, Review.
+The one before it, GHSA-g3hv-75wg-m249 (minimatch below 11.0.1, moderate), was accepted on 2026-10-31, renewed once, and left `osv-scanner.toml` and the `audit.ignore` list of `pnpm-workspace.yaml` on 2026-12-02, when a forced version moved the ESLint tools from minimatch 10 to 11.
+
+When a finding is accepted or dismissed, it gets a row in this table, and it leaves the table when its fix is in.
 
 ## Private for a while, and public again
 
