@@ -66,7 +66,7 @@ yes to all four, commit the plan on its own
 ### First pull request: the flow
 
 1. **The state machine.** `domain/spr-state-machine.ts` and its tests: every legal move, every illegal one refused.
-2. **The record.** `SprRecordRepository` also stores an SPR with no order: the item, the vendor, the quantity, the unit cost, the reason, the date needed, the stock figures, who raised it and who routed it. The amount is the quantity times the unit cost, worked out here. `ordered` and `shortfall` in the shared `sprBasisSchema` become nullable, null when no order is behind the SPR.
+2. **The record.** `SprRecordRepository` also stores an SPR with no order: the item, the vendor, the quantity, the unit cost, the reason, the date needed, the stock figures, who raised it and who routed it. The amount is the quantity times the unit cost, worked out here. `ordered` and `shortfall` in the shared `sprBasisSchema` become nullable, null when no order is behind the SPR. `SPR_STAGES` gets a value for each new step, such as with the coordinator and handed back, because its three (suggested, with approvers, decided) cannot say them. The samples keep those three.
 3. **The port.** `SprHandoff.submitted(...)`, shaped like area 1's `OrderHandoff`: called inside the caller's transaction, a repeat changes nothing, a refusal rolls the caller's write back, and no refusal names a cost. It comes with a contract test that Richie's side can run. The same call sends a corrected SPR again after a rejection.
 4. **The commands.** `SprFlowService` runs the machine in one transaction with the record, the tasks and the audit row. New routes, each with a `.http` request:
    - `POST /workflows/sprs/:recordNo/route` and `.../hand-back` (`spr.route`);
