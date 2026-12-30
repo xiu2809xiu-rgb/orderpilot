@@ -715,19 +715,31 @@ describe("ApiClient, for a page that may be somebody else's by now", () => {
     expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
   });
 
-  it("does not send it again either when they signed in at this very tab", async () => {
-    const { client, fetchMock, cookies } = supportsTab([
-      () => {
-        // The answer of their sign-in was here before the refusal.
-        cookies.op_csrf = "theirs";
-        client.markSessionStarted(other.user.id);
-        return over();
+  it.each([
+    ["while this session was open", () => undefined],
+    [
+      "after this session had ended",
+      (client: ApiClient) => {
+        client.markSessionEnded();
       },
-      me(other),
-    ]);
-    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
-    expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel", "/auth/me"]);
-  });
+    ],
+  ])(
+    "does not send it again either when they signed in at this very tab, %s",
+    async (_when, before) => {
+      const { client, fetchMock, cookies } = supportsTab([
+        () => {
+          // The answer of their sign-in was here before the refusal.
+          cookies.op_csrf = "theirs";
+          client.markSessionStarted(other.user.id);
+          return over();
+        },
+        me(other),
+      ]);
+      before(client);
+      await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+      expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel", "/auth/me"]);
+    },
+  );
 
   it.each([
     [

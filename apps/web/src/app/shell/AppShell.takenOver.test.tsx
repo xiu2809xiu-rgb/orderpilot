@@ -80,6 +80,8 @@ describe("a tab that is left open, when somebody else signs in at another", () =
     const user = userEvent.setup();
     const { signInElsewhere, changes, router } = supportOpens(ORDER);
     const box = await quantity();
+    // A page that opens takes the keyboard from nobody.
+    expect(document.body).toHaveFocus();
     await user.clear(box);
     await user.type(box, "5");
     signInElsewhere("FINANCE");
@@ -103,6 +105,20 @@ describe("a tab that is left open, when somebody else signs in at another", () =
     expect(
       Object.keys(localStorage).filter((key) => key.includes(".order.")),
     ).toEqual([`op.draft.${SUPPORT}.order.${NEW_ORDER_NO}`]);
+  });
+
+  it("leaves the keyboard where it is when that is outside the page", async () => {
+    const { signInElsewhere } = supportOpens(ORDER);
+    await quantity();
+    const search = screen.getByRole("button", { name: /Search or jump to/ });
+    act(() => {
+      search.focus();
+    });
+    signInElsewhere("FINANCE");
+    await act(() => apiClient.catchUp());
+
+    await saysWhose("You are now Grace Ong, Finance");
+    expect(search).toHaveFocus();
   });
 
   it("closes a question that is still open in it", async () => {

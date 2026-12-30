@@ -1,9 +1,10 @@
 import { ROLES } from "@orderpilot/shared";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { sessionFor } from "@/test/fixtures";
 import {
   announceStay,
+  landAs,
   landingAfterSwitch,
   onStay,
   startAsNewRole,
@@ -89,6 +90,42 @@ describe("where a role change lands", () => {
         mayRead ? "/orders/SO-0001" : "/",
       );
     }
+  });
+});
+
+describe("landing as the new person", () => {
+  const finance = sessionFor("FINANCE");
+
+  it("goes Home, once what was kept for the person before is gone", async () => {
+    forgetKeptLists.mockClear();
+    const client = clientForTest();
+    client.setQueryData(["orders"], "Priya's orders");
+    const found: unknown[] = [];
+    await landAs(finance, {
+      client,
+      pathname: "/workflows",
+      navigate: (to) => {
+        found.push(
+          to,
+          client.getQueryData(["orders"]),
+          forgetKeptLists.mock.calls.length,
+        );
+      },
+    });
+    expect(found).toEqual(["/", undefined, 1]);
+  });
+
+  it("stays on one order's page, and says so", async () => {
+    const stayed = vi.fn();
+    onTestFinished(onStay(stayed));
+    const navigate = vi.fn();
+    await landAs(finance, {
+      client: clientForTest(),
+      pathname: "/orders/SO-0001",
+      navigate,
+    });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(stayed).toHaveBeenCalledExactlyOnceWith("/orders/SO-0001");
   });
 });
 

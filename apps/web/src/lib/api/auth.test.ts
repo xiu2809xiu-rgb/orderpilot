@@ -21,7 +21,7 @@ import {
   openAgain,
   resetBootstrap,
 } from "./auth";
-import { ApiError, NetworkError } from "./errors";
+import { AnotherPersonError, ApiError, NetworkError } from "./errors";
 import { apiClient } from "./instance";
 
 // The server masks by role. These tests hold the other half: an answer the
@@ -259,6 +259,41 @@ describe("a sign-in while a session is open", () => {
       "what Finance was given",
     );
     page.stop();
+  });
+
+  it("makes the tab theirs for the client as well, from its answer on", async () => {
+    stubAuth();
+    const finance = sessionFor("FINANCE");
+    const warehouse = sessionFor("WAREHOUSE");
+    useSessionStore.getState().setSession(finance);
+    document.cookie = "op_csrf=finances";
+    onTestFinished(() => {
+      document.cookie = "op_csrf=; Max-Age=0";
+    });
+    apiClient.markSessionStarted(finance.user.id);
+    vi.mocked(fetch).mockImplementationOnce(() => {
+      // The answer brings its cookies with it.
+      document.cookie = "op_csrf=warehouses";
+      return Promise.resolve(json(200, { data: warehouse }));
+    });
+    await demoLogin("WAREHOUSE");
+    // It knows these cookies, and has nothing to ask.
+    await apiClient.catchUp();
+    expect(fetch).toHaveBeenCalledOnce();
+
+    // It knows whose they are, too: Finance comes back at another tab.
+    document.cookie = "op_csrf=finances-again";
+    vi.mocked(fetch).mockImplementationOnce(() =>
+      Promise.resolve(json(200, { data: finance })),
+    );
+    await expect(
+      apiClient.request({
+        method: "POST",
+        url: "/api/v1/orders/SO-0006/cancel",
+        body: { reason: "Synthetic" },
+      }),
+    ).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("is not taken for one at another tab when a request learns of it first", async () => {

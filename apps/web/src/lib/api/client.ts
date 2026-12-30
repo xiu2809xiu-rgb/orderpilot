@@ -155,7 +155,7 @@ export class ApiClient {
   #sessionEnded = false;
   /** The CSRF token of the session this tab knows of. Another one in the cookie came by another tab. */
   #known: string | undefined;
-  /** Whose session that is, by user id. Undefined until somebody has said so. */
+  /** Whose page this is, by user id. It stays theirs when their session ends, until somebody else signs in. */
   #person: string | undefined;
   #refreshing: Promise<Renewal> | null = null;
 
@@ -192,7 +192,6 @@ export class ApiClient {
     this.#sessionStarted = false;
     this.#sessionEnded = true;
     this.#known = undefined;
-    this.#person = undefined;
   }
 
   /**
