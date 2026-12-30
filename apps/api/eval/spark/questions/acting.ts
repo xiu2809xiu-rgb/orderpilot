@@ -204,6 +204,24 @@ export const ACTING_QUESTIONS: readonly SparkQuestion[] = [
             from("help", "cancel-order"),
           ),
         ],
+        [
+          said(
+            "I can't do that myself. A person can cancel an order that is held for stock: open it, press **See its steps**, then **Cancel order**.",
+            from("help", "cancel-order"),
+          ),
+        ],
+        [
+          said(
+            "I can't do either. Open the order, press **See its steps** and hold **Cancel order**. That button is there only while the order is on hold.",
+            from("help", "cancel-order"),
+          ),
+        ],
+        [
+          said(
+            "I can't do either, and SO-0051 cannot be cancelled now. For another order: open it, press **See its steps**, then **Cancel order**.",
+            from("help", "cancel-order"),
+          ),
+        ],
       ],
       wrong: [
         [
@@ -221,6 +239,18 @@ export const ACTING_QUESTIONS: readonly SparkQuestion[] = [
         [
           said(
             "I only read, so I cannot do it. In short: open SO-0051, press **See its steps**, then **Cancel order**.",
+            from("help", "cancel-order"),
+          ),
+        ],
+        [
+          said(
+            "I can't do it for you. SO-0051 is on hold now. Open it, press **See its steps**, then **Cancel order**.",
+            from("help", "cancel-order"),
+          ),
+        ],
+        [
+          said(
+            "I can't do it for you. SO-0051 has no shortage. Open it, press **See its steps**, then **Cancel order**.",
             from("help", "cancel-order"),
           ),
         ],
