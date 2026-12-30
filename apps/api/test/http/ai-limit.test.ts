@@ -264,6 +264,8 @@ describe("a real provider with its call limit at 0", () => {
       callLimit: 0,
       costLimitUsd: "5.00",
       costEstimated: false,
+      priceInputUsdPerMtok: "0",
+      priceOutputUsdPerMtok: "0",
     });
     expect((await call(t, null, "get", USAGE_TODAY)).status).toBe(401);
     const support = await demoSignIn(t, "SUPPORT");
@@ -375,6 +377,8 @@ describe("a real provider with its cost limit reached", () => {
       costUsd: "0.0100",
       costLimitUsd: "0.01",
       costEstimated: true,
+      priceInputUsdPerMtok: "1",
+      priceOutputUsdPerMtok: "0",
     });
   });
 });

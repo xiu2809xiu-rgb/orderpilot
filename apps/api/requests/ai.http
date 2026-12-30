@@ -13,6 +13,8 @@ GET {{baseUrl}}/api/v1/ai/status
 ### Needs settings.manage. The status above stays open to every role and holds no figure.
 ### data.mock is true for the mock, which has no limit. data.readable is false when the day's use
 ### could not be read: real calls are then refused. data.costEstimated is false when no prices are set.
+### data.priceInputUsdPerMtok and data.priceOutputUsdPerMtok are the prices of a call that reads text, as they
+### are set on the server ("0" when none is). pnpm eval:spark says from them what a run may cost.
 GET {{baseUrl}}/api/v1/ai/usage-today
 
 ### Refused (403): any other role than the System admin. The refusal is audited.
