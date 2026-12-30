@@ -4,19 +4,39 @@ import {
   QueryClient,
   QueryObserver,
 } from "@tanstack/react-query";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getOrdersListQueryKey,
   getOrdersOneQueryKey,
 } from "@/lib/api/generated/endpoints/orders/orders";
+import { ApiError } from "./api/errors";
+import { REST_AFTER_MS } from "./presence";
 import { createQueryClient, forgetShown } from "./query";
 
 function clientForTest(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
+describe("a request that fails", () => {
+  it.each([
+    [3, "the server is away", new ApiError("INTERNAL_ERROR", "", 503, "t")],
+    [3, "no answer came", new TypeError("Failed to fetch")],
+    [1, "the server said no", new ApiError("FORBIDDEN", "", 403, "t")],
+  ])("is sent %i times in all when %s", async (times, _why, error) => {
+    const ask = vi.fn(() => Promise.reject(error));
+    const asked = createQueryClient().query({
+      queryKey: ["anything"],
+      queryFn: ask,
+      retryDelay: 0,
+    });
+    await expect(asked).rejects.toBe(error);
+    expect(ask).toHaveBeenCalledTimes(times);
+  });
+});
+
 describe("back on the network", () => {
-  it("asks for the lists again, and leaves a page about one record as it is", async () => {
+  /** A page shows the three, and the network goes away and comes back: what is asked for then. */
+  async function comeBack(): Promise<string[]> {
     const client = createQueryClient();
     client.mount();
     const asked: string[] = [];
@@ -41,15 +61,30 @@ describe("back on the network", () => {
     onlineManager.setOnline(false);
     onlineManager.setOnline(true);
 
-    // The last of the three was asked for, so the one before it had its turn.
-    await vi.waitFor(() => {
-      expect(asked).toContain("what is not live");
-    });
-    expect(asked).toEqual(["the list", "what is not live"]);
+    await vi.advanceTimersByTimeAsync(1_000);
     stops.forEach((stop) => {
       stop();
     });
     client.unmount();
+    return asked;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // Somebody is at the page.
+    window.dispatchEvent(new Event("pointermove"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("asks again for what is not live, and leaves the rest to the live updates", async () => {
+    expect(await comeBack()).toEqual(["what is not live"]);
+  });
+
+  it("asks for nothing while nobody is there", async () => {
+    vi.setSystemTime(Date.now() + REST_AFTER_MS);
+    expect(await comeBack()).toEqual([]);
   });
 });
 

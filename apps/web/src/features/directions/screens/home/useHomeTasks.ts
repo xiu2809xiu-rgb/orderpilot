@@ -4,7 +4,6 @@ import { storedTasksApi } from "@/features/workflows/storedTasks";
 import { useWorkflowsMyTasks } from "@/lib/api/generated/endpoints/workflows/workflows";
 import { useCountInStep } from "@/lib/useCountInStep";
 import { useFirstWait } from "@/lib/useFirstWait";
-import { KEEP_FRESH } from "@/lib/useListCount";
 
 /** Most tasks of one source the home screen reads at once: more than any role has open in the data set. */
 const LOADED = 50;
@@ -40,23 +39,19 @@ export function byDueTime(tasks: readonly WorkflowTask[]): WorkflowTask[] {
  * after them the samples', each earliest due first. The timeline and the focus
  * that follows a finished task read this one order, so a sample is never put
  * above work. The two are asked for apart, so that no number of
- * samples can crowd a real task out of the answer. The work follows what other
- * people do, and the number in the menu with it.
+ * samples can crowd a real task out of the answer. The number in the menu goes
+ * with the work.
  */
 export function useHomeTasks(enabled: boolean) {
   const work = useWorkflowsMyTasks(
     { source: "stored", pageSize: LOADED },
-    { query: { ...KEEP_FRESH, enabled } },
+    { query: { enabled } },
   );
   const made = useWorkflowsMyTasks(
     { source: "sample", pageSize: LOADED },
     { query: { enabled } },
   );
-  useCountInStep(storedTasksApi(), {
-    count: work.data?.meta,
-    updatedAt: work.dataUpdatedAt,
-    refetch: work.refetch,
-  });
+  useCountInStep(storedTasksApi(), work, work.data?.meta);
   // Without the samples the page still shows the work, and asking for them
   // again must not take the work away.
   const samplesComing = useFirstWait(made.isPending);

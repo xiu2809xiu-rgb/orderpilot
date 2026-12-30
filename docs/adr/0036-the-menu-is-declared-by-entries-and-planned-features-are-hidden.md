@@ -4,6 +4,7 @@
 - **Date:** 2026-11-02
 - **Amended:** 27 Dec 2026 ([#723](https://github.com/xiu2809xiu-rgb/orderpilot/issues/723)) by [ADR 0114](0114-each-part-of-a-page-shows-one-main-thing-on-a-plain-ground.md): decision 2. Home has no tiles any more. A menu entry still declares its count itself, and `useListCount` still holds the one query key for a list.
 - **Amended:** 30 Dec 2026 ([#755](https://github.com/xiu2809xiu-rgb/orderpilot/issues/755)): what the bell counts, in the second amendment at the end.
+- **Amended:** 31 Dec 2026 ([#719](https://github.com/xiu2809xiu-rgb/orderpilot/issues/719)): decisions 3 and 4 of the first amendment. The live updates bring a count, and it has no clock of its own any more.
 - **Story:** P-39, module navigation showing only what is real (issue 125). Amended by #703, at the end
 
 ## Context
@@ -36,12 +37,12 @@ Story [#703](https://github.com/xiu2809xiu-rgb/orderpilot/issues/703). Once the 
 
 1. **A count is of stored records.** The lists of tasks, reminders and exceptions take `source=stored` or `source=sample`, as the Orders list does ([ADR 0046](0046-orders-samples-and-stored-rows.md)). A record is as real as its order: `orderSourceOf` in `packages/shared` reads the order's number, and a task that names no order is stored. The API decides, and the screens label by the same function.
 2. **The samples are named, never added.** The three lists say in `meta.samples` how many samples match the same filters. A page's head names them, and so did Home's tiles until [ADR 0114](0114-each-part-of-a-page-shows-one-main-thing-on-a-plain-ground.md), beside the number, and My tasks and Reminders list them apart, under a heading that calls them samples. The menu and the rail's dot leave them out.
-3. **A count and its page are one number.** Both ask the same list. An open page writes its size into the count, and a newer count that differs makes the page ask again (`useCountInStep`).
-4. **A count asks again by itself:** every 30 seconds while its tab is in front, when the person comes back to the tab, and after their own change. A hidden tab asks nothing, and since #716 neither does one in front that nobody has used for half an hour ([ADR 0112](0112-the-database-sleeps-while-nobody-uses-the-site.md)).
+3. **A count and its page are one number.** Both ask the same list. An open page writes its size into the count. While it is open nothing asks for the count separately, so the number and the rows change together (`useCountInStep`).
+4. **A count updates by itself:** when something in its list was stored, which the live updates tell ([ADR 0111](0111-domain-events-leave-through-an-outbox.md), decisions 14 to 23), and after the person's own change. When they come back to a tab that was hidden, the page connects again and asks for what it missed. While the live updates are away a count is asked for every 30 seconds. A hidden tab asks nothing, and since #716 neither does one in front that nobody has used for half an hour ([ADR 0112](0112-the-database-sleeps-while-nobody-uses-the-site.md)).
 
 What follows from it:
 
-- Each counted list costs one small request every half minute from every tab in front. Since the live updates of P-15 ([ADR 0111](0111-domain-events-leave-through-an-outbox.md), decisions 14 to 23) a count also changes as soon as something is stored. The half minute stays, for the time when that connection is away.
+- Each counted list cost one small request every half minute from every tab in front. Since #719 that is so only while the live updates are away.
 - A tab in front makes requests without anyone touching it, for up to half an hour after somebody last used it, and renews its session until then. An idle sign-out, if area 4 adds one, has to leave these requests out.
 - When area 3 lists stored exceptions, they are counted with no change to the menu.
 

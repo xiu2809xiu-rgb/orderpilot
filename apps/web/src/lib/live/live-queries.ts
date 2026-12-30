@@ -26,6 +26,11 @@ export type LiveMeta = {
   /** The address it reads, under /api/v1, for a query whose key does not start with it. */
   address?: string;
   whenChanged?: WhenChanged;
+  /**
+   * For a count: the hash of the query with which an open page shows the list
+   * that is counted. The count comes with that page (`useCountInStep`).
+   */
+  broughtBy?: string;
 };
 
 declare module "@tanstack/react-query" {
@@ -75,7 +80,16 @@ export function isAbout(query: Query, lists: readonly LiveList[]): boolean {
   return lists.some((list) => isUnder(address, `/${list}`));
 }
 
-/** Whether a query asks again by itself at this moment, as a count or a document that is being read does. */
+/** Whether the live updates bring a query up to date. */
+export const isLive = (query: Query): boolean =>
+  isAbout(query, LIVE_LIST_NAMES);
+
+/** The hash of the query that a count comes with, while a page shows the list that is counted. */
+export const broughtBy = (query: Query): string | undefined =>
+  // Not the query's own meta, which holds only what the last of its observers says.
+  query.observers.map(({ options }) => options.meta?.broughtBy).find(Boolean);
+
+/** Whether a query asks again by itself at this moment, as a document that is being read does. */
 export function asksByItself(query: Query): boolean {
   return query.observers.some(({ options }) => {
     const every = options.refetchInterval;
@@ -98,10 +112,6 @@ export function whenChanged(query: Query): WhenChanged {
   }
   return "tell";
 }
-
-/** Whether a page keeps what it shows until somebody asks for the latest. */
-export const waitsToBeAsked = (query: Query): boolean =>
-  isAbout(query, LIVE_LIST_NAMES) && whenChanged(query) === "tell";
 
 /** Numbers and times that only the server compares. Alone they are nothing a person can see. */
 const NOT_SEEN = new Set([

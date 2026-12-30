@@ -32,7 +32,7 @@ const RemovePictureDialog = lazy(() =>
 export function PictureEditor({ imageFailed }: { imageFailed: boolean }) {
   const { t } = useTranslation("settings");
   const session = useSessionStore((state) => state.session);
-  const { picture, query } = useMyPicture({ watch: true });
+  const { picture, query } = useMyPicture();
   const upload = usePictureUpload();
   const queryClient = useQueryClient();
   const [removing, setRemoving] = useState(false);

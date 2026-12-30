@@ -4,16 +4,13 @@ import {
   focusManager,
   useQuery,
 } from "@tanstack/react-query";
-import {
-  act,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { isAbout, whenChanged } from "@/lib/live/live-queries";
+import { createQueryClient } from "@/lib/query";
+import { must } from "@/test/must";
 import { server } from "@/test/server";
 import { listCountQuery, useListCount } from "./useListCount";
 
@@ -44,26 +41,6 @@ function wrapper({ children }: { children: ReactNode }) {
   );
 }
 
-/** The count on the page: a screen is watched for changes, so no real interval is needed to see one. */
-function Shown() {
-  return <output>{useListCount(API).data ?? "not yet"}</output>;
-}
-
-/**
- * Shows the count, and tells whether it is being asked for. A request reaches
- * the test's server a moment after it is sent, so a request that should not
- * have been sent is looked for here, where it shows at once.
- */
-function renderShown() {
-  const client = newClient();
-  render(
-    <QueryClientProvider client={client}>
-      <Shown />
-    </QueryClientProvider>,
-  );
-  return { asking: () => client.isFetching() > 0 };
-}
-
 afterEach(() => {
   vi.useRealTimers();
   focusManager.setFocused(undefined);
@@ -86,6 +63,16 @@ describe("the count of a list", () => {
     expect(asked).toEqual(["?state=OPEN&source=stored&pageSize=1"]);
   });
 
+  it("is an answer of its own for each list", () => {
+    const { queryKey } = listCountQuery("/workflows/tasks?source=stored");
+    expect(queryKey).not.toEqual(listCountQuery(API).queryKey);
+  });
+
+  it("asks for nothing when the role may not read the list", () => {
+    const { result } = renderHook(() => useListCount(API, false), { wrapper });
+    expect(result.current.fetchStatus).toBe("idle");
+  });
+
   it("knows of no samples where the list says nothing about them", async () => {
     serve();
     const { result } = renderHook(() => useQuery(listCountQuery(API)), {
@@ -96,35 +83,28 @@ describe("the count of a list", () => {
     });
   });
 
-  it("asks again by itself every half minute, without a reload", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    serve();
-    const { asking } = renderShown();
-    expect(await screen.findByText("1")).toBeVisible();
-    act(() => {
-      vi.advanceTimersByTime(29_000);
+  it("is live, and asks for nothing by itself: the live updates bring it up to date", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const asked = serve();
+    const client = createQueryClient();
+    const { result } = renderHook(() => useListCount(API), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
     });
-    expect(asking()).toBe(false);
-    act(() => {
-      vi.advanceTimersByTime(1_000);
+    await waitFor(() => {
+      expect(result.current.data).toBe(1);
     });
-    expect(asking()).toBe(true);
-    expect(await screen.findByText("2")).toBeVisible();
-  });
-
-  it("rests while the window is hidden, and asks as soon as the person is back", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    serve();
-    const { asking } = renderShown();
-    expect(await screen.findByText("1")).toBeVisible();
-    act(() => {
+    const count = must(client.getQueryCache().find(listCountQuery(API)));
+    expect(isAbout(count, ["exceptions"])).toBe(true);
+    expect(whenChanged(count)).toBe("at once");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300_000);
       focusManager.setFocused(false);
-      vi.advanceTimersByTime(300_000);
-    });
-    expect(asking()).toBe(false);
-    act(() => {
       focusManager.setFocused(true);
     });
-    expect(await screen.findByText("2")).toBeVisible();
+    // A request reaches the test's server a moment after it is sent. Here it shows at once.
+    expect(client.isFetching()).toBe(0);
+    expect(asked).toHaveLength(1);
   });
 });
