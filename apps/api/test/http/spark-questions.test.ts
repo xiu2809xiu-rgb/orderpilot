@@ -23,9 +23,12 @@ import { createTestApp, type TestApp } from "../support/test-app.js";
 // questions, the tools and the masking. It says nothing about a real model.
 // Synthetic data only, and no key is used.
 
+/** Shorter than the run, which a real AI makes longer than the quarter of an hour of everyday. */
+const SIGN_IN_SECONDS = 2;
 const READING = {
   DOCUMENT_READ_ENABLED: "true",
   SPARK_QUESTIONS_PER_MINUTE: "1000",
+  ACCESS_TOKEN_TTL_SECONDS: String(SIGN_IN_SECONDS),
 };
 
 const appOf = async (t: TestApp): Promise<SparkApp> => {
@@ -88,13 +91,14 @@ describe("Spark's test questions on the Mock AI", () => {
     ).rejects.toThrow(AppRefused);
   });
 
-  it("leave no upload and no open conversation behind when the run is over", async () => {
+  it("leave no upload and no open conversation behind, though every sign-in has ended by then", async () => {
     const statuses = async (): Promise<Set<string>> =>
       new Set((await documentRows(t)).map(({ status }) => status));
     const open = (): Promise<number> =>
       prismaOf(t).sparkConversation.count({ where: { archivedAt: null } });
     expect(await statuses()).toEqual(new Set(["NEEDS_REVIEW"]));
     expect(await open()).toBe(SPARK_QUESTIONS.length);
+    await sleep((SIGN_IN_SECONDS + 0.1) * 1000);
     expect(await app.tidy()).toEqual([]);
     expect(await statuses()).toEqual(new Set(["DELETED"]));
     expect(await open()).toBe(0);

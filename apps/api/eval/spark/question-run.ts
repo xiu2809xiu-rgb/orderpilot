@@ -36,6 +36,16 @@ const ENDS_THE_RUN: ReadonlyMap<string, string> = new Map([
 
 const TOO_MANY_REQUESTS = 429;
 
+/** Why the later questions cannot be asked, to follow "because". */
+function whyItEnds(error: unknown): string {
+  if (error instanceof AppRefused) {
+    return error.status === TOO_MANY_REQUESTS
+      ? "the app takes no more questions of this role today"
+      : error.message;
+  }
+  return `of a fault: ${error instanceof Error ? error.message : "unknown"}`;
+}
+
 type App = Pick<SparkApp, "deskOf">;
 
 export async function askAll(
@@ -49,14 +59,12 @@ export async function askAll(
     try {
       one = await askOne(app, question);
     } catch (error) {
-      if (
-        !(error instanceof AppRefused) ||
-        error.status !== TOO_MANY_REQUESTS
-      ) {
-        throw error;
-      }
-      const who = "the app takes no more questions of this role today";
-      return { asked, stopped: who };
+      const full =
+        error instanceof AppRefused && error.status === TOO_MANY_REQUESTS;
+      // Before the first answer nothing is lost, and the caller knows what to
+      // say. After it the answers may have been paid for, so they are kept.
+      if (asked.length === 0 && !full) throw error;
+      return { asked, stopped: whyItEnds(error) };
     }
     asked.push(one);
     onAsked(one);

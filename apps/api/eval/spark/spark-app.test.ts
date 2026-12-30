@@ -142,6 +142,57 @@ describe("a person of a run", () => {
     );
   });
 
+  it("signs in once more when their sign-in has ended, and sends the same again", async () => {
+    const ended = [refused(401, "SESSION_EXPIRED")];
+    const { app, requests, story } = appOf(({ what }) => {
+      if (what === "POST /spark/conversations") {
+        return ended.shift() ?? json(conversation, 201);
+      }
+      if (what !== "POST /auth/refresh") return undefined;
+      const renewed = json({ data: {} });
+      renewed.headers.append("Set-Cookie", "op_access=a9; HttpOnly; Path=/");
+      renewed.headers.append("Set-Cookie", "op_csrf=c9; Path=/");
+      return renewed;
+    });
+    await (await app.as("SUPPORT")).talk([]);
+    expect(story).toEqual([
+      "POST /auth/demo-login",
+      "POST /spark/conversations",
+      "POST /auth/refresh",
+      "POST /spark/conversations",
+    ]);
+    const [, first, renewal, again] = requests;
+    expect(renewal?.headers.get("Cookie")).toBe("op_access=a1; op_csrf=c1==");
+    expect(renewal?.headers.get("X-CSRF-Token")).toBe("c1==");
+    expect(again?.headers.get("Cookie")).toBe("op_access=a9; op_csrf=c9");
+    expect(again?.headers.get("X-CSRF-Token")).toBe("c9");
+    expect(again?.body).toBe(first?.body);
+  });
+
+  it("is turned away when their sign-in cannot be renewed, or ends again at once", async () => {
+    for (const renewal of [
+      () => refused(401, "DEMO_RESET"),
+      () => json({ data: {} }),
+    ]) {
+      const { app, story } = appOf(({ what }) => {
+        if (what === "GET /orders") return refused(401, "SESSION_EXPIRED");
+        return what === "POST /auth/refresh" ? renewal() : undefined;
+      });
+      const support = await app.as("SUPPORT");
+      await expect(support.has("/orders")).rejects.toThrow(
+        "GET /orders was refused (401 SESSION_EXPIRED)",
+      );
+      expect(story.filter((what) => what.endsWith("/refresh"))).toHaveLength(1);
+      expect(story.length).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("has nothing to renew when the sign-in itself is refused", async () => {
+    const { app, story } = appOf(() => refused(401, "INVALID_CREDENTIALS"));
+    await expect(app.as("SUPPORT")).rejects.toThrow("401 INVALID_CREDENTIALS");
+    expect(story).toEqual(["POST /auth/demo-login"]);
+  });
+
   it("waits as long as the app asks, and not at all when it names no time", async () => {
     const replies = [
       json({}, 429, { "Retry-After": "7" }),

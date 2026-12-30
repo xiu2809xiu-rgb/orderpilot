@@ -120,4 +120,32 @@ describe("a run of the questions", () => {
     });
     await expect(run(403)).rejects.toThrow("POST /x was refused");
   });
+
+  it("keeps the answers it has when the app is lost on the way, and says why it stopped", async () => {
+    for (const [fault, why] of [
+      [new TypeError("fetch failed"), "of a fault: fetch failed"],
+      [
+        new AppRefused(500, "INTERNAL_ERROR", "POST /x"),
+        "POST /x was refused (500 INTERNAL_ERROR)",
+      ],
+      [
+        new AppRefused(429, "RATE_LIMITED", "POST /x"),
+        "the app takes no more questions of this role today",
+      ],
+    ] as const) {
+      const { deskOf } = appThatSays(() => said("Yes."));
+      const desks = [deskOf, deskOf, () => Promise.reject(fault)];
+      const told: string[] = [];
+      const { asked, stopped } = await askAll(
+        { deskOf: () => (desks.shift() ?? deskOf)() },
+        [question("one"), question("two"), question("three"), question("four")],
+        (one) => {
+          told.push(one.question.id);
+        },
+      );
+      expect(told, why).toEqual(["one", "two"]);
+      expect(asked.map(passed), why).toEqual([true, true]);
+      expect(stopped).toBe(why);
+    }
+  });
 });

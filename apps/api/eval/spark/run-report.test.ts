@@ -2,7 +2,13 @@ import type { AiStatus } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { saysThat, type JudgedAnswer } from "./answer-checks.js";
 import type { AskedQuestion } from "./question-run.js";
-import { isPass, reportOf, verdictOf, type RunFacts } from "./run-report.js";
+import {
+  isPass,
+  reportOf,
+  verdictOf,
+  wentWell,
+  type RunFacts,
+} from "./run-report.js";
 import { defineQuestion, from, said } from "./spark-question.js";
 
 const question = (id: string, asks = [`${id}?`]) =>
@@ -100,6 +106,18 @@ describe("whether Spark passed", () => {
     const atTheEnd = { asked: [yes, yes], stopped: "the limit is reached" };
     expect(isPass({ ...stopped, run: atTheEnd })).toBe(false);
   });
+
+  it("knows a part that went well from one that was cut short", () => {
+    const part = { whole: false, questions: [yes.question, yes.question] };
+    expect(wentWell(facts([yes, yes], part))).toBe(true);
+    expect(wentWell(facts([yes, maybe], part))).toBe(false);
+    // Nothing asked is nothing wrong, and still no success.
+    for (const asked of [[], [yes]]) {
+      const run = { asked, stopped: "the limit is reached" };
+      expect(wentWell(facts([], { ...part, run }))).toBe(false);
+      expect(wentWell(facts(asked, part))).toBe(false);
+    }
+  });
 });
 
 describe("the report", () => {
@@ -116,6 +134,12 @@ describe("the report", () => {
       ].join("\n"),
     ]);
     expect(text).not.toContain("## What failed");
+  });
+
+  it("says so when nobody knows what a real AI took", () => {
+    expect(reportOf(facts([yes], { spent: null }))).toContain(
+      "- Counted by the app: not known",
+    );
   });
 
   it("says of the Mock AI that a pass says nothing about a real one", () => {

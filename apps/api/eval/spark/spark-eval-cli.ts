@@ -15,10 +15,10 @@ import { questionsPage } from "./questions-page.js";
 import { costWords, expectedUse, noRoomToday, spentWords } from "./run-cost.js";
 import { NotLikeThis, optionsOf, type RunOptions } from "./run-options.js";
 import {
-  isPass,
   onTheMock,
   reportOf,
   verdictOf,
+  wentWell,
   whatIsWrong,
   type RunFacts,
 } from "./run-report.js";
@@ -95,7 +95,8 @@ async function run(app: SparkApp, options: RunOptions): Promise<boolean> {
     say(`${passed(one) ? "passed" : "FAILED"}  ${one.question.id}`);
     for (const words of whatIsWrong(one)) say(`        ${words}`);
   });
-  const after = await usageToday(app, ai.mock);
+  // The answers may have cost something, so they are written down whatever becomes of this look.
+  const after = await usageToday(app, ai.mock).catch(() => null);
   const facts: RunFacts = {
     questions,
     whole: questions.length === SPARK_QUESTIONS.length,
@@ -113,9 +114,9 @@ async function run(app: SparkApp, options: RunOptions): Promise<boolean> {
   writeFileSync(REPORT, reportOf(facts));
   say();
   say(verdictOf(facts));
-  if (facts.spent !== null) say(`The app counted ${facts.spent}.`);
+  if (!ai.mock) say(`Counted by the app: ${facts.spent ?? "not known"}.`);
   say(`Every answer is in ${REPORT}. Read them before a real AI goes live.`);
-  return isPass(facts) || (!facts.whole && done.asked.every(passed));
+  return wentWell(facts);
 }
 
 async function main(): Promise<boolean> {

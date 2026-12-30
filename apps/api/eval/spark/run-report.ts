@@ -18,14 +18,18 @@ export interface RunFacts {
   readonly ai: AiStatus;
   readonly instructions: string;
   readonly at: string;
+  /** What the app counted for it, or null when that is not known. */
   readonly spent: string | null;
 }
 
-export const isPass = ({ questions, whole, run }: RunFacts): boolean =>
-  whole &&
+/** Every question of this run was asked and went well, whether they were all or a part. */
+export const wentWell = ({ questions, run }: RunFacts): boolean =>
   run.stopped === null &&
   run.asked.length === questions.length &&
   run.asked.every(passed);
+
+export const isPass = (facts: RunFacts): boolean =>
+  facts.whole && wentWell(facts);
 
 export function verdictOf(facts: RunFacts): string {
   const { questions, whole, run } = facts;
@@ -108,7 +112,7 @@ export function reportOf(facts: RunFacts): string {
       `- When: ${at}`,
       `- Answered by: ${answererOf(ai)}`,
       `- Spark's instructions: ${instructions}`,
-      ...(spent === null ? [] : [`- Counted by the app: ${spent}`]),
+      ...(ai.mock ? [] : [`- Counted by the app: ${spent ?? "not known"}`]),
     ].join("\n"),
     ...(failed.length === 0 ? [] : ["## What failed"]),
     ...failed.flatMap((one) => [
