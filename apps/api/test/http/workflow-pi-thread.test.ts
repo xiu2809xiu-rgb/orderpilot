@@ -11,14 +11,17 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Database } from "../../src/database/database.js";
 import { Prisma } from "../../src/generated/prisma/client.js";
 import { OrderWorkflowService } from "../../src/modules/workflows/order-workflow.service.js";
+import { PiRecordRepository } from "../../src/modules/workflows/pi-record.repository.js";
 import { WorkflowTaskRepository } from "../../src/modules/workflows/workflow-task.repository.js";
 import {
   orderFlowResponseSchema,
+  paymentResponseSchema,
   piReissueResponseSchema,
 } from "../../src/modules/workflows/workflows.schemas.js";
 import {
   API,
   auditCount,
+  auditEvents,
   call,
   demoSignIn,
   type Browser,
@@ -195,6 +198,38 @@ describe("the PI thread (#251, point 6): sent, taken back, reversed and reissued
     expect((await act("SUPPORT", taskId, "undo")).status).toBe(409);
   });
 
+  // The refusal came from inside the transaction, so it rolled its own audit
+  // row back and the attempt left no trace (#402).
+  it("refuses to take back a PI that was reissued, and keeps one audit row that names the rule", async () => {
+    const { orderNo, taskId } = await toSend();
+    await act("SUPPORT", taskId, "complete");
+    expect((await reissue(orderNo, "Wrong shipping terms")).status).toBe(200);
+    const before = await auditEvents(t);
+
+    const refused = await act("SUPPORT", taskId, "undo");
+
+    expect(refused.status).toBe(409);
+    expect(refused.text).toContain("This PI has been reissued");
+    const known = new Set(before.map((event) => event.id));
+    const added = (await auditEvents(t)).filter(
+      (event) => !known.has(event.id),
+    );
+    expect(added).toHaveLength(1);
+    expect(added[0]).toMatchObject({
+      action: "workflows.pi.refused",
+      entityId: orderNo,
+      changes: { reason: "already-reissued", orderNo },
+    });
+    // The record itself refuses too, for a reissue that lands in between.
+    await expect(
+      t.app.get(PiRecordRepository).unmarkSent(orderNo),
+    ).rejects.toThrow("This PI has been reissued");
+    // Nothing moved: the PI is still issue 2, and the warehouse still packs.
+    expect(await statusOf(orderNo)).toBe("AwaitingPayment");
+    expect((await flowOf(orderNo)).pi?.issue).toBe(2);
+    expect(await taskFor("WAREHOUSE", orderNo, "PACK_ORDER")).toBeDefined();
+  });
+
   it("refuses a reissue without a reason, from a role that cannot edit orders, and before the PI is sent", async () => {
     const { orderNo, taskId } = await toSend();
     const refused = await refusals();
@@ -279,6 +314,12 @@ describe("the PI thread (#251, point 6): sent, taken back, reversed and reissued
       if (!task) throw new Error(`Support has no PI to send for ${orderNo}`);
       return { orderNo, taskId: task.id };
     }
+    /** The order's one task of this kind, as stored. */
+    const stored = (orderNo: string, kind: string) =>
+      t.app.get(Database).client.workflowTask.findFirstOrThrow({
+        where: { kind, instance: { orderRef: orderNo } },
+        select: { id: true, status: true, completedAt: true },
+      });
     /** The PI records of one order, whatever their state. */
     const recordsOf = (orderNo: string) =>
       t.app.get(Database).client.workflowRecord.findMany({
@@ -319,6 +360,42 @@ describe("the PI thread (#251, point 6): sent, taken back, reversed and reissued
       const packed = await act("WAREHOUSE", pack.id, "complete");
       expect(packed.status, packed.text).toBe(200);
       expect(await statusOf(orderNo)).toBe("Packing");
+    });
+
+    // Undoing the payment closes the Pack task. Undoing the send then closed it a
+    // second time, and moved the time it was finished (#402).
+    it("leaves a task closed by an earlier undo the time it was closed", async () => {
+      const { orderNo, taskId } = await entered("30");
+      await act("SUPPORT", taskId, "complete");
+      const paid = await send("FINANCE", `${W}/orders/${orderNo}/payments`, {
+        paymentType: "prepayment",
+        amount: "18.75",
+        currencyCode: "USD",
+        reference: `PI-TEST-${orderNo}`,
+        paidOn: DATA.asOf,
+      });
+      const { paymentId } = paymentResponseSchema.parse(paid.body).data;
+      const undone = await send(
+        "FINANCE",
+        `${W}/orders/${orderNo}/payments/${paymentId}/undo`,
+      );
+      expect(undone.status, undone.text).toBe(200);
+      const closed = await stored(orderNo, "PACK_ORDER");
+      expect(closed).toMatchObject({
+        status: "DONE",
+        completedAt: expect.any(Date) as Date,
+      });
+
+      const res = await act("SUPPORT", taskId, "undo");
+
+      expect(res.status, res.text).toBe(200);
+      expect(await statusOf(orderNo)).toBe("StockChecked");
+      expect(await stored(orderNo, "PACK_ORDER")).toEqual(closed);
+      // Finance's task was open, so this undo is what closed it.
+      expect(await stored(orderNo, "CONFIRM_PAYMENT")).toMatchObject({
+        status: "DONE",
+        completedAt: expect.any(Date) as Date,
+      });
     });
 
     it("gives the PI the next number of the day when it first goes out", async () => {
