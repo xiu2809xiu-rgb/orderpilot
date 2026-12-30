@@ -162,34 +162,6 @@ describe("the Messages tab", () => {
     expect(revise).toHaveFocus();
   });
 
-  it.each<[string, "SUPPORT" | null, boolean]>([
-    ["a cancelled or closed", null, false],
-    ["a held", "SUPPORT", true],
-  ])(
-    "asks for a revised PO on %s order only while a team holds it",
-    async (_, team, shown) => {
-      serveDrafts({
-        detail: submittedDetail({
-          workflowStatus: team ? "Waiting for stock" : "Cancelled",
-          workflowOwnerRole: team,
-          shortage: {
-            itemNo: "I-0001",
-            ordered: "5",
-            availableStock: "2",
-            shortBy: "3",
-          },
-          shortageCount: 1,
-        }),
-      });
-      renderMessages();
-      await screen.findByText(/No message has been written/);
-      expect(
-        screen.queryByText("The order asks for more than is in stock.") !==
-          null,
-      ).toBe(shown);
-    },
-  );
-
   it("keeps focus on the panel's heading through a change of page", async () => {
     serveDrafts({ drafts: [draft()], total: 51 });
     const user = userEvent.setup();

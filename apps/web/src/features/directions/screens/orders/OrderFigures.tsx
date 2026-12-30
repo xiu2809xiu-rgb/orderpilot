@@ -4,7 +4,7 @@ import { formatQuantity } from "@/lib/format";
 import { StatusChip } from "@/components/kit/StatusChip";
 import { Amount } from "./Amount";
 import { shortSentence } from "./stockText";
-import { ageInDays, type OrderRow } from "./orderRow";
+import { ageInDays, isOverHere, type OrderRow } from "./orderRow";
 
 /**
  * How old the order is in days, with a chip when the tracker says it is
@@ -38,13 +38,17 @@ export function ValueCell({ row }: { row: OrderRow }) {
  * What the order is short of: a chip with the quantity, and under it the first
  * item and how many more are short, in words a keyboard or a phone can read
  * (a tooltip alone would not reach them). The sentence in full is the
- * tooltip and the export.
+ * tooltip and the export. An order that is over is not covered: it needs none.
  */
 export function StockCell({ row }: { row: OrderRow }) {
   const { t } = useTranslation("directions-orders");
   const gap = row.shortage;
   if (!gap) {
-    return <span className="text-muted-foreground">{t("cells.covered")}</span>;
+    return (
+      <span className="text-muted-foreground">
+        {t(isOverHere(row) ? "cells.notNeeded" : "cells.covered")}
+      </span>
+    );
   }
   return (
     <span className="od-stock" title={shortSentence(row, t)}>

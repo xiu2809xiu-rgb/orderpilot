@@ -480,6 +480,36 @@ export function navisionStatusOf(state: OrderSnapshot): NavisionStatus | null {
   }
 }
 
+/** Whether an order still has goods to take from stock, by its status. */
+const NEEDS_STOCK: Readonly<Record<OrderStatus, boolean>> = {
+  Received: true,
+  Confirmed: true,
+  StockChecked: true,
+  AwaitingSpr: true,
+  SprApproved: true,
+  AwaitingPayment: true,
+  Paid: true,
+  OnHold: true,
+  // The warehouse has packed the goods, so today's stock no longer matters.
+  Packing: false,
+  Invoiced: false,
+  Released: false,
+  AwaitingShippingDocuments: false,
+  Closed: false,
+  Cancelled: false,
+};
+
+/**
+ * Whether the order still needs goods from stock, so that it can be short of
+ * them. A held order is where it was held.
+ */
+export function needsStock(
+  state: Pick<OrderSnapshot, "status" | "resumeTo">,
+): boolean {
+  const status = state.status === "OnHold" ? state.resumeTo : state.status;
+  return NEEDS_STOCK[status ?? "OnHold"];
+}
+
 /**
  * The order state machine for the sales flow, and the only code that decides
  * an order's status. It is pure: each call takes the current state and returns

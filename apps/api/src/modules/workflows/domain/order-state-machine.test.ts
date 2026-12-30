@@ -13,6 +13,7 @@ import {
   DEFAULT_ORDER_FLOW_RULES,
   holdKeyOf,
   navisionStatusOf,
+  needsStock,
   TRANSITION_EVENTS,
   waitingOnOf,
   OrderStateMachine,
@@ -1192,6 +1193,34 @@ describe("Business Central's Sales Header Status, where the states meet it (an a
     expect(
       navisionStatusOf(snapshot("OnHold", { resumeTo: "AwaitingSpr" })),
     ).toBe("Pending Approval");
+  });
+});
+
+describe("whether an order still needs goods from stock (#738)", () => {
+  const untilPacked: readonly OrderStatus[] = [
+    "Received",
+    "Confirmed",
+    "StockChecked",
+    "AwaitingSpr",
+    "SprApproved",
+    "AwaitingPayment",
+    "Paid",
+  ];
+
+  it.each(ORDER_STATUSES.filter((status) => status !== "OnHold"))(
+    "at %s: only until the warehouse has packed them, and not once it is cancelled",
+    (status) => {
+      expect(needsStock(snapshot(status))).toBe(untilPacked.includes(status));
+    },
+  );
+
+  it.each<[OrderStatus, boolean]>([
+    ["StockChecked", true],
+    ["Paid", true],
+    ["Packing", false],
+    ["Released", false],
+  ])("on hold, it is where it was held: at %s", (resumeTo, needed) => {
+    expect(needsStock(snapshot("OnHold", { resumeTo }))).toBe(needed);
   });
 });
 

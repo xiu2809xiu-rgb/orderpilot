@@ -62,6 +62,7 @@ const reader = {
         }),
       ),
     ),
+  doneWithStock: () => Promise.resolve(new Set()),
 };
 
 describe("submitting draft orders over HTTP", () => {
