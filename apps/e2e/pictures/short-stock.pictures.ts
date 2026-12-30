@@ -29,7 +29,10 @@ const SIZES = [
 async function linesOf(page: Page, orderNo: string, words: RegExp) {
   await page.goto(`/orders/${orderNo}`);
   const lines = page.getByRole("region", { name: "Order lines" });
-  await expect(lines.getByText(words)).toBeVisible();
+  const stock = lines.getByText(words);
+  await expect(stock).toBeVisible();
+  // The last column: on a phone the table has to be scrolled to it.
+  await stock.scrollIntoViewIfNeeded();
   await untilQuiet(page);
   return lines;
 }
