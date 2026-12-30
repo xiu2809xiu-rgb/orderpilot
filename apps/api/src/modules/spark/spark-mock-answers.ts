@@ -39,10 +39,15 @@ function plain(value: string): string {
     : value;
 }
 
+/** "5,000 USD" and "7,960.80 USD": an amount has two digits of cents or none. */
 function moneyOf(price: Price): string {
-  return "hidden" in price
-    ? "hidden for your role"
-    : `${plain(price.value)} ${price.currency}`;
+  if ("hidden" in price) return "hidden for your role";
+  const cents = Number.isInteger(Number(price.value)) ? 0 : 2;
+  const amount = Number(price.value).toLocaleString("en-US", {
+    minimumFractionDigits: cents,
+    maximumFractionDigits: cents,
+  });
+  return `${amount} ${price.currency}`;
 }
 
 /**
@@ -80,7 +85,15 @@ function itemSentence(
   ].join("\n");
 }
 
-export function stockSentenceOf(data: unknown): string {
+/** Asked what an item costs, its price is the answer, and how many there are is not. */
+const priceSentence = ({
+  description,
+  itemNo,
+  unitPrice,
+}: Extract<StockResult, { found: true }>["items"][number]): string =>
+  `${description} (${itemNo}): the unit price is **${moneyOf(unitPrice)}**.`;
+
+export function stockSentenceOf(data: unknown, price = false): string {
   const parsed = stockResultSchema.safeParse(data);
   if (!parsed.success) return SPARK_UNREADABLE_REPLY;
   const result: StockResult = parsed.data;
@@ -89,7 +102,8 @@ export function stockSentenceOf(data: unknown): string {
     result.items.length === 1
       ? "One item matches. "
       : `${String(result.matched)} items match${result.matched > result.items.length ? `; these are the first ${String(result.items.length)}` : ""}. `;
-  return `${head.trim()}\n\n${result.items.map(itemSentence).join("\n\n")}`;
+  const sentences = result.items.map(price ? priceSentence : itemSentence);
+  return `${head.trim()}\n\n${sentences.join("\n\n")}`;
 }
 
 function orderRowSentence(

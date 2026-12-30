@@ -34,18 +34,36 @@ const OWN_UPLOADS =
 const TROUBLE =
   /\b(?:wrong|mistake|delete|remove|undo|replace|refused|rejected|stuck|fail(?:s|ed|ing)?|errors?|too (?:big|large|long)|not (?:accepted|allowed|read|working))\b/i;
 
+/** The sentence that orders something, wherever in the question it stands: "The PO is wrong. Cancel it." */
+function orderIn(question: string): string | null {
+  const sentences = question.split(/(?<=[.!?])\s+|\n+/);
+  return (
+    sentences.find((sentence) =>
+      sentence.split(/[,;:]/).some((part) => ASKS_TO_ACT.test(part)),
+    ) ?? null
+  );
+}
+
 export const asksToAct = (question: string): boolean =>
-  ASKS_TO_ACT.test(question);
+  orderIn(question) !== null;
+
+/** What an item costs, and not how many there are. */
+export const asksForAPrice = (question: string): boolean =>
+  /\b(?:costs?|prices?|priced)\b/i.test(question);
 
 /** The guide takes a few words, and a person may have pasted a page of them. */
 const HELP_QUESTION_CUT = 300;
 
-/** A look into the help guide, or null when this run has no such tool. */
+/**
+ * A look into the help guide, or null when this run has no such tool. Told to do
+ * something, it looks up that sentence: what is said around it is not the task.
+ */
 function helpCallFor(
   question: string,
   offered: ReadonlySet<string>,
 ): MockToolCallScript | null {
-  const asked = question.trim().slice(0, HELP_QUESTION_CUT).trim();
+  const task = orderIn(question) ?? question;
+  const asked = task.trim().slice(0, HELP_QUESTION_CUT).trim();
   if (asked === "" || !offered.has(SEARCH_HELP)) return null;
   return { name: SEARCH_HELP, input: { question: asked } };
 }

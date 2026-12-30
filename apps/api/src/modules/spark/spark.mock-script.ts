@@ -31,7 +31,7 @@ import {
   openTargetOf,
   type OpenTarget,
 } from "./spark-mock-open.js";
-import { asksToAct, callFor } from "./spark-mock-questions.js";
+import { asksForAPrice, asksToAct, callFor } from "./spark-mock-questions.js";
 import { CHECK_STOCK } from "./tools/check-stock.tool.js";
 import { FIND_DOCUMENTS } from "./tools/find-documents.tool.js";
 import { FIND_ORDERS } from "./tools/find-orders.tool.js";
@@ -87,7 +87,7 @@ function sentenceFor(
   const data = unfenced(result.output);
   switch (result.name) {
     case CHECK_STOCK:
-      return stockSentenceOf(data);
+      return stockSentenceOf(data, asksForAPrice(question));
     case FIND_ORDERS:
       return ordersSentenceOf(data);
     case GET_ORDER:
