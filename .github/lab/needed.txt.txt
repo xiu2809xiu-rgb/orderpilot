@@ -1,0 +1,171 @@
+// Which steps of the browser suite's axe helper do real pages need, and what does the whole helper say of them? The
+// helper is copied, whole and less one step at a time, and each copy looks at the same states of a running site, which
+// are only opened. From sparkopen/apps/e2e, through heavy.sh: tsx needed2.mts <light|dark> [state …]
+// STEPS=marks,ring,… (default: none, only the whole helper; "all" for every step). SITE=… for another site.
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+
+const E2E = process.env.E2E_DIR ?? "C:/Users/xiuer/op-wt/sparkopen/apps/e2e/";
+const COPIES = `${E2E}zz-needed`;
+const AXE = "axe.ts";
+const VIEW = "clear-view.ts";
+type Break = readonly [id: string, file: string, from: string, to: string];
+const STEPS: Break[] = [
+  ["whole", AXE, "", ""],
+  ["marks", VIEW, `  ".sr-edges",\n`, ""],
+  ["ring", VIEW, `  ".click-pulse-layer",\n`, ""],
+  ["dots", VIEW, `  '[data-slot="dot-pattern"]',\n`, ""],
+  ["lights", VIEW, `  ".signin-ground",\n`, ""],
+  ["shine", VIEW, `  ".kit-shine",\n`, ""],
+  ["line", VIEW, `  ".home-entry::before",\n`, `  ".nothing::before",\n`],
+  ["bar", VIEW, `const GROUNDS = [".df-bar"];`, `const GROUNDS = [".nothing"];`],
+  ["ground", VIEW, `        if (ground !== null) set(box, "background-color", ground);\n`, "        void ground;\n"],
+  ["start", VIEW, `        el.scrollTo({ left: 0, top: 0, behavior: "instant" });\n`, ""],
+  ["overflow", VIEW, `        setOverflow(box, "auto");\n`, ""],
+  ["in-place", VIEW, `if (position === "sticky") {`, `if (position === "none") {`],
+  ["clip", VIEW, `          setOverflow(el, "clip");\n`, "          continue;\n"],
+  ["reach", VIEW, `const REACHES_OVER = [".dx-person-dot"];`, `const REACHES_OVER = [".nothing"];`],
+];
+const wanted = (process.env.STEPS ?? "").split(",").filter(Boolean);
+const steps = STEPS.filter(([id]) => id === "whole" || wanted.includes("all") || wanted.includes(id));
+const require = createRequire(`${E2E}package.json`);
+const { chromium } = await import(pathToFileURL(require.resolve("@playwright/test")).href).then((m) => m.default ?? m);
+const SITE = process.env.SITE ?? "https://orderpilotapp.com";
+const home = path.join(process.env.LOCALAPPDATA ?? "", "ms-playwright");
+const shell = process.env.LOCALAPPDATA ? readdirSync(home).filter((n) => n.startsWith("chromium_headless_shell-")).sort().at(-1)! : "";
+const exe = shell ? ["chrome-headless-shell-win64/chrome-headless-shell.exe", "chrome-win/headless_shell.exe"].map((p) => path.join(home, shell, p)).find((p) => existsSync(p)) : undefined;
+const clear = () => { if (existsSync(COPIES)) rmSync(COPIES, { recursive: true }); };
+
+const LAPTOP = { width: 1440, height: 900 };
+const PHONE = { width: 390, height: 844 };
+const TOUCH = { ...LAPTOP, touch: true };
+const TOUCH_PHONE = { ...PHONE, touch: true };
+type Page = any;
+const settle = async (page: Page) => {
+  await page.waitForLoadState("networkidle", { timeout: 6000 }).catch(() => undefined);
+  await page.waitForTimeout(500);
+};
+type State = { role: string; path: string; sizes: { width: number; height: number; touch?: boolean }[]; open?: (page: Page) => Promise<void>; inside?: string };
+const STATES: Record<string, State> = {
+  orders: { role: "SUPPORT", path: "/orders?source=sample", sizes: [LAPTOP, PHONE] },
+  filters: { role: "SUPPORT", path: "/orders", sizes: [LAPTOP, PHONE], inside: "[role=dialog]", open: async (page) => { await page.getByRole("button", { name: /^Filters/ }).click(); await page.getByRole("dialog").waitFor(); } },
+  ticked: { role: "SUPPORT", path: "/orders?source=sample", sizes: [LAPTOP, PHONE], open: async (page) => { await page.locator("main tbody tr").first().getByRole("checkbox").click(); await page.getByText("1 ticked").waitFor(); } },
+  look: { role: "SUPPORT", path: "/orders?source=sample", sizes: [LAPTOP, PHONE], inside: "[role=dialog]", open: async (page) => { await page.getByRole("button", { name: /^Actions for / }).first().click(); await page.getByRole("menuitem", { name: "Quick look" }).click(); await page.getByRole("dialog").waitFor(); } },
+  order: { role: "SUPPORT", path: "/orders/SO-0006", sizes: [LAPTOP, PHONE] },
+  lines: { role: "SUPPORT", path: "/orders/SO-0006?tab=lines", sizes: [PHONE] },
+  checks: { role: "SUPPORT", path: "/orders/SO-0006?tab=checks", sizes: [LAPTOP, PHONE] },
+  home: { role: "SUPPORT", path: "/", sizes: [LAPTOP, PHONE, TOUCH, TOUCH_PHONE] },
+  homeFinance: { role: "FINANCE", path: "/", sizes: [PHONE] },
+  homeWarehouse: { role: "WAREHOUSE", path: "/", sizes: [PHONE] },
+  homeApprover: { role: "APPROVER", path: "/", sizes: [PHONE] },
+  homeLogistics: { role: "LOGISTICS", path: "/", sizes: [PHONE] },
+  homeProduct: { role: "PRODUCT_MANAGER", path: "/", sizes: [PHONE] },
+  homeManagement: { role: "MANAGEMENT", path: "/", sizes: [PHONE] },
+  login: { role: "NOBODY", path: "/login", sizes: [LAPTOP, PHONE] },
+  form: { role: "SUPPORT", path: "/orders/new", sizes: [LAPTOP, PHONE] },
+  typed: { role: "SUPPORT", path: "/orders/new", sizes: [LAPTOP], open: async (page) => { await page.getByRole("textbox", { name: /Customer PO number/ }).fill("PO-1"); await page.waitForTimeout(600); } },
+  palette: { role: "SUPPORT", path: "/orders", sizes: [LAPTOP], inside: "[role=dialog]", open: async (page) => { await page.keyboard.press("Control+k"); await page.getByRole("dialog").waitFor(); await page.waitForTimeout(600); } },
+  select: { role: "SUPPORT", path: "/master-data/items", sizes: [LAPTOP], inside: "[role=listbox]", open: async (page) => { await page.getByRole("combobox", { name: /Brand|Category|Availability|Vendor/ }).first().click(); await page.getByRole("listbox").waitFor(); } },
+  customers: { role: "SUPPORT", path: "/master-data/customers", sizes: [LAPTOP, PHONE] },
+  customer: { role: "SUPPORT", path: "/master-data/customers/C-0006", sizes: [LAPTOP, PHONE] },
+  items: { role: "FINANCE", path: "/master-data/items", sizes: [LAPTOP, PHONE] },
+  item: { role: "FINANCE", path: "/master-data/items/I-0001", sizes: [LAPTOP, PHONE] },
+  vendor: { role: "FINANCE", path: "/master-data/vendors/V-0001", sizes: [LAPTOP, PHONE] },
+  spark: { role: "SUPPORT", path: "/orders", sizes: [LAPTOP, PHONE], open: async (page) => { await page.getByRole("button", { name: "Spark", exact: true }).click(); await page.locator("[data-spark-panel]").waitFor(); } },
+  help: { role: "SUPPORT", path: "/settings?section=help", sizes: [LAPTOP, PHONE] },
+  account: { role: "SUPPORT", path: "/settings", sizes: [LAPTOP, PHONE] },
+  tasks: { role: "SUPPORT", path: "/workflows", sizes: [LAPTOP, PHONE] },
+  steps: { role: "SUPPORT", path: "/workflows/orders/SO-0051", sizes: [LAPTOP, PHONE] },
+  exceptions: { role: "SUPPORT", path: "/exceptions", sizes: [LAPTOP, PHONE] },
+  kpis: { role: "MANAGEMENT", path: "/insights", sizes: [LAPTOP, PHONE] },
+  reminders: { role: "MANAGEMENT", path: "/workflows/reminders", sizes: [LAPTOP, PHONE] },
+  audit: { role: "AUDITOR", path: "/audit", sizes: [LAPTOP, PHONE] },
+  matrix: { role: "SYSTEM_ADMIN", path: "/governance", sizes: [LAPTOP, PHONE] },
+  monitoring: { role: "SYSTEM_ADMIN", path: "/monitoring", sizes: [LAPTOP, PHONE] },
+  connectors: { role: "SYSTEM_ADMIN", path: "/connectors", sizes: [LAPTOP, PHONE] },
+  upload: { role: "SUPPORT", path: "/upload", sizes: [LAPTOP, PHONE] },
+};
+const [, , theme, ...only] = process.argv;
+clear();
+const looks: [string, (page: Page, look?: object) => Promise<string[]>][] = [];
+for (const [id, file, from, to] of steps) {
+  const dir = `${COPIES}/${id}`;
+  mkdirSync(dir, { recursive: true });
+  for (const name of [AXE, VIEW, "judged-words.ts"]) cpSync(`${E2E}src/${name}`, `${dir}/${name}`);
+  const change = (name: string, a: string, b: string) => {
+    const text = readFileSync(`${dir}/${name}`, "utf8");
+    if (text.split(a).length !== 2) throw new Error(`${id}: this stands ${text.split(a).length - 1} times: ${a}`);
+    writeFileSync(`${dir}/${name}`, text.split(a).join(b));
+  };
+  // Every place is named, one line for each.
+  change(AXE, "const more = places.length - 5;", "const more = 0;");
+  change(AXE, 'places.slice(0, 5).join("; ")', 'places.join("\\n")');
+  if (from) change(file, from, to);
+  looks.push([id, (await import(pathToFileURL(`${dir}/${AXE}`).href)).axeFaults]);
+}
+const browser = await chromium.launch(exe ? { executablePath: exe } : {});
+const signedIn = new Map<string, unknown>();
+const SPLIT = /^(axe finds [\w-]+|axe cannot judge [\w-]+|axe says nothing of the colour)(?: \([^)]*\) at | of )/;
+/** One line for each place a fault names, with what is said of it first. */
+const placesOf = (faults: string[]) => faults.flatMap((fault) => {
+  const head = SPLIT.exec(fault);
+  const what = head?.[1] ?? "?";
+  return fault.slice(head?.[0].length ?? 0).split("\n").map((place) => {
+    const why = /Element's background color could not be determined (?:because it is |because |due to )?(.*)$/.exec(place)?.[1] ?? /insufficient color contrast of [\d.]+/.exec(place)?.[0] ?? "";
+    return `${what.replace("axe ", "")}: ${place.replace(/Element's background.*$|Element has insufficient.*$/, "").replace(/_r_\w+_/g, "_r_").slice(0, Number(process.env.WIDE ?? 150))} ${why.slice(0, 200)}`;
+  });
+});
+try {
+  for (const [name, state] of Object.entries(STATES)) {
+    if (only.length > 0 && !only.includes(name)) continue;
+    if (state.role !== "NOBODY" && !signedIn.has(state.role)) {
+      const context = await browser.newContext();
+      const answer = await context.request.post(`${SITE}/api/v1/auth/demo-login`, { data: { role: state.role }, headers: { Origin: SITE } });
+      if (answer.status() !== 200) throw new Error(`demo sign-in answered ${answer.status()}`);
+      signedIn.set(state.role, await context.storageState());
+      await context.close();
+    }
+    for (const size of state.sizes) {
+      const { touch, ...viewport } = size as { width: number; height: number; touch?: boolean };
+      const context = await browser.newContext({ viewport, hasTouch: touch === true, colorScheme: theme, reducedMotion: "reduce", storageState: signedIn.get(state.role) });
+      await context.addInitScript(() => localStorage.setItem("op.analytics.consent", "denied"));
+      await context.addInitScript("globalThis.__name = (f) => f");
+      const page = await context.newPage();
+      try {
+        await page.goto(SITE + state.path, { waitUntil: "load", timeout: 45000 });
+        await page.getByRole("heading", { level: 1 }).first().waitFor({ timeout: 30000 });
+        await settle(page);
+        await state.open?.(page);
+        await page.waitForTimeout(300);
+        let whole: string[] = [];
+        for (const [id, look] of looks) {
+          let found: string[];
+          const began = performance.now();
+          try { found = placesOf(await look(page, { inside: state.inside, menuOpen: name === "menu" || name === "select" })); } catch (error) { found = [`threw ${String(error).split("\n")[0]}`]; }
+          const took = Math.round(performance.now() - began);
+          if (id === "whole") {
+            whole = found;
+            console.log(`== ${name} ${size.width}${touch ? " touch" : ""} ${theme}: ${found.length} places, ${took} ms`);
+            for (const line of found.slice(0, Number(process.env.SHOW ?? 12))) console.log(`     ${line}`);
+            continue;
+          }
+          const more = found.filter((line) => !whole.includes(line));
+          const less = whole.filter((line) => !found.includes(line));
+          if (more.length + less.length > 0) {
+            console.log(`   without ${id}: ${more.length} more, ${less.length} less`);
+            for (const line of more.slice(0, 2)) console.log(`     + ${line}`);
+            for (const line of less.slice(0, 1)) console.log(`     - ${line}`);
+          }
+        }
+      } catch (error) {
+        console.log(`== ${name} ${size.width}: ${String(error).split("\n")[0]}`);
+      }
+      await context.close();
+    }
+  }
+} finally {
+  await browser.close();
+  clear();
+}
