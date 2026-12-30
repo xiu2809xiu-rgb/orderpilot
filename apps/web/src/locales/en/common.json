@@ -36,6 +36,10 @@
       "close": "Close this notice",
       "shown": "The page now shows the latest."
     },
+    "takenOver": {
+      "title": "You are now {{name}}, {{role}}",
+      "text": "Another tab signed in, and all tabs share one sign-in. Nothing you pressed here since then was sent."
+    },
     "resting": "This page stopped updating after half an hour without use. Move the pointer, tap or press a key to update it.",
     "extras": "Upload and theme",
     "help": {
@@ -201,6 +205,7 @@
     "network": "OrderPilot could not reach the server. Check your connection and try again.",
     "contract": "The server sent an answer this version of the app does not understand.",
     "unknown": "Something went wrong.",
+    "anotherPerson": "This was not sent, because somebody else is signed in to this browser now.",
     "codes": {
       "VALIDATION_FAILED": "Some of the details are not valid.",
       "UNAUTHENTICATED": "You need to sign in.",
