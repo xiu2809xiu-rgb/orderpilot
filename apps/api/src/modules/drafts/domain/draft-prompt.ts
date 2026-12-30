@@ -3,6 +3,7 @@ import {
   DRAFT_AI_BODY_MAX_LENGTH,
   draftBodySchema,
   draftSubjectLineSchema,
+  formatQuantity,
 } from "@orderpilot/shared";
 import { z } from "zod";
 import { dayInWords } from "./customer-words.js";
@@ -91,8 +92,11 @@ export class DraftPrompt {
       lines: order.lines.slice(0, DRAFT_FACT_LINES).map((line) => ({
         itemNo: line.itemNo,
         description: line.description,
-        quantity: line.quantity,
-        availableQuantity: line.availableQuantity,
+        quantity: formatQuantity(line.quantity),
+        availableQuantity:
+          line.availableQuantity === null
+            ? null
+            : formatQuantity(line.availableQuantity),
       })),
     };
   }

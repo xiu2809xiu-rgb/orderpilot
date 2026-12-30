@@ -188,7 +188,8 @@ describe("an AI draft with the Mock AI", () => {
     expect(res.status, res.text).toBe(201);
     const draft = draftResponseSchema.parse(res.body).data;
     expect(draft.kind).toBe("CUSTOMER_REVISE_PO");
-    expect(draft.body).toContain("we can supply");
+    // Written as on our screens: the subtraction itself gives "293.00".
+    expect(draft.body).toMatch(/: you ordered [\d,]+, we can supply [\d,]+$/mu);
   });
 
   it("is 404 for an unknown order, and 409 at five open drafts before any model is asked", async () => {

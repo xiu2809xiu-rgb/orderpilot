@@ -43,10 +43,8 @@ function readerOf(
     { statusOf } as unknown as WorkflowOrderStatusReader,
     () => dataset,
   );
-  return {
-    statusOf,
-    told: async () => (await reader.read(order.orderNo, "SUPPORT")).told,
-  };
+  const read = () => reader.read(order.orderNo, "SUPPORT");
+  return { statusOf, read, told: async () => (await read()).told };
 }
 
 describe("what the reader tells a draft about an order", () => {
@@ -150,6 +148,24 @@ describe("what the reader tells a draft about an order", () => {
       });
     },
   );
+
+  it("gives what is there of a line that is short, and never less than nothing", async () => {
+    const line = (shortBy: string | null) => ({
+      itemNo: "I-0001",
+      description: "27 inch monitor",
+      quantity: "10",
+      shortBy,
+    });
+    const lines = [line(null), line("4"), line("12")];
+    const { read } = readerOf(
+      detail({ lines: lines as unknown as SalesOrderDetail["lines"] }),
+    );
+    expect((await read()).lines.map((one) => one.availableQuantity)).toEqual([
+      null,
+      "6.00",
+      "0",
+    ]);
+  });
 
   it("gives a sample that is not in the set no state either", async () => {
     const { told } = readerOf(detail({ orderNo: "SO-9999", source: "sample" }));

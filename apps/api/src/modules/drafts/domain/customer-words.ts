@@ -130,8 +130,8 @@ function stateOf(status: OrderStatus, waitsOn: Role): State {
   if (status === "AwaitingPayment" && waitsOn === "WAREHOUSE") {
     return IN_THE_WAREHOUSE;
   }
-  // Support prepares the invoice. With another team the order still waits for
-  // more stock or for an approval.
+  // Support prepares the proforma invoice. With another team the order still
+  // waits for more stock or for an approval.
   if (
     (status === "StockChecked" || status === "SprApproved") &&
     waitsOn !== "SUPPORT"
@@ -158,7 +158,10 @@ export function wordsOfSample(
   return said(OF_SAMPLE[state], dates);
 }
 
-/** For an order that no workflow runs, such as one that is still being entered. */
+/**
+ * For an order with no state to go by: one entered here that no workflow runs,
+ * a state this app does not know, or a sample that is not in the set.
+ */
 export const WORDS_WITHOUT_STATE: CustomerWords = {
   status: null,
   shipping: NOT_CONFIRMED,

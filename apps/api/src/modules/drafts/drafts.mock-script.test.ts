@@ -98,6 +98,26 @@ describe("the Mock AI's script for draft-message", () => {
     );
   });
 
+  it("writes an order update from the greeting to the sign-off", () => {
+    const { body } = answerOf(
+      draftMockScript(contextFor("CUSTOMER_ORDER_UPDATE", order)),
+    );
+    expect(body.split("\n")).toEqual([
+      "Hello,",
+      "",
+      "This is an update on your order PO-IN-4100 (our reference SO-20261225-0001).",
+      "",
+      "We are waiting for your payment. The expected ship date is 8 Jan 2027.",
+      "",
+      "Items on the order:",
+      "- 10 x 27 inch monitor (I-0001)",
+      "- 4 x USB-C dock (I-0002)",
+      "",
+      "Kind regards,",
+      "Spectra Innovations",
+    ]);
+  });
+
   it("lists the quantity available for each short line of a revise-PO request", () => {
     const { body } = answerOf(
       draftMockScript(contextFor("CUSTOMER_REVISE_PO", order)),

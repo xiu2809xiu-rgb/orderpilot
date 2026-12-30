@@ -128,6 +128,21 @@ describe("DraftPrompt", () => {
     }
   });
 
+  it("writes every quantity as on our screens", () => {
+    const [line] = base.lines;
+    if (!line) throw new Error("the order has no line");
+    const lines = [
+      { ...line, quantity: "1500.00", availableQuantity: "1293.00" },
+      { ...line, quantity: "2.50", availableQuantity: null },
+    ];
+    for (const kind of draftKindSchema.options) {
+      expect(prompt.factsOf(kind, { ...base, lines }).lines).toMatchObject([
+        { quantity: "1,500", availableQuantity: "1,293" },
+        { quantity: "2.5", availableQuantity: null },
+      ]);
+    }
+  });
+
   it("cuts a long order at the line limit", () => {
     const lines = Array.from({ length: DRAFT_FACT_LINES + 5 }, (_, n) => ({
       itemNo: `I-${String(n)}`,
