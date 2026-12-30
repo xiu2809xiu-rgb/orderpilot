@@ -1,0 +1,926 @@
+[
+ {
+  "id": 1,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 1483,
+  "to": 1485,
+  "put": "&&",
+  "line": 39,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 2,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 1496,
+  "to": 1509,
+  "put": "!(wanted === \"\")",
+  "line": 40,
+  "what": "condition turned round",
+  "was": "wanted === \"\""
+ },
+ {
+  "id": 3,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 1503,
+  "to": 1506,
+  "put": "!==",
+  "line": 40,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 4,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 1719,
+  "to": 1757,
+  "put": "!(whole.length > 0 || words.length === 0)",
+  "line": 44,
+  "what": "condition turned round",
+  "was": "whole.length > 0 || words.length === 0"
+ },
+ {
+  "id": 5,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 1736,
+  "to": 1738,
+  "put": "&&",
+  "line": 44,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 6,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 1719,
+  "to": 1757,
+  "put": "(whole.length > 0)",
+  "line": 44,
+  "what": "right half gone",
+  "was": "whole.length > 0 || words.length === 0"
+ },
+ {
+  "id": 7,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 1719,
+  "to": 1757,
+  "put": "(words.length === 0)",
+  "line": 44,
+  "what": "left half gone",
+  "was": "whole.length > 0 || words.length === 0"
+ },
+ {
+  "id": 8,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 1732,
+  "to": 1733,
+  "put": ">=",
+  "line": 44,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 9,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 1752,
+  "to": 1755,
+  "put": "!==",
+  "line": 44,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 10,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 1955,
+  "to": 1958,
+  "put": "!==",
+  "line": 49,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 11,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 2111,
+  "to": 2113,
+  "put": "&&",
+  "line": 55,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 12,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 2065,
+  "to": 2135,
+  "put": "(text.join(\" \").toLowerCase().includes(wanted))",
+  "line": 55,
+  "what": "right half gone",
+  "was": "text.join(\" \").toLowerCase().includes(wanted) || isCode(codes, wanted)"
+ },
+ {
+  "id": 13,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 2065,
+  "to": 2135,
+  "put": "(isCode(codes, wanted))",
+  "line": 55,
+  "what": "left half gone",
+  "was": "text.join(\" \").toLowerCase().includes(wanted) || isCode(codes, wanted)"
+ },
+ {
+  "id": 14,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 2531,
+  "to": 2533,
+  "put": "&&",
+  "line": 68,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 15,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 2511,
+  "to": 2632,
+  "put": "(isCode(codes, word))",
+  "line": 68,
+  "what": "right half gone",
+  "was": "isCode(codes, word) || own.some( (one) => one.startsWith(word) || one.startsWith(singularOf(word)), )"
+ },
+ {
+  "id": 16,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 2511,
+  "to": 2632,
+  "put": "(own.some(\n        (one) => one.startsWith(word) || one.startsWith(singularOf(word)),\n      ))",
+  "line": 68,
+  "what": "left half gone",
+  "was": "isCode(codes, word) || own.some( (one) => one.startsWith(word) || one.startsWith(singularOf(word)), )"
+ },
+ {
+  "id": 17,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 2588,
+  "to": 2590,
+  "put": "&&",
+  "line": 70,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 18,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 2567,
+  "to": 2623,
+  "put": "(one.startsWith(word))",
+  "line": 70,
+  "what": "right half gone",
+  "was": "one.startsWith(word) || one.startsWith(singularOf(word))"
+ },
+ {
+  "id": 19,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 2567,
+  "to": 2623,
+  "put": "(one.startsWith(singularOf(word)))",
+  "line": 70,
+  "what": "left half gone",
+  "was": "one.startsWith(word) || one.startsWith(singularOf(word))"
+ },
+ {
+  "id": 20,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 2940,
+  "to": 2943,
+  "put": "===",
+  "line": 82,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 21,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3091,
+  "to": 3147,
+  "put": "",
+  "line": 86,
+  "what": "item gone",
+  "was": "...text.matchAll(/(?<![\\p{L}\\p{M}\\p{N}])[\\p{L}\\p{N}]/gu)"
+ },
+ {
+  "id": 22,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3334,
+  "to": 3355,
+  "put": "",
+  "line": 92,
+  "what": "item gone",
+  "was": "[\"mice\", \"mouse\"], "
+ },
+ {
+  "id": 23,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3355,
+  "to": 3372,
+  "put": "",
+  "line": 93,
+  "what": "item gone",
+  "was": "[\"pcs\", \"pc\"], "
+ },
+ {
+  "id": 24,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3368,
+  "to": 3385,
+  "put": "",
+  "line": 93,
+  "what": "item gone",
+  "was": ", [\"tvs\", \"tv\"]"
+ },
+ {
+  "id": 25,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3335,
+  "to": 3343,
+  "put": "",
+  "line": 92,
+  "what": "item gone",
+  "was": "\"mice\", "
+ },
+ {
+  "id": 26,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3341,
+  "to": 3350,
+  "put": "",
+  "line": 92,
+  "what": "item gone",
+  "was": ", \"mouse\""
+ },
+ {
+  "id": 27,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3356,
+  "to": 3363,
+  "put": "",
+  "line": 93,
+  "what": "item gone",
+  "was": "\"pcs\", "
+ },
+ {
+  "id": 28,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3361,
+  "to": 3367,
+  "put": "",
+  "line": 93,
+  "what": "item gone",
+  "was": ", \"pc\""
+ },
+ {
+  "id": 29,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3373,
+  "to": 3380,
+  "put": "",
+  "line": 94,
+  "what": "item gone",
+  "was": "\"tvs\", "
+ },
+ {
+  "id": 30,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3378,
+  "to": 3384,
+  "put": "",
+  "line": 94,
+  "what": "item gone",
+  "was": ", \"tv\""
+ },
+ {
+  "id": 31,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3500,
+  "to": 3501,
+  "put": "5",
+  "line": 98,
+  "what": "number plus one",
+  "was": "4"
+ },
+ {
+  "id": 32,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3674,
+  "to": 3693,
+  "put": "!(known !== undefined)",
+  "line": 103,
+  "what": "condition turned round",
+  "was": "known !== undefined"
+ },
+ {
+  "id": 33,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3680,
+  "to": 3683,
+  "put": "===",
+  "line": 103,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 34,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3715,
+  "to": 3744,
+  "put": "!(word.length < SHORTEST_PLURAL)",
+  "line": 104,
+  "what": "condition turned round",
+  "was": "word.length < SHORTEST_PLURAL"
+ },
+ {
+  "id": 35,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3727,
+  "to": 3728,
+  "put": "<=",
+  "line": 104,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 36,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3765,
+  "to": 3785,
+  "put": "!(word.endsWith(\"ies\"))",
+  "line": 105,
+  "what": "condition turned round",
+  "was": "word.endsWith(\"ies\")"
+ },
+ {
+  "id": 37,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3812,
+  "to": 3813,
+  "put": "4",
+  "line": 105,
+  "what": "number plus one",
+  "was": "3"
+ },
+ {
+  "id": 38,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3825,
+  "to": 3856,
+  "put": "!(/(?:ch|sh|s|x|z)es$/.test(word))",
+  "line": 106,
+  "what": "condition turned round",
+  "was": "/(?:ch|sh|s|x|z)es$/.test(word)"
+ },
+ {
+  "id": 39,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3880,
+  "to": 3881,
+  "put": "3",
+  "line": 106,
+  "what": "number plus one",
+  "was": "2"
+ },
+ {
+  "id": 40,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3893,
+  "to": 3912,
+  "put": "!(/[^s]s$/.test(word))",
+  "line": 107,
+  "what": "choice turned round",
+  "was": "/[^s]s$/.test(word)"
+ },
+ {
+  "id": 41,
+  "file": "apps/api/src/modules/master-data/domain/search.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/master-data/domain/search.test.ts"
+  ],
+  "from": 3930,
+  "to": 3931,
+  "put": "2",
+  "line": 107,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 42,
+  "file": "apps/api/src/modules/spark/spark-mock-questions.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/spark"
+  ],
+  "from": 3875,
+  "to": 3894,
+  "put": "!(named !== undefined)",
+  "line": 78,
+  "what": "condition turned round",
+  "was": "named !== undefined"
+ },
+ {
+  "id": 43,
+  "file": "apps/api/src/modules/spark/spark-mock-questions.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/spark"
+  ],
+  "from": 3881,
+  "to": 3884,
+  "put": "===",
+  "line": 78,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 44,
+  "file": "apps/api/src/modules/spark/spark-mock-questions.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/spark"
+  ],
+  "from": 3911,
+  "to": 3930,
+  "put": "",
+  "line": 79,
+  "what": "property gone",
+  "was": "name: CHECK_STOCK, "
+ },
+ {
+  "id": 45,
+  "file": "apps/api/src/modules/spark/spark-mock-questions.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/spark"
+  ],
+  "from": 3928,
+  "to": 3954,
+  "put": "",
+  "line": 79,
+  "what": "property gone",
+  "was": ", input: { search: named }"
+ },
+ {
+  "id": 46,
+  "file": "apps/api/src/modules/spark/spark-mock-questions.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/spark"
+  ],
+  "from": 3939,
+  "to": 3952,
+  "put": "",
+  "line": 79,
+  "what": "property gone",
+  "was": "search: named"
+ },
+ {
+  "id": 47,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 8426,
+  "to": 8428,
+  "put": "&&",
+  "line": 273,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 48,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 8715,
+  "to": 8729,
+  "put": "",
+  "line": 282,
+  "what": "property gone",
+  "was": "item, "
+ },
+ {
+  "id": 49,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 8719,
+  "to": 8782,
+  "put": "",
+  "line": 282,
+  "what": "property gone",
+  "was": ", row: this.itemRow(item, orders, vendorOf(item), role)"
+ },
+ {
+  "id": 50,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 8860,
+  "to": 8862,
+  "put": "&&",
+  "line": 287,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 51,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 8840,
+  "to": 8902,
+  "put": "(!query.availability)",
+  "line": 287,
+  "what": "right half gone",
+  "was": "!query.availability || row.availability === query.availability"
+ },
+ {
+  "id": 52,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 8840,
+  "to": 8902,
+  "put": "(row.availability === query.availability)",
+  "line": 287,
+  "what": "left half gone",
+  "was": "!query.availability || row.availability === query.availability"
+ },
+ {
+  "id": 53,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 8880,
+  "to": 8883,
+  "put": "!==",
+  "line": 287,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 54,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 13657,
+  "to": 13659,
+  "put": "||",
+  "line": 418,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 55,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 13592,
+  "to": 13751,
+  "put": "((!query.country || customer.countryRegionCode === query.country))",
+  "line": 418,
+  "what": "right half gone",
+  "was": "(!query.country || customer.countryRegionCode === query.country) && (!query.paymentTerms || customer.paymentTe"
+ },
+ {
+  "id": 56,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 13592,
+  "to": 13751,
+  "put": "((!query.paymentTerms ||\n          customer.paymentTermsCode === query.paymentTerms))",
+  "line": 418,
+  "what": "left half gone",
+  "was": "(!query.country || customer.countryRegionCode === query.country) && (!query.paymentTerms || customer.paymentTe"
+ },
+ {
+  "id": 57,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 13608,
+  "to": 13610,
+  "put": "&&",
+  "line": 418,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 58,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 13593,
+  "to": 13655,
+  "put": "(!query.country)",
+  "line": 418,
+  "what": "right half gone",
+  "was": "!query.country || customer.countryRegionCode === query.country"
+ },
+ {
+  "id": 59,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 13593,
+  "to": 13655,
+  "put": "(customer.countryRegionCode === query.country)",
+  "line": 418,
+  "what": "left half gone",
+  "was": "!query.country || customer.countryRegionCode === query.country"
+ },
+ {
+  "id": 60,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 13638,
+  "to": 13641,
+  "put": "!==",
+  "line": 418,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 61,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 13689,
+  "to": 13691,
+  "put": "&&",
+  "line": 419,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 62,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 13669,
+  "to": 13750,
+  "put": "(!query.paymentTerms)",
+  "line": 419,
+  "what": "right half gone",
+  "was": "!query.paymentTerms || customer.paymentTermsCode === query.paymentTerms"
+ },
+ {
+  "id": 63,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 13669,
+  "to": 13750,
+  "put": "(customer.paymentTermsCode === query.paymentTerms)",
+  "line": 419,
+  "what": "left half gone",
+  "was": "!query.paymentTerms || customer.paymentTermsCode === query.paymentTerms"
+ },
+ {
+  "id": 64,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 13728,
+  "to": 13731,
+  "put": "!==",
+  "line": 420,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 65,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 8930,
+  "to": 9021,
+  "put": "left.filter(({ item }) => found(items, query.search, (one) => itemSearchFields(one, vendorOf(one))).includes(item))",
+  "line": 289,
+  "what": "by hand: items are searched before they are filtered",
+  "was": "found(left, query.search, ({ item }) =>\n      itemSearchFields(item, vendorOf(item)),\n    )"
+ },
+ {
+  "id": 66,
+  "file": "apps/api/src/modules/master-data/master-data.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/master-data.test.ts"
+  ],
+  "from": 13777,
+  "to": 13824,
+  "put": "found(customers, query.search, customerSearchFields).filter((one) => left.includes(one))",
+  "line": 422,
+  "what": "by hand: customers are searched before they are filtered",
+  "was": "found(left, query.search, customerSearchFields)"
+ }
+]
