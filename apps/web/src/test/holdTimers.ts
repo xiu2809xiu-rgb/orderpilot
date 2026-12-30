@@ -7,7 +7,7 @@ import { held } from "./held";
  * the picture of a pill that fades: on a busy machine it could be over before
  * the test has looked. Every other timer runs as it always does, and a second
  * call can hold another time as well. A test in which nothing waited that long
- * fails, because the app has another time now.
+ * fails: most likely the app has another time now.
  */
 export function holdTimers(ms: number): () => void {
   const start = globalThis.setTimeout;
