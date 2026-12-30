@@ -126,12 +126,12 @@ Asking a real one costs money, so Richie does it, or somebody who has their yes:
 One wrong answer is no pass, and neither is a question that could not be asked. When one fails, look at the words that the report shows:
 
 - **Spark was wrong.** Then this model is not ready. Try another, or say it better in `spark-instructions.ts` and move its version on. Then ask all of them again.
-- **The check was wrong,** because Spark said the right thing in words that nobody had thought of. Widen the check in `apps/api/eval/spark/phrases.ts` or in the question, add the answer to the question's examples, and run its tests.
-- **It could not be asked,** because the app's data does not fit the question, for example because somebody cancelled its order. [CONTRIBUTING](../../CONTRIBUTING.md) says under "Start again from nothing" how to get clean sample data.
+- **The check was wrong,** because Spark said the right thing in words that nobody had thought of. Widen the check where it stands: in the question, or in `phrases.ts`, `answer-checks.ts` or `answer-text.ts` of `apps/api/eval/spark`. Then add the answer to the question's examples, and run its tests.
+- **It could not be asked,** because the app's data does not fit the question, for example because somebody cancelled its order. [CONTRIBUTING](../../CONTRIBUTING.md) says under "Start again from nothing" how to get clean sample data. For the two questions on uploads it can also mean that the model could not read the file: then the report says how the upload ended.
 
 `pnpm eval:spark --only approve,pay` asks some of them, which is cheaper while you look into a fault, and never counts as a pass. `--list` shows what is asked and asks nothing. `--api http://localhost:PORT` names another address on this computer. The run never asks the live site, because the questions have to be passed before a real AI is there.
 
-To add a question, write it with its examples in `apps/api/eval/spark/questions`, then run `pnpm eval:spark --page`, which writes the page anew. Then change two things by hand: the number of questions in `apps/api/eval/spark/spark-questions.test.ts` and in the documents that say 31, and what a run takes on the Mock AI (`ON_THE_MOCK` in `run-cost.ts`). Tests fail until the page and the numbers in the code are right.
+To add a question, write it with its examples in `apps/api/eval/spark/questions`, then run `pnpm eval:spark --page`, which writes the page anew. Then change two things by hand: the number of questions in `apps/api/eval/spark/spark-questions.test.ts` and in the documents that say 31, and what a run takes on the Mock AI (`ON_THE_MOCK` in `run-cost.ts`). Tests fail while the page, the number of questions or the calls are wrong, and when the tokens are more than a fifth off.
 
 ## When promptfoo's pin moves
 
