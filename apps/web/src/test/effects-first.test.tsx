@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { useEffect, useRef, useState } from "react";
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 
 function busyFor(ms: number) {
   const end = performance.now() + ms;
@@ -41,12 +41,16 @@ function LateHeading() {
  * the testing library is over, and its last timer is due before React's turn.
  */
 function busyRightAfterAChange() {
-  new MutationObserver(() => {
+  const changes = new MutationObserver(() => {
     void (async () => {
       for (let step = 0; step < 200; step++) await Promise.resolve();
       busyFor(5);
     })();
-  }).observe(document.body, { childList: true, subtree: true });
+  });
+  changes.observe(document.body, { childList: true, subtree: true });
+  onTestFinished(() => {
+    changes.disconnect();
+  });
 }
 
 it("goes on after findBy only once React has run the effects of what was found", async () => {
