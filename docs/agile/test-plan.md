@@ -540,6 +540,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | C10 | Support marks the PI of an order entered here as sent                                     | It gets its number, the next team its task; a send that fails uses up no number | Integration       | Today (#749)          |
 | C11 | A reminder goes out, and an escalation to a role with no inbox                            | The bell counts it and opens its order. The Reminders page starts with it       | Component, API    | Today (#755)          |
 | C12 | An order entered here asks for more than is in stock, then is packed or cancelled         | Short until it is packed, again if that is taken back, and not once cancelled   | API, end-to-end   | Today (#738)          |
+| C13 | An order entered here is packed, or held and then cancelled                               | On its customer's and its item's page it is open until it is cancelled          | API               | Today (#773)          |
 
 ### Checks, tracker and insights (area 3)
 
