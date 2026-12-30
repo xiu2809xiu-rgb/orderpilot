@@ -13,10 +13,11 @@ import { DEMO_NON_POS } from "./type-catalogue.js";
 // this loader and never from `loadCases`, so the 984 fields of the PO gate and
 // the 70 documents of the type gate do not move.
 //
-// Where a case comes from: the demo PDF of one of the six demo documents that
-// are not POs, a hold-out file written by the hold-out generator, or the page a
-// person wrote by hand and Chromium printed. The type of each is its truth
-// file's `documentType`, never read from the PDF or guessed from its name.
+// Where a case comes from: the demo PDF of one of the six demo documents of
+// customer orders that are not POs, a hold-out file written by the hold-out
+// generator, or the page a person wrote by hand and Chromium printed. The type
+// of each is its truth file's `documentType`, never read from the PDF or guessed
+// from its name.
 
 export type TypedFieldType = Extract<
   ReadableDocumentType,

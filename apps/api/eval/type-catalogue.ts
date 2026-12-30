@@ -19,7 +19,7 @@ import { readTypeTruth } from "./eval-truth.js";
 // The truth of a case is the type that its generator wrote, never a type read
 // from the document.
 
-/** The six demo PDFs that are not POs and have a text layer. */
+/** The six demo PDFs of customer orders that are not POs. No figure counts a vendor's papers. */
 export const DEMO_NON_POS = [
   "pi-so-0051",
   "pi-so-0063",

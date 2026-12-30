@@ -107,7 +107,7 @@ test("a vendor's proforma invoice with another account holds its payments until 
   if (!hold) throw new Error("The payments of the vendor are not on hold.");
   expect(others).toEqual([]);
   expect(hold.sourceRef).toBe("QOW-PI-0061");
-  // Finance compares the last four. Whoever has no part in it sees which details changed, and no digit.
+  // Finance compares the last four. The Warehouse has no part in it, and sees which details changed and no digit.
   expect(changesOn(hold)).toEqual([
     ["bankAccountNo", "****0003", "****7702"],
     ["iban", "****0003", "****7702"],

@@ -25,11 +25,12 @@
 // the app stored for each, with the gate of the type figure (ADR 0097). It
 // cannot be combined with --holdout.
 //
-// With --fields-by-type it uploads the six demo documents that are a PI, an
-// invoice or a packing list, decides the type of each as a Support user would
-// (the app reads the fields only after a person decides the type), and scores
-// the fields the app then stored. It cannot be combined with --holdout or
-// --types: the three run on the same hourly limit of 10 uploads (ADR 0098).
+// With --fields-by-type it uploads the six demo documents of customer orders
+// that are a PI, an invoice or a packing list, decides the type of each as a
+// Support user would (the app reads the fields only after a person decides the
+// type), and scores the fields the app then stored. It cannot be combined with
+// --holdout or --types: the three run on the same hourly limit of 10 uploads
+// (ADR 0098).
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
@@ -695,9 +696,10 @@ export function pickTypeCases(all) {
 }
 
 /**
- * The documents of the fields-by-type run: the six demo documents that are a PI,
- * an invoice or a packing list. The hold-out and the Chromium pages are
- * `pnpm eval`'s, and a hold-out PI is five more per type, over the hourly limit.
+ * The documents of the fields-by-type run: the six demo documents of customer
+ * orders that are a PI, an invoice or a packing list. The hold-out and the
+ * Chromium pages are `pnpm eval`'s, and a hold-out PI is five more per type, over
+ * the hourly limit.
  *
  * @template {{ set: string }} C
  * @param {C[]} all

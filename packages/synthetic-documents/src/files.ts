@@ -45,7 +45,7 @@ function readme(
 
 ${DEMO_LABEL}. Fourteen PDFs of fictional companies, with USD prices and demo bank details that cannot be paid into. Nothing here is a real document, and none comes from a client.
 
-Each file is tied to an order in the synthetic data (\`${DEMO_REFERENCE_DATE}\` is the reference date they are made on) and has a JSON file beside it with the ground truth: every field's value, its page and box (fractions of the page, from the top-left corner), and the confidence Mock AI reports. A field is uncertain when its confidence is under the shared threshold of ${String(truths[0]?.confidenceThreshold ?? 0)}.
+Each file is tied to an order or a purchase order in the synthetic data (\`${DEMO_REFERENCE_DATE}\` is the reference date they are made on) and has a JSON file beside it with the ground truth: every field's value, its page and box (fractions of the page, from the top-left corner), and a confidence made up for the demo. A field is uncertain when its confidence is under the shared threshold of ${String(truths[0]?.confidenceThreshold ?? 0)}. When the app reads an uploaded copy, its Mock AI works out confidences of its own.
 
 | File | Document | Order | Layout | Uncertain fields | What it is for |
 | --- | --- | --- | --- | --- | --- |
