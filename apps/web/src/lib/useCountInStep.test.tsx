@@ -115,7 +115,7 @@ describe("a page and the count that leads to it", () => {
   it("waits for an answer that is on its way to the page", () => {
     menuSays({ total: 5, samples: 3 }, LATER);
     const shown = { total: 4, samples: 3 };
-    // Opened again over the rows of before, while it asks for the ones of now.
+    // Opened again over its old rows, while it asks for the new ones.
     const { rerender } = openPage({
       count: shown,
       updatedAt: EARLIER,

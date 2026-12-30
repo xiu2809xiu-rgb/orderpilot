@@ -298,7 +298,7 @@ describe("keepConnected, when the line ends", () => {
 });
 
 describe("keepConnected, when the network is back", () => {
-  it("does not trust the line of before, which has not broken yet", async () => {
+  it("does not trust the old line, which has not broken yet", async () => {
     const { open, signals, onOpen, onClose } = setup();
     await settle();
     window.dispatchEvent(new Event("online"));

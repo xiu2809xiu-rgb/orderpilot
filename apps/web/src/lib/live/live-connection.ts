@@ -116,7 +116,7 @@ export function keepConnected(options: LiveConnectionOptions): () => void {
     closed();
   }
 
-  /** The stream of before is dead, although nothing here has noticed yet. */
+  /** The old stream is dead, although nothing here has noticed yet. */
   function onNetworkBack() {
     giveUp();
     connect();
