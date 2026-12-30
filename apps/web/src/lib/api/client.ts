@@ -10,7 +10,13 @@ import {
   type Session,
 } from "@orderpilot/shared";
 import { z } from "zod";
-import { ApiError, ContractError, endsSession, NetworkError } from "./errors";
+import {
+  AnotherPersonError,
+  ApiError,
+  ContractError,
+  endsSession,
+  NetworkError,
+} from "./errors";
 import { readCookie as readDocumentCookie } from "./cookies";
 import { oneTabAtATime, type Turn } from "./one-tab";
 
@@ -92,7 +98,7 @@ const DOWNLOAD_TIMEOUT_MS = 60_000;
 export type Renewal =
   | { outcome: "renewed" }
   /** The server said no: the session is over. */
-  | { outcome: "ended" }
+  | { outcome: "ended"; error: unknown }
   /** No answer, or one that says nothing about the session, which stays as it was. */
   | { outcome: "failed"; error: unknown };
 
@@ -113,7 +119,7 @@ type CallArgs<Req extends z.ZodType | null> = Req extends z.ZodType
   ? [body: z.input<Req>]
   : [];
 
-// These never trigger a refresh: they are how a session starts or ends.
+// These never trigger a refresh, and are sent whoever is signed in: they are how a session starts or ends.
 const NO_REFRESH = new Set<string>([
   authRoutes.options.path,
   authRoutes.demoLogin.path,
@@ -135,6 +141,10 @@ const STATUS_TO_CODE: Record<number, ErrorCode> = Object.fromEntries(
  * header, renews an expired access token once for all callers at the same time,
  * validates every answer with the shared zod schemas, and throws errors that
  * carry the trace id.
+ *
+ * All tabs of a browser share its cookies, so a request goes out as whoever
+ * signed in last, at any of them. A request of a page that belongs to somebody
+ * else is therefore not sent.
  */
 export class ApiClient {
   readonly #fetch: typeof fetch;
@@ -145,6 +155,8 @@ export class ApiClient {
   #sessionEnded = false;
   /** The CSRF token of the session this tab knows of. Another one in the cookie came by another tab. */
   #known: string | undefined;
+  /** Whose page this is, by user id. It stays theirs when their session ends, until somebody else signs in. */
+  #person: string | undefined;
   #refreshing: Promise<Renewal> | null = null;
 
   constructor(options: ApiClientOptions = {}) {
@@ -155,11 +167,15 @@ export class ApiClient {
     this.#newRequestId = options.newRequestId ?? (() => crypto.randomUUID());
   }
 
-  /** Call after a sign-in, `me` or refresh worked. */
-  markSessionStarted(): void {
+  /** Call after a sign-in or a refresh worked, with the id of the person it is for. */
+  markSessionStarted(
+    person?: string,
+    token = this.#readCookie(COOKIES.csrf),
+  ): void {
     this.#sessionStarted = true;
     this.#sessionEnded = false;
-    this.#known = this.#readCookie(COOKIES.csrf);
+    this.#known = token;
+    this.#person = person;
   }
 
   /** Back to a fresh page load: nothing started, nothing ended. For tests. */
@@ -167,20 +183,25 @@ export class ApiClient {
     this.#sessionStarted = false;
     this.#sessionEnded = false;
     this.#known = undefined;
+    this.#person = undefined;
     this.#refreshing = null;
   }
 
-  /** Call after sign-out or when the session ended. */
+  /** Call after a sign-out, or when nobody turns out to be signed in: the tab is nobody's. */
   markSessionEnded(): void {
+    this.#stopRenewing();
+    this.#known = undefined;
+  }
+
+  #stopRenewing(): void {
     this.#sessionStarted = false;
     this.#sessionEnded = true;
-    this.#known = undefined;
   }
 
   /**
    * True when a session was started here, or the readable CSRF cookie says one
    * exists (after a reload). With neither there is nothing to refresh, and once
-   * a session has ended nothing is tried until a new sign-in.
+   * a session has ended nothing is renewed until a new sign-in.
    */
   hasSession(): boolean {
     if (this.#sessionEnded) return false;
@@ -192,6 +213,23 @@ export class ApiClient {
     ...args: CallArgs<Req>
   ): Promise<z.output<Res>> {
     return this.#callWith(route, args[0]);
+  }
+
+  /** Asks who is signed in, and knows them from then on. */
+  me(): Promise<Session> {
+    return this.#withRefresh(authRoutes.me, () => this.#askWho());
+  }
+
+  /**
+   * The answer is about the cookies the question went out with. Should somebody
+   * sign in at another tab before it is here, the cookies are not the ones kept
+   * here any more, and the next request finds out.
+   */
+  async #askWho(): Promise<Session> {
+    const token = this.#readCookie(COOKIES.csrf);
+    const session = (await this.#send(authRoutes.me, undefined)).data;
+    this.markSessionStarted(session.user.id, token);
+    return session;
   }
 
   /**
@@ -252,17 +290,46 @@ export class ApiClient {
     route: { path: string },
     run: () => Promise<T>,
   ): Promise<T> {
+    if (NO_REFRESH.has(route.path)) return run();
+    const person = this.#person;
+    if (this.#hasChangedSince(this.#known)) await this.#mustStillBe(person);
     const token = this.#readCookie(COOKIES.csrf);
     try {
       return await run();
     } catch (error) {
-      if (!this.#shouldRefresh(route, error)) throw error;
+      if (!this.#shouldRefresh(error)) throw error;
       const renewal = await this.refresh(token);
       if (renewal.outcome === "ended") throw error;
       // The session still stands. What stopped this call is that the server
       // could not renew it, and that is worth another try.
       if (renewal.outcome === "failed") throw renewal.error;
+      await this.#mustStillBe(person);
       return run();
+    }
+  }
+
+  /**
+   * Whether the cookies are those of another session than the one that came
+   * with `token`. No cookie at all is not another session: nobody is signed in
+   * then, and the server says so itself.
+   */
+  #hasChangedSince(token: string | undefined): boolean {
+    const now = this.#readCookie(COOKIES.csrf);
+    return token !== undefined && now !== undefined && now !== token;
+  }
+
+  /**
+   * Lets a call go on for the person who made it, and for nobody else. When the
+   * cookies are not the ones this tab knows, it asks first whose they are, and
+   * again should they change while the answer is on its way.
+   */
+  async #mustStillBe(person: string | undefined): Promise<void> {
+    while (this.#hasChangedSince(this.#known)) {
+      const renewal = await this.refresh(this.#known);
+      if (renewal.outcome !== "renewed") throw renewal.error;
+    }
+    if (person !== undefined && this.#person !== person) {
+      throw new AnotherPersonError();
     }
   }
 
@@ -316,50 +383,47 @@ export class ApiClient {
    * there was no answer, or nobody is signed in any more.
    */
   async catchUp(): Promise<boolean> {
-    if (
-      this.#known === undefined ||
-      this.#known === this.#readCookie(COOKIES.csrf)
-    ) {
-      return true;
-    }
+    const now = this.#readCookie(COOKIES.csrf);
+    if (this.#known === undefined || this.#known === now) return true;
+    // That it is over is known here, and nobody has signed in since.
+    if (this.#sessionEnded && now === undefined) return false;
     return (await this.refresh(this.#known)).outcome === "renewed";
   }
 
   async #renew(token: string | undefined): Promise<Renewal> {
     try {
       const session = await this.#renewedSession(token);
-      this.markSessionStarted();
       this.#options.onSessionRefreshed?.(session);
       return { outcome: "renewed" };
     } catch (error) {
       if (!endsSession(error)) return { outcome: "failed", error };
-      this.markSessionEnded();
+      // The page stays open under its sign-in dialog, so the client still knows
+      // whose it is and by which session: somebody may sign in at another tab.
+      this.#stopRenewing();
       this.#options.onSessionEnded?.(error);
-      return { outcome: "ended" };
+      return { outcome: "ended", error };
     }
   }
 
   async #renewedSession(token: string | undefined): Promise<Session> {
-    const now = this.#readCookie(COOKIES.csrf);
-    if (token !== undefined && now !== undefined && now !== token) {
+    if (this.#hasChangedSince(token)) {
       // Renewed while this caller waited. Who is signed in is one question
       // away, and no refresh token is spent on it.
       try {
-        return (await this.#send(authRoutes.me, undefined)).data;
+        return await this.#askWho();
       } catch (error) {
         // That one is over already: the refresh token beside it is still unused.
         if (!endsSession(error)) throw error;
       }
     }
-    return (await this.#send(authRoutes.refresh, undefined)).data;
+    const session = (await this.#send(authRoutes.refresh, undefined)).data;
+    this.markSessionStarted(session.user.id);
+    return session;
   }
 
-  #shouldRefresh(route: { path: string }, error: unknown): boolean {
+  #shouldRefresh(error: unknown): boolean {
     return (
-      error instanceof ApiError &&
-      error.status === 401 &&
-      !NO_REFRESH.has(route.path) &&
-      this.hasSession()
+      error instanceof ApiError && error.status === 401 && this.hasSession()
     );
   }
 
@@ -399,7 +463,11 @@ export class ApiClient {
       payload = body;
     }
     if (route.csrf || route.method !== "GET") {
-      const token = this.#readCookie(COOKIES.csrf);
+      // The token of the session this tab knows. Should the cookies change after
+      // all as the request goes out, they do not match it, and the server refuses.
+      const token =
+        (NO_REFRESH.has(route.path) ? undefined : this.#known) ??
+        this.#readCookie(COOKIES.csrf);
       if (token) headers[HEADERS.csrf] = token;
     }
 

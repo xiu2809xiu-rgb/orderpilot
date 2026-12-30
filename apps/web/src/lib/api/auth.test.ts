@@ -1,17 +1,28 @@
 import type { Role } from "@orderpilot/shared";
 import { QueryObserver } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
+import { toast, useToastStore } from "@/components/common/toast";
 import { queryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
 import { errorBody, sessionFor } from "@/test/fixtures";
+import { onTakenOver } from "./adopt-session";
 import {
   bootstrapSession,
   demoLogin,
+  login,
   logout,
   openAgain,
   resetBootstrap,
 } from "./auth";
-import { ApiError, NetworkError } from "./errors";
+import { AnotherPersonError, ApiError, NetworkError } from "./errors";
 import { apiClient } from "./instance";
 
 // The server masks by role. These tests hold the other half: an answer the
@@ -106,6 +117,14 @@ describe("signing out", () => {
 
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
     expect(useSessionStore.getState().status).toBe("anonymous");
+  });
+
+  it("takes the messages in the corner away, which may still offer an Undo", async () => {
+    stubAuth();
+    useSessionStore.getState().setSession(sessionFor("FINANCE"));
+    toast.done("Payment confirmed", { undo: vi.fn() });
+    await logout();
+    expect(useToastStore.getState().items).toEqual([]);
   });
 
   it("leaves none even when the server could not be reached", async () => {
@@ -243,6 +262,87 @@ describe("a sign-in while a session is open", () => {
     page.stop();
   });
 
+  it("makes the tab theirs for the client as well, from its answer on", async () => {
+    stubAuth();
+    const finance = sessionFor("FINANCE");
+    const warehouse = sessionFor("WAREHOUSE");
+    useSessionStore.getState().setSession(finance);
+    document.cookie = "op_csrf=finances";
+    onTestFinished(() => {
+      document.cookie = "op_csrf=; Max-Age=0";
+    });
+    apiClient.markSessionStarted(finance.user.id);
+    vi.mocked(fetch).mockImplementationOnce(() => {
+      // The answer brings its cookies with it.
+      document.cookie = "op_csrf=warehouses";
+      return Promise.resolve(json(200, { data: warehouse }));
+    });
+    await demoLogin("WAREHOUSE");
+    // It knows these cookies, and has nothing to ask.
+    await apiClient.catchUp();
+    expect(fetch).toHaveBeenCalledOnce();
+
+    // It knows whose they are, too: Finance comes back at another tab.
+    document.cookie = "op_csrf=finances-again";
+    vi.mocked(fetch).mockImplementationOnce(() =>
+      Promise.resolve(json(200, { data: finance })),
+    );
+    await expect(
+      apiClient.request({
+        method: "POST",
+        url: "/api/v1/orders/SO-0006/cancel",
+        body: { reason: "Synthetic" },
+      }),
+    ).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["of a demo role", () => demoLogin("WAREHOUSE")],
+    [
+      "with a password",
+      () => login({ email: "synthetic@example.test", password: "synthetic" }),
+    ],
+  ])(
+    "%s is not taken for one at another tab when a request learns of it first",
+    async (_how, signInNow) => {
+      stubAuth();
+      const finance = sessionFor("FINANCE");
+      const warehouse = sessionFor("WAREHOUSE");
+      useSessionStore.getState().setSession(finance);
+      document.cookie = "op_csrf=finances";
+      apiClient.markSessionStarted(finance.user.id);
+      const elsewhere = vi.fn();
+      const stop = onTakenOver(elsewhere);
+      onTestFinished(() => {
+        stop();
+        document.cookie = "op_csrf=; Max-Age=0";
+      });
+      const answer = () => json(200, { data: warehouse });
+      let answerTheSignIn: () => void = () => undefined;
+      vi.mocked(fetch)
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              answerTheSignIn = () => {
+                resolve(answer());
+              };
+            }),
+        )
+        .mockImplementationOnce(() => Promise.resolve(answer()));
+
+      const signIn = signInNow();
+      // The browser has the new cookies before the page has read the answer.
+      document.cookie = "op_csrf=warehouses";
+      await apiClient.catchUp();
+      expect(useSessionStore.getState().session?.user.role).toBe("WAREHOUSE");
+      answerTheSignIn();
+      await signIn;
+
+      expect(elsewhere).not.toHaveBeenCalled();
+    },
+  );
+
   it("does not empty anything before the sign-in has been answered", async () => {
     stubAuth();
     useSessionStore.getState().setSession(sessionFor("FINANCE"));
@@ -353,6 +453,24 @@ describe("opening the app while the server does not answer", () => {
       expect(status()).toBe(end);
     },
   );
+
+  it("knows the cookies it asked with, not those of somebody who signed in meanwhile", async () => {
+    document.cookie = "op_csrf=finances";
+    onTestFinished(() => {
+      document.cookie = "op_csrf=; Max-Age=0";
+    });
+    const times = serve(
+      () => {
+        document.cookie = "op_csrf=warehouses";
+        return json(200, { data: sessionFor("FINANCE") });
+      },
+      () => json(200, { data: sessionFor("WAREHOUSE") }),
+    );
+    await bootstrapSession();
+    await apiClient.catchUp();
+    expect(times).toHaveLength(2);
+    expect(useSessionStore.getState().session?.user.role).toBe("WAREHOUSE");
+  });
 
   it("goes to the sign-in at once when the server says that nobody is signed in", async () => {
     const times = serve(() => json(401, errorBody("SESSION_EXPIRED")));

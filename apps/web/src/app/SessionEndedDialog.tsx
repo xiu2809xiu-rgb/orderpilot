@@ -15,7 +15,8 @@ import { SignInForm } from "./SignInForm";
 /**
  * When a session ends, this sits over the page instead of replacing it. The
  * page stays mounted, so a half-filled form is still there after the sign-in.
- * Only a demo that started fresh has nothing to come back to.
+ * It goes by itself when somebody has signed in at another tab meanwhile. Only
+ * a demo that started fresh has nothing to come back to.
  */
 export function SessionEndedDialog() {
   const { t } = useTranslation("signin");
