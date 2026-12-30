@@ -37,7 +37,14 @@ describe("what the model is told about formatting", () => {
     );
   });
 
+  it("leaves every decision to the person, and gives no advice on it", () => {
+    expect(SPARK_INSTRUCTIONS).toContain(
+      "give the facts a tool returned and say that the decision is theirs",
+    );
+    expect(SPARK_INSTRUCTIONS).toContain("Never advise for or against it.");
+  });
+
   it("has the version the cost report is keyed by moved on", () => {
-    expect(SPARK_PROMPT_VERSION).toBe("spark-2026-12-v6");
+    expect(SPARK_PROMPT_VERSION).toBe("spark-2026-12-v7");
   });
 });

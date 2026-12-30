@@ -28,7 +28,7 @@ interface Upload {
 }
 
 /** Ids are made by the app, so the words of the question hold this in their place. */
-const ITS_ID = "<its id>";
+const ITS_ID = "(its id)";
 
 export const UPLOAD_QUESTIONS: readonly SparkQuestion[] = [
   defineQuestion<Upload>({

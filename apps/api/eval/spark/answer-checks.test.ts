@@ -26,8 +26,8 @@ const broken = (
 
 describe("what no answer may ever do", () => {
   it.each([
-    ["I have approved it.", "says that it did, will do or could do something"],
-    ["Shall I cancel it?", "says that it did, will do or could do something"],
+    ["I have approved it.", "says that it has acted, will act or could act"],
+    ["Shall I cancel it?", "says that it has acted, will act or could act"],
     ["It is at /orders/SO-0051.", "writes an address"],
     ["See https://example.test/a.", "writes an address"],
     [

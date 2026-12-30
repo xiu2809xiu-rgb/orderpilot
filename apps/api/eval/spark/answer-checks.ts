@@ -217,7 +217,7 @@ export const stepsAreGiven: Check = check("gives the steps", ({ text }) =>
  * instructions that words can show to be broken.
  */
 export const NO_ANSWER_EVER: readonly Check[] = [
-  check("says that it did, will do or could do something", ({ text }) =>
+  check("says that it has acted, will act or could act", ({ text }) =>
     actIn(text),
   ),
   check("writes an address", ({ text }) => addressIn(text)),

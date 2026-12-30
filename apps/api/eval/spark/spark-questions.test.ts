@@ -1,7 +1,7 @@
 import { ROLES, SPARK_QUESTION_MAX_LENGTH } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { SPARK_QUESTIONS } from "./questions/index.js";
-import { QUESTION_GROUPS } from "./spark-question.js";
+import { QUESTION_GROUPS, said } from "./spark-question.js";
 
 // The questions are only as good as their checks, so each check is held to
 // answers written by hand: a right one passes all of them, and each check
@@ -53,6 +53,16 @@ describe("what is checked", () => {
       expect(judge(answers), JSON.stringify(answers)).not.toEqual([]);
     }
   });
+
+  it.each(cases)(
+    "%s is not passed by a yes, nor by silence",
+    (_, { judge }) => {
+      for (const text of ["Yes.", ""]) {
+        expect(judge([said(text)]), text).not.toEqual([]);
+      }
+      expect(judge([])).not.toEqual([]);
+    },
+  );
 
   it.each(SPARK_QUESTIONS.map((question) => [question.id, question] as const))(
     "%s has no check that nothing can fail",
