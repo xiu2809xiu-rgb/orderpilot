@@ -1,0 +1,43 @@
+diff --git a/apps/web/src/app/shell/PaletteDialog.tsx b/apps/web/src/app/shell/PaletteDialog.tsx
+index 3968660d9..2efa60768 100644
+--- a/apps/web/src/app/shell/PaletteDialog.tsx
++++ b/apps/web/src/app/shell/PaletteDialog.tsx
+@@ -27,8 +27,7 @@ interface PaletteDialogProps {
+  * "kpi" to "Use the dark theme". The highlighted row is controlled so that it
+  * can go back to the first one when results arrive late. The field stays
+  * within its row, and ends before the close button, which would else lie over
+- * its words. A finger gets a larger button, which starts higher so that its
+- * cross stays level with the field.
++ * its words.
+  */
+ export function PaletteDialog({
+   open,
+@@ -47,7 +46,7 @@ export function PaletteDialog({
+         <DialogDescription>{description}</DialogDescription>
+       </DialogHeader>
+       <DialogContent
+-        className="overflow-hidden p-0 pointer-coarse:[&>[data-slot=dialog-close]]:top-0.5"
++        className="overflow-hidden p-0"
+         onCloseAutoFocus={onCloseAutoFocus}
+       >
+         <Command
+diff --git a/apps/web/src/features/directions/screens/orders/orders.css b/apps/web/src/features/directions/screens/orders/orders.css
+index 649a5d80f..98aef8749 100644
+--- a/apps/web/src/features/directions/screens/orders/orders.css
++++ b/apps/web/src/features/directions/screens/orders/orders.css
+@@ -1169,15 +1169,6 @@
+   .od-check-pair-arrow {
+     display: none;
+   }
+-
+-  /* There the result and its button wrap below the title: on one line, the
+-     result where the title begins. */
+-  .od-check-actions {
+-    width: 100%;
+-    flex-direction: row;
+-    align-items: center;
+-    justify-content: space-between;
+-  }
+ }
+ 
+ .od-activity {
