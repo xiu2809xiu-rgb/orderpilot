@@ -237,28 +237,20 @@
   background-color: var(--accent);
 }
 
-/* The pinned cells are solid, so what scrolls under them never shows through glass. */
+/* What scrolls sideways goes under the pinned cells, so they are never clear.
+   Each has one plain colour, on the row under the pointer and on a chosen row
+   too: no check can measure the words on a gradient (#737). */
 .dt-table th.sticky,
 .dt-table td.sticky {
-  background-color: var(--background);
-  background-image: linear-gradient(var(--panel-strong), var(--panel-strong));
+  background-color: var(--dx-card-work-bg);
 }
 
-.dt-table tbody tr:hover > td.sticky,
-.dt-table tbody tr[data-selected] > td.sticky {
-  background-color: var(--background);
+.dt-table tbody tr:hover > :is(th, td).sticky {
+  background-color: var(--dx-hover-solid);
 }
 
-.dt-table tbody tr:hover > td.sticky {
-  background-image:
-    linear-gradient(var(--dx-hover-bg), var(--dx-hover-bg)),
-    linear-gradient(var(--panel-strong), var(--panel-strong));
-}
-
-.dt-table tbody tr[data-selected] > td.sticky {
-  background-image:
-    linear-gradient(var(--accent), var(--accent)),
-    linear-gradient(var(--panel-strong), var(--panel-strong));
+.dt-table tbody tr[data-selected] > :is(th, td).sticky {
+  background-color: var(--dx-selected-solid);
 }
 
 /* A record number is a figure, as the Orders table draws an order number:

@@ -266,7 +266,7 @@
   border-top-color: var(--primary);
 }
 .home-step[data-busiest] .home-step-count {
-  color: var(--primary);
+  color: var(--accent-foreground);
 }
 a.home-step-link:hover .home-step-name {
   color: var(--foreground);

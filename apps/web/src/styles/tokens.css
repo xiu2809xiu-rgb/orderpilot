@@ -157,6 +157,8 @@
      place while others go under it. A gradient would do that too, but no
      accessibility check can measure the words on one. */
   --dx-hover-solid: #e7f2f3;
+  /* The accent of a chosen row on a card, as one solid colour, for the same cell. */
+  --dx-selected-solid: #f1f7f8;
   --dx-current-bg: rgb(14 124 134 / 0.1);
   --dx-current-image: none;
   --dx-current-fg: var(--foreground);
@@ -219,6 +221,7 @@
   --dx-title-to: #5eb4ff;
   --dx-hover-bg: rgb(255 255 255 / 0.07);
   --dx-hover-solid: #1c2e41;
+  --dx-selected-solid: #103a4a;
   --dx-current-bg: rgb(46 230 214 / 0.12);
   --dx-current-shadow: inset 0 0 0 1px rgb(46 230 214 / 0.28);
   --dx-bar-btn-border: rgb(255 255 255 / 0.2);

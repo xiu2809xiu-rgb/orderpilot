@@ -155,7 +155,7 @@
   width: fit-content;
   align-items: center;
   border-radius: 0.25rem;
-  color: var(--primary);
+  color: var(--accent-foreground);
   font-size: var(--type-14);
   font-weight: 500;
   line-height: 1.25rem;
@@ -221,12 +221,6 @@
   background: var(--dx-hover-solid);
 }
 
-/* The accent is too pale for words on the light of that row (4.3:1), so a link
-   takes the darker one there, which is made for a tinted ground. */
-.rec-table tbody tr:hover a {
-  color: var(--accent-foreground);
-}
-
 /* On a phone the first cell carries how the row stands under its number, and
    what the columns that step back would say. */
 .rec-table[data-stacked] td {
@@ -284,7 +278,7 @@
 }
 
 .rec-folds > details > summary:hover {
-  color: var(--primary);
+  color: var(--accent-foreground);
 }
 
 /* What opens stands under the words, past the arrow. A phone needs the room. */

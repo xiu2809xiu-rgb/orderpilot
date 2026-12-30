@@ -22,7 +22,7 @@
      shadow tokens are lists, not colours), so the keyword is used. A dark mark
      does not show on a dark card, so dark keeps the teal light below.
      ScrollRegion.contrast.test.ts reads this value and the dark one, and keeps
-     the text under the mark at 4.5:1 (one named exception, set out there). */
+     the text under the mark at 4.5:1. */
   --sr-edge: color-mix(in srgb, black 6%, transparent);
 }
 

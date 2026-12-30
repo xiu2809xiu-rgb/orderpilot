@@ -44,6 +44,13 @@ describe("Term", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Proforma invoice",
     );
+    // The tip hangs on a box as large as the word, which is not visible: words
+    // under something visible cannot be judged for contrast (#737).
+    expect(document.querySelector("[data-slot=tooltip-trigger]")).toHaveClass(
+      "absolute",
+      "inset-0",
+      "invisible",
+    );
   });
 
   it("shows the long form to a finger that taps it, until the finger taps elsewhere", async () => {
