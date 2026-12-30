@@ -26,7 +26,7 @@ How area 1 meets the others ([How the areas connect](../../CLAUDE.md#how-the-are
 | Area 3 | Documents with every field's value, confidence and source (`document.extracted`, `document.confirmed`); master data and prices; AI explanations of exceptions            | Requests for explanations                                                     |
 | Area 4 | AI usage records; the permissions guard, which calls area 4's policy; the audit writer; vendor PIs' bank details for the bank-detail check                               | The policy's decisions; which data may go to which AI provider; masking rules |
 
-- **The handoff from a confirmed document to the checks** is proposed in [ADR 0087](../adr/0087-the-handoff-from-a-confirmed-document-to-the-checks.md).
+- **The handoff from a confirmed document to the checks** is in [ADR 0087](../adr/0087-the-handoff-from-a-confirmed-document-to-the-checks.md). Area 3 agreed to it on 30 Dec 2026.
 - **The AI pipeline stays whole in area 1:** classification, extraction, the thresholds that decide when a person must check a field (and the fields a person always checks), and the review screen.
 - **Area 1 owns the order's data, never its status,** which lives only in area 2's state machine.
 - **Match on Business Central numbers,** never on names. A look-alike name is shown as a possible match only.

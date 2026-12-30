@@ -1,6 +1,6 @@
 # From a confirmed document to a check
 
-The boundary between area 1 (documents and the AI) and area 3 (checks and the tracker), as it is in the code on 17 Dec 2026. It is for all four owners. The decisions it leads to are in [ADR 0087](../adr/0087-the-handoff-from-a-confirmed-document-to-the-checks.md), which is proposed and not yet agreed. The row and the step about events are as of 27 Dec 2026.
+The boundary between area 1 (documents and the AI) and area 3 (checks and the tracker), as it is in the code on 17 Dec 2026. It is for all four owners. The decisions it leads to are in [ADR 0087](../adr/0087-the-handoff-from-a-confirmed-document-to-the-checks.md), which area 3 agreed to on 30 Dec 2026 and area 2 has not answered yet. The row and the step about events are as of 27 Dec 2026, and the rows about D-2, Spark and price masking as of 31 Dec.
 
 Each step and row says **built**, **mock** (it runs on planted sample data) or **not built**.
 
@@ -15,13 +15,13 @@ Each step and row says **built**, **mock** (it runs on planted sample data) or *
 | Checks inside one PO (quantity times price, totals)        | Area 1 | `documents/domain/extraction/cross-checks.ts`, `review/decided-checks.ts` | built                                                                        | ADR 0078                                                                                                                                   |
 | An order from a confirmed PO, with item and customer match | Area 1 | `orders/domain/po-master-match.ts`, `order-source.gate.ts`                | built as a draft a person saves (ADR 0099); not the rest                     | P-55 [#150](https://github.com/xiu2809xiu-rgb/orderpilot/issues/150), P-88 [#226](https://github.com/xiu2809xiu-rgb/orderpilot/issues/226) |
 | Event bus and outbox                                       | Area 1 | `apps/api/src/events`, `packages/shared/src/event-data.ts`                | built (ADR 0111): both document events go out, and nobody handles one yet    | P-15 [#30](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30)                                                                         |
-| Cross-document rules, the engine, tolerances               | Area 3 | `modules/checks/domain/check-rule.ts` (interface), `mock-samples.ts`      | mock; no class implements `CheckRule`                                        | D-2 [#42](https://github.com/xiu2809xiu-rgb/orderpilot/issues/42), closed                                                                  |
+| Cross-document rules, the engine, tolerances               | Area 3 | `modules/checks/domain/check-rule.ts` (interface), `mock-samples.ts`      | mock; no class implements `CheckRule`                                        | D-2 [#42](https://github.com/xiu2809xiu-rgb/orderpilot/issues/42), reopened on 30 Dec                                                      |
 | Exceptions flow and the AI explanation of one              | Area 3 | `modules/checks/exceptions.service.ts` (lists only)                       | mock                                                                         | D-3 [#43](https://github.com/xiu2809xiu-rgb/orderpilot/issues/43)                                                                          |
 | The tracker                                                | Area 3 | `modules/checks/tracker.service.ts`                                       | mock, on sample orders                                                       | [#253](https://github.com/xiu2809xiu-rgb/orderpilot/issues/253)                                                                            |
 | What a failed check blocks                                 | Area 2 | `modules/workflows/workflow-check-reporter.ts`                            | built, called by nothing                                                     |                                                                                                                                            |
 | The compare screen                                         | Area 1 | none                                                                      | not built                                                                    | P-91 [#229](https://github.com/xiu2809xiu-rgb/orderpilot/issues/229)                                                                       |
-| Spark                                                      | Area 1 | `modules/spark/tools`: `check_stock`, `find_orders`, `get_order`, +2      | built (documents in #586); none for checks or exceptions                     | ADR 0060 (proposed); P-98 [#236](https://github.com/xiu2809xiu-rgb/orderpilot/issues/236) plans one                                        |
-| Price masking                                              | Area 4 | `modules/governance`                                                      | built on orders; the tracker and exceptions still return prices in the clear | [#291](https://github.com/xiu2809xiu-rgb/orderpilot/issues/291)                                                                            |
+| Spark                                                      | Area 1 | `modules/spark/tools`: `check_stock`, `find_orders`, `get_order`, +4      | built (documents in #586); none for checks or exceptions                     | ADR 0060; P-98 [#236](https://github.com/xiu2809xiu-rgb/orderpilot/issues/236) plans one                                                   |
+| Price masking                                              | Area 4 | `modules/governance`                                                      | built on orders and the tracker list; two more parts of #291 are yet to come | [#291](https://github.com/xiu2809xiu-rgb/orderpilot/issues/291)                                                                            |
 
 ## From upload to exception
 
@@ -53,12 +53,12 @@ Each step and row says **built**, **mock** (it runs on planted sample data) or *
 
 ## Overlaps
 
-- **Totals.** Area 1 checks the totals of one PO. Area 3's guide lists totals among its future rules. Proposed split: inside one document is area 1, across documents is area 3.
-- **The AI explanation of a difference.** D-3 (#43) and P-98 (#236) both claim it.
+- **Totals.** Area 1 checks the totals of one PO. Area 3's guide lists totals among its future rules. Inside one document is area 1's, across documents is area 3's (ADR 0087, decision 5, which area 3 agreed to).
+- **The AI explanation of a difference.** D-3 (#43) and P-98 (#236) both claimed it. It is to be one feature of area 1's AI gateway that serves both (ADR 0087, decision 8, which area 3 agreed to).
 - **Whether stock covers an order.** Judged in `orders/domain/shortage-calculator.ts`, in area 2's state machine, and in the mock live-inventory card. What is left to do with an order's goods is said in one place for every status, `goodsLeftOf` beside that machine: an order is short only while they are to pack (#738), and open until nothing is left to ship (#773). The words "Not needed" in the web app only follow whether a team still holds the order.
 - **The side-by-side view.** D-4's criterion and P-91 both claim it. #253 asks to move it to P-91.
 - **Event names.** The guides of area 1 and area 3 said `fields.confirmed`, and area 2's guide said it too. The event in `events.ts` is `document.confirmed`, and ADR 0084 names the audit action.
 
 ## The decisions
 
-[ADR 0087](../adr/0087-the-handoff-from-a-confirmed-document-to-the-checks.md) proposes the handoff, and its open questions are not settled here.
+[ADR 0087](../adr/0087-the-handoff-from-a-confirmed-document-to-the-checks.md) holds the handoff. Iok Teck agreed to it for area 3 on 30 Dec 2026 ([#560](https://github.com/xiu2809xiu-rgb/orderpilot/issues/560)): a rule compares the matched item No., and a look-alike is a possible match that never passes. Azri has not answered for area 2 yet. Its other open questions are not settled here.

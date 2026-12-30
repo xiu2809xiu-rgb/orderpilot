@@ -25,7 +25,7 @@ How area 3 meets the others ([How the areas connect](../../CLAUDE.md#how-the-are
 | Area 2 | Check results: `check.completed` with pass or fail, the rule and the evidence | Every status change and task event (`order.status-changed`, `task.overdue`), for the tracker                                          |
 | Area 4 | Exceptions that need a controlled decision, such as a price override          | The policy's decision on who may see and resolve what; masking of prices                                                              |
 
-- **The handoff from a confirmed document** is proposed in [ADR 0087](../adr/0087-the-handoff-from-a-confirmed-document-to-the-checks.md). A proforma invoice with a `vendorNo` is a vendor's: it asks Spectra to pay, and is never compared with a customer's PO ([ADR 0113](../adr/0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md)).
+- **The handoff from a confirmed document** is in [ADR 0087](../adr/0087-the-handoff-from-a-confirmed-document-to-the-checks.md), and its last note lists what area 3 agreed to build (#560). A proforma invoice with a `vendorNo` is a vendor's: it asks Spectra to pay, and is never compared with a customer's PO ([ADR 0113](../adr/0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md)).
 - **Area 3 keeps no status logic.** It reads each order's status from area 2's events and shows it. A failed check is reported to area 2, whose state machine decides what the failure blocks.
 - **Checks are fixed rules,** never AI. AI only explains an exception, and the explanation is labelled as AI.
 - **Match on Navision numbers,** never on names or descriptions: customer No., item No., External Document No. ([data formats](../data-formats.md)).
