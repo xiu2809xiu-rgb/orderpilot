@@ -1,0 +1,91 @@
+// Makes small faults in source files, one at a time, to see which tests notice each one.
+//   node gen.cjs <working copy> <base commit> <plan.json> <out.json>
+// plan.json: [{ "file": "...", "tests": ["..."], "cwd": "apps/web", "changed": true }]
+// "changed" keeps to the lines that differ from the base commit; "lines": [[from, to]] keeps to those.
+const { execFileSync } = require("node:child_process");
+const { readFileSync, writeFileSync } = require("node:fs");
+const path = require("node:path");
+const [root, base, planFile, outFile] = process.argv.slice(2);
+const ts = require(path.join(root, "apps/web/node_modules/typescript"));
+const plan = JSON.parse(readFileSync(planFile, "utf8"));
+const K = ts.SyntaxKind;
+
+const swaps = new Map([
+  [K.AmpersandAmpersandToken, "||"], [K.BarBarToken, "&&"], [K.EqualsEqualsEqualsToken, "!=="],
+  [K.ExclamationEqualsEqualsToken, "==="], [K.LessThanToken, "<="], [K.LessThanEqualsToken, "<"],
+  [K.GreaterThanToken, ">="], [K.GreaterThanEqualsToken, ">"], [K.PlusToken, "-"], [K.MinusToken, "+"],
+  [K.AsteriskToken, "/"], [K.SlashToken, "*"], [K.QuestionQuestionToken, "&&"],
+]);
+const DULL_ATTRIBUTES = /^(className|size|variant|key|data-.*|type|aria-hidden)$/;
+
+function changedLines(file) {
+  const diff = execFileSync("git", ["-C", root, "diff", "-U0", base, "HEAD", "--", file], { encoding: "utf8" });
+  return [...diff.matchAll(/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm)].map(([, from, count]) => [Number(from), Number(from) + Number(count ?? 1) - 1]);
+}
+
+const all = [];
+for (const entry of plan) {
+  const text = readFileSync(path.join(root, entry.file), "utf8");
+  const kind = entry.file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const source = ts.createSourceFile(entry.file, text, ts.ScriptTarget.Latest, true, kind);
+  const within = entry.changed ? changedLines(entry.file) : (entry.lines ?? null);
+  const lineOf = (at) => source.getLineAndCharacterOfPosition(at).line + 1;
+  const seen = new Set();
+  const add = (from, to, put, what) => {
+    const line = lineOf(from);
+    if (within && !within.some(([a, b]) => line >= a && line <= b)) return;
+    const key = `${from}:${to}:${put}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const next = text.slice(0, from) + put + text.slice(to);
+    const { diagnostics } = ts.transpileModule(next, { reportDiagnostics: true, fileName: entry.file, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, experimentalDecorators: true } });
+    if (diagnostics.length > 0) return;
+    all.push({ id: all.length + 1, file: entry.file, cwd: entry.cwd ?? "apps/web", tests: entry.tests, from, to, put, line, what, was: text.slice(from, to).replace(/\s+/g, " ").slice(0, 110) });
+  };
+  const span = (node) => [node.getStart(source), node.getEnd()];
+  /** An item of a list with the comma behind or before it. */
+  const without = (items, item, what) => {
+    const at = items.indexOf(item);
+    const [from, to] = span(item);
+    if (items.length === 1) add(from, items.hasTrailingComma ? items.end : to, "", what);
+    else if (at < items.length - 1) add(from, items[at + 1].getStart(source), "", what);
+    else add(items[at - 1].getEnd(), to, "", what);
+  };
+  const visit = (node) => {
+    if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) || ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isModuleDeclaration(node)) return;
+    if (ts.isIfStatement(node) || ts.isWhileStatement(node) || ts.isDoStatement(node)) {
+      const [from, to] = span(node.expression);
+      add(from, to, `!(${text.slice(from, to)})`, "condition turned round");
+    }
+    if (ts.isConditionalExpression(node)) {
+      const [from, to] = span(node.condition);
+      add(from, to, `!(${text.slice(from, to)})`, "choice turned round");
+    }
+    if (ts.isBinaryExpression(node) && swaps.has(node.operatorToken.kind)) {
+      const [from, to] = span(node.operatorToken);
+      add(from, to, swaps.get(node.operatorToken.kind), "operator changed");
+      if ([K.AmpersandAmpersandToken, K.BarBarToken].includes(node.operatorToken.kind)) {
+        // Each half alone.
+        const [a, b] = span(node);
+        add(a, b, `(${node.left.getText(source)})`, "right half gone");
+        add(a, b, `(${node.right.getText(source)})`, "left half gone");
+      }
+    }
+    if (ts.isExpressionStatement(node) && !node.expression.getText(source).startsWith("super")) add(...span(node), ";", "statement gone");
+    if (ts.isReturnStatement(node) && !node.expression) add(...span(node), ";", "return gone");
+    if (node.kind === K.TrueKeyword) add(...span(node), "false", "true to false");
+    if (node.kind === K.FalseKeyword) add(...span(node), "true", "false to true");
+    if (ts.isArrayLiteralExpression(node)) for (const item of node.elements) without(node.elements, item, "item gone");
+    if (ts.isObjectLiteralExpression(node)) for (const item of node.properties) without(node.properties, item, "property gone");
+    if (ts.isAwaitExpression(node)) add(node.getStart(source), node.expression.getStart(source), "", "await gone");
+    if (ts.isJsxAttribute(node) && !DULL_ATTRIBUTES.test(node.name.getText(source))) add(...span(node), "", "attribute gone");
+    if (ts.isNumericLiteral(node) && !/^\d+_000$/.test(node.getText(source)) && node.getText(source) !== "0") add(...span(node), String(Number(node.text) + 1), "number plus one");
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+}
+writeFileSync(outFile, JSON.stringify(all));
+const by = {};
+for (const m of all) by[m.file] = (by[m.file] ?? 0) + 1;
+console.log(all.length, "faults");
+for (const [file, count] of Object.entries(by)) console.log(String(count).padStart(5), file);

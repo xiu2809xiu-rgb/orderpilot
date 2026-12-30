@@ -1,0 +1,6 @@
+[
+ { "file": "apps/api/src/modules/drafts/domain/customer-words.ts", "cwd": "apps/api", "tests": ["src/modules/drafts/domain/customer-words.test.ts", "src/modules/drafts/draft-order.reader.test.ts"] },
+ { "file": "apps/api/src/modules/drafts/draft-order.reader.ts", "cwd": "apps/api", "tests": ["src/modules/drafts/draft-order.reader.test.ts"], "lines": [[54, 54], [78, 100]] },
+ { "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts", "cwd": "apps/api", "tests": ["src/modules/drafts/domain/draft-prompt.test.ts"], "lines": [[14, 14], [20, 28], [75, 98]] },
+ { "file": "apps/api/src/modules/drafts/drafts.mock-script.ts", "cwd": "apps/api", "tests": ["src/modules/drafts/drafts.mock-script.test.ts"], "lines": [[56, 74]] }
+]
