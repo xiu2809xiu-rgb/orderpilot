@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import type { Role } from "@orderpilot/shared";
 import type { Page, Response } from "@playwright/test";
-import { expect, signInAs, test, WCAG_TAGS } from "../src/index.js";
+import { expect, expectNoAxeFaults, signInAs, test } from "../src/index.js";
 
 // Layout pass 1, part B (issue #541): the eight list pages share one head and
 // one toolbar row, Export and Print sit in a More menu, and the controls are
@@ -393,13 +392,9 @@ test.describe("The More menu on Items, by keyboard", () => {
       await expect(
         page.getByRole("menuitem", { name: "Export as CSV" }),
       ).toBeVisible();
-      // Radix hides the page behind an open menu with aria-hidden while its
-      // buttons stay focusable: the menu library's way of holding focus.
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(WCAG_TAGS)
-        .disableRules(["aria-hidden-focus"])
-        .analyze();
-      expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+      await expectNoAxeFaults(page, "[role=menu]", undefined, {
+        menuOpen: true,
+      });
     });
   }
 
@@ -421,13 +416,15 @@ test.describe("The More menu on Items, by keyboard", () => {
     await page.getByRole("button", { name: "More", exact: true }).click();
     const csv = page.getByRole("menuitem", { name: "Export as CSV" });
     await expect(csv).toHaveAttribute("aria-disabled", "true");
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(WCAG_TAGS)
-      .disableRules(["aria-hidden-focus"])
-      .analyze();
+    // axe judges no words of a blocked item, as WCAG asks nothing of them. So
+    // the item keeps its looks and says for a moment that it is not blocked.
+    await csv.evaluate((item) => {
+      const { color, opacity } = getComputedStyle(item);
+      item.style.color = color;
+      item.style.opacity = opacity;
+      item.removeAttribute("aria-disabled");
+    });
+    await expectNoAxeFaults(page, "[role=menu]", undefined, { menuOpen: true });
     release();
-    expect(
-      violations.filter((v) => v.id === "color-contrast").map((v) => v.help),
-    ).toEqual([]);
   });
 });

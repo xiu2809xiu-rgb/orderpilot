@@ -141,4 +141,17 @@ describe("the Stock cell", () => {
     render(<StockCell row={{ ...base, shortage: null, shortageCount: 0 }} />);
     expect(screen.getByText("Covered")).toBeVisible();
   });
+
+  it("says that a cancelled order needs none, not that stock covers it", () => {
+    const cancelled: OrderRow = {
+      ...base,
+      captureState: "submitted",
+      workflowStatus: "Cancelled",
+      shortage: null,
+      shortageCount: 0,
+    };
+    render(<StockCell row={cancelled} />);
+    expect(screen.getByText("Not needed")).toBeVisible();
+    expect(screen.queryByText("Covered")).toBeNull();
+  });
 });

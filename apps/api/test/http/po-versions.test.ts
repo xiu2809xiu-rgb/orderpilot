@@ -51,9 +51,9 @@ const handoff = {
     return this.next ? this.next(fact) : Promise.resolve({ effect: "none" });
   },
 };
-const reader = {
+const reader: Pick<WorkflowOrderStatusReader, "statusOf" | "standingOf"> = {
   statusOf: () => Promise.resolve(null),
-  statusOfMany: () => Promise.resolve(new Map()),
+  standingOf: () => Promise.resolve(new Map()),
 };
 
 // The last is the masked writer's revised total: 230 at 31.97.

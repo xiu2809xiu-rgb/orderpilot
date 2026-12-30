@@ -119,18 +119,11 @@ function RecordRow<Row>({
   const openRecord = useOpenRecord();
   const { row } = props;
   const href = rowHref(row);
-  if (href === undefined) {
-    return (
-      <Cells
-        {...props}
-        className="group/row hover:bg-muted data-[selected]:bg-accent"
-      />
-    );
-  }
+  if (href === undefined) return <Cells {...props} />;
   return (
     <Cells
       {...props}
-      className="group/row cursor-pointer hover:bg-muted data-[selected]:bg-accent"
+      className="cursor-pointer"
       onClick={(event: RowEvent) => {
         if (opensRow(event)) openRecord(href, gestureOf(event));
       }}
@@ -155,10 +148,7 @@ export function DataTableRow<Row>(props: DataTableRowProps<Row>) {
     <Cells
       row={row}
       {...rest}
-      className={cn(
-        "group/row hover:bg-muted data-[selected]:bg-accent",
-        onRowClick && "cursor-pointer",
-      )}
+      className={onRowClick && "cursor-pointer"}
       onClick={
         onRowClick
           ? (event: RowEvent) => {

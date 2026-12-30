@@ -69,7 +69,7 @@ export function LoadingRows<Row>({
   return (
     <TableBody>
       {Array.from({ length: count }, (_, index) => (
-        <TableRow key={index} className="group/row hover:bg-transparent">
+        <TableRow key={index}>
           {selectable ? <TableCell className={SELECT_CELL} /> : null}
           {columns.map((column, position) => (
             <TableCell

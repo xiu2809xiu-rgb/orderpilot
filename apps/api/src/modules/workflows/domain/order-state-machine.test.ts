@@ -11,11 +11,13 @@ import {
   actorLabelOf,
   currentStepOf,
   DEFAULT_ORDER_FLOW_RULES,
+  goodsLeftOf,
   holdKeyOf,
   navisionStatusOf,
   TRANSITION_EVENTS,
   waitingOnOf,
   OrderStateMachine,
+  type GoodsLeft,
   type OrderActor,
   type OrderCommand,
   type OrderSnapshot,
@@ -1192,6 +1194,42 @@ describe("Business Central's Sales Header Status, where the states meet it (an a
     expect(
       navisionStatusOf(snapshot("OnHold", { resumeTo: "AwaitingSpr" })),
     ).toBe("Pending Approval");
+  });
+});
+
+describe("what is left to do with an order's goods (#738, #773)", () => {
+  // To pack until the warehouse has packed them, to ship until the forwarder
+  // has them, and nothing once the order is cancelled.
+  const PACKED: readonly OrderStatus[] = ["Packing", "Invoiced"];
+  const GONE: readonly OrderStatus[] = [
+    "Released",
+    "AwaitingShippingDocuments",
+    "Closed",
+    "Cancelled",
+  ];
+
+  it.each(ORDER_STATUSES.filter((status) => status !== "OnHold"))(
+    "at %s",
+    (status) => {
+      expect(goodsLeftOf(snapshot(status))).toBe(
+        GONE.includes(status)
+          ? "none"
+          : PACKED.includes(status)
+            ? "to-ship"
+            : "to-pack",
+      );
+    },
+  );
+
+  it.each<[OrderStatus | null, GoodsLeft]>([
+    ["StockChecked", "to-pack"],
+    ["Paid", "to-pack"],
+    ["Packing", "to-ship"],
+    ["Released", "none"],
+    // One that does not say where it was held keeps its claim on the stock.
+    [null, "to-pack"],
+  ])("on hold, it is where it was held: at %s", (resumeTo, left) => {
+    expect(goodsLeftOf(snapshot("OnHold", { resumeTo }))).toBe(left);
   });
 });
 

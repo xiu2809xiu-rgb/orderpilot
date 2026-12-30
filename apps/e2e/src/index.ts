@@ -1,14 +1,17 @@
 // Everything a spec needs, from one place. Import `test` and `expect` from
 // here, never from "@playwright/test", so every page is watched.
 export { callAs } from "./api.js";
-export { checkPage, SIZES, WCAG_TAGS } from "./check-page.js";
+export { axeFaults, expectNoAxeFaults } from "./axe.js";
+export { checkPage, SIZES } from "./check-page.js";
 export { wordsAreCut } from "./cut-words.js";
 export { decideTheFields } from "./decide-fields.js";
 export { BASE_URL, apiUrl } from "./env.js";
 export {
   changeDraft,
   holdNewOrderForStock,
+  packOrder,
   sendPiOfNewOrder,
+  shortOrderToPack,
   storeNewDraft,
   submitNewOrder,
 } from "./orders.js";
@@ -37,7 +40,6 @@ export {
   sightOf,
   watchFill,
 } from "./page-fills.js";
-export { expectNoAxeFaults } from "./no-axe-faults.js";
 export { untilQuiet } from "./quiet.js";
 export {
   chooseAttachment,

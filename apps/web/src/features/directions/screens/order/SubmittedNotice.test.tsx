@@ -179,7 +179,7 @@ describe("the notice of a submitted order", () => {
     expect(classes(/See who submitted/)).toContain("pointer-coarse:min-h-11");
   });
 
-  it("colours both links with the notice's info colour, since the teal link colour is under 4.5:1 on its tinted ground", async () => {
+  it("colours both links with the notice's info colour, as its other words, and not with the teal of a link", async () => {
     signIn("AUDITOR");
     stubApi({ specs: [TYPED] });
     open();

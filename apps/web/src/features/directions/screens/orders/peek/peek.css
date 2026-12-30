@@ -80,7 +80,7 @@
 .pk-step[data-step="done"] .pk-mark {
   border-color: transparent;
   background: color-mix(in srgb, var(--ring) 14%, transparent);
-  color: var(--primary);
+  color: var(--accent-foreground);
 }
 
 .pk-step[data-step="now"] .pk-mark {

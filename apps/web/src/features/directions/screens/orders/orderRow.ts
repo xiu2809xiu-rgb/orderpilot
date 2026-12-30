@@ -112,9 +112,7 @@ export function isHeldUp(row: OrderRow): boolean {
  * order the workflow has finished with keeps its label and has no team.
  */
 export function isOpen(row: OrderRow): boolean {
-  if (row.step !== null) return row.step < ALL_DONE;
-  if (isInFlowHere(row)) return row.ownerRole !== null;
-  return row.captureState !== "void";
+  return row.step === null ? !isOverHere(row) : row.step < ALL_DONE;
 }
 
 /** What the rules below read: the order's entry state, its source and area 2's label. */
@@ -143,6 +141,18 @@ export function isTypedHere(row: EntryFacts): boolean {
  */
 export function isInFlowHere(row: EntryFacts): boolean {
   return row.source === "stored" && row.workflowStatus !== null;
+}
+
+/**
+ * An order entered here that is void, cancelled or closed. No team holds it,
+ * and it takes nothing more from stock.
+ */
+export function isOverHere(
+  row: EntryFacts & { ownerRole: Role | null },
+): boolean {
+  return (
+    row.captureState === "void" || (isInFlowHere(row) && row.ownerRole === null)
+  );
 }
 
 /**

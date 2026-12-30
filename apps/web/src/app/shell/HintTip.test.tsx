@@ -47,6 +47,16 @@ function renderHint() {
 }
 
 describe("the tip of a top bar button", () => {
+  it("lays nothing visible over the button's words, open or closed", async () => {
+    // Its anchor is a box as large as the button. A check of contrast says
+    // nothing about words that a visible box lies over, even an empty one.
+    const { user, button } = renderHint();
+    await user.hover(button);
+    await tipBox();
+    const anchor = document.querySelector("[data-slot=tooltip-trigger]");
+    expect(anchor).toHaveClass("absolute", "inset-0", "invisible");
+  });
+
   it("stays open when the pointer moves from the button onto the tip", async () => {
     const { user, button } = renderHint();
     await user.hover(button);

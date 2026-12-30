@@ -12,4 +12,18 @@ export default defineConfig(
     "test-results/",
   ]),
   orderpilot({ tsconfigRootDir: import.meta.dirname }),
+  {
+    name: "orderpilot/one-axe",
+    ignores: ["src/axe.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          name: "@axe-core/playwright",
+          message:
+            "Use checkPage or expectNoAxeFaults from src/index.ts: axe alone says nothing of the words that it could not judge.",
+        },
+      ],
+    },
+  },
 );

@@ -4,6 +4,7 @@ import { syntheticSourceProvider } from "../../common/synthetic-source.js";
 import { ConnectorsModule } from "../connectors/connectors.module.js";
 import { GovernanceModule } from "../governance/governance.module.js";
 import { OrderDirectoryModule } from "../orders/directory/order-directory.module.js";
+import { OrderStatusModule } from "../workflows/order-status.module.js";
 import { MASTER_DATA_READER } from "./domain/master-data-reader.js";
 import { MasterDataController } from "./master-data.controller.js";
 import { MasterDataService } from "./master-data.service.js";
@@ -21,7 +22,12 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
  * app owns stay on the synthetic source.
  */
 @Module({
-  imports: [OrderDirectoryModule, ConnectorsModule, GovernanceModule],
+  imports: [
+    OrderDirectoryModule,
+    ConnectorsModule,
+    GovernanceModule,
+    OrderStatusModule,
+  ],
   controllers: [MasterDataController],
   providers: [
     syntheticSourceProvider,

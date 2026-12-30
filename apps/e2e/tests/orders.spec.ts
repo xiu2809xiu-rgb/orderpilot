@@ -8,8 +8,11 @@ import {
   callAs,
   checkPage,
   expect,
+  expectNoAxeFaults,
   expectNoButton,
   expectRefused,
+  packOrder,
+  shortOrderToPack,
   signInAs,
   test,
 } from "../src/index.js";
@@ -89,6 +92,38 @@ test.describe("The Orders workspace", () => {
     await expect(page.getByText(/^Short [\d,.]+$/).first()).toBeVisible();
     // The Stock column says Covered for an order that is not short of anything.
     await expect(page.getByText("Covered")).toHaveCount(0);
+  });
+
+  test("an order entered here is short of stock until the warehouse has packed it", async ({
+    page,
+  }) => {
+    const orderNo = await shortOrderToPack();
+    const short = /^Short [\d,]+$/;
+    await signInAs(page, "SUPPORT");
+
+    /** How often its row, its side panel and its page say that it is short. */
+    const saysShort = async () => {
+      await page.goto(`/orders?search=${orderNo}`);
+      const row = page.getByRole("row").filter({ hasText: orderNo });
+      await expect(row).toBeVisible();
+      const inRow = await row.getByText(short).count();
+      await page
+        .getByRole("button", { name: `Actions for ${orderNo}` })
+        .click();
+      await page.getByRole("menuitem", { name: "Quick look" }).click();
+      const panel = page.getByRole("dialog");
+      await expect(panel.getByText(orderNo)).toBeVisible();
+      const inPanel = await panel
+        .getByText(/Short by [\d,]+ of I-0001/)
+        .count();
+      await page.goto(`/orders/${orderNo}`);
+      const lines = page.getByRole("region", { name: "Order lines" });
+      await expect(lines).toBeVisible();
+      return { inRow, inPanel, onPage: await lines.getByText(short).count() };
+    };
+    expect(await saysShort()).toEqual({ inRow: 1, inPanel: 1, onPage: 1 });
+    await packOrder(orderNo);
+    expect(await saysShort()).toEqual({ inRow: 0, inPanel: 0, onPage: 0 });
   });
 
   test("an address the old Orders list made still opens the same list", async ({
@@ -356,5 +391,59 @@ test.describe("The Orders workspace on a touch screen", () => {
       order.right,
       "the pinned order cell ends where the customer cell starts",
     ).toBeLessThanOrEqual(customer.left + 0.5);
+  });
+});
+
+/** How far down the middle of a part stands. */
+const middleOf = (box: { y: number; height: number } | null) =>
+  box ? box.y + box.height / 2 : NaN;
+
+test.describe("An order's page on a phone", () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+  });
+
+  test("a document's words have room, and the keyboard reaches every column of a check", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/orders/SO-0006?tab=documents");
+    const documents = page.locator(".od-doc");
+    await expect(documents.first()).toBeVisible();
+    // Beside the document's state they once had 14 px, one word under the other.
+    const shares = await documents.evaluateAll((lines) =>
+      lines.map((line) => {
+        const words = line.querySelector(".od-doc-main");
+        const room = words ? words.getBoundingClientRect().width : 0;
+        return room / line.getBoundingClientRect().width;
+      }),
+    );
+    expect(Math.min(...shares)).toBeGreaterThan(0.75);
+    await expectNoAxeFaults(page, "main");
+
+    await page.goto("/orders/SO-0006?tab=checks");
+    const check = page.locator(".od-check").first();
+    // A check that passed is folded until somebody asks for it.
+    const details = check.getByRole("button", { name: "Details", exact: true });
+    await details.click();
+    const table = check.getByRole("region", { name: /, side by side$/ });
+    await expect(table).toBeVisible();
+    // Its result begins where the title over it does, on one line with the button.
+    const title = await check.getByRole("heading").boundingBox();
+    const result = await check
+      .locator(".od-check-actions > *")
+      .first()
+      .boundingBox();
+    const button = await details.boundingBox();
+    expect(result?.x).toBeCloseTo(title?.x ?? 0, 0);
+    expect(middleOf(result)).toBeCloseTo(middleOf(button), 0);
+    await expectNoAxeFaults(page, "main");
+    await table.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect
+      .poll(() => table.evaluate((box) => box.scrollLeft))
+      .toBeGreaterThan(0);
   });
 });
