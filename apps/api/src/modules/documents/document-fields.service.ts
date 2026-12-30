@@ -276,8 +276,7 @@ export class DocumentFieldsService {
     claimed: DocumentRecord,
   ): boolean {
     return (
-      now !== null &&
-      now.runNo === claimed.runNo &&
+      now?.runNo === claimed.runNo &&
       now.status === "EXTRACTING" &&
       now.fieldsStartedAt !== null
     );

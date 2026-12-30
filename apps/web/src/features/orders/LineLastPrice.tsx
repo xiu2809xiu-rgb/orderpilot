@@ -97,8 +97,7 @@ export function LineLastPrice({
       const same =
         typeof next === "object" && next !== null
           ? typeof current === "object" &&
-            current !== null &&
-            current.price === next.price &&
+            current?.price === next.price &&
             current.agreedOn === next.agreedOn &&
             current.documentNo === next.documentNo
           : current === next;

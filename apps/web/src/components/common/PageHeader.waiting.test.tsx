@@ -16,10 +16,8 @@ const head = (waiting?: HeadWait, line?: string) => (
 );
 const blocks = () => [...document.querySelectorAll('[data-slot="skeleton"]')];
 /** Whether words can be read: they are there, and under no block. */
-const says = (words: string) => {
-  const found = screen.queryByText(words);
-  return found !== null && found.closest('[data-slot="skeleton"]') === null;
-};
+const says = (words: string) =>
+  screen.queryByText(words)?.closest('[data-slot="skeleton"]') === null;
 
 describe("a page's head whose numbers are on their way", () => {
   it.each([

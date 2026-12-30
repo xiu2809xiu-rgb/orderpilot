@@ -116,7 +116,7 @@ export function claudeSchemaOf(
 
 function toolOf(spec: AiToolSpec): Anthropic.Messages.Tool {
   const strict = claudeSchemaOf(spec.inputSchema);
-  if (strict !== null && strict.type === "object") {
+  if (strict?.type === "object") {
     return {
       name: spec.name,
       description: spec.description,

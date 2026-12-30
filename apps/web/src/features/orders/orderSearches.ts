@@ -43,9 +43,7 @@ function isUsable<Kept>(
   copy: Copy<Kept> | null,
   viewer: string | null,
 ): copy is Copy<Kept> {
-  return (
-    copy !== null && copy.viewer === viewer && Date.now() - copy.at < KEEP_MS
-  );
+  return copy?.viewer === viewer && Date.now() - copy.at < KEEP_MS;
 }
 
 /**
