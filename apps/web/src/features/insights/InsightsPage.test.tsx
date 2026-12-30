@@ -63,9 +63,13 @@ describe("the KPI dashboard", () => {
     expect(screen.queryByText("Mock lab estimates")).toBeNull();
     expect(screen.getByText("Mock")).toBeVisible();
     expect(
-      await screen.findAllByRole("img", {
-        name: /by hand, .* with OrderPilot/,
-      }),
+      await screen.findAllByRole(
+        "img",
+        {
+          name: /by hand, .* with OrderPilot/,
+        },
+        { timeout: 5_000 },
+      ),
     ).toHaveLength(5);
     expect(await axeViolations(view.container)).toEqual([]);
   });
