@@ -1,0 +1,940 @@
+diff --git b/apps/web/src/app/pages/settings/PictureEditor.tsx a/apps/web/src/app/pages/settings/PictureEditor.tsx
+index 4356994d9..fa3a45403 100644
+--- b/apps/web/src/app/pages/settings/PictureEditor.tsx
++++ a/apps/web/src/app/pages/settings/PictureEditor.tsx
+@@ -32,7 +32,7 @@ const RemovePictureDialog = lazy(() =>
+ export function PictureEditor({ imageFailed }: { imageFailed: boolean }) {
+   const { t } = useTranslation("settings");
+   const session = useSessionStore((state) => state.session);
+-  const { picture, query } = useMyPicture();
++  const { picture, query } = useMyPicture({ watch: true });
+   const upload = usePictureUpload();
+   const queryClient = useQueryClient();
+   const [removing, setRemoving] = useState(false);
+diff --git b/apps/web/src/app/pages/settings/useReviewActions.ts a/apps/web/src/app/pages/settings/useReviewActions.ts
+index 338bb71e2..8cc46a151 100644
+--- b/apps/web/src/app/pages/settings/useReviewActions.ts
++++ a/apps/web/src/app/pages/settings/useReviewActions.ts
+@@ -41,7 +41,7 @@ type Decided = "approved" | "rejected" | "takenDown";
+  * Approve, reject and take down. Each one names the picture the reviewer
+  * saw, so a decision can never land on a picture they did not. After every
+  * answer that came from the server the waiting count and the list are asked
+- * again at once, and do not wait for the live updates to tell of it.
++ * again, because the count would otherwise lag by the default 30 seconds.
+  */
+ export function useReviewActions() {
+   const { t } = useTranslation("settings");
+diff --git b/apps/web/src/app/shell/AppShell.tsx a/apps/web/src/app/shell/AppShell.tsx
+index 887ea1987..4ab71ee88 100644
+--- b/apps/web/src/app/shell/AppShell.tsx
++++ a/apps/web/src/app/shell/AppShell.tsx
+@@ -13,7 +13,7 @@ import { useLocation } from "react-router";
+ import { Toaster } from "@/components/common/Toaster";
+ import { melt } from "@/components/ui/placeholderRef";
+ import { featureNamespaces } from "@/features/nav";
+-import { prefetch, untilItArrives, whenIdle } from "@/lib/deferred";
++import { prefetch, whenIdle } from "@/lib/deferred";
+ import { loadRecordTabs } from "@/lib/loadRecordTabs";
+ import { DemoMark } from "./DemoMark";
+ import type { LiveUpdatesProps } from "./LiveUpdates";
+@@ -51,11 +51,13 @@ const RecordTabs = lazy(async () => ({
+ 
+ // Live updates (P-15): the stream from the server, what it brings up to date and the
+ // notice of a changed page. A chunk of its own, asked for once the browser is idle. The
+-// site works without it, so a chunk that does not arrive leaves nothing behind. No list
+-// follows what others do without it, though, so it is asked for again.
+-const LiveUpdates = lazy<ComponentType<LiveUpdatesProps>>(async () => ({
+-  default: (await untilItArrives(() => import("./LiveUpdates"))).LiveUpdates,
+-}));
++// site works without it, so a chunk that does not arrive leaves nothing behind.
++const LiveUpdates = lazy<ComponentType<LiveUpdatesProps>>(() =>
++  import("./LiveUpdates").then(
++    (module) => ({ default: module.LiveUpdates }),
++    () => ({ default: () => null }),
++  ),
++);
+ 
+ // Usage analytics (G-1): the consent banner and the page-view recorder. A separate
+ // chunk, so the entry bundle does not grow.
+diff --git b/apps/web/src/app/shell/Notifications.tsx a/apps/web/src/app/shell/Notifications.tsx
+index 97f1c3002..c120ba7f5 100644
+--- b/apps/web/src/app/shell/Notifications.tsx
++++ a/apps/web/src/app/shell/Notifications.tsx
+@@ -12,6 +12,7 @@ import { AdminNotices } from "@/features/governance/notices/AdminNotices";
+ import { useAdminNotices } from "@/features/governance/notices/useAdminNotices";
+ import { apiClient } from "@/lib/api/instance";
+ import { formatDay } from "@/lib/format";
++import { KEEP_FRESH } from "@/lib/useListCount";
+ import { hasPermission, useSessionStore } from "@/stores/session";
+ import { Popover, PopoverContent, PopoverTrigger } from "./overlays/popover";
+ 
+@@ -54,14 +55,11 @@ export function Notifications() {
+   const reminders = useQuery({
+     queryKey: ["bell-reminders"],
+     queryFn: ({ signal }) => sentToMe(signal),
+-    meta: {
+-      address: "/workflows/reminders",
+-      // A number while it is closed. Open it is a list, whose rows stay put.
+-      whenChanged: open ? "refresh" : "at once",
+-    },
++    meta: { address: "/workflows/reminders", whenChanged: "at once" },
+     enabled: mayGetOne,
++    ...KEEP_FRESH,
+   });
+-  const notices = useAdminNotices(decides, open);
++  const notices = useAdminNotices(decides);
+   const total = reminders.data?.meta.total ?? 0;
+   const unread = notices.data?.meta.unread ?? 0;
+   const badge = total + unread;
+diff --git b/apps/web/src/features/directions/screens/home/useHomeTasks.ts a/apps/web/src/features/directions/screens/home/useHomeTasks.ts
+index a1a4e77f6..3cf81c726 100644
+--- b/apps/web/src/features/directions/screens/home/useHomeTasks.ts
++++ a/apps/web/src/features/directions/screens/home/useHomeTasks.ts
+@@ -4,6 +4,7 @@ import { storedTasksApi } from "@/features/workflows/storedTasks";
+ import { useWorkflowsMyTasks } from "@/lib/api/generated/endpoints/workflows/workflows";
+ import { useCountInStep } from "@/lib/useCountInStep";
+ import { useFirstWait } from "@/lib/useFirstWait";
++import { KEEP_FRESH } from "@/lib/useListCount";
+ 
+ /** Most tasks of one source the home screen reads at once: more than any role has open in the data set. */
+ const LOADED = 50;
+@@ -39,19 +40,23 @@ export function byDueTime(tasks: readonly WorkflowTask[]): WorkflowTask[] {
+  * after them the samples', each earliest due first. The timeline and the focus
+  * that follows a finished task read this one order, so a sample is never put
+  * above work. The two are asked for apart, so that no number of
+- * samples can crowd a real task out of the answer. The number in the menu goes
+- * with the work.
++ * samples can crowd a real task out of the answer. The work follows what other
++ * people do, and the number in the menu with it.
+  */
+ export function useHomeTasks(enabled: boolean) {
+   const work = useWorkflowsMyTasks(
+     { source: "stored", pageSize: LOADED },
+-    { query: { enabled } },
++    { query: { ...KEEP_FRESH, enabled } },
+   );
+   const made = useWorkflowsMyTasks(
+     { source: "sample", pageSize: LOADED },
+     { query: { enabled } },
+   );
+-  useCountInStep(storedTasksApi(), work, work.data?.meta);
++  useCountInStep(storedTasksApi(), {
++    count: work.data?.meta,
++    updatedAt: work.dataUpdatedAt,
++    refetch: work.refetch,
++  });
+   // Without the samples the page still shows the work, and asking for them
+   // again must not take the work away.
+   const samplesComing = useFirstWait(made.isPending);
+diff --git b/apps/web/src/features/directions/screens/orders/useOrderRows.ts a/apps/web/src/features/directions/screens/orders/useOrderRows.ts
+index 711bc3467..7e79e9a22 100644
+--- b/apps/web/src/features/directions/screens/orders/useOrderRows.ts
++++ a/apps/web/src/features/directions/screens/orders/useOrderRows.ts
+@@ -4,6 +4,7 @@ import {
+   useTrackerFlow,
+   useTrackerList,
+ } from "@/lib/api/generated/endpoints/tracker/tracker";
++import { KEEP_FRESH } from "@/lib/useListCount";
+ import { joinOrders, type OrderRow } from "./orderRow";
+ 
+ /** The most the API gives at once. A list this long is read whole, so every view and count is exact. */
+@@ -19,10 +20,15 @@ const KEEP = {
+  * hold a document to confirm, and the flow that says which step a status is.
+  * The views, filters and counts are then worked out here in the browser, so a
+  * tab's number is always what it opens. A role that cannot read the tracker
+- * still gets its orders, with the tracker's columns empty.
++ * still gets its orders, with the tracker's columns empty. The orders
++ * themselves ask again on their own, because other people enter them; the
++ * tracker holds only the samples, which do not move.
+  */
+ export function useOrderRows() {
+-  const orders = useOrdersList({ pageSize: LOADED }, KEEP);
++  const orders = useOrdersList(
++    { pageSize: LOADED },
++    { query: { ...KEEP.query, ...KEEP_FRESH } },
++  );
+   const tracker = useTrackerList({ pageSize: LOADED }, KEEP);
+   const toConfirm = useTrackerList(
+     { documentToConfirm: "true", pageSize: LOADED },
+diff --git b/apps/web/src/features/exceptions/ExceptionsPage.tsx a/apps/web/src/features/exceptions/ExceptionsPage.tsx
+index ff5fa54c3..76a2cde78 100644
+--- b/apps/web/src/features/exceptions/ExceptionsPage.tsx
++++ a/apps/web/src/features/exceptions/ExceptionsPage.tsx
+@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
+ import { useExceptionsList } from "@/lib/api/generated/endpoints/exceptions/exceptions";
+ import { tableStatusOf } from "@/lib/query-status";
+ import { useCountInStep } from "@/lib/useCountInStep";
+-import type { ListCount } from "@/lib/useListCount";
++import { KEEP_FRESH, type ListCount } from "@/lib/useListCount";
+ import { CheckColumnFilter } from "./CheckColumnFilter";
+ import { checkLabelOf } from "./checkLabels";
+ import { ExceptionChips } from "./ExceptionChips";
+@@ -73,7 +73,7 @@ export default function ExceptionsPage() {
+       state,
+       ...(query.search ? { search: query.search } : {}),
+     },
+-    { query: { placeholderData: (previous) => previous } },
++    { query: { ...KEEP_FRESH, placeholderData: (previous) => previous } },
+   );
+   const meta = list.data?.meta;
+   const count: ListCount | undefined = meta && {
+@@ -82,11 +82,11 @@ export default function ExceptionsPage() {
+   };
+   // The menu counts the open ones, so only the plain open queue is its page.
+   const isMenusPage = state === "OPEN" && !query.search;
+-  useCountInStep(
+-    OPEN_EXCEPTIONS_API,
+-    list,
+-    isMenusPage && !list.isPlaceholderData ? count : undefined,
+-  );
++  useCountInStep(OPEN_EXCEPTIONS_API, {
++    count: isMenusPage && !list.isPlaceholderData ? count : undefined,
++    updatedAt: list.dataUpdatedAt,
++    refetch: list.refetch,
++  });
+   const ruleFilter =
+     typeof query.filters.rule === "string" ? query.filters.rule : undefined;
+   const onSelectRule = useCallback(
+diff --git b/apps/web/src/features/governance/notices/AdminNotices.tsx a/apps/web/src/features/governance/notices/AdminNotices.tsx
+index 88f05fe7a..200c4b040 100644
+--- b/apps/web/src/features/governance/notices/AdminNotices.tsx
++++ a/apps/web/src/features/governance/notices/AdminNotices.tsx
+@@ -27,7 +27,7 @@ export function AdminNotices() {
+   const { t, i18n } = useTranslation("governance");
+   const { t: tc } = useTranslation();
+   const headingId = useId();
+-  const query = useAdminNotices(true, true);
++  const query = useAdminNotices(true);
+   const client = useQueryClient();
+   const mark = useMutation({
+     mutationFn: markNoticeRead,
+diff --git b/apps/web/src/features/governance/notices/useAdminNotices.ts a/apps/web/src/features/governance/notices/useAdminNotices.ts
+index d1dd55b98..9337fabaa 100644
+--- b/apps/web/src/features/governance/notices/useAdminNotices.ts
++++ a/apps/web/src/features/governance/notices/useAdminNotices.ts
+@@ -23,17 +23,13 @@ async function fetchNotices(signal: AbortSignal) {
+ /**
+  * What the administrator's role gained, newest first, for a person who
+  * decides approvals (#383). The server refuses anyone else, so the caller
+- * only asks when the session holds approvals.decide. While they are `listed` a
+- * new one waits until the person is still, so that no row moves under a press.
++ * only asks when the session holds approvals.decide.
+  */
+-export function useAdminNotices(enabled: boolean, listed: boolean) {
++export function useAdminNotices(enabled: boolean) {
+   return useQuery({
+     queryKey: ADMIN_NOTICES_KEY,
+     queryFn: ({ signal }) => fetchNotices(signal),
+-    meta: {
+-      address: "/governance/notices",
+-      whenChanged: listed ? "refresh" : "at once",
+-    },
++    meta: { address: "/governance/notices", whenChanged: "at once" },
+     enabled,
+   });
+ }
+diff --git b/apps/web/src/features/workflows/RemindersForYou.tsx a/apps/web/src/features/workflows/RemindersForYou.tsx
+index 5ef8f3d64..00e5f1af2 100644
+--- b/apps/web/src/features/workflows/RemindersForYou.tsx
++++ a/apps/web/src/features/workflows/RemindersForYou.tsx
+@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
+ import { EmptyState, RecordLink, StatusBadge } from "@/components/common";
+ import { Fold } from "@/components/parts/Fold";
+ import { useWorkflowsNoticesForMe } from "@/lib/api/generated/endpoints/workflows/workflows";
++import { KEEP_FRESH } from "@/lib/useListCount";
+ import { useOrderLinks } from "@/features/directions/screens/home/homeLinks";
+ import { formatDate, formatDateTime } from "./format";
+ import { InboxSection } from "./InboxSection";
+@@ -19,7 +20,10 @@ const TONES = { REMINDER: "info", ESCALATION: "danger" } as const;
+  * stored orders, which is also the number on the bell, or about the samples.
+  */
+ export function useSentToMe(source: OrderSource) {
+-  return useWorkflowsNoticesForMe({ source, pageSize: MAX_SHOWN });
++  return useWorkflowsNoticesForMe(
++    { source, pageSize: MAX_SHOWN },
++    { query: KEEP_FRESH },
++  );
+ }
+ 
+ function NoticeRow({ notice }: { notice: WorkflowNotice }) {
+diff --git b/apps/web/src/features/workflows/RemindersPage.tsx a/apps/web/src/features/workflows/RemindersPage.tsx
+index 5266d3978..53e18d626 100644
+--- b/apps/web/src/features/workflows/RemindersPage.tsx
++++ a/apps/web/src/features/workflows/RemindersPage.tsx
+@@ -12,6 +12,7 @@ import {
+   useWorkflowsInboxReminders,
+   useWorkflowsMyReminders,
+ } from "@/lib/api/generated/endpoints/workflows/workflows";
++import { KEEP_FRESH } from "@/lib/useListCount";
+ import { useOrderLinks } from "@/features/directions/screens/home/homeLinks";
+ import { formatDate } from "./format";
+ import { InboxSection } from "./InboxSection";
+@@ -105,10 +106,10 @@ const SHOWN = 100;
+ function useSampleReminders({ role, other }: InboxChoice) {
+   const params = { source: "sample", pageSize: SHOWN } as const;
+   const mine = useWorkflowsMyReminders(params, {
+-    query: { enabled: !other && role !== undefined },
++    query: { ...KEEP_FRESH, enabled: !other && role !== undefined },
+   });
+   const theirs = useWorkflowsInboxReminders(role ?? "SUPPORT", params, {
+-    query: { enabled: other },
++    query: { ...KEEP_FRESH, enabled: other },
+   });
+   return other ? theirs : mine;
+ }
+diff --git b/apps/web/src/features/workflows/useTaskList.ts a/apps/web/src/features/workflows/useTaskList.ts
+index e6b44ffcf..e284145f0 100644
+--- b/apps/web/src/features/workflows/useTaskList.ts
++++ a/apps/web/src/features/workflows/useTaskList.ts
+@@ -4,6 +4,7 @@ import {
+   useWorkflowsMyTasks,
+ } from "@/lib/api/generated/endpoints/workflows/workflows";
+ import { useCountInStep } from "@/lib/useCountInStep";
++import { KEEP_FRESH } from "@/lib/useListCount";
+ import { storedTasksApi } from "./storedTasks";
+ 
+ /** The most tasks one list of the page draws. A longer one says so under its last row. */
+@@ -26,10 +27,10 @@ function useTasksOf(view: InboxView, source: OrderSource, enabled: boolean) {
+     pageSize: SHOWN,
+   };
+   const mine = useWorkflowsMyTasks(params, {
+-    query: { enabled: enabled && !other && role !== undefined },
++    query: { ...KEEP_FRESH, enabled: enabled && !other && role !== undefined },
+   });
+   const theirs = useWorkflowsInboxTasks(role ?? "SUPPORT", params, {
+-    query: { enabled: enabled && other },
++    query: { ...KEEP_FRESH, enabled: enabled && other },
+   });
+   return other ? theirs : mine;
+ }
+@@ -50,8 +51,11 @@ export function useTaskLists(view: InboxView) {
+   const { role, other, overdue, kind } = view;
+   useCountInStep(
+     storedTasksApi({ ...(other ? { role } : {}), overdue, kind }),
+-    stored,
+-    stored.data?.meta,
++    {
++      count: stored.data?.meta,
++      updatedAt: stored.dataUpdatedAt,
++      refetch: stored.refetch,
++    },
+   );
+   return { stored, samples };
+ }
+diff --git b/apps/web/src/lib/deferred.ts a/apps/web/src/lib/deferred.ts
+index 6c0b8ced6..75fa52287 100644
+--- b/apps/web/src/lib/deferred.ts
++++ a/apps/web/src/lib/deferred.ts
+@@ -1,5 +1,4 @@
+ import { useSyncExternalStore } from "react";
+-import { whenHere } from "./presence";
+ 
+ /**
+  * A module that stays out of the entry chunk and is fetched once, when a
+@@ -58,29 +57,6 @@ export function prefetch(module: DeferredModule<unknown>): void {
+   module.load().catch(() => undefined);
+ }
+ 
+-/** How long to wait before a module that did not arrive is asked for again. */
+-export const ASK_AGAIN_MS = 30_000;
+-
+-/**
+- * Fetches a module that the page is worse off without, and asks again until it
+- * arrives, for as long as somebody is there. Nothing is shown of it meanwhile.
+- */
+-export async function untilItArrives<M>(
+-  importer: () => Promise<M>,
+-): Promise<M> {
+-  for (;;) {
+-    try {
+-      return await importer();
+-    } catch {
+-      await new Promise<void>((resolve) => {
+-        setTimeout(() => {
+-          whenHere(resolve);
+-        }, ASK_AGAIN_MS);
+-      });
+-    }
+-  }
+-}
+-
+ /**
+  * Runs a task once the browser is idle after the first paint, so prefetching
+  * never competes with it. Safari has no requestIdleCallback, hence the timer.
+diff --git b/apps/web/src/lib/live/live-connection.ts a/apps/web/src/lib/live/live-connection.ts
+index cc8d92e21..8b7432532 100644
+--- b/apps/web/src/lib/live/live-connection.ts
++++ a/apps/web/src/lib/live/live-connection.ts
+@@ -5,8 +5,6 @@ import { readEvents } from "./read-events";
+ 
+ /** The server says something every 25 seconds. After this long without a word the line is dead. */
+ export const SILENCE_MS = 70_000;
+-/** How often to look whether it is. */
+-export const LISTEN_EVERY_MS = 10_000;
+ /** A tab that somebody looks away from for a moment keeps its stream. */
+ export const HIDDEN_MS = 5_000;
+ /** The wait before the next try: it doubles each time, up to the longest. */
+@@ -20,8 +18,6 @@ export interface LiveConnectionOptions {
+   open: (signal: AbortSignal) => Promise<ReadableStream<Uint8Array>>;
+   /** The stream is open. What changed before this moment was not told. */
+   onOpen: () => void;
+-  /** The stream that was open is not any more. Nothing is told until the next one opens. */
+-  onClose: () => void;
+   onChange: (lists: readonly LiveList[]) => void;
+ }
+ 
+@@ -47,39 +43,27 @@ export function keepConnected(options: LiveConnectionOptions): () => void {
+   let failures = 0;
+   /** Set while a stream is open or on its way. */
+   let current: AbortController | null = null;
+-  /** When the open stream last said something, by the clock on the wall. Null while none is open. */
+-  let heardAt: number | null = null;
+   let retry: ReturnType<typeof setTimeout> | undefined;
+   let hidden: ReturnType<typeof setTimeout> | undefined;
+ 
+-  /**
+-   * Whether the open stream is dead. A timer that waits for the silence would
+-   * not do: it can stand still while the computer sleeps.
+-   */
+-  const isDead = () => heardAt !== null && Date.now() - heardAt >= SILENCE_MS;
+-
+-  function closed() {
+-    if (heardAt === null) return;
+-    heardAt = null;
+-    options.onClose();
+-  }
+-
+   async function follow(attempt: AbortController) {
+     let openedAt = Number.POSITIVE_INFINITY;
+     let failure: unknown;
+-    let listening: ReturnType<typeof setInterval> | undefined;
++    let silence: ReturnType<typeof setTimeout> | undefined;
++    const heard = () => {
++      clearTimeout(silence);
++      silence = setTimeout(() => {
++        attempt.abort();
++      }, SILENCE_MS);
++    };
+     try {
+       const body = await options.open(attempt.signal);
+       attempt.signal.throwIfAborted();
+       openedAt = performance.now();
+-      heardAt = Date.now();
+-      listening = setInterval(() => {
+-        if (isDead()) attempt.abort();
+-      }, LISTEN_EVERY_MS);
++      heard();
+       options.onOpen();
+       for await (const data of readEvents(body)) {
+-        attempt.signal.throwIfAborted();
+-        heardAt = Date.now();
++        heard();
+         if (data === null) continue;
+         const { lists } = liveChangeSchema.parse(JSON.parse(data));
+         if (lists.length > 0) options.onChange(lists);
+@@ -88,12 +72,11 @@ export function keepConnected(options: LiveConnectionOptions): () => void {
+       // Whatever it was, what may have been missed is asked for when the next one opens.
+       failure = error;
+     } finally {
+-      clearInterval(listening);
++      clearTimeout(silence);
+     }
+     // Given up on purpose, or replaced: somebody else decides what comes next.
+     if (current !== attempt) return;
+     current = null;
+-    closed();
+     if (performance.now() - openedAt >= GOOD_MS) failures = 0;
+     retry = setTimeout(connect, waitFor(failures, failure));
+     failures += 1;
+@@ -113,17 +96,9 @@ export function keepConnected(options: LiveConnectionOptions): () => void {
+     const open = current;
+     current = null;
+     open?.abort();
+-    closed();
+-  }
+-
+-  /** The stream of before is dead, although nothing here has noticed yet. */
+-  function onNetworkBack() {
+-    giveUp();
+-    connect();
+   }
+ 
+   function onBack() {
+-    if (isDead()) giveUp();
+     // A wait that is still running was asked for, by the server or by its silence.
+     if (retry === undefined) connect();
+   }
+@@ -139,14 +114,14 @@ export function keepConnected(options: LiveConnectionOptions): () => void {
+ 
+   const stopWatching = onPresence(onBack);
+   document.addEventListener("visibilitychange", onVisibility);
+-  window.addEventListener("online", onNetworkBack);
++  window.addEventListener("online", connect);
+   connect();
+ 
+   return () => {
+     clearTimeout(hidden);
+     stopWatching();
+     document.removeEventListener("visibilitychange", onVisibility);
+-    window.removeEventListener("online", onNetworkBack);
++    window.removeEventListener("online", connect);
+     giveUp();
+   };
+ }
+diff --git b/apps/web/src/lib/live/live-queries.ts a/apps/web/src/lib/live/live-queries.ts
+index 262aabcc1..6fd462eb0 100644
+--- b/apps/web/src/lib/live/live-queries.ts
++++ a/apps/web/src/lib/live/live-queries.ts
+@@ -26,11 +26,6 @@ export type LiveMeta = {
+   /** The address it reads, under /api/v1, for a query whose key does not start with it. */
+   address?: string;
+   whenChanged?: WhenChanged;
+-  /**
+-   * For a count: the hash of the query with which an open page shows the list
+-   * that is counted. The count comes with that page (`useCountInStep`).
+-   */
+-  broughtBy?: string;
+ };
+ 
+ declare module "@tanstack/react-query" {
+@@ -80,16 +75,7 @@ export function isAbout(query: Query, lists: readonly LiveList[]): boolean {
+   return lists.some((list) => isUnder(address, `/${list}`));
+ }
+ 
+-/** Whether the live updates bring a query up to date. */
+-export const isLive = (query: Query): boolean =>
+-  isAbout(query, LIVE_LIST_NAMES);
+-
+-/** The hash of the query that a count comes with, while a page shows the list that is counted. */
+-export const broughtBy = (query: Query): string | undefined =>
+-  // Not the query's own meta, which holds only what the last of its observers says.
+-  query.observers.map(({ options }) => options.meta?.broughtBy).find(Boolean);
+-
+-/** Whether a query asks again by itself at this moment, as a document that is being read does. */
++/** Whether a query asks again by itself at this moment, as a count or a document that is being read does. */
+ export function asksByItself(query: Query): boolean {
+   return query.observers.some(({ options }) => {
+     const every = options.refetchInterval;
+@@ -113,6 +99,10 @@ export function whenChanged(query: Query): WhenChanged {
+   return "tell";
+ }
+ 
++/** Whether a page keeps what it shows until somebody asks for the latest. */
++export const waitsToBeAsked = (query: Query): boolean =>
++  isAbout(query, LIVE_LIST_NAMES) && whenChanged(query) === "tell";
++
+ /** Numbers and times that only the server compares. Alone they are nothing a person can see. */
+ const NOT_SEEN = new Set([
+   "version",
+diff --git b/apps/web/src/lib/live/live-refresher.ts a/apps/web/src/lib/live/live-refresher.ts
+index 8bab79010..7222db67c 100644
+--- b/apps/web/src/lib/live/live-refresher.ts
++++ a/apps/web/src/lib/live/live-refresher.ts
+@@ -10,9 +10,8 @@ import { anyFormOpen } from "@/lib/dirty-forms";
+ import { isHere, onPresence } from "@/lib/presence";
+ import type { HeldChanges } from "./held-changes";
+ import {
+-  broughtBy,
++  asksByItself,
+   isAbout,
+-  isLive,
+   looksTheSame,
+   whenChanged,
+ } from "./live-queries";
+@@ -25,6 +24,8 @@ export const ROUNDS_AT_ONCE = 5;
+ export const NEXT_ROUND_MS = 10_000;
+ /** How soon to look again at what waits for the person, or for a request of its own. */
+ export const LOOK_AGAIN_MS = 1_000;
++/** An answer this young need not be asked for again when it is about to be asked for anyway. */
++const YOUNG_MS = 5_000;
+ /** Within this time of opening a page nobody has read it yet. */
+ export const JUST_OPENED_MS = 5_000;
+ 
+@@ -36,9 +37,7 @@ const isRefusal = (error: unknown) =>
+  * Brings the open page up to date when the server tells that a list has
+  * changed. It asks in the background, with the query's own function, and hands
+  * over an answer only when it is there: no loading state, no error where there
+- * was a list, and nothing at all when the answer is the same. A list keeps its
+- * rows while a person is in the middle of something, however the news came, so
+- * nothing else may ask for a live list in the background.
++ * was a list, and nothing at all when the answer is the same.
+  */
+ export class LiveRefresher {
+   readonly #client: QueryClient;
+@@ -77,20 +76,21 @@ export class LiveRefresher {
+ 
+   /** These lists have changed. */
+   told(lists: readonly LiveList[]): void {
+-    this.#markAll((query) => isAbout(query, lists));
++    for (const query of this.#client.getQueryCache().getAll()) {
++      if (isAbout(query, lists)) this.#mark(query);
++    }
++    this.#schedule();
+   }
+ 
+   /** The stream has just opened, and what changed before that was not told: everything live may be out of date. */
+   opened(): void {
+-    this.told(LIVE_LIST_NAMES);
+-  }
+-
+-  /**
+-   * Time to look, because nobody tells of a change at the moment. A page about
+-   * one record is left out: it is asked about when the stream opens.
+-   */
+-  look(): void {
+-    this.#markAll((query) => isLive(query) && whenChanged(query) !== "tell");
++    for (const query of this.#client.getQueryCache().getAll()) {
++      if (!isAbout(query, LIVE_LIST_NAMES)) continue;
++      const age = Date.now() - query.state.dataUpdatedAt;
++      if (age < YOUNG_MS && asksByItself(query)) continue;
++      this.#mark(query);
++    }
++    this.#schedule();
+   }
+ 
+   stop(): void {
+@@ -101,14 +101,10 @@ export class LiveRefresher {
+     this.#held.clear();
+   }
+ 
+-  #markAll(isMeant: (query: Query) => boolean): void {
+-    for (const query of this.#client.getQueryCache().getAll()) {
+-      if (!isMeant(query)) continue;
+-      // Nobody looks at an inactive one: the page that needs it next asks then.
+-      if (query.isActive()) this.#waiting.add(query);
+-      else query.invalidate();
+-    }
+-    this.#schedule();
++  #mark(query: Query): void {
++    // Nobody looks at it: the page that needs it next asks then.
++    if (query.isActive()) this.#waiting.add(query);
++    else query.invalidate();
+   }
+ 
+   #schedule(wait = this.#nextRound()): void {
+@@ -147,12 +143,7 @@ export class LiveRefresher {
+     const due = this.#due();
+     if (due.length > 0) {
+       this.#rounds -= 1;
+-      await Promise.all(
+-        due.map(async (query) => {
+-          await this.#ask(query);
+-          this.#dropItsCounts(query);
+-        }),
+-      );
++      await Promise.all(due.map((query) => this.#ask(query)));
+       this.#schedule();
+     } else {
+       this.#schedule(LOOK_AGAIN_MS);
+@@ -163,10 +154,7 @@ export class LiveRefresher {
+   #due(): Query[] {
+     // The person's own change is on its way, and its page asks again when it is done.
+     if (this.#client.isMutating() > 0) return [];
+-    for (const query of [...this.#waiting]) {
+-      const page = this.#pageOf(query);
+-      if (page && !this.#asking.has(page)) this.#waiting.add(page);
+-    }
++    const busy = this.#busy();
+     return [...this.#waiting].filter((query) => {
+       if (!query.isActive()) {
+         this.#waiting.delete(query);
+@@ -176,37 +164,12 @@ export class LiveRefresher {
+       // Its own request may have left before the change: look again when it is back.
+       if (query.state.fetchStatus !== "idle") return false;
+       if (this.#asking.has(query)) return false;
+-      if (this.#pageOf(query) || this.#mustStay(query)) return false;
++      if (busy && whenChanged(query) === "refresh") return false;
+       this.#waiting.delete(query);
+       return true;
+     });
+   }
+ 
+-  /**
+-   * The open page whose list this query counts. Its answer brings the count, so
+-   * that the number and the rows it stands for change together. The count waits
+-   * until then, or until the page is closed, and is asked for by itself.
+-   */
+-  #pageOf(query: Query): Query | undefined {
+-    const hash = broughtBy(query);
+-    const page =
+-      hash === undefined ? undefined : this.#client.getQueryCache().get(hash);
+-    return page?.isActive() ? page : undefined;
+-  }
+-
+-  /** The counts that waited for this page have come with its answer, unless it waits for another one. */
+-  #dropItsCounts(page: Query): void {
+-    if (this.#waiting.has(page)) return;
+-    for (const query of this.#waiting) {
+-      if (this.#pageOf(query) === page) this.#waiting.delete(query);
+-    }
+-  }
+-
+-  /** Whether its rows must not move now, because a person is in the middle of something. */
+-  #mustStay(query: Query): boolean {
+-    return whenChanged(query) === "refresh" && this.#busy();
+-  }
+-
+   async #ask(query: Query): Promise<void> {
+     const { queryFn } = query.options;
+     if (typeof queryFn !== "function") return;
+@@ -247,11 +210,6 @@ export class LiveRefresher {
+       this.#held.drop(query);
+       return;
+     }
+-    if (this.#mustStay(query)) {
+-      // They have begun something while the answer was on its way.
+-      this.#waiting.add(query);
+-      return;
+-    }
+     if (whenChanged(query) !== "tell" || !this.#isTaken(query)) {
+       this.#client.setQueryData(query.queryKey, data);
+       return;
+@@ -265,10 +223,6 @@ export class LiveRefresher {
+   #refused(query: Query): void {
+     // A page that already shows a refusal has nothing to lose, and nothing new to say.
+     if (query.state.status === "error") return;
+-    if (this.#mustStay(query)) {
+-      this.#waiting.add(query);
+-      return;
+-    }
+     if (whenChanged(query) === "tell") {
+       if (this.#held.of(query)?.fresh === null) return;
+       this.#held.hold(query, { shown: query.state.data, fresh: null });
+diff --git b/apps/web/src/lib/live/useLiveUpdates.ts a/apps/web/src/lib/live/useLiveUpdates.ts
+index 009036192..845bc1d27 100644
+--- b/apps/web/src/lib/live/useLiveUpdates.ts
++++ a/apps/web/src/lib/live/useLiveUpdates.ts
+@@ -7,14 +7,12 @@ import { HeldChanges } from "./held-changes";
+ import { keepConnected } from "./live-connection";
+ import { LiveRefresher } from "./live-refresher";
+ import { watchPerson } from "./person-at-work";
+-import { RegularLook } from "./regular-look";
+ 
+ /**
+  * Listens to the server for as long as a person is signed in, and brings the
+- * open page up to date when a list it shows has changed (P-15, ADR 0111). While
+- * it hears nothing it looks for changes by the clock. It returns the changes
+- * that wait for the person, for the notice that tells of them. The shell uses
+- * it once.
++ * open page up to date when a list it shows has changed (P-15, ADR 0111). It
++ * returns the changes that wait for the person, for the notice that tells of
++ * them. The shell uses it once.
+  */
+ export function useLiveUpdates(): HeldChanges {
+   const client = useQueryClient();
+@@ -29,27 +27,18 @@ export function useLiveUpdates(): HeldChanges {
+     const refresher = new LiveRefresher(client, held, person.busy, () =>
+       apiClient.catchUp(),
+     );
+-    const byTheClock = new RegularLook(() => {
+-      refresher.look();
+-    });
+-    byTheClock.start();
+     const disconnect = keepConnected({
+       open: (signal) =>
+         apiClient.stream(LIVE_PATH, { mediaType: "text/event-stream", signal }),
+       onOpen: () => {
+-        byTheClock.stop();
+         refresher.opened();
+       },
+-      onClose: () => {
+-        byTheClock.start();
+-      },
+       onChange: (lists) => {
+         refresher.told(lists);
+       },
+     });
+     return () => {
+       disconnect();
+-      byTheClock.stop();
+       refresher.stop();
+       person.stop();
+     };
+diff --git b/apps/web/src/lib/query.ts a/apps/web/src/lib/query.ts
+index 4bda04ff3..78ff5ef79 100644
+--- b/apps/web/src/lib/query.ts
++++ a/apps/web/src/lib/query.ts
+@@ -5,7 +5,7 @@ import {
+   QueryClient,
+ } from "@tanstack/react-query";
+ import { ApiError } from "./api/errors";
+-import { isLive } from "./live/live-queries";
++import { waitsToBeAsked } from "./live/live-queries";
+ import { isHere, onPresence } from "./presence";
+ 
+ // What asks again and again stops while nobody is at the tab, and not only
+@@ -22,11 +22,10 @@ export function createQueryClient(): QueryClient {
+       queries: {
+         staleTime: 30_000,
+         refetchOnWindowFocus: false,
+-        // Back on the network the live updates ask for what they look after. A
+-        // list waits then until nobody is in the middle of something, and a page
+-        // about one record says that it has changed. Only the rest is asked for
+-        // here, and only while somebody is there.
+-        refetchOnReconnect: (query) => isHere() && !isLive(query),
++        // Back on the network the live updates ask for what changed meanwhile. A
++        // page about one record says so then, and does not change unseen. One
++        // that nobody is at asks for nothing until they are back.
++        refetchOnReconnect: (query) => isHere() && !waitsToBeAsked(query),
+         // A 4xx answer will not change by asking again.
+         retry: (failures, error) =>
+           failures < 2 && !(error instanceof ApiError && error.status < 500),
+diff --git b/apps/web/src/lib/useCountInStep.ts a/apps/web/src/lib/useCountInStep.ts
+index 7318f2781..ad93a5512 100644
+--- b/apps/web/src/lib/useCountInStep.ts
++++ a/apps/web/src/lib/useCountInStep.ts
+@@ -1,51 +1,44 @@
+-import { hashKey, useQuery, useQueryClient } from "@tanstack/react-query";
++import { useQuery, useQueryClient } from "@tanstack/react-query";
+ import { useEffect } from "react";
+ import { listCountQuery, type ListCount } from "./useListCount";
+ 
+-/** The query with which a page shows a list, as the generated client returns it. */
+-interface ShownList {
+-  readonly queryKey: readonly unknown[];
+-  readonly dataUpdatedAt: number;
+-  readonly isFetching: boolean;
++interface CountedList {
++  /** What the open page shows. Leave it out until the page has an answer for these filters. */
++  readonly count: ListCount | undefined;
++  /** When that answer came: the query's `dataUpdatedAt`. */
++  readonly updatedAt: number;
++  readonly refetch: (options: { cancelRefetch: boolean }) => unknown;
+ }
+ 
+ /**
+- * Keeps the count that leads to a page the same as the page, for as long as it
+- * is open: the page writes its own size into the count. They are two requests,
+- * so without it the menu and the page would show two numbers after a change
+- * between them. The live updates keep the page right, and leave the count to
+- * it meanwhile, so a number never runs ahead of rows that wait for the person.
+- *
+- * Give the `count` once the list has an answer for these filters. It asks the
+- * server for nothing of its own.
++ * Keeps an open page and the count that leads to it the same. They are two
++ * requests, so one of them is older, and the newer one is right: a newer page
++ * writes its size into the count, and a newer count that differs makes the
++ * page ask again. Without it the menu and the page would show two numbers
++ * until the older one's next turn. It asks the server for nothing of its own.
+  */
+ export function useCountInStep(
+   api: string,
+-  list: ShownList,
+-  count: ListCount | undefined,
++  { count, updatedAt, refetch }: CountedList,
+ ): void {
+   const client = useQueryClient();
++  const known = useQuery({ ...listCountQuery(api), enabled: false });
+   const total = count?.total;
+   const samples = count?.samples;
+-  const counted = listCountQuery(api);
+-  const { data: known } = useQuery({
+-    ...counted,
+-    enabled: false,
+-    meta: {
+-      ...counted.meta,
+-      ...(count ? { broughtBy: hashKey(list.queryKey) } : {}),
+-    },
+-  });
+-  const { dataUpdatedAt: updatedAt, isFetching } = list;
++  const latest = known.data;
++  const latestAt = known.dataUpdatedAt;
+ 
+   useEffect(() => {
+-    // An answer that is on its way to the page knows better than what it shows.
+-    if (total === undefined || samples === undefined || isFetching) return;
+-    if (known?.total === total && known.samples === samples) return;
+-    client.setQueryData(
+-      listCountQuery(api).queryKey,
+-      { total, samples },
+-      { updatedAt },
+-    );
+-  }, [api, client, isFetching, known, samples, total, updatedAt]);
++    if (total === undefined || samples === undefined) return;
++    if (!latest || latestAt < updatedAt) {
++      client.setQueryData(
++        listCountQuery(api).queryKey,
++        { total, samples },
++        { updatedAt },
++      );
++    } else if (latest.total !== total || latest.samples !== samples) {
++      // A request that is already on its way brings the answer.
++      void refetch({ cancelRefetch: false });
++    }
++  }, [api, client, latest, latestAt, refetch, samples, total, updatedAt]);
+ }
+diff --git b/apps/web/src/lib/useListCount.ts a/apps/web/src/lib/useListCount.ts
+index bad0d7230..8ec24f8a2 100644
+--- b/apps/web/src/lib/useListCount.ts
++++ a/apps/web/src/lib/useListCount.ts
+@@ -17,6 +17,16 @@ export interface ListCount {
+   readonly samples: number;
+ }
+ 
++/**
++ * A count changes when anyone works. The live updates tell of it within
++ * seconds. It also asks again by itself, every half minute while somebody is at
++ * the tab and when they come back to it, for when the updates do not arrive.
++ */
++export const KEEP_FRESH = {
++  refetchInterval: 30_000,
++  refetchOnWindowFocus: true,
++} as const;
++
+ async function countOf(api: string, signal: AbortSignal): Promise<ListCount> {
+   const joiner = api.includes("?") ? "&" : "?";
+   const body = await apiClient.request<unknown>({
+@@ -27,15 +37,13 @@ async function countOf(api: string, signal: AbortSignal): Promise<ListCount> {
+   return listSchema.parse(body).meta;
+ }
+ 
+-/**
+- * One key for one list: whoever asks about it shares the answer. A count
+- * changes when anyone works, and the live updates ask for it again then.
+- */
++/** One key for one list: whoever asks about it shares the answer. */
+ export function listCountQuery(api: string) {
+   return queryOptions({
+     queryKey: ["list-count", api],
+     queryFn: ({ signal }) => countOf(api, signal),
+     meta: { address: api, whenChanged: "at once" },
++    ...KEEP_FRESH,
+   });
+ }
+ 
+diff --git b/apps/web/src/lib/useMyPicture.ts a/apps/web/src/lib/useMyPicture.ts
+index d44ebd3d2..c5a7c29f2 100644
+--- b/apps/web/src/lib/useMyPicture.ts
++++ a/apps/web/src/lib/useMyPicture.ts
+@@ -7,14 +7,17 @@ import { useSessionStore } from "@/stores/session";
+ export const myPictureKey = (userId: string) =>
+   ["profile-picture", "mine", userId] as const;
+ 
++const REFRESH_WHILE_WAITING_MS = 30_000;
++
+ /**
+  * The signed-in person's own pictures: the approved one, the one waiting for
+  * review and the last decision against them. The route always answers, so a
+  * person with no picture is not an error. Any failure here means "no picture":
+- * the avatar shows initials and nothing is thrown. The live updates tell of the
+- * reviewer's decision.
++ * the avatar shows initials and nothing is thrown. With `watch` a waiting
++ * picture is asked about again every 30 seconds (only while the tab is shown),
++ * so the card learns of the reviewer's decision.
+  */
+-export function useMyPicture() {
++export function useMyPicture({ watch = false }: { watch?: boolean } = {}) {
+   const userId = useSessionStore((state) => state.session?.user.id);
+   const query = useQuery({
+     queryKey: myPictureKey(userId ?? "nobody"),
+@@ -23,6 +26,10 @@ export function useMyPicture() {
+     enabled: userId !== undefined,
+     staleTime: 60_000,
+     refetchOnWindowFocus: true,
++    refetchInterval: (current) =>
++      watch && current.state.data?.data.pending
++        ? REFRESH_WHILE_WAITING_MS
++        : false,
+   });
+   return { picture: query.data?.data, query };
+ }
