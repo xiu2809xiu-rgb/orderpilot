@@ -8,20 +8,25 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
+import type { ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
+import { PanelEntryRow } from "@/app/shell/PanelEntryRow";
 import i18n from "@/i18n";
 import { getExceptionsListMockHandler } from "@/lib/api/generated/endpoints/exceptions/exceptions.msw";
 import type { ExceptionsList200 } from "@/lib/api/generated/model";
 import { axeViolations } from "@/test/axe";
-import { errorBody } from "@/test/fixtures";
+import { useSessionStore } from "@/stores/session";
+import { errorBody, sessionFor } from "@/test/fixtures";
 import { server } from "@/test/server";
 import ExceptionsPage from "./ExceptionsPage";
+import exceptions from "./index";
 
-const queue = (rows: object[]) =>
+/** The queue as the server sends it. Every exception is a sample's unless a test says otherwise. */
+const queue = (rows: object[], samples = rows.length) =>
   ({
     data: rows,
-    meta: { page: 1, pageSize: 10, total: rows.length, mock: true },
+    meta: { page: 1, pageSize: 10, total: rows.length, samples, mock: true },
   }) as ExceptionsList200;
 
 /** A value every role may see, as the server sends a quantity or a date (#291). */
@@ -72,13 +77,14 @@ function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>;
 }
 
-function renderPage() {
+function renderPage(beside?: ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
+        {beside}
         <ExceptionsPage />
         <Where />
       </MemoryRouter>
@@ -92,7 +98,11 @@ describe("the exceptions queue", () => {
     server.use(getExceptionsListMockHandler(queue([mismatch])));
     const view = renderPage();
     expect(await screen.findByText("Item 1000")).toBeVisible();
+    expect(screen.getByText("Item 1000").parentElement?.textContent).toContain(
+      "Warns",
+    );
     expect(screen.getByText("PL: 40 \u00b7 PO: 50")).toBeVisible();
+    expect(screen.getByText("Warns")).toBeVisible();
     expect(screen.getByText("10 units fewer")).toBeVisible();
     expect(screen.getByText("PL vs PO")).toBeVisible();
     expect(screen.queryByText(/sample result/)).toBeNull();
@@ -109,6 +119,61 @@ describe("the exceptions queue", () => {
       screen.getByRole("columnheader", { name: "Discrepancy" }),
     ).toBeVisible();
     expect(await axeViolations(view.container)).toEqual([]);
+  });
+
+  it("counts the stored records' exceptions beside the title, and names the samples apart (#703)", async () => {
+    await i18n.loadNamespaces(["exceptions", "common", "components"]);
+    const real = { ...mismatch, id: "e9", orderNo: "SO-20261227-0001" };
+    server.use(getExceptionsListMockHandler(queue([mismatch, real], 1)));
+    renderPage();
+    expect(await screen.findByText("1 sample")).toBeVisible();
+    expect(screen.getByText("1 record")).toBeInTheDocument();
+    // The queue itself still lists both.
+    expect(screen.getByRole("link", { name: "SO-0007" })).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "SO-20261227-0001" }),
+    ).toBeVisible();
+  });
+
+  it("shows the menu's number, and leaves it alone while other exceptions are listed (#703)", async () => {
+    await i18n.loadNamespaces(["exceptions", "common", "components"]);
+    const user = userEvent.setup();
+    const entry = exceptions.menu.find((each) => each.count);
+    if (!entry) throw new Error("exceptions has no menu entry with a count");
+    server.use(
+      http.get("*/api/v1/exceptions", ({ request }) => {
+        const url = new URL(request.url);
+        // The menu's own request is an old answer: the page's is the newer one.
+        if (url.searchParams.get("source") === "stored") {
+          return HttpResponse.json({
+            data: [],
+            meta: { page: 1, pageSize: 1, total: 9, samples: 1, mock: false },
+          });
+        }
+        const open = url.searchParams.get("state") === "OPEN";
+        const real = [1, 2].map((n) => ({
+          ...mismatch,
+          id: `r${String(n)}`,
+          orderNo: `SO-20261227-000${String(n)}`,
+        }));
+        return HttpResponse.json(
+          queue(open ? [mismatch, ...real] : [mismatch, ...real, ...real], 1),
+        );
+      }),
+    );
+    useSessionStore.getState().setSession(sessionFor("SUPPORT"));
+    renderPage(<PanelEntryRow entry={entry} current collapsed={false} />);
+    expect(
+      await screen.findByRole("link", { name: /^Exceptions\s*2\s*waiting$/ }),
+    ).toBeVisible();
+    // Every state: more rows, and still the same work in the menu.
+    await user.click(
+      screen.getByRole("button", { name: "Clear filter: Open" }),
+    );
+    expect(await screen.findByText("4 records")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /^Exceptions\s*2\s*waiting$/ }),
+    ).toBeVisible();
   });
 
   it("keeps singular/plural grammar clean on the variance pill", async () => {
@@ -144,7 +209,7 @@ describe("the exceptions queue", () => {
     const awb = {
       ...mismatch,
       id: "e3",
-      ruleId: "mock.sample-shipping",
+      ruleId: "mock.sample-awb-due",
       ruleLabel: "Shipping document received on time (sample result)",
       summary: "The bill of lading was due on 2026-11-09 and has not arrived",
       expected: shown("expected", "2026-11-09"),
@@ -155,7 +220,11 @@ describe("the exceptions queue", () => {
     server.use(getExceptionsListMockHandler(queue([awb])));
     renderPage();
     expect(await screen.findByText("Bill of lading")).toBeVisible();
+    expect(
+      screen.getByText("Bill of lading").parentElement?.textContent,
+    ).toContain("Blocks");
     expect(screen.getByText("Due 9 Nov 2026")).toBeVisible();
+    expect(screen.getByText("Blocks")).toBeVisible();
     expect(screen.getByText("2 days late")).toBeVisible();
   });
 

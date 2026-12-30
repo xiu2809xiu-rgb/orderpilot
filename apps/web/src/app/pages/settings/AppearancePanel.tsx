@@ -15,10 +15,7 @@ export function AppearancePanel() {
   const { t } = useTranslation("settings");
   return (
     <div className={PANEL_GROUPS}>
-      <Section
-        title={t("appearance.theme.title")}
-        intro={t("appearance.theme.intro")}
-      >
+      <Section title={t("appearance.theme.title")}>
         <ThemeChoice />
         <SettingFootnote>{t("appearance.footnote")}</SettingFootnote>
       </Section>

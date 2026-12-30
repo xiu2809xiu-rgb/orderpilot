@@ -47,6 +47,7 @@ export function useAvailabilityOf(
   const query = useQuery({
     queryKey: ["availability", "of", ids.join(",")],
     queryFn: ({ signal }) => lookup(ids, signal),
+    meta: { address: "/availability", whenChanged: "at once" },
     enabled: enabled && ids.length > 0,
     staleTime: 15_000,
     retry: false,

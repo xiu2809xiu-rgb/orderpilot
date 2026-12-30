@@ -21,7 +21,7 @@ Figures also sit in text. A check's summary prints the order's total, and the pr
 5. **No money figure in text, for any role.** A summary says what differs and never by how much money; the figure travels only in its masked field. A count of units or a date may stay in the words, since every role may see it. One sentence for everyone cannot leak, where a sentence per role would have to be kept in step.
 6. **Each value is marked as money or plain where it is built,** never guessed later from its words. A value whose kind is not known counts as money, so a new rule starts masked.
 7. **The web draws the server's mask** and makes no guess of its own, as Home's task amounts do since #275.
-8. **Every route whose answer depends on who asks sends `Cache-Control: no-store`,** so a copy kept for one person is never shown to another.
+8. **These routes send `Cache-Control: no-store`,** so a copy kept for one person is never shown to another. Each part brings it with its route. The orders and tasks routes answer by who asks as well, and do not send it yet (#752).
 
 | Part | Route                                                                                                                                 | Status                         |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
@@ -40,7 +40,7 @@ Figures also sit in text. A check's summary prints the order's total, and the pr
 ## Consequences
 
 - The tracker list's `amount` is a masked field, so whatever reads it handles `{ masked, value, reason }`. Home's overdue block and the kit sheet draw the Orders page's mask in place of the figure.
-- A role without prices gets Home's overdue block ordered most late first rather than by value. No such role has that block in the default matrix.
+- Home's overdue block asks for the late orders with no sort since #734, so every role gets the most late first, and only its first order shows a value. No role without prices has that block in the default matrix.
 - The exceptions queue's `expected`, `actual` and `difference` are masked fields. A check's values are plain only when the view names the check as carrying no money (the quantity and shipping-date checks today), so a new check starts masked. The search reads only what the person asking may see: typing a hidden price finds nothing, and the count says nothing either. The Exceptions page draws the mask in its variance pill and its Expected and Found columns, and the price check's summary names no price.
 - Who may see prices stays one rule in one function (`maskAmount`), so a change to it reaches every page at once.
 - Area 3's stories that replace the mock builders (D-2, the first real check; D-3, the exceptions flow; D-4, the tracker from workflow events) build the `Unmasked*` shapes and send them through the same views.

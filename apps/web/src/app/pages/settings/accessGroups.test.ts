@@ -49,7 +49,7 @@ describe("describeAccess", () => {
         "Follow orders in the tracker, check exceptions, see workflows and tasks and see stock purchase requests",
       "Tasks and approvals":
         "Complete tasks assigned to you and route stock purchase requests to the approvers",
-      Spark: "Ask Spark about stock and orders",
+      Spark: "Ask Spark about orders, stock or the app",
       "Customer messages": "View, write, discard and send customer messages",
       "Sensitive data": "See the sample customer note",
     });
@@ -57,7 +57,7 @@ describe("describeAccess", () => {
 
   it("tells the system admin's access, which holds none of the work", () => {
     expect(sentences(DEFAULT_ROLE_PERMISSIONS.SYSTEM_ADMIN)).toEqual({
-      People: "View, add and disable users",
+      People: "View, disable and enable users",
       "Roles and access": "View and change what each role can do",
       "System and audit":
         "Change system settings, see AI usage and cost and read the audit log",

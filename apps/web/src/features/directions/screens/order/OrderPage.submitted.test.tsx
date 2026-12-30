@@ -102,11 +102,16 @@ describe("the page of a submitted order that no team holds", () => {
   });
 
   it("shows the workflow's label as the stage when a team holds it, and not Nobody", async () => {
-    const spec = { ...TYPED, workflowLabel: "Waiting for payment" };
+    const spec: OrderSpec = {
+      ...TYPED,
+      workflowLabel: "Waiting for payment",
+      workflowOwner: "FINANCE",
+    };
     stubApi({ specs: [spec] });
     open(spec);
     const facts = await statusFacts();
     expect(within(facts).getByText("Waiting for payment")).toBeVisible();
+    expect(within(facts).getByText("Finance")).toBeVisible();
     expect(within(facts).queryByText("Nobody")).toBeNull();
     expect(within(facts).queryByText("Not in the order flow")).toBeNull();
   });
@@ -126,19 +131,19 @@ describe("the Journey card of a submitted order that no team holds", () => {
     expect(screen.queryByText(/no journey yet/)).toBeNull();
   });
 
-  it.each(["draft", "void"] as const)(
-    "keeps its own line for a %s order",
-    async (entered) => {
-      stubApi({ specs: [{ ...TYPED, entered }] });
-      open({ ...TYPED, entered });
-      expect(
-        await screen.findByText(
-          "This order has no journey yet: the tracker does not know it.",
-        ),
-      ).toBeVisible();
-      expect(screen.queryByText(/it is not in the order flow\./)).toBeNull();
-    },
-  );
+  it.each([
+    ["draft", "The steps start once this order is submitted."],
+    [
+      "void",
+      "This order was dropped before it was submitted, so it has no steps.",
+    ],
+  ] as const)("keeps its own line for a %s order", async (entered, words) => {
+    stubApi({ specs: [{ ...TYPED, entered }] });
+    open({ ...TYPED, entered });
+    expect(await screen.findByText(words)).toBeVisible();
+    expect(screen.queryByText(/it is not in the order flow\./)).toBeNull();
+    expect(screen.queryByText(/no journey yet/)).toBeNull();
+  });
 });
 
 describe("the tabs of a submitted order that no team holds", () => {

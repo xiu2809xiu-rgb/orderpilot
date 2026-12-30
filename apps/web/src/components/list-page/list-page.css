@@ -2,7 +2,8 @@
    (sibling views on the left, the actions and view tools on the right), the
    filter row with a label above each field, what is in force, the card, and
    the foot. The fields, chips and table are in common/data-table/data-table.css.
-   Repeats .od-top, .od-toolbar, .od-filters and .od-toggles of orders.css. */
+   Orders itself has its filters behind one button since #726
+   (features/directions/screens/orders/filters/); these lists still show theirs. */
 .lp-page {
   display: flex;
   min-width: 0;
@@ -77,6 +78,14 @@
 .lp-wide {
   width: 100%;
   max-width: none;
+}
+
+/* Two to a row on a phone, where a column is narrower than that least width. */
+@media (max-width: 47.99rem) {
+  .lp-select,
+  .lp-lookup {
+    min-width: 0;
+  }
 }
 
 .dt-range {

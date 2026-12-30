@@ -14,7 +14,10 @@ import i18n from "@/i18n";
 import { ApiError } from "@/lib/api/errors";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
+import { choose } from "@/test/choose";
 import { sessionFor } from "@/test/fixtures";
+import { headBlocks } from "@/test/headBlocks";
+import { pressOnce } from "@/test/pressTwice";
 import { ListPage } from "./ListPage";
 import { printer } from "./printDocument";
 import type { ListAction, ListFilter, ListResult } from "./types";
@@ -347,7 +350,7 @@ describe("the action bar", () => {
       permission: "orders.read",
       reasoned: {
         title: "Void item I-0001",
-        confirmLabel: "Void item",
+        confirmLabel: "Hold to void item",
         doneMessage: (rows) => `Voided ${rows[0]?.no ?? ""}`,
         run,
       },
@@ -359,9 +362,10 @@ describe("the action bar", () => {
       name: "Void item I-0001",
     });
 
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Void item" }),
-    );
+    const confirm = within(dialog).getByRole("button", {
+      name: "Hold to void item",
+    });
+    await userEvent.click(confirm);
     expect(await within(dialog).findByText("Enter a reason")).toBeVisible();
     expect(run).not.toHaveBeenCalled();
 
@@ -369,7 +373,10 @@ describe("the action bar", () => {
       within(dialog).getByLabelText(/Reason/),
       "Duplicate of I-0002",
     );
-    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    pressOnce(confirm);
+    expect(confirm).toHaveAccessibleName("Press again to confirm");
+    expect(run).not.toHaveBeenCalled();
+    pressOnce(confirm);
     await waitFor(() => {
       expect(run).toHaveBeenCalledWith([FIRST], "Duplicate of I-0002");
     });
@@ -424,9 +431,10 @@ describe("the filter bar", () => {
     renderList();
     expect(screen.queryByRole("combobox", { name: "Owner" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "More filters" }));
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       screen.getByRole("combobox", { name: "Owner" }),
-      "mei",
+      "Mei Tan",
     );
     const chips = screen.getByRole("list", { name: "Active filters" });
     expect(within(chips).getByText("Owner: Mei Tan")).toBeVisible();
@@ -498,7 +506,7 @@ describe("the filter bar", () => {
 
   it("holds a hand-edited page size to the default instead of breaking the page", () => {
     renderList({}, { path: "/items?pageSize=500" });
-    expect(screen.getByLabelText("Rows per page")).toHaveValue("25");
+    expect(screen.getByLabelText("Rows per page")).toHaveTextContent(/^25$/);
   });
 
   it("keeps the / key on the quick search", () => {
@@ -555,6 +563,22 @@ describe("Print", () => {
 });
 
 describe("the states", () => {
+  it("keeps room for the count beside its title while the rows are on their way, and only then", () => {
+    const failed = new ApiError("INTERNAL_ERROR", "boom", 500, "trace-list-0");
+    const blocks = (list: ListResult<Row>) => {
+      const { unmount } = renderList({ list });
+      const { length } = headBlocks();
+      unmount();
+      return length;
+    };
+    const none = { isPending: false, isError: false, error: null };
+    const refetch = vi.fn();
+    // The count, and the label that stands behind it.
+    expect(blocks({ ...none, isPending: true, refetch })).toBe(2);
+    expect(blocks(ok)).toBe(0);
+    expect(blocks({ ...none, isError: true, error: failed, refetch })).toBe(0);
+  });
+
   it("shows the error with its trace id and a retry", async () => {
     const refetch = vi.fn();
     renderList({

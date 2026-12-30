@@ -1,11 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
+import { watchPointing } from "@/lib/pointing";
 import { axeViolations } from "@/test/axe";
 import { GLOSSARY_KEYS, Term, withTerms } from "./Term";
 
 beforeAll(async () => {
+  // As main.tsx does it: a tap is told from a key.
+  watchPointing();
   await i18n.loadNamespaces(["common", "components"]);
 });
 
@@ -41,6 +44,36 @@ describe("Term", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Proforma invoice",
     );
+    // The tip hangs on a box as large as the word, which is not visible: words
+    // under something visible cannot be judged for contrast (#737).
+    expect(document.querySelector("[data-slot=tooltip-trigger]")).toHaveClass(
+      "absolute",
+      "inset-0",
+      "invisible",
+    );
+  });
+
+  it("shows the long form to a finger that taps it, until the finger taps elsewhere", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Term word="spr" />
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    await user.pointer({ keys: "[TouchA]", target: screen.getByText("SPR") });
+    // The finger has left the word, and there is time to read.
+    await new Promise((done) => setTimeout(done, 250));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Stock purchase requisition",
+    );
+    await user.pointer({
+      keys: "[TouchA]",
+      target: screen.getByRole("button", { name: "Elsewhere" }),
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
   });
 
   it("explains a phrase that has no long form by its meaning alone", async () => {

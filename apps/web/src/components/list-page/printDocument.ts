@@ -26,6 +26,8 @@ export interface PrintJob<Row> {
   /** The rows, a page at a time, as they arrive. */
   pages: AsyncIterable<RowPage<Row>>;
   onProgress?: (done: number, total: number) => void;
+  /** Every row is in, and the print dialog is about to open. */
+  onReady?: () => void;
   signal?: AbortSignal;
 }
 
@@ -144,6 +146,9 @@ const nextFrame = () => wait(0);
 /** If the frame never says its dialog closed, it is removed after this. */
 const LAST_CHANCE_MS = 60_000;
 
+/** The dialog can stop the page from drawing: a few frames for what `onReady` changes. */
+const DRAW_MS = 50;
+
 /** The rows a screen has whole (the page on screen, or all it loaded) as one streamed page. */
 export async function* onePage<Row>(
   rows: readonly Row[],
@@ -192,6 +197,11 @@ export async function printRows<Row>(job: PrintJob<Row>): Promise<void> {
         resolve();
       });
     });
+    if (job.onReady) {
+      job.onReady();
+      await wait(DRAW_MS);
+      job.signal?.throwIfAborted();
+    }
     printer.print(win);
     // Chrome waits in print() until its dialog closes. A browser whose dialog
     // does not wait has copied the document by now, so the frame can go.

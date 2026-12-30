@@ -1,7 +1,8 @@
 # ADR 0061: A section list with one section at a time, and one shortcut registry
 
-- **Status:** Proposed by Richie's agent. Richie accepts or declines it in review. It is area 1's, because the shell and the settings page are.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question.
 - **Date:** 2026-11-22
+- **Amended:** 27 Dec 2026 ([#724](https://github.com/xiu2809xiu-rgb/orderpilot/issues/724)) by [ADR 0115](0115-settings-is-a-card-of-sections-and-a-note-stands-where-it-matters.md): decisions 1 to 4. The list is a card in four groups (You, App, Help and Admin), the services are behind Details, and the only footnote about where a choice is kept stands under the theme.
 - **Story:** [#349](https://github.com/xiu2809xiu-rgb/orderpilot/issues/349)
 
 ## Context

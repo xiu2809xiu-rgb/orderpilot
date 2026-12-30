@@ -48,7 +48,7 @@ describe("the edge marks' style sheet", () => {
   it("pins each frame over the visible box with sticky, so no scroll handler moves it", () => {
     const frame = declarations(".sr-edge");
     expect(frame.get("position")).toBe("sticky");
-    // Back by the scroll box's padding, or a padded box (the order peek)
+    // Back by the scroll box's padding, or a padded box (the order panel)
     // would draw the marks that far inside its visible edge.
     expect(frame.get("top")).toContain("--sr-pad-top");
     expect(frame.get("left")).toContain("--sr-pad-left");

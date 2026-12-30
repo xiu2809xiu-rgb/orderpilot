@@ -16,6 +16,7 @@ export async function loadSettingsWords(): Promise<void> {
     "governance",
     "components",
     "monitoring",
+    "directions-spark",
   ]);
 }
 

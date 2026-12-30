@@ -24,13 +24,15 @@ export interface Telemetry {
 }
 
 export interface TelemetryOptions {
+  /** What the traces call this process. The API, unless it says otherwise. */
+  readonly serviceName?: string;
   /** Tests add an in-memory processor or reader here to read what was recorded. */
   readonly extraSpanProcessors?: readonly SpanProcessor[];
   readonly extraMetricReaders?: readonly MetricReader[];
 }
 
 /**
- * Starts OpenTelemetry for the API (ADR 0021). Spans and metrics are always
+ * Starts OpenTelemetry for the API or the worker (ADR 0021). Spans and metrics are always
  * made, so a log line can carry its trace id; they leave the process only
  * when OTEL_EXPORTER_OTLP_ENDPOINT is set. Exact versions are in package.json.
  *
@@ -43,7 +45,7 @@ export function initTelemetry(
 ): Telemetry {
   const endpoint = config.monitoring.otlpEndpoint;
   const resource = resourceFromAttributes({
-    "service.name": SERVICE_NAME,
+    "service.name": options.serviceName ?? SERVICE_NAME,
     "service.version": config.gitSha ?? "dev",
     "deployment.environment.name": config.appEnv,
   });

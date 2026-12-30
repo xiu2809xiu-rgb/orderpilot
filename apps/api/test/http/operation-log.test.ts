@@ -16,6 +16,7 @@ import {
   demoSignIn,
   type Browser,
 } from "../support/auth.js";
+import { postDocument } from "../support/documents.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 
@@ -171,6 +172,20 @@ describe("a record's operation log over HTTP", () => {
     expect(page.data.map((entry) => entry.actorRole)).toEqual(["WAREHOUSE"]);
     expect(page.data[0]?.summary).toContain("completed");
     expect(res.text).not.toContain("refused");
+  });
+
+  it("keeps an upload that was refused out of the person's own log (#756)", async () => {
+    const support = as("SUPPORT");
+    const { id } = support.session.user;
+    await postDocument(t, support, Buffer.from("not a PDF"));
+    // The trail holds it on the person: there is no document to name.
+    const refused = (await auditEvents(t)).filter(
+      (event) => event.action === "document.upload-refused",
+    );
+    expect(refused.map((event) => event.entityId)).toEqual([id]);
+    const log = await read("SYSTEM_ADMIN", `User/${id}`);
+    expect(log.status).toBe(200);
+    expect(log.text).not.toContain("refused");
   });
 
   it("refuses a kind of record that has no log, and audits it", async () => {

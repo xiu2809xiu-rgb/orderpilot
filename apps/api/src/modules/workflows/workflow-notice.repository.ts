@@ -28,7 +28,26 @@ export interface NewNotice {
   readonly sentAt: Date;
 }
 
-/** The notices the sweep has really sent. Seeded samples have no key and stay out of this. */
+/** Who is asking what went out to them. */
+export interface NoticeReader {
+  readonly id: string;
+  readonly role: Role;
+}
+
+/** Seeded samples have no key, so what the seed made up stays out of this. */
+function sentTo(person: NoticeReader, openTasks: readonly NoticeTask[]) {
+  return {
+    dedupeKey: { not: null },
+    sentAt: { not: null },
+    taskId: { in: openTasks.map((task) => task.id) },
+    OR: [
+      { recipientUserId: person.id },
+      { recipientUserId: null, recipientRole: person.role },
+    ],
+  };
+}
+
+/** The notices the sweep has really sent. */
 @Injectable()
 export class WorkflowNoticeRepository {
   constructor(@Inject(Database) private readonly database: Database) {}
@@ -58,20 +77,11 @@ export class WorkflowNoticeRepository {
 
   /** What has gone to this person, or to their role with nobody named, on tasks still open. */
   async forPerson(
-    userId: string,
-    role: Role,
+    person: NoticeReader,
     openTasks: readonly NoticeTask[],
     query: PageQuery,
   ): Promise<{ items: WorkflowNotice[]; total: number }> {
-    const where = {
-      dedupeKey: { not: null },
-      sentAt: { not: null },
-      taskId: { in: openTasks.map((task) => task.id) },
-      OR: [
-        { recipientUserId: userId },
-        { recipientUserId: null, recipientRole: role },
-      ],
-    };
+    const where = sentTo(person, openTasks);
     const [rows, total] = await Promise.all([
       this.database.client.workflowNotification.findMany({
         where,
@@ -100,5 +110,15 @@ export class WorkflowNoticeRepository {
       }),
       total,
     };
+  }
+
+  /** How many of the same notices there are on these tasks. */
+  countForPerson(
+    person: NoticeReader,
+    openTasks: readonly NoticeTask[],
+  ): Promise<number> {
+    return this.database.client.workflowNotification.count({
+      where: sentTo(person, openTasks),
+    });
   }
 }

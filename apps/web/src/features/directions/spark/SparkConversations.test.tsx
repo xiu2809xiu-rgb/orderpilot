@@ -18,10 +18,12 @@ import {
   conversationIdOf,
   loadSparkWords,
   message,
+  never,
   openPanel,
   panel,
   problemBody,
   reduceMotion,
+  rowOf,
   serveSpark,
   signIn,
 } from "./sparkTestKit";
@@ -47,7 +49,7 @@ async function ask(user: User, dialog: HTMLElement, question: string) {
 }
 
 describe("the suggested questions", () => {
-  it("offers the stock and the waiting-orders questions, and no sales question, to a role that may read orders", async () => {
+  it("offers the stock, the waiting-orders and the open-a-page questions, and no sales question, to a role that may read orders", async () => {
     serveSpark();
     panel();
     const dialog = await openPanel();
@@ -61,13 +63,16 @@ describe("the suggested questions", () => {
         name: "Which orders are waiting for stock?",
       }),
     ).toBeVisible();
+    expect(
+      within(dialog).getByRole("button", { name: "Open the orders page" }),
+    ).toBeVisible();
     // Spark has no tool for sales history, so it is not offered as a question.
     expect(
       within(dialog).queryByRole("button", { name: /sales moved/ }),
     ).toBeNull();
   });
 
-  it("offers none to a role that may not read orders, as every question would be refused", async () => {
+  it("offers only how something is done to a role that may not read orders, as the others would be refused", async () => {
     useSessionStore.setState({
       status: "active",
       session: { ...sessionFor("SUPPORT"), permissions: ["spark.use"] },
@@ -75,12 +80,14 @@ describe("the suggested questions", () => {
     serveSpark();
     panel();
     const dialog = await openPanel();
+    const questions = within(dialog).getByRole("group", {
+      name: "Suggested questions",
+    });
     expect(
-      within(dialog).queryByRole("group", { name: "Suggested questions" }),
-    ).toBeNull();
-    expect(
-      within(dialog).getByRole("textbox", { name: "Ask Spark" }),
-    ).toBeVisible();
+      within(questions)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["How do I upload a customer's PO?"]);
   });
 
   it("asks the question of the button it was pressed on", async () => {
@@ -152,19 +159,50 @@ describe("the recent conversations", () => {
     conversation({ id: conversationIdOf(8), title: null, messageCount: 1 }),
   ];
 
-  it("lists the person's own, newest first as the API gives them, and says what each holds", async () => {
-    serveSpark({ list: stored });
+  it("says that they are on their way, to a screen reader too", async () => {
+    serveSpark();
+    server.use(http.get("*/api/v1/spark/conversations", () => never()));
     panel();
     const dialog = await openPanel();
-    const first = await within(dialog).findByRole("button", {
-      name: "Open the conversation: HP monitors",
-    });
-    expect(first).toHaveTextContent("2 messages");
     expect(
-      within(dialog).getByRole("button", {
-        name: "Open the conversation: Untitled conversation",
-      }),
-    ).toHaveTextContent("1 message");
+      within(dialog).getByText("Loading your recent conversations")
+        .parentElement,
+    ).toHaveRole("status");
+  });
+
+  it("lists the person's own, newest first as the API gives them, and says when each was last used", async () => {
+    const ago = (days: number) =>
+      new Date(Date.now() - days * 86_400_000).toISOString();
+    serveSpark({
+      list: [
+        conversation({
+          id: conversationIdOf(7),
+          title: "HP monitors",
+          createdAt: ago(5),
+          updatedAt: ago(2),
+        }),
+        conversation({
+          id: conversationIdOf(8),
+          title: null,
+          createdAt: ago(7),
+          updatedAt: ago(7),
+        }),
+      ],
+    });
+    panel();
+    const dialog = await openPanel();
+    const first = await within(dialog).findByRole(
+      "button",
+      rowOf("HP monitors", "2 days ago"),
+    );
+    const list = within(dialog).getByRole("region", { name: "Recent" });
+    expect(within(list).getAllByRole("button")).toEqual([
+      first,
+      within(list).getByRole(
+        "button",
+        rowOf("Untitled conversation", "last week"),
+      ),
+    ]);
   });
 
   it("opens one with its messages, and the next question goes on in it", async () => {
@@ -203,9 +241,7 @@ describe("the recent conversations", () => {
     panel();
     const dialog = await openPanel();
     await user.click(
-      await within(dialog).findByRole("button", {
-        name: "Open the conversation: HP monitors",
-      }),
+      await within(dialog).findByRole("button", rowOf("HP monitors")),
     );
     expect(await within(dialog).findByText("Earlier question")).toBeVisible();
     expect(within(dialog).getByText("Earlier answer.")).toBeVisible();
@@ -233,18 +269,17 @@ describe("the recent conversations", () => {
     const user = userEvent.setup();
     panel();
     const dialog = await openPanel();
-    const row = await within(dialog).findByRole("button", {
-      name: "Open the conversation: Untitled conversation",
-    });
+    const row = await within(dialog).findByRole(
+      "button",
+      rowOf("Untitled conversation"),
+    );
     await user.click(row);
     await waitFor(() => {
       expect(within(dialog).queryByText(/Opening the conversation/)).toBeNull();
     });
     expect(row).toBeEnabled();
     expect(
-      within(dialog).getByRole("button", {
-        name: "Open the conversation: HP monitors",
-      }),
+      within(dialog).getByRole("button", rowOf("HP monitors")),
     ).toBeEnabled();
   });
 
@@ -272,9 +307,7 @@ describe("the recent conversations", () => {
     panel();
     const dialog = await openPanel();
     await user.click(
-      await within(dialog).findByRole("button", {
-        name: "Open the conversation: HP monitors",
-      }),
+      await within(dialog).findByRole("button", rowOf("HP monitors")),
     );
     expect(await within(dialog).findByText(/has no answer yet/)).toBeVisible();
     expect(
@@ -291,17 +324,13 @@ describe("the recent conversations", () => {
     panel();
     const dialog = await openPanel();
     await user.click(
-      await within(dialog).findByRole("button", {
-        name: "Open the conversation: HP monitors",
-      }),
+      await within(dialog).findByRole("button", rowOf("HP monitors")),
     );
     expect(
       await within(dialog).findByText("That conversation could not be opened."),
     ).toBeVisible();
     expect(
-      within(dialog).getByRole("button", {
-        name: "Open the conversation: HP monitors",
-      }),
+      within(dialog).getByRole("button", rowOf("HP monitors")),
     ).toBeEnabled();
   });
 
@@ -315,7 +344,7 @@ describe("the recent conversations", () => {
         within(dialog).queryByText("Loading your recent conversations"),
       ).toBeNull();
     });
-    expect(within(dialog).queryByText("Recent conversations")).toBeNull();
+    expect(within(dialog).queryByRole("region", { name: "Recent" })).toBeNull();
   });
 
   it("says so when the list cannot be read, and asks again on Try again", async () => {
@@ -342,9 +371,7 @@ describe("the recent conversations", () => {
     failing = false;
     await user.click(within(dialog).getByRole("button", { name: "Try again" }));
     expect(
-      await within(dialog).findByRole("button", {
-        name: "Open the conversation: HP monitors",
-      }),
+      await within(dialog).findByRole("button", rowOf("HP monitors")),
     ).toBeVisible();
   });
 });

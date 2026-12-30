@@ -1,10 +1,19 @@
-import { PAYMENT_TYPES, type OrderPayment } from "@orderpilot/shared";
+import {
+  PAYMENT_TYPES,
+  type OrderPayment,
+  type OrderStep,
+} from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorPanel, toast } from "@/components/common";
-import { NativeSelect } from "@/components/common/data-table/Field";
-import { Button } from "@/components/ui/button";
+import {
+  ErrorPanel,
+  ProgressButton,
+  toast,
+  useProgress,
+} from "@/components/common";
+import { SelectMenu } from "@/components/common/SelectMenu";
+import { UnsentText } from "@/components/form/UnsentText";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatMoney } from "@/lib/format";
@@ -19,23 +28,30 @@ import { PaymentConfirmationLine } from "./PaymentConfirmationLine";
 export function PaymentPanel({
   orderNo,
   payment,
+  step,
   canConfirm,
 }: {
   orderNo: string;
   payment: OrderPayment;
+  /** Where the payment step is: an amount is due only once the order reaches it. */
+  step: OrderStep["state"] | undefined;
   canConfirm: boolean;
 }) {
   const { t } = useTranslation("workflows");
-  const [type, setType] = useState<string>("prepayment");
+  const [type, setType] =
+    useState<(typeof PAYMENT_TYPES)[number]>("prepayment");
   const [amount, setAmount] = useState("");
   const [reference, setReference] = useState("");
   const [paidOn, setPaidOn] = useState("");
+  const typed = [amount, reference, paidOn].join(" ").trim();
+  // The form keeps showing a payment it has sent.
+  const [sent, setSent] = useState("");
   const [invalid, setInvalid] = useState(false);
   const queryClient = useQueryClient();
   const confirm = useMutation({
     mutationFn: () =>
       workflowsConfirmPayment(orderNo, {
-        paymentType: type as (typeof PAYMENT_TYPES)[number],
+        paymentType: type,
         amount,
         currencyCode: "USD",
         reference,
@@ -53,13 +69,22 @@ export function PaymentPanel({
     },
     onError: () => toast.failed(t("payment.toast.failed")),
   });
+  const progress = useProgress(confirm.isPending, confirm.isError);
+
+  const notDueYet =
+    step === "upcoming" && Number(payment.prepaymentPercent) > 0;
 
   function submit(event: SyntheticEvent) {
     event.preventDefault();
     const ready =
       Number(amount) > 0 && reference.trim() !== "" && paidOn !== "";
     setInvalid(!ready);
-    if (ready) confirm.mutate();
+    if (!ready) return;
+    confirm.mutate(undefined, {
+      onSuccess: () => {
+        setSent(typed);
+      },
+    });
   }
 
   return (
@@ -81,7 +106,7 @@ export function PaymentPanel({
             {payment.amountDue ? (
               <PaymentAmount amount={payment.amountDue} currency="USD" />
             ) : (
-              t("payment.noneDue")
+              t(notDueYet ? "payment.notDueYet" : "payment.noneDue")
             )}
           </dd>
         </div>
@@ -106,24 +131,20 @@ export function PaymentPanel({
           noValidate
           className="space-y-s2 border-t pt-s3"
         >
+          <UnsentText holds={typed !== "" && typed !== sent} />
           <h3 className="font-medium">{t("payment.form.heading")}</h3>
           <div className="grid gap-s2 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="pay-type">{t("payment.form.type")}</Label>
-              <NativeSelect
+              <SelectMenu
                 id="pay-type"
-                className="w-full"
                 value={type}
-                onChange={(event) => {
-                  setType(event.target.value);
-                }}
-              >
-                {PAYMENT_TYPES.map((value) => (
-                  <option key={value} value={value}>
-                    {t(`payment.types.${value}`)}
-                  </option>
-                ))}
-              </NativeSelect>
+                options={PAYMENT_TYPES.map((value) => ({
+                  value,
+                  label: t(`payment.types.${value}`),
+                }))}
+                onChange={setType}
+              />
             </div>
             <div className="space-y-1">
               <Label htmlFor="pay-amount">{t("payment.form.amount")}</Label>
@@ -167,16 +188,14 @@ export function PaymentPanel({
             </p>
           ) : null}
           {confirm.isError ? <ErrorPanel error={confirm.error} /> : null}
-          <Button
+          <ProgressButton
             type="submit"
             size="lg"
             className="min-h-11"
-            disabled={confirm.isPending}
+            progress={progress}
           >
-            {confirm.isPending
-              ? t("payment.form.submitting")
-              : t("payment.form.submit")}
-          </Button>
+            {t("payment.form.submit")}
+          </ProgressButton>
         </form>
       ) : null}
     </div>

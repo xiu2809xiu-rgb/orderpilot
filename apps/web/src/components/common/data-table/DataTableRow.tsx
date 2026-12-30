@@ -7,6 +7,7 @@ import {
   absorbedOnPhone,
   ACTIONS_CELL,
   cellClass,
+  PHONE,
   SUMMARY_COLUMNS,
 } from "./cells";
 import { firstSticky } from "./DataTableHead";
@@ -17,9 +18,6 @@ import {
   type RowActionsColumn,
   type TableSelection,
 } from "./types";
-
-/** Below 768 px a table scrolls sideways, so the first column carries what tells rows apart. */
-const PHONE = "(max-width: 767px)";
 
 type RowEvent = MouseEvent<HTMLTableRowElement>;
 
@@ -58,7 +56,7 @@ function PhoneSummary<Row>({
   const next = columns.slice(1, 1 + SUMMARY_COLUMNS);
   if (next.length === 0) return null;
   return (
-    <div className="mt-0.5 flex max-w-[60vw] flex-wrap gap-x-2 text-xs font-normal text-muted-foreground">
+    <div className="mt-0.5 flex max-w-[60vw] flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground">
       {next.map((column) => (
         <span key={column.id}>{column.cell(row)}</span>
       ))}
@@ -121,18 +119,11 @@ function RecordRow<Row>({
   const openRecord = useOpenRecord();
   const { row } = props;
   const href = rowHref(row);
-  if (href === undefined) {
-    return (
-      <Cells
-        {...props}
-        className="group/row hover:bg-muted data-[selected]:bg-accent"
-      />
-    );
-  }
+  if (href === undefined) return <Cells {...props} />;
   return (
     <Cells
       {...props}
-      className="group/row cursor-pointer hover:bg-muted data-[selected]:bg-accent"
+      className="cursor-pointer"
       onClick={(event: RowEvent) => {
         if (opensRow(event)) openRecord(href, gestureOf(event));
       }}
@@ -157,10 +148,7 @@ export function DataTableRow<Row>(props: DataTableRowProps<Row>) {
     <Cells
       row={row}
       {...rest}
-      className={cn(
-        "group/row hover:bg-muted data-[selected]:bg-accent",
-        onRowClick && "cursor-pointer",
-      )}
+      className={onRowClick && "cursor-pointer"}
       onClick={
         onRowClick
           ? (event: RowEvent) => {

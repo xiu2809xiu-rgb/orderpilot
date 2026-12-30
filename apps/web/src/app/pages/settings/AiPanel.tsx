@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { ErrorPanel } from "@/components/common";
 import { DemoBadge } from "@/components/common/DemoBadge";
+import { StandIn } from "@/components/common/StandIn";
 import { Section } from "@/components/parts/Section";
 import {
   SettingFootnote,
@@ -9,9 +10,23 @@ import {
 } from "@/components/parts/SettingRow";
 import { useAiGetStatus } from "@/lib/api/generated/endpoints/ai/ai";
 import { hasPermission, useSessionStore } from "@/stores/session";
-import { Bone } from "../../shell/skeletons/Bone";
 import { AiProbeRow } from "./AiProbeRow";
 import { AiUsageToday } from "./AiUsageToday";
+
+/** While the server says which model answers: as large as the badge of the Mock AI. */
+function ModelWait() {
+  const { t } = useTranslation("settings");
+  return (
+    <>
+      <span role="status" className="sr-only">
+        {t("ai.model.loading")}
+      </span>
+      <StandIn className="rounded-(--radius-pill)">
+        <DemoBadge kind="mockAi" />
+      </StandIn>
+    </>
+  );
+}
 
 /**
  * The AI: which model answers, what it may see, and for the system admin a
@@ -28,26 +43,28 @@ export function AiPanel() {
   return (
     <Section title={t("ai.title")} intro={t("ai.intro")}>
       <SettingList>
-        {status.isPending ? (
-          <li role="status" className="pb-s3">
-            <span className="sr-only">{t("ai.model.loading")}</span>
-            <Bone className="h-10 w-full" />
-          </li>
-        ) : current ? (
+        {status.isPending || current ? (
           <SettingRow
             label={t("ai.model.label")}
+            waiting={!current}
             description={
-              current.mock
-                ? t("ai.model.mock")
-                : t("ai.model.real", { model: current.model })
+              current?.mock === false
+                ? t("ai.model.real", { model: current.model })
+                : t("ai.model.mock")
             }
-            control={current.mock ? <DemoBadge kind="mockAi" /> : undefined}
+            control={
+              !current ? (
+                <ModelWait />
+              ) : current.mock ? (
+                <DemoBadge kind="mockAi" />
+              ) : undefined
+            }
             value={
-              current.mock
-                ? undefined
-                : t(`ai.providers.${current.provider}`, {
+              current?.mock === false
+                ? t(`ai.providers.${current.provider}`, {
                     defaultValue: current.provider,
                   })
+                : undefined
             }
           />
         ) : (
@@ -60,23 +77,22 @@ export function AiPanel() {
             />
           </li>
         )}
-        {status.isPending ? null : (
-          // The synthetic-data promise is true only of the mock. For a live
-          // provider the page cannot read the server's policy, so it says who decides.
-          <SettingRow
-            label={t("ai.sees.label")}
-            description={
-              current?.mock
-                ? t("ai.sees.description")
-                : t("ai.sees.descriptionLive")
-            }
-          />
-        )}
+        {/* The synthetic-data promise is true only of the mock. For a live
+            provider the page cannot read the server's policy, so it says who decides. */}
+        <SettingRow
+          label={t("ai.sees.label")}
+          waiting={status.isPending}
+          description={
+            current?.mock
+              ? t("ai.sees.description")
+              : t("ai.sees.descriptionLive")
+          }
+        />
         {canProbe ? <AiUsageToday /> : null}
         {canProbe ? <AiProbeRow /> : null}
       </SettingList>
       {canProbe ? (
-        <SettingFootnote>{t("ai.probe.footnote")}</SettingFootnote>
+        <SettingFootnote late>{t("ai.probe.footnote")}</SettingFootnote>
       ) : null}
     </Section>
   );

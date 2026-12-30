@@ -8,7 +8,7 @@ import { loadSettingsWords, renderSettings } from "./settingsTestKit";
 import { OFF, serveStatus } from "./twoStepTestKit";
 
 beforeAll(loadSettingsWords);
-// The two-step card on this panel asks for its state.
+// The Sign-in card of this section asks for the state of two-step.
 beforeEach(() => {
   serveStatus(OFF);
 });
@@ -21,6 +21,28 @@ function become(session: Session) {
 }
 
 describe("the account section", () => {
+  it("is three cards: who you are, how you sign in, what you can do", () => {
+    renderSettings(<AccountPanel />, { role: "FINANCE" });
+    expect(
+      screen
+        .getAllByRole("region")
+        .map(
+          (card) =>
+            card.getAttribute("aria-label") ??
+            card.querySelector("h2")?.textContent,
+        ),
+    ).toEqual(["Profile", "Sign-in", "What you can do"]);
+  });
+
+  it("has no filled button: nothing here is the one thing to do", async () => {
+    renderSettings(<AccountPanel />, { role: "SUPPORT" });
+    await screen.findByRole("button", { name: "Turn on" });
+    const filled = screen
+      .getAllByRole("button")
+      .filter((button) => button.className.includes("bg-primary"));
+    expect(filled).toEqual([]);
+  });
+
   it("says what the role is for, in words, under the person's name and email", () => {
     renderSettings(<AccountPanel />, { role: "FINANCE" });
     const session = sessionFor("FINANCE");
@@ -31,44 +53,6 @@ describe("the account section", () => {
         "Confirms payments, pays vendors, and clears payment holds with a second approver.",
       ),
     ).toBeInTheDocument();
-  });
-
-  it("explains a demo session, and who changes the name and the role", () => {
-    renderSettings(<AccountPanel />, { role: "SUPPORT" });
-    expect(screen.getByText("Demo account")).toBeInTheDocument();
-    expect(
-      screen.getByText("Your name and email are set by a system admin."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Your role is set by a system admin. If you need more access, ask them.",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("does not tell the system admin to ask a system admin for a name change", () => {
-    renderSettings(<AccountPanel />, { role: "SYSTEM_ADMIN" });
-    expect(
-      screen.queryByText("Your name and email are set by a system admin."),
-    ).toBeNull();
-  });
-
-  it("does not tell the system admin to ask a system admin for more access", () => {
-    renderSettings(<AccountPanel />, { role: "SYSTEM_ADMIN" });
-    expect(
-      screen.queryByText(
-        "Your role is set by a system admin. If you need more access, ask them.",
-      ),
-    ).toBeNull();
-  });
-
-  it("shows no demo note outside a demo session", () => {
-    renderSettings(<AccountPanel />, { role: "SUPPORT" });
-    become({
-      ...sessionFor("SUPPORT"),
-      demo: false,
-    });
-    expect(screen.queryByText("Demo account")).toBeNull();
   });
 
   it("links to what every role can do only for a role that may read the matrix", () => {

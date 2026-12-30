@@ -232,7 +232,7 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
         }),
     );
     await user.click(confirmButton());
-    await screen.findByRole("button", { name: "Saving PO version 2" });
+    expect(confirmButton()).toHaveAttribute("aria-busy", "true");
     await user.keyboard("{Escape}");
     expect(
       screen.getByRole("region", { name: /Add this PO as/ }),
@@ -289,13 +289,10 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
     answerConfirm(requests, () => new Promise<Response>(() => undefined));
     const button = confirmButton();
     await user.click(button);
-    const busy = await screen.findByRole("button", {
-      name: "Saving PO version 2",
-    });
-    expect(busy).toHaveAttribute("aria-disabled", "true");
-    expect(busy).toHaveAttribute("aria-busy", "true");
-    await user.click(busy);
-    await user.click(busy);
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAttribute("aria-busy", "true");
+    await user.click(button);
+    await user.click(button);
     expect(requests.confirms).toHaveLength(1);
   });
 

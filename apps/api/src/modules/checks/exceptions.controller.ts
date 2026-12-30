@@ -27,7 +27,7 @@ export class ExceptionsController {
   @Header("Cache-Control", NO_STORE)
   @ApiOperation({
     summary:
-      "The exceptions queue, newest first, a page at a time, a price check's values masked for the role asking. Mock data",
+      "The exceptions queue, newest first, a page at a time, a price check's values masked for the role asking. Every row is a sample until a check runs on a stored order",
   })
   @openApiQuery(exceptionQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(exceptionQueueSchema) })
@@ -42,7 +42,8 @@ export class ExceptionsController {
         page: page.page,
         pageSize: page.pageSize,
         total: page.total,
-        mock: true as const,
+        samples: page.samples,
+        mock: query.source !== "stored",
       },
     };
   }

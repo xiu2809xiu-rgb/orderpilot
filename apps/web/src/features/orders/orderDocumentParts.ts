@@ -11,12 +11,17 @@ import type { ReadOnlyReason } from "./OrderNotices";
 /**
  * The key a typed draft is stored under. A read-only page has a key of its own,
  * or a draft typed against the editable page would come back over a void order.
+ * So has a new order that starts with a customer, or an order typed for someone
+ * else would come back in place of the customer the person just chose.
  */
 export function draftKeyOf(
   orderNo: string | null,
   readOnly: ReadOnlyReason | null,
+  customerNo: string | null = null,
 ): string {
-  if (orderNo === null) return "order.new";
+  if (orderNo === null) {
+    return customerNo === null ? "order.new" : `order.new.${customerNo}`;
+  }
   return readOnly === null ? `order.${orderNo}` : `order.${orderNo}.read`;
 }
 

@@ -1,8 +1,4 @@
-import {
-  INBOX_ROLES,
-  apiPath,
-  workflowReminderSchema,
-} from "@orderpilot/shared";
+import { apiPath, workflowNoticeSchema } from "@orderpilot/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { useState } from "react";
@@ -16,43 +12,52 @@ import { AdminNotices } from "@/features/governance/notices/AdminNotices";
 import { useAdminNotices } from "@/features/governance/notices/useAdminNotices";
 import { apiClient } from "@/lib/api/instance";
 import { formatDay } from "@/lib/format";
+import { KEEP_FRESH } from "@/lib/useListCount";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { Popover, PopoverContent, PopoverTrigger } from "./overlays/popover";
 
 const NEXT = 5;
 
-const remindersSchema = z.object({
-  data: z.array(workflowReminderSchema),
+const sentSchema = z.object({
+  data: z.array(workflowNoticeSchema),
   meta: z.object({ total: z.number() }),
 });
 
 // The bell sits in the entry bundle. The generated workflows client would pull
 // every workflow command in with it, so it asks through the plain API client.
-async function nextReminders(signal: AbortSignal) {
+async function sentToMe(signal: AbortSignal) {
   const body = await apiClient.request<unknown>({
     method: "GET",
-    url: apiPath(`/workflows/reminders?pageSize=${String(NEXT)}`),
+    url: apiPath(
+      `/workflows/reminders/for-me?source=stored&pageSize=${String(NEXT)}`,
+    ),
     signal,
   });
-  return remindersSchema.parse(body);
+  return sentSchema.parse(body);
 }
 
 /**
- * The role's reminders: a count on the bell and the next five in its popover.
- * For a person who decides approvals, also what the administrator's role
- * gained (#383), counted while unread.
+ * The reminders and escalations that have gone out to this person or their
+ * role about stored orders, on tasks still open: a count on the bell and the
+ * newest five in its popover. It is the list the Reminders page opens with, and
+ * they are counted alike. It asks for every role that reads the workflows, also
+ * one with no inbox, because an escalation can go to any of them. What went out
+ * about a sample is not counted: that page names it apart. For a person who
+ * decides approvals the bell also shows what the administrator's role gained
+ * (#383), and adds what they have not read to its number.
  */
 export function Notifications() {
-  const { t } = useTranslation();
+  const { t } = useTranslation(["common", "workflows"]);
   const [open, setOpen] = useState(false);
   const session = useSessionStore((state) => state.session);
-  const role = session?.user.role;
-  const hasInbox = INBOX_ROLES.some((inbox) => inbox === role);
+  const mayGetOne = hasPermission(session, "workflows.read");
   const decides = hasPermission(session, "approvals.decide");
   const reminders = useQuery({
     queryKey: ["bell-reminders"],
-    queryFn: ({ signal }) => nextReminders(signal),
-    enabled: hasInbox,
+    queryFn: ({ signal }) => sentToMe(signal),
+    meta: { address: "/workflows/reminders", whenChanged: "at once" },
+    enabled: mayGetOne,
+    ...KEEP_FRESH,
   });
   const notices = useAdminNotices(decides);
   const total = reminders.data?.meta.total ?? 0;
@@ -104,7 +109,7 @@ export function Notifications() {
           {t("notifications.title")}
         </h2>
         {decides ? <AdminNotices /> : null}
-        {!hasInbox ? (
+        {!mayGetOne ? (
           <p className="text-sm text-muted-foreground">
             {t("notifications.noInbox")}
           </p>
@@ -119,34 +124,41 @@ export function Notifications() {
               : t("notifications.empty")}
           </p>
         ) : (
-          <>
-            <ul className="min-h-0 divide-y overflow-y-auto">
-              {reminders.data?.data.map((reminder) => (
-                <li key={reminder.id}>
-                  <RecordLink
-                    to={orderHref(reminder.orderNo)}
-                    onClick={close}
-                    className="block rounded-sm py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                  >
-                    <span className="block text-sm">{reminder.message}</span>
-                    <span className="block text-xs text-muted-foreground tabular-nums">
-                      {t("notifications.due", {
-                        date: formatDay(reminder.dueAt),
-                      })}
-                    </span>
-                  </RecordLink>
-                </li>
-              ))}
-            </ul>
-            <Link
-              to="/workflows/reminders"
-              onClick={close}
-              className="inline-block shrink-0 text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              {t("notifications.seeAll", { count: total })}
-            </Link>
-          </>
+          <ul className="min-h-0 divide-y overflow-y-auto">
+            {reminders.data?.data.map((reminder) => (
+              <li key={reminder.id}>
+                <RecordLink
+                  to={orderHref(reminder.orderNo)}
+                  onClick={close}
+                  className="block rounded-sm py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                >
+                  <span className="block text-sm">
+                    {t(`workflows:forYou.messages.${reminder.kind}`, {
+                      task: t(`workflows:task.kinds.${reminder.taskKind}`),
+                      order: reminder.orderNo,
+                    })}
+                  </span>
+                  <span className="block text-xs text-muted-foreground tabular-nums">
+                    {t("notifications.due", {
+                      date: formatDay(reminder.dueAt),
+                    })}
+                  </span>
+                </RecordLink>
+              </li>
+            ))}
+          </ul>
         )}
+        {mayGetOne ? (
+          <Link
+            to="/workflows/reminders"
+            onClick={close}
+            className="inline-block shrink-0 text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {total > 0
+              ? t("notifications.seeAll", { count: total })
+              : t("notifications.open")}
+          </Link>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

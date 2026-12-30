@@ -63,6 +63,11 @@ describe("the Appearance panel", () => {
     expect(headings()).toEqual(["Theme", "Region", "Reset"]);
   });
 
+  it("says once that the choices are kept on this device", () => {
+    renderSettings(<AppearancePanel />);
+    expect(screen.getAllByText(/on this device/)).toHaveLength(1);
+  });
+
   it("stacks its groups with the shared group gap", () => {
     const { container } = renderSettings(<AppearancePanel />);
     expect(container.firstElementChild).toHaveClass(...PANEL_GROUPS.split(" "));

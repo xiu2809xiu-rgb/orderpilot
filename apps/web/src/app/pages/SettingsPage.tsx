@@ -18,27 +18,32 @@ import { useSettingsSection } from "./settings/useSettingsSection";
 
 const PANELS: Record<SectionId, ComponentType> = {
   account: AccountPanel,
+  privacy: PrivacyPanel,
   appearance: AppearancePanel,
+  ai: AiPanel,
   shortcuts: ShortcutsPanel,
   help: HelpPanel,
-  privacy: PrivacyPanel,
-  ai: AiPanel,
   controls: ControlsPanel,
   health: HealthPanel,
   pictures: PictureReviewPanel,
 };
 
 /**
- * Settings, as in the products people already know: a list of sections down
- * the side and one section at a time beside it, each a card of rows. What the
+ * Settings, as in the products people already know: a card with the list of
+ * sections and one section at a time beside it, as wide as the page. What the
  * role may not open is not listed, and a stale link to it says so instead of
- * landing somewhere else. Nothing here has a Save button: every choice is
- * kept on this device and applies at once, and the page says that.
+ * landing somewhere else. Nothing here has a Save button: a choice applies at
+ * once.
  */
 export function SettingsPage() {
-  // The governance words are for the access card's fallback, loaded here so that
-  // no card has to wait for them.
-  const { t } = useTranslation(["common", "settings", "governance"]);
+  // Loaded here so that no card has to wait for them: the governance words are
+  // for the access card's fallback, and Spark's for the help guide's buttons.
+  const { t } = useTranslation([
+    "common",
+    "settings",
+    "governance",
+    "directions-spark",
+  ]);
   const session = useSessionStore((state) => state.session);
   const section = useSettingsSection();
   const allowed = section.visible(session);
@@ -46,9 +51,9 @@ export function SettingsPage() {
   return (
     <div className="dx-sheet dx-page">
       <PageHeader title={t("common:settings.title")} showDate={false} />
-      <div className="grid gap-s4 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-s6">
+      <div className="grid gap-s3 md:grid-cols-[15rem_minmax(0,1fr)]">
         <SettingsNav session={session} current={allowed ? section.id : null} />
-        <div className="max-w-[44rem] min-w-0">
+        <div className="min-w-0">
           {allowed ? (
             <>
               <p className="sr-only" role="status">

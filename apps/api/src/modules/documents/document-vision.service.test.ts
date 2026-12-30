@@ -279,7 +279,7 @@ describe("DocumentVisionService.run", () => {
     expect(JSON.stringify(request)).not.toContain("a-private-name");
     expect(t.h.rows[0]?.context).toMatchObject({
       feature: "document-vision",
-      classification: "confidential",
+      classification: "restricted",
       origin: "synthetic",
       actor: null,
       documentId: ID,

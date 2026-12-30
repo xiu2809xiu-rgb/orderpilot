@@ -203,7 +203,7 @@ describe("a picture read by a vision model", () => {
     expect(usage).toHaveLength(1);
     expect(usage[0]).toMatchObject({
       origin: "synthetic",
-      classification: "confidential",
+      classification: "restricted",
       promptVersion: "read-page/1",
       userId: null,
     });

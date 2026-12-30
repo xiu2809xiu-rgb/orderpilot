@@ -58,7 +58,7 @@ function trailAt(path: string, role: Role) {
             children: [
               {
                 path: "customers",
-                handle: { crumb: "master-data:tabs.customers" },
+                handle: { crumb: "master-data:menu.customers" },
                 children: [
                   { index: true, element: null },
                   {

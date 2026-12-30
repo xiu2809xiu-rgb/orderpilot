@@ -51,9 +51,9 @@ const handoff = {
     return this.next ? this.next(fact) : Promise.resolve({ effect: "none" });
   },
 };
-const reader = {
+const reader: Pick<WorkflowOrderStatusReader, "statusOf" | "standingOf"> = {
   statusOf: () => Promise.resolve(null),
-  statusOfMany: () => Promise.resolve(new Map()),
+  standingOf: () => Promise.resolve(new Map()),
 };
 
 // The last is the masked writer's revised total: 230 at 31.97.
@@ -864,9 +864,8 @@ describe("PO versions over HTTP", () => {
       expect(await quantityOnPage()).toBe("8.000");
       expect(await totalOf()).toBe("100.00");
       expect(
-        (await customerPage()).openOrders.find(
-          (o) => o.orderNo === mine.orderNo,
-        )?.amount.value,
+        (await customerPage()).orders.find((o) => o.orderNo === mine.orderNo)
+          ?.amount.value,
       ).toBe("100.00");
       expect((await stockOf()).availableStock).toBe(before.availableStock);
     });

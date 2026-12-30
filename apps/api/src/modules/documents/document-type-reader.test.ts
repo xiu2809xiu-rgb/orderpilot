@@ -33,7 +33,8 @@ describe("DocumentTypeReader", () => {
     expect(h.rows[0]?.context).toMatchObject({
       feature: "classify-document",
       promptVersion: "classify-document/1",
-      classification: "confidential",
+      // Nobody knows yet what the page prints (#633, ADR 0113).
+      classification: "restricted",
       origin: "synthetic",
       actor: null,
       documentId: "doc-1",

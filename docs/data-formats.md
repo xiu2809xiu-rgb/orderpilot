@@ -44,7 +44,7 @@ Each document lists the fields OrderPilot reads, and the Business Central field 
 
 - **From:** a Product Manager, who is also the purchase manager at Spectra. It is raised from stock on hand and the last three months' run rate, not from one order's shortfall (the planned story P-61 moves the pre-fill; today it still comes from an order). **Format today:** unknown; we have asked for the form (request 1). In OrderPilot it is a record of its own, numbered like `SPR-20261102-0001`.
 - **Routed by:** a coordinator, a Support user, to the group of three management approvers. Any one of them decides, and there is no substitute. A reminder goes to the whole group after 24 hours.
-- **Becomes:** an approval task, then a vendor PO draft, which the Product Manager places (planned: the thin purchase flow, A-20). Where the vendor makes Spectra use its own portal, the portal's reference is recorded instead.
+- **Becomes:** an approval task, then a vendor PO draft, which the Product Manager or Support places (planned: the thin purchase flow, A-20; who places it is assumed, A-51). Where the vendor makes Spectra use its own portal, the portal's reference is recorded instead.
 
 | Field                                 | Business Central field it relates to                      |
 | ------------------------------------- | --------------------------------------------------------- |
@@ -59,7 +59,7 @@ Each document lists the fields OrderPilot reads, and the Business Central field 
 ### Proforma invoice (PI) to the customer
 
 - **From:** Support, assumed to be printed from the Business Central sales order (Q-13). **Format:** PDF.
-- **OrderPilot's part:** a PI draft for Support to review (planned: Should 2), carrying Spectra's bank details, masked by role.
+- **OrderPilot's part:** a PI draft for Support to review (planned: Should 2), carrying Spectra's bank details, masked by role. Whether they stand in the PI or go as a file of their own beside it is assumed (A-68: beside it).
 
 Fields: the sales order's header and lines, Prepayment %, Payment Terms Code, the amount due, and Spectra's bank details (bank name, account number, SWIFT code).
 
@@ -106,7 +106,7 @@ Fields: the permit number, the country, the issue and expiry dates, the importer
 ### Vendor PI
 
 - **From:** the vendor, by email, quoting our PO number. **Format:** PDF.
-- **OrderPilot's part:** checked against the vendor PO, and its bank details against the Vendor Bank Account on record. Any difference holds the payment until Finance and a second approver release it (planned: the purchase flow, area 4, E2E #4).
+- **OrderPilot's part:** a person says which vendor it is from, and its bank details are compared with the Vendor Bank Account on record. Any difference holds the vendor's payments until Finance and a second approver release them (today, [ADR 0113](adr/0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md)). Checked against the vendor PO (planned: the purchase flow).
 
 | Field on the vendor PI   | Business Central field                                  |
 | ------------------------ | ------------------------------------------------------- |

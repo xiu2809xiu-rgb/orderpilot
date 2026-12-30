@@ -1,6 +1,8 @@
 import { CircleAlert, Plus, Upload } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { HoldButton } from "@/components/common/HoldButton";
+import { toast } from "@/components/common/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,6 +34,14 @@ export function ControlsSection() {
         >
           {t("controls.danger")}
         </Button>
+        <HoldButton
+          progress="idle"
+          onConfirm={() => {
+            toast.done(t("controls.held"));
+          }}
+        >
+          {t("controls.hold")}
+        </HoldButton>
         <Button disabled>{t("controls.disabled")}</Button>
       </div>
       <h3 className="fs-14 mt-5 font-medium">{t("controls.fields")}</h3>

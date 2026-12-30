@@ -31,10 +31,10 @@ async function perform(task: WorkflowTask): Promise<() => Promise<unknown>> {
 /**
  * The one-click action on a task, through the real API. Every list and count
  * on the page reads from the server, so asking them all again is what moves
- * the row, the tile and the bell, and the toast's Undo does the same in
- * reverse. A failed action asks too: the task may have been done in another
- * tab, and then its row must go. The caller notes what was finished in Done
- * today and takes it out again on Undo.
+ * the task, the menu's number and the bell, and the toast's Undo does the same
+ * in reverse. A failed action asks too: the task may have been done in another
+ * tab, and then it must go. The caller notes what was finished in Done today
+ * and takes it out again on Undo.
  */
 export function useCompleteTask({
   onDone,
@@ -62,7 +62,8 @@ export function useCompleteTask({
       onDone(task, new Date());
       await queryClient.invalidateQueries();
       // Only a kind whose next team the order's state machine always fixes has
-      // a sentence (needs.next.*): packing, the shipping documents.
+      // a sentence (needs.next.*): packing, the shipping documents, and the
+      // request for a revised PO, after which the short-stock hold stays.
       // SEND_PI has none: an order with no prepayment due goes straight to the
       // warehouse. RAISE_SPR has none: a coordinator routes the SPR (ADR 0049).
       // A kind that cannot be placed keeps the plain message: a guess is a claim.

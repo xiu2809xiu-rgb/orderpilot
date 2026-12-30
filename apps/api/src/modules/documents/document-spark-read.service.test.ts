@@ -354,3 +354,70 @@ describe("DocumentSparkReadService.list", () => {
     expect(t.documents.recentInScope).not.toHaveBeenCalled();
   });
 });
+
+describe("DocumentSparkReadService.openable", () => {
+  const open = (
+    t: ReturnType<typeof setup>,
+    who: DocumentActor = actor(),
+    id = ID,
+  ) => t.service.openable(who, id, TRACE);
+
+  it("gives the name and the page count of the person's own upload, and reads none of it", async () => {
+    const t = setup();
+    expect(await open(t)).toEqual({
+      kind: "openable",
+      id: ID,
+      name: "po.pdf",
+      pageCount: 2,
+    });
+    expect(t.documents.pagesOf).not.toHaveBeenCalled();
+    expect(t.fields.fieldsOf).not.toHaveBeenCalled();
+    expect(t.records).toEqual([
+      expect.objectContaining({
+        action: "spark.document.offered",
+        changes: { documentId: ID, demoSession: true },
+      }),
+    ]);
+  });
+
+  it("opens an upload that is not read yet: the review page says which state it is in", async () => {
+    const t = setup({
+      document: record({ status: "READING", counts: null }),
+    });
+    expect(await open(t)).toMatchObject({ kind: "openable", pageCount: null });
+  });
+
+  it("answers another person's upload, a deleted one and an unknown id with the same answer", async () => {
+    const other = setup();
+    const gone = setup({ document: record({ status: "DELETED" }) });
+    const unknown = setup({ document: null });
+    const answers = [
+      await open(other, actor({ sessionId: "session-b" })),
+      await open(gone),
+      await open(unknown, actor(), OTHER),
+    ];
+    for (const answer of answers) expect(answer).toEqual({ kind: "not_found" });
+    expect(
+      [other, gone, unknown].map((t) => t.records[0]?.changes.reasonCode),
+    ).toEqual(["out_of_scope", "not_found", "not_found"]);
+  });
+
+  it("gives no name of an upload that was not stated to be synthetic, nor to a role that may not see prices", async () => {
+    const real = setup({ document: record({ attested: false }) });
+    expect(await open(real)).toEqual({
+      kind: "refused",
+      reason: "real_origin",
+    });
+    const warehouse = setup();
+    expect(await open(warehouse, actor({ role: "WAREHOUSE" }))).toEqual({
+      kind: "refused",
+      reason: "price_hidden",
+    });
+    expect(warehouse.documents.findById).not.toHaveBeenCalled();
+  });
+
+  it("gives no name when the row that shows it cannot be written", async () => {
+    const t = setup({ record: () => Promise.reject(new Error("db down")) });
+    await expect(open(t)).rejects.toThrow("db down");
+  });
+});

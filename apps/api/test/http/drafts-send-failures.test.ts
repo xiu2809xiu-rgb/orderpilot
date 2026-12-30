@@ -1,9 +1,14 @@
-import { errorEnvelopeSchema } from "@orderpilot/shared";
+import {
+  draftListResponseSchema,
+  errorEnvelopeSchema,
+} from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Mailer } from "../../src/modules/mail/mailer.js";
 import { RefusingMailer } from "../../src/modules/mail/refusing-mailer.js";
+import { call } from "../support/auth.js";
 import { FakeSmtpServer } from "../support/fake-smtp-server.js";
 import {
+  DRAFTS,
   codeOf,
   startSendHarness,
   type SendHarness,
@@ -178,6 +183,20 @@ describe("a sender that is switched off", () => {
   }, 90_000);
   afterAll(async () => {
     await h.close();
+  });
+
+  it("says on the list that sending is switched off, while drafts can still be made", async () => {
+    const draft = await h.createDraft();
+    const res = await call(
+      h.t,
+      h.browser("SUPPORT"),
+      "get",
+      `${DRAFTS}?subjectNo=${draft.subjectNo}`,
+    );
+    expect(res.status, res.text).toBe(200);
+    const list = draftListResponseSchema.parse(res.body);
+    expect(list.meta.sendingEnabled).toBe(false);
+    expect(list.data.map((found) => found.id)).toEqual([draft.id]);
   });
 
   it("answers 503 MAIL_DISABLED, keeps the draft, audits the reason disabled, and opens no connection", async () => {

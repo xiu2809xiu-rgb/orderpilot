@@ -1,7 +1,8 @@
 # ADR 0091: Spark's answers draw a built-in markdown subset
 
-- **Status:** Proposed on 17 Dec 2026, for Richie. It is the lead's reading of [#585](https://github.com/xiu2809xiu-rgb/orderpilot/issues/585).
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. It is the lead's reading of [#585](https://github.com/xiu2809xiu-rgb/orderpilot/issues/585).
 - **Date:** 2026-12-17
+- **Amended:** 28 Dec 2026 ([#728](https://github.com/xiu2809xiu-rgb/orderpilot/issues/728)) by [ADR 0119](0119-sparks-panel-stands-under-the-top-bar-and-its-place-is-measured.md): on a phone the line under the links that said how to come back (decision 7) is gone, because the panel no longer covers the button that brings Spark back.
 - **Story:** [#585](https://github.com/xiu2809xiu-rgb/orderpilot/issues/585), after [ADR 0060](0060-spark-and-its-read-only-tools.md) (Spark's tools and its sources) and [ADR 0059](0059-the-ai-gateway-and-the-person-in-the-loop.md) (the model only returns text).
 
 ## Context

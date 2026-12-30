@@ -92,7 +92,8 @@ export function joinOrders({
       shortage: order.shortage,
       shortageCount: order.shortageCount,
       status: known?.status ?? null,
-      ownerRole: known?.ownerRole ?? null,
+      // The tracker knows only the samples; area 2 names who holds a stored order.
+      ownerRole: known?.ownerRole ?? order.workflowOwnerRole,
       overdue: known?.overdue ?? null,
       openExceptions: known?.openExceptions ?? 0,
       toConfirm: toConfirm.has(order.orderNo),
@@ -106,13 +107,15 @@ export function isHeldUp(row: OrderRow): boolean {
   return row.overdue?.overdue === true || row.openExceptions > 0;
 }
 
-/** Still moving: not finished and, for an entered order, not voided. */
+/**
+ * Still moving: not finished and, for an entered order, not voided. An entered
+ * order the workflow has finished with keeps its label and has no team.
+ */
 export function isOpen(row: OrderRow): boolean {
-  if (row.step !== null) return row.step < ALL_DONE;
-  return row.captureState !== "void";
+  return row.step === null ? !isOverHere(row) : row.step < ALL_DONE;
 }
 
-/** What the two rules below read: the order's entry state, its source and area 2's label. */
+/** What the rules below read: the order's entry state, its source and area 2's label. */
 export interface EntryFacts {
   captureState: OrderCaptureState | null;
   source: OrderSource;
@@ -132,17 +135,39 @@ export function isTypedHere(row: EntryFacts): boolean {
 }
 
 /**
- * An order the tracker and the flow have never heard of: a draft is still
- * being entered, a void one was dropped before it started, and a submitted one
- * no team holds is not in the tracker, which knows only the demo set. Asking
- * either would only collect a 404 and a console error. A submitted order that
- * has a status is asked again, by itself, once one arrives.
+ * An order entered here that area 2 runs, or ran until it was cancelled or
+ * closed. The tracker follows only the demo orders for now, so its steps are
+ * on area 2's steps page and not in a journey.
+ */
+export function isInFlowHere(row: EntryFacts): boolean {
+  return row.source === "stored" && row.workflowStatus !== null;
+}
+
+/**
+ * An order entered here that is void, cancelled or closed. No team holds it,
+ * and it takes nothing more from stock.
+ */
+export function isOverHere(
+  row: EntryFacts & { ownerRole: Role | null },
+): boolean {
+  return (
+    row.captureState === "void" || (isInFlowHere(row) && row.ownerRole === null)
+  );
+}
+
+/**
+ * An order the tracker has never heard of: a draft is still being entered, a
+ * void one was dropped before it started, and a submitted one is not in the
+ * tracker, which knows only the demo set, whether or not a team holds it.
+ * Asking would only collect a 404 and a console error, and no answer is not
+ * "no issues". Area 2's flow does know one a team holds: see `isInFlowHere`.
  */
 export function isUntracked(row: EntryFacts): boolean {
   return (
     row.captureState === "draft" ||
     row.captureState === "void" ||
-    isTypedHere(row)
+    isTypedHere(row) ||
+    isInFlowHere(row)
   );
 }
 

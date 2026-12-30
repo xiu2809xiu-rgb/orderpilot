@@ -56,3 +56,43 @@ describe("a running order's timeline (#275)", () => {
     }
   });
 });
+
+describe("a cancelled order's steps (#251, point 5)", () => {
+  it("keeps the steps before where it stopped as done, skips the rest and says why", async () => {
+    const orderNo = dataset.orders[0]?.header.no ?? "none";
+    const sample = await model.flowOf(orderNo);
+    if (!sample) throw new Error(`no flow for ${orderNo}`);
+    const view: OrderStatusView = {
+      orderRef: orderNo,
+      status: "Cancelled",
+      navisionStatus: null,
+      holds: [],
+      resumeTo: null,
+      currentStep: null,
+      ownerRole: null,
+      since: new Date("2026-12-15T02:00:00.000Z"),
+      open: false,
+      cancelled: {
+        atStep: "stock-checked",
+        reason: "The customer will not revise the PO",
+      },
+    };
+    const flow = runningFlowOf(sample, view, [], null);
+    const stop = flow.steps.findIndex((step) => step.key === "stock-checked");
+    expect(stop).toBeGreaterThan(0);
+    expect(
+      flow.steps.slice(stop).every((step) => step.state === "skipped"),
+    ).toBe(true);
+    expect(
+      flow.steps.slice(0, stop).every((step) => step.state !== "skipped"),
+    ).toBe(true);
+    expect(flow.steps.some((step) => step.state === "current")).toBe(false);
+    expect(flow.cancelled).toEqual({
+      reason: "The customer will not revise the PO",
+      at: "2026-12-15T02:00:00.000Z",
+    });
+    expect(flow.timeline.some((event) => event.kind === "task.created")).toBe(
+      false,
+    );
+  });
+});

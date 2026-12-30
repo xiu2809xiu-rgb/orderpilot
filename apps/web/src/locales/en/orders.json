@@ -98,7 +98,7 @@
     "void": {
       "title": "Void this draft?",
       "description": "A voided order cannot be changed, and its PO number is free to use again. Say why.",
-      "confirm": "Void order",
+      "confirm": "Hold to void order",
       "done": "Order {{orderNo}} voided"
     },
     "submit": {
@@ -115,7 +115,6 @@
       "shortMore_other": "Stock is short on {{item}} by {{quantity}} and {{count}} more items.",
       "confirm": "Submit order",
       "keep": "Keep editing",
-      "working": "Submitting",
       "reload": "Reload the order",
       "failedTitle": "The order was not submitted",
       "reloadTitle": "This submit did not go through",
@@ -144,7 +143,6 @@
       "ready": "Differences ready: {{counts}}",
       "identical": "This PO has the same dates, quantities and prices as PO version {{current}}, so there is nothing to confirm. Descriptions are not compared.",
       "confirm": "Confirm PO version {{next}}",
-      "working": "Saving PO version {{next}}",
       "notRevision": "Not a revision",
       "compareAgain": "Compare again",
       "tryAgain": "Try again",
@@ -292,7 +290,7 @@
       "choose": "Choose a file",
       "inputLabel": "File to attach",
       "remove": "Remove {{name}}",
-      "sizeKb": "{{size}} KB",
+      "progress": "Attaching {{name}}",
       "refused": {
         "type": "{{name}} is not a PDF, PNG, JPEG, XLSX or CSV file.",
         "size": "{{name}} is larger than the limit for its kind.",
@@ -301,7 +299,6 @@
         "tooMany": "Only one file at a time.",
         "duplicate": "{{name}} was already chosen."
       },
-      "attaching": "Attaching the file to the order",
       "stored": "The file was uploaded and is in your documents.",
       "failed": "The file could not be attached",
       "retry": "Try again",
@@ -313,8 +310,7 @@
         "too_many": "This order already holds the most files it can."
       },
       "cancel": "Cancel",
-      "attach": "Attach",
-      "working": "Attaching"
+      "attach": "Attach"
     }
   }
 }

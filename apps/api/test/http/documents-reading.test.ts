@@ -4,16 +4,14 @@ import {
   type DocumentStatus,
 } from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import {
-  DocumentQueue,
-  ENQUEUE_LIMIT_MS,
-} from "../../src/modules/documents/document-queue.js";
+import { DocumentQueue } from "../../src/modules/documents/document-queue.js";
 import { DocumentSweepService } from "../../src/modules/documents/document-sweep.service.js";
 import { DocumentTextService } from "../../src/modules/documents/document-text.service.js";
 import {
   PdfReaderProcess,
   ReaderFailedError,
 } from "../../src/modules/documents/reader/pdf-reader-process.js";
+import { ENQUEUE_LIMIT_MS } from "../../src/queue/enqueue.js";
 import { QueueService } from "../../src/queue/queue.service.js";
 import { ObjectStorage } from "../../src/storage/object-storage.js";
 import {

@@ -54,15 +54,21 @@ export class PictureStore {
     }
   }
 
-  /** Deletes the object of a row that left PENDING or APPROVED and marks the row. A failure waits for the sweep. */
+  /**
+   * Deletes the object of a row that left PENDING or APPROVED and marks the
+   * row. A failure waits for the sweep. False too when another sweep was
+   * faster: the API and the worker both begin with one.
+   */
   async deleteOfRow(
     picture: Pick<PictureRecord, "id" | "objectKey">,
     traceId: string,
   ): Promise<boolean> {
     try {
       await this.storage.delete(picture.objectKey);
-      await this.pictures.markObjectDeleted(picture.id, this.clock.now());
-      return true;
+      return await this.pictures.markObjectDeleted(
+        picture.id,
+        this.clock.now(),
+      );
     } catch (error) {
       this.logFailure(error, traceId);
       return false;

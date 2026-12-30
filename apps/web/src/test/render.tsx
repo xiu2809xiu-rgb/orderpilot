@@ -20,7 +20,12 @@ beforeAll(loadShellOverlays);
 export function resetApp() {
   resetBootstrap();
   queryClient.clear();
-  useSessionStore.setState({ status: "booting", session: null });
+  useSessionStore.setState({
+    status: "booting",
+    session: null,
+    problem: null,
+    startedFresh: false,
+  });
   useRecordTabs.setState({ owner: null, tabs: [] });
   useToastStore.setState({ items: [] });
   apiClient.reset();

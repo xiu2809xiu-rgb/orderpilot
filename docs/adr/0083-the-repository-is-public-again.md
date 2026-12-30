@@ -3,6 +3,7 @@
 - **Status:** Accepted. Richie decided on 16 Dec 2026.
 - **Date:** 2026-12-16
 - **Amends:** [ADR 0040](0040-what-going-private-changed.md) (what going private changed) and assumption A-31
+- **Amended:** 27 Dec 2026 ([#701](https://github.com/xiu2809xiu-rgb/orderpilot/issues/701)): decision 7, Spectra's logo
 
 ## Context
 
@@ -16,6 +17,12 @@ The repository went private on 5 Nov 2026 (P-81, ADR 0040). On 11 Dec it was fou
 4. **The written OK is lifted.** Our coding tools may read Spectra's files, and they may be tried with a cloud AI service that does not train on inputs, from one machine.
 5. **The app's policy does not change here.** Area 4's AI destination policy keeps refusing real data inside OrderPilot until Angelyn reviews a change to it.
 6. **Problems are reported privately,** never in a public issue or comment (SECURITY.md).
+
+## Amendment of 27 Dec 2026: Spectra's logo (#701)
+
+Richie said that Spectra gave us its logo and that we may use it, and asked for the original in the repository. So decisions 2 and 3 have one exception:
+
+7. **Spectra's logo may be in the repository and on the live site.** Nothing else of Spectra's may. The copy in [`docs/design/brand/`](../design/brand/README.md) keeps the page, the fonts and the drawing, and leaves out the private data that the drawing program had saved in the file, because anyone can read this repository. The logo stays Spectra's: we use it for this project, as it was drawn, and its being here is no licence for anyone else.
 
 ## Consequences
 

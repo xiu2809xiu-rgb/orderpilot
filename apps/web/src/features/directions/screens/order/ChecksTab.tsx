@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { CheckResult } from "@orderpilot/shared";
 import {
@@ -10,6 +10,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ScrollRegion } from "@/components/common";
 import {
   Table,
   TableBody,
@@ -26,6 +27,7 @@ import { MaskedValue } from "@/components/parts/MaskedValue";
 import { UPLOAD_PATH, useUploadEntry } from "@/app/shell/demoParts";
 import { formatMoney } from "@/lib/format";
 import { CheckPoVersion } from "./CheckPoVersion";
+import { OrderMatches } from "./OrderMatches";
 import { checkKind } from "./checkKind";
 import { isPriceCheck, printsMoney } from "./priceChecks";
 
@@ -68,6 +70,34 @@ function PairTitle({ pair }: { pair: NonNullable<CheckResult["pair"]> }) {
         ) : null}
       </span>
     </span>
+  );
+}
+
+/**
+ * The box a check's table scrolls in on a narrow screen, so that a person with
+ * a keyboard reaches its last column too. It is named after what is compared.
+ */
+function TableBox({
+  check,
+  children,
+}: {
+  check: CheckResult;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation("directions-orders");
+  return (
+    <ScrollRegion
+      label={
+        check.pair
+          ? t("detail.checks.table", {
+              from: check.pair.from.label,
+              to: check.pair.to.label,
+            })
+          : check.ruleLabel
+      }
+    >
+      {children}
+    </ScrollRegion>
   );
 }
 
@@ -195,7 +225,7 @@ function LineTable({
   const fromShort = pair?.from.shortLabel ?? "";
   const toShort = pair?.to.shortLabel ?? "";
   return (
-    <div className="od-check-table-scroll">
+    <TableBox check={check}>
       <Table className="od-table od-check-table">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -241,7 +271,7 @@ function LineTable({
           ))}
         </TableBody>
       </Table>
-    </div>
+    </TableBox>
   );
 }
 
@@ -283,7 +313,7 @@ function FieldTable({
       doc: pair?.to.number ?? pair?.to.label ?? "",
     });
   return (
-    <div className="od-check-table-scroll">
+    <TableBox check={check}>
       <Table className="od-table od-check-table">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -336,7 +366,7 @@ function FieldTable({
           ))}
         </TableBody>
       </Table>
-    </div>
+    </TableBox>
   );
 }
 
@@ -358,24 +388,26 @@ function LegacyTable({
     );
   return (
     <>
-      <table className="od-check-legacy-table fs-14">
-        <thead>
-          <tr>
-            <th scope="col">{t("detail.checks.expected")}</th>
-            <th scope="col">{t("detail.checks.found")}</th>
-            <th scope="col">{t("detail.checks.tolerance")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>{figure(check.expected)}</td>
-            <td>{figure(check.actual)}</td>
-            <td>
-              {check.tolerance.label}: {figure(check.tolerance.value)}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <TableBox check={check}>
+        <table className="od-check-legacy-table fs-14">
+          <thead>
+            <tr>
+              <th scope="col">{t("detail.checks.expected")}</th>
+              <th scope="col">{t("detail.checks.found")}</th>
+              <th scope="col">{t("detail.checks.tolerance")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{figure(check.expected)}</td>
+              <td>{figure(check.actual)}</td>
+              <td>
+                {check.tolerance.label}: {figure(check.tolerance.value)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </TableBox>
       {check.evidence.length > 0 ? (
         // Only the document and the place are listed, never the value read there.
         <p className="fs-14 text-muted-foreground">
@@ -615,19 +647,23 @@ function Result({
  * was found, the tolerance and the evidence. A check in the
  * "business-central-verification" group compares the order against Business
  * Central's own master data (the customer record, the item catalogue and
- * live inventory) and replaces what the old customer-and-item matches table
- * showed; one in "document-cross-check" compares two documents, by number
+ * live inventory); one in "document-cross-check" compares two documents, by number
  * and, where the data has it, item by item. Each group sits under its own
- * heading, after the document cross-checks, the rest stay a flat list. For a
+ * heading, after the document cross-checks, the rest stay a flat list. Below
+ * them all, always, sits the matches section (`OrderMatches`): a lookup of the
+ * customer and each item on Business Central numbers, with its own request and
+ * its own states, and no part in a check's count or tone. For a
  * role whose prices are masked, a price check shows the mask in place of its
  * figures (see `Result`).
  */
 export function ChecksTab({
+  orderNo,
   checks,
   priceMask,
   typedHere,
   currentPoVersionNo,
 }: {
+  orderNo: string;
   checks: readonly CheckResult[];
   /** Why the order's amount is masked for this role, or null when it may see prices. */
   priceMask: string | null;
@@ -725,6 +761,7 @@ export function ChecksTab({
           ) : null}
         </>
       )}
+      <OrderMatches orderNo={orderNo} />
     </div>
   );
 }

@@ -12,7 +12,7 @@ On 13 November 2026 the team was shown three directions, each as the home page a
 | Paper       | A warm light page, a blue accent, a large greeting, and sections ruled off and numbered, like a printed report. Editorial.  | [home-paper-dark-1440.png](directions/home-paper-dark-1440.png)     | [home-paper-light-1440.png](directions/home-paper-light-1440.png)     | [order-paper-dark-1440.png](directions/order-paper-dark-1440.png)     | [order-paper-light-1440.png](directions/order-paper-light-1440.png)     |
 | **Spectra** | A navy ground with teal and cyan blooms (pale aqua in light), glass panels, pill chips and a gradient page title. Our pick. | [home-spectra-dark-1440.png](directions/home-spectra-dark-1440.png) | [home-spectra-light-1440.png](directions/home-spectra-light-1440.png) | [order-spectra-dark-1440.png](directions/order-spectra-dark-1440.png) | [order-spectra-light-1440.png](directions/order-spectra-light-1440.png) |
 
-All three used Lucide icons only. The teal and navy of Spectra are our own, in the spirit of the client's deck: no colour was sampled from the briefing material and there is no logo (question Q-23).
+All three used Lucide icons only. The teal and navy of Spectra are our own, in the spirit of the client's deck: no colour was sampled from the briefing material, and the pictures carry no logo. The app has shown Spectra's own logo since 27 December 2026 ([the brand folder](brand/README.md)).
 
 ## The pick
 
@@ -25,6 +25,8 @@ On 14 November Richie asked for Spectra to go directly onto the real site as the
 "Before" is the closest picture of the same page in the older folders of [`docs/design/screenshots/`](screenshots/). Those were taken at different times by different stories, so some show a different role, or only one colour scheme. Where that is so, the row says it. "After" is [`docs/design/screenshots/spectra/`](screenshots/spectra/), taken from a Docker build of this branch ([its README](screenshots/spectra/README.md) says how). Every picture is 1440 by 900.
 
 ### Home
+
+Home has changed since: #723 made it one timeline and took the coloured ground and the glass from every page ([before and after](screenshots/area-1/home-one-timeline/README.md)).
 
 | Page                  | Before, light                                                                 | Before, dark                                                                | After, light                                                       | After, dark                                                       |
 | --------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |

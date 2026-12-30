@@ -2,9 +2,12 @@ import {
   actionReasonSchema,
   ACTION_REASON_MAX_LENGTH,
 } from "@orderpilot/shared";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useFormState, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { matchesShortcut, shortcut } from "@/app/shell/shortcutRegistry";
+import { HoldButton } from "@/components/common/HoldButton";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { toast } from "@/components/common/toast";
 import {
   FormShell,
@@ -28,6 +31,8 @@ interface ReasonDialogProps {
   title: string;
   description?: string;
   confirmLabel: string;
+  /** For a step that is hard to undo: its button is held, or pressed twice. */
+  hold?: boolean;
   /** The toast that ends the action. */
   doneMessage: string;
   /** Sends the reason. A throw lands on the field as the server's own words. */
@@ -37,7 +42,8 @@ interface ReasonDialogProps {
 /**
  * Void and Disable ask why, because the record is never deleted and the next
  * person must see the reason. The reason is required, its error sits under the
- * field, and Ctrl+Enter confirms from the keyboard. It ends with a toast.
+ * field, and Ctrl+Enter confirms from the keyboard. It ends with a toast. A Void
+ * has no way back, so there Ctrl+Enter is only the first of two presses.
  */
 export function ReasonDialog({
   open,
@@ -45,6 +51,7 @@ export function ReasonDialog({
   title,
   description,
   confirmLabel,
+  hold = false,
   doneMessage,
   onConfirm,
 }: ReasonDialogProps) {
@@ -65,6 +72,11 @@ export function ReasonDialog({
       onOpenChange(false);
     },
   });
+  const { isSubmitting } = useFormState({ control: form.control });
+  const reason = useWatch({ control: form.control, name: "reason" });
+  const heldButton = useRef<HTMLButtonElement>(null);
+  // No tick: the dialog goes with its work, and the message has one.
+  const progress = isSubmitting ? "working" : "idle";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -86,17 +98,19 @@ export function ReasonDialog({
           form={form}
           leaveGuard={false}
           onKeyDown={(event) => {
-            if (matchesShortcut(shortcut("confirm"), event)) {
-              event.preventDefault();
-              void confirm();
-            }
+            if (!matchesShortcut(shortcut("confirm"), event)) return;
+            // The held button took them itself, or left them because the key stays down.
+            if (event.defaultPrevented) return;
+            event.preventDefault();
+            if (hold) heldButton.current?.click();
+            else void confirm();
           }}
         >
           <TextAreaField
             control={form.control}
             name="reason"
             label={t("reason.label")}
-            hint={t("reason.hint")}
+            hint={t(hold ? "reason.holdHint" : "reason.hint")}
             required
             rows={3}
             maxLength={ACTION_REASON_MAX_LENGTH}
@@ -105,22 +119,30 @@ export function ReasonDialog({
             <Button
               type="button"
               variant="outline"
-              className="pointer-coarse:h-11"
               onClick={() => {
                 onOpenChange(false);
               }}
             >
               {t("reason.cancel")}
             </Button>
-            <Button
-              type="button"
-              className="pointer-coarse:h-11"
-              onClick={() => {
-                void confirm();
-              }}
-            >
-              {confirmLabel}
-            </Button>
+            {hold ? (
+              <HoldButton
+                ref={heldButton}
+                progress={progress}
+                ready={actionReasonSchema.safeParse({ reason }).success}
+                onConfirm={() => void confirm()}
+              >
+                {confirmLabel}
+              </HoldButton>
+            ) : (
+              <ProgressButton
+                type="button"
+                progress={progress}
+                onClick={() => void confirm()}
+              >
+                {confirmLabel}
+              </ProgressButton>
+            )}
           </DialogFooter>
         </FormShell>
       </DialogContent>

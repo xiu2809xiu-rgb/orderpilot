@@ -26,6 +26,7 @@ import {
   BankFingerprinter,
   type BankField,
   type RawBankDetails,
+  type SealedBankDetails,
 } from "./domain/bank-details.js";
 import { blockedReasonOf } from "./domain/bank-hold-rules.js";
 
@@ -56,6 +57,17 @@ export interface ReportedBankDetails {
   readonly accountCode?: string;
 }
 
+/** Details already sealed, such as the ones a decision keeps until its document is confirmed. */
+export type ReportedSealedDetails = Omit<ReportedBankDetails, "details"> & {
+  readonly details: SealedBankDetails;
+};
+
+/** What a document's details would be reported as now. Nothing is held by asking. */
+export interface SealedComparison {
+  readonly outcome: "match" | "no-details" | "differs";
+  readonly differingFields: readonly BankField[];
+}
+
 export type BankDetailReport =
   | { readonly outcome: "match" }
   /** A document that carries no bank details at all. */
@@ -79,8 +91,10 @@ export interface OpenBankHold {
  * GovernanceModule and inject this service.
  *
  * - Area 1 calls `reportDetails` when a person confirms a vendor PI or invoice
- *   and when a record edit arrives, and `recordBaseline` on the first read of
- *   a vendor's record. Full numbers cross only this in-process call, in memory.
+ *   and when a record edit arrives, and `recordFirstSight` when it first meets
+ *   a vendor. Full numbers cross only this in-process call, in memory.
+ * - A decision made before its document is confirmed keeps what `seal` gives
+ *   back, shows `compare`, and calls `reportSealed` at the confirm (#633).
  * - Area 2 calls `openHoldsFor` to show a hold, and
  *   `AuthorisationService.enforce` with the `vendorNo` before it pays.
  *
@@ -140,19 +154,85 @@ export class BankDetailHoldService implements OnApplicationBootstrap {
     });
   }
 
+  /** Whether any account of this vendor is stored, so that nobody reads its record for nothing. */
+  async knowsVendor(vendorNo: string): Promise<boolean> {
+    return (await this.holds.baselinesFor(vendorNo)).length > 0;
+  }
+
   /**
-   * Compares details with what is stored, and holds the vendor's payments when
-   * they differ. Details the same as an open hold's come back as that hold.
-   * Safe to call inside your own transaction: the hold then commits with it.
+   * Stores a vendor's accounts the first time the vendor is met, all of them
+   * together. Once any is stored it changes nothing: an account that turns up
+   * in the record later is a change, and only two people accept one of those.
+   * Resolves to how many were stored.
    */
+  async recordFirstSight(
+    vendorNo: string,
+    accounts: readonly Omit<StoredBankAccount, "vendorNo">[],
+    by: ChangeInfo,
+  ): Promise<number> {
+    return this.database.transaction(async () => {
+      await this.holds.lockVendor(vendorNo);
+      if (await this.knowsVendor(vendorNo)) return 0;
+      let stored = 0;
+      for (const account of accounts) {
+        if (await this.recordBaseline({ vendorNo, ...account }, by)) {
+          stored += 1;
+        }
+      }
+      return stored;
+    });
+  }
+
+  /** Full numbers in, fingerprints and last-four masks out: the only form that may be stored. */
+  seal(details: RawBankDetails): SealedBankDetails {
+    return BankDetails.from(details).seal(this.fingerprinter);
+  }
+
+  /**
+   * What reporting a document's details would find now, for a page to show
+   * before anybody confirms the document. It writes nothing and holds nothing.
+   */
+  async compare(
+    vendorNo: string,
+    details: SealedBankDetails,
+  ): Promise<SealedComparison> {
+    if (isBlank(details)) return { outcome: "no-details", differingFields: [] };
+    const { differingFields } = compareWithBaselines(
+      details,
+      await this.holds.baselinesFor(vendorNo),
+      "carried-fields",
+    );
+    return {
+      outcome: differingFields.length === 0 ? "match" : "differs",
+      differingFields,
+    };
+  }
+
+  /** As `reportSealed`, for details that arrive as full numbers. */
   async reportDetails(
     input: ReportedBankDetails,
     by: ChangeInfo,
     now: Date = new Date(),
   ): Promise<BankDetailReport> {
-    const { vendorNo, source } = input;
+    return this.reportSealed(
+      { ...input, details: this.seal(input.details) },
+      by,
+      now,
+    );
+  }
+
+  /**
+   * Compares details with what is stored, and holds the vendor's payments when
+   * they differ. Details the same as an open hold's come back as that hold.
+   * Safe to call inside your own transaction: the hold then commits with it.
+   */
+  async reportSealed(
+    input: ReportedSealedDetails,
+    by: ChangeInfo,
+    now: Date = new Date(),
+  ): Promise<BankDetailReport> {
+    const { vendorNo, source, details: proposed } = input;
     const scope = scopeOf(source);
-    const proposed = BankDetails.from(input.details).seal(this.fingerprinter);
     if (scope === "carried-fields" && isBlank(proposed)) {
       return { outcome: "no-details" };
     }
@@ -212,6 +292,11 @@ export class BankDetailHoldService implements OnApplicationBootstrap {
       });
       return { outcome: "held", holdId: hold.id, differingFields };
     });
+  }
+
+  /** How many holds are open on the vendor's payments, for a page that says only that. */
+  async openHoldCount(vendorNo: string): Promise<number> {
+    return (await this.holds.openHoldIdsFor(vendorNo)).length;
   }
 
   /** The vendor's open holds, oldest first. Empty when its payments are free. */

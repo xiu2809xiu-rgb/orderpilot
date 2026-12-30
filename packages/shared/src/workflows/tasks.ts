@@ -3,6 +3,7 @@ import { pageQuerySchema } from "../envelope.js";
 import { maskedFieldSchema } from "../governance/masking.js";
 import { paymentTypeSchema } from "../governance/payment.js";
 import { decimalStringSchema } from "../money.js";
+import { orderSourceSchema } from "../order-source.js";
 import { recordRefSchema } from "../record-number.js";
 import { roleSchema } from "../roles.js";
 import { mockRecordedSchema, orderNoSchema } from "./common.js";
@@ -25,6 +26,10 @@ export type TaskSpr = z.infer<typeof taskSprSchema>;
  */
 export const TASK_KINDS = [
   "REVIEW_FIELDS",
+  /** The product manager says whether the stock covers a submitted order (#251, point 4). */
+  "CHECK_STOCK",
+  /** Support asks the customer to revise a short order's PO to what is available. */
+  "REQUEST_PO_REVISION",
   "RAISE_SPR",
   "APPROVE_SPR",
   /** After approval: the product manager places the vendor PO, as Spectra said on 5 Nov. */
@@ -141,6 +146,8 @@ export const tasksQuerySchema = pageQuerySchema.extend({
   overdue: z.enum(["true", "false"]).optional(),
   kind: taskKindSchema.optional(),
   priority: taskPrioritySchema.optional(),
+  /** Keeps the tasks of stored orders, or those of the samples. Leave out for both. */
+  source: orderSourceSchema.optional(),
 });
 export type TasksQuery = z.infer<typeof tasksQuerySchema>;
 
@@ -150,6 +157,7 @@ export type TasksQuery = z.infer<typeof tasksQuerySchema>;
  * general Complete route must never stand in for those.
  */
 export const COMPLETABLE_TASK_KINDS = [
+  "REQUEST_PO_REVISION",
   "RAISE_SPR",
   "PLACE_VENDOR_PO",
   "SEND_PI",

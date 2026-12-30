@@ -14,9 +14,14 @@ import { HttpResponse, http } from "msw";
 import { MemoryRouter } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createQueryClient } from "@/lib/query";
-import { sessionFor } from "@/test/fixtures";
+import { choose } from "@/test/choose";
+import { errorBody, passwordSessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
+import { pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
+import { CopyRoleDialog } from "./CopyRoleDialog";
 import GovernancePage from "./GovernancePage";
 
 // A small matrix with sets known by heart, so each count below is written out:
@@ -53,12 +58,21 @@ async function openCopy() {
   return screen.findByRole("dialog");
 }
 
+/** Finance's rights for Logistics, as far as the last question. */
+async function askToCopy() {
+  const dialog = within(await openCopy());
+  await choose(userEvent, dialog.getByLabelText("Copy from"), "Finance");
+  await choose(userEvent, dialog.getByLabelText("Copy to"), "Logistics");
+  await userEvent.click(dialog.getByRole("button", { name: "Copy" }));
+  return screen.findByRole("button", { name: "Hold to copy and replace" });
+}
+
 describe("copying a role (#276)", () => {
   beforeAll(async () => {
     await i18n.loadNamespaces("governance");
   });
   beforeEach(() => {
-    useSessionStore.getState().setSession(sessionFor("SYSTEM_ADMIN"));
+    useSessionStore.getState().setSession(passwordSessionFor("SYSTEM_ADMIN"));
     server.use(
       http.get("*/api/v1/governance/matrix", () =>
         HttpResponse.json({ data: matrix }),
@@ -69,17 +83,18 @@ describe("copying a role (#276)", () => {
   it("opens with no roles chosen, so one click cannot overwrite a role", async () => {
     renderPage();
     const dialog = await openCopy();
-    expect(within(dialog).getByLabelText("Copy from")).toHaveValue("");
-    expect(within(dialog).getByLabelText("Copy to")).toHaveValue("");
-    expect(
-      within(dialog).getAllByRole("option", { name: "Choose a role" }),
-    ).toHaveLength(2);
+    for (const field of ["Copy from", "Copy to"]) {
+      expect(within(dialog).getByLabelText(field)).toHaveTextContent(
+        /^Choose a role$/,
+      );
+    }
     expect(within(dialog).getByRole("button", { name: "Copy" })).toBeDisabled();
 
     // One role chosen is still not enough.
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       within(dialog).getByLabelText("Copy from"),
-      "FINANCE",
+      "Finance",
     );
     expect(within(dialog).getByRole("button", { name: "Copy" })).toBeDisabled();
   });
@@ -87,13 +102,15 @@ describe("copying a role (#276)", () => {
   it("says how many permissions the target gains and loses, before and at the confirmation", async () => {
     renderPage();
     const dialog = await openCopy();
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       within(dialog).getByLabelText("Copy from"),
-      "FINANCE",
+      "Finance",
     );
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       within(dialog).getByLabelText("Copy to"),
-      "LOGISTICS",
+      "Logistics",
     );
     const change = "Logistics gains 3 permissions and loses 1 permission.";
     expect(dialog).toHaveTextContent(change);
@@ -103,16 +120,79 @@ describe("copying a role (#276)", () => {
     });
   });
 
+  it("shows the ring while the copy is sent, sends it once, and closes when it is done", async () => {
+    const answer = held();
+    const sent: unknown[] = [];
+    server.use(
+      http.post("*/api/v1/governance/matrix/copy", async ({ request }) => {
+        sent.push(await request.json());
+        await answer.promise;
+        return HttpResponse.json({ data: matrix });
+      }),
+    );
+    renderPage();
+    const confirm = await askToCopy();
+    const states = watchProgress(confirm);
+    pressTwice(confirm);
+    await waitFor(() => {
+      expect(confirm).toHaveAttribute("data-progress", "working");
+    });
+    pressTwice(confirm);
+    answer.release();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(states).toEqual(["at rest", "working", "gone"]);
+    expect(sent).toEqual([{ fromRole: "FINANCE", toRole: "LOGISTICS" }]);
+  });
+
+  it("shows nothing of a copy that failed when it is opened again", async () => {
+    server.use(
+      http.post("*/api/v1/governance/matrix/copy", () =>
+        HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-copy-1"), {
+          status: 500,
+        }),
+      ),
+    );
+    renderPage();
+    pressTwice(await askToCopy());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    const again = await askToCopy();
+    expect(again).toBeEnabled();
+    expect(again).not.toHaveAttribute("data-progress");
+  });
+
+  it("waits while a switch of the matrix is being stored, with no ring of its own", async () => {
+    const dialog = (busy: boolean) => (
+      <CopyRoleDialog
+        roles={matrix.roles}
+        busy={busy}
+        onCopy={() => Promise.resolve()}
+      />
+    );
+    const view = render(dialog(false));
+    const confirm = await askToCopy();
+    view.rerender(dialog(true));
+    expect(confirm).toBeDisabled();
+    expect(confirm).not.toHaveAttribute("data-progress");
+    view.rerender(dialog(false));
+    expect(confirm).toBeEnabled();
+  });
+
   it("says when a copy would widen a role by only what it gains", async () => {
     renderPage();
     const dialog = await openCopy();
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       within(dialog).getByLabelText("Copy from"),
-      "SYSTEM_ADMIN",
+      "System admin",
     );
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       within(dialog).getByLabelText("Copy to"),
-      "AUDITOR",
+      "Auditor",
     );
     expect(dialog).toHaveTextContent("Auditor gains 4 permissions.");
   });

@@ -13,6 +13,7 @@ import {
 import { formatQuantity } from "@/lib/format";
 import { StatusChip } from "@/components/kit/StatusChip";
 import { Amount } from "../orders/Amount";
+import { isOverHere } from "../orders/orderRow";
 
 /**
  * The lines of the order as Business Central holds them: item, quantity, what is
@@ -23,6 +24,10 @@ import { Amount } from "../orders/Amount";
 export function LinesTable({ detail }: { detail: SalesOrderDetail }) {
   const { t } = useTranslation("directions-orders");
   const currency = detail.currencyCode;
+  const isOver = isOverHere({
+    ...detail,
+    ownerRole: detail.workflowOwnerRole,
+  });
   return (
     <ScrollRegion label={t("order.lines.region")} className="od-lines-scroll">
       <Table className="od-table od-lines">
@@ -78,8 +83,8 @@ export function LinesTable({ detail }: { detail: SalesOrderDetail }) {
                     })}
                   </StatusChip>
                 ) : (
-                  <span className="text-muted-foreground">
-                    {t("cells.covered")}
+                  <span className="whitespace-nowrap text-muted-foreground">
+                    {t(isOver ? "cells.notNeeded" : "cells.covered")}
                   </span>
                 )}
               </TableCell>

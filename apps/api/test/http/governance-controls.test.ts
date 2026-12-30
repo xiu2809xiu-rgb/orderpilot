@@ -72,6 +72,7 @@ import { UserRepository } from "../../src/users/user.repository.js";
 import {
   API,
   TEST_DEMO_PASSWORD,
+  adminByPassword,
   auditEvents,
   browserFrom,
   call,
@@ -378,6 +379,7 @@ describe("approval limits (F-3)", () => {
     });
     people.set("substitute", second.id);
     for (const role of ROLES) sessions.set(role, await demoSignIn(t, role));
+    sessions.set("SYSTEM_ADMIN", await adminByPassword(t));
     sessions.set("SECOND_APPROVER", await passwordSignIn(t, SECOND_APPROVER));
   });
   beforeEach(async () => {
@@ -827,6 +829,7 @@ describe("no self-approval and segregation of duties (F-4)", () => {
       ids.set(who, user.id);
       sessions.set(role, await demoSignIn(t, role));
     }
+    sessions.set("SYSTEM_ADMIN", await adminByPassword(t));
     for (const [who, email, role, name] of [
       ["substitute", SECOND_APPROVER, "APPROVER", "Second Approver"],
       ["finance2", "finance.second@example.test", "FINANCE", "Second Finance"],
@@ -1308,6 +1311,7 @@ describe("the bank-detail hold (F-5)", () => {
       ids.set(who, user.id);
       sessions.set(who, await demoSignIn(t, role));
     }
+    sessions.set("admin", await adminByPassword(t));
     for (const [who, email, role, name] of [
       ["finance2", "finance.second@example.test", "FINANCE", "Second Finance"],
       ["approver2", SECOND_APPROVER, "APPROVER", "Second Approver"],
@@ -2257,10 +2261,10 @@ describe("the bank-detail hold (F-5)", () => {
 
   describe("the stored details", () => {
     it("records each vendor's stored details once, from the record, and never overwrites them", async () => {
-      const handedOver = vi.spyOn(control(), "recordBaseline");
+      const handedOver = vi.spyOn(control(), "recordFirstSight");
       await seedVendorBankBaselines(t.app);
-      const numbers = handedOver.mock.calls.map(
-        ([{ details }]) => details.bankAccountNo,
+      const numbers = handedOver.mock.calls.flatMap(([, accounts]) =>
+        accounts.map(({ details }) => details.bankAccountNo),
       );
       handedOver.mockRestore();
       const synthetic = syntheticDataset().vendorBankAccounts;

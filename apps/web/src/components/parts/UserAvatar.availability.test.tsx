@@ -16,12 +16,10 @@ const free = { value: "AVAILABLE", label: "Availability: Available" } as const;
 
 describe("UserAvatar with an availability", () => {
   it("is the avatar and nothing else when the prop is absent or null", () => {
-    const plain = render(<UserAvatar name="Mei Tan" className="size-8" />);
+    const plain = render(<UserAvatar name="Mei Tan" />);
     const without = plain.container.innerHTML;
     plain.unmount();
-    const withNull = render(
-      <UserAvatar name="Mei Tan" className="size-8" availability={null} />,
-    );
+    const withNull = render(<UserAvatar name="Mei Tan" availability={null} />);
     expect(withNull.container.innerHTML).toBe(without);
     // The root is the aria-hidden avatar itself, with no wrapper around it.
     expect(withNull.container.firstElementChild).toHaveAttribute(
@@ -35,15 +33,11 @@ describe("UserAvatar with an availability", () => {
     "draws a read-only dot outside the hidden avatar for $value",
     ({ value, label }) => {
       const { container } = render(
-        <UserAvatar
-          name="Mei Tan"
-          className="size-8"
-          availability={{ value, label }}
-        />,
+        <UserAvatar name="Mei Tan" availability={{ value, label }} />,
       );
       const wrapper = must(container.firstElementChild);
       expect(wrapper).toHaveAttribute("data-availability", value);
-      const avatar = must(wrapper.querySelector("[aria-hidden='true'].size-8"));
+      const avatar = must(wrapper.querySelector("[aria-hidden='true'].size-9"));
       const dot = must(wrapper.querySelector(".ap-dot"));
       expect(dot).toHaveAttribute("data-value", value);
       // Outside Radix's Avatar, which clips to its circle.
@@ -54,7 +48,7 @@ describe("UserAvatar with an availability", () => {
 
   it("puts the dot's centre 90 percent across and 10 percent down, which clears two initials", () => {
     const { container } = render(
-      <UserAvatar name="Mei Tan" className="size-8" availability={dnd} />,
+      <UserAvatar name="Mei Tan" availability={dnd} />,
     );
     const dot = must(container.querySelector(".ap-dot"));
     expect(dot).toHaveClass("top-[10%]", "left-[90%]");
@@ -64,11 +58,11 @@ describe("UserAvatar with an availability", () => {
 
   it("puts the words outside the aria-hidden avatar as screen-reader-only text", () => {
     const { container } = render(
-      <UserAvatar name="Mei Tan" className="size-8" availability={dnd} />,
+      <UserAvatar name="Mei Tan" availability={dnd} />,
     );
     const words = screen.getByText("Availability: Do not disturb");
     expect(words).toHaveClass("sr-only");
-    const avatar = must(container.querySelector("[aria-hidden='true'].size-8"));
+    const avatar = must(container.querySelector("[aria-hidden='true'].size-9"));
     expect(avatar.contains(words)).toBe(false);
     expect(words.closest("[aria-hidden='true']")).toBeNull();
   });
@@ -90,7 +84,7 @@ describe("UserAvatar with an availability", () => {
 
   it("sizes the dot as a share of the avatar between 14 and 24 px", () => {
     const { container } = render(
-      <UserAvatar name="Mei Tan" className="size-8" availability={focusing} />,
+      <UserAvatar name="Mei Tan" availability={focusing} />,
     );
     const dot = must(container.querySelector<HTMLElement>(".ap-dot"));
     expect(dot.style.inlineSize).toBe("clamp(14px, 36%, 24px)");

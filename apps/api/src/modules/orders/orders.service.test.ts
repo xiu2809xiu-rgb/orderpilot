@@ -1,8 +1,12 @@
+import { ORDER_STATUSES, type OrderStatus } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { NotFoundError } from "../../common/domain-error.js";
 import type { CustomerLookup } from "../master-data/customer-lookup.js";
 import type { StockLookup } from "../master-data/stock-lookup.js";
-import type { WorkflowOrderStatusReader } from "../workflows/workflow-order-status-reader.js";
+import {
+  toldStatusReader,
+  type At,
+} from "../workflows/testing/told-status-reader.contract.js";
 import type { OrderDirectory } from "./domain/order-directory.js";
 import type { OrderFacts } from "./domain/order-facts.js";
 import { OrderMasking } from "./domain/order-masking.js";
@@ -22,7 +26,7 @@ function service(
   orders: OrderFacts[],
   stock: Record<string, string>,
   names: Record<string, string> = {},
-  held: Record<string, string> = {},
+  held: Record<string, At> = {},
   readerFails: Error | null = null,
 ) {
   const asked: string[][] = [];
@@ -47,35 +51,19 @@ function service(
       return Promise.resolve(new Map(Object.entries(names)));
     },
   } as unknown as CustomerLookup;
-  const workflowAsks: string[][] = [];
-  const workflow = {
-    statusOfMany: (nos: readonly string[]) => {
-      workflowAsks.push([...nos]);
-      if (readerFails) return Promise.reject(readerFails);
-      return Promise.resolve(
-        new Map(
-          nos
-            .filter((no) => no in held)
-            .map((no) => [
-              no,
-              { status: { code: "Received", label: held[no] } },
-            ]),
-        ),
-      );
-    },
-  } as unknown as WorkflowOrderStatusReader;
+  const workflow = toldStatusReader(held, readerFails);
   return {
     svc: new OrdersService(
       directory,
       lookup,
       customers,
       new OrderMasking(),
-      workflow,
+      workflow.reader,
     ),
     asked,
     listed,
     nameAsks,
-    workflowAsks,
+    workflowAsks: workflow.asked,
   };
 }
 
@@ -102,6 +90,8 @@ const shortStored = facts({
   orderNo: "SO-20261108-0001",
   lines: [line("I-1", "8.000")],
 });
+const submitted = (no: string, patch: Partial<OrderFacts> = {}) =>
+  facts({ orderNo: no, captureState: "submitted", ...patch });
 
 describe("the orders service", () => {
   it("reports a sample waiting on its SPR as short, and a covered one as not", async () => {
@@ -263,16 +253,155 @@ describe("the orders service", () => {
     );
   });
 
-  describe("the workflow's label on a submitted stored order", () => {
-    const submitted = (no: string, patch: Partial<OrderFacts> = {}) =>
-      facts({ orderNo: no, captureState: "submitted", ...patch });
+  describe("a shortage, by where the workflow has the order (#738)", () => {
+    const orderNo = "SO-20261108-0010";
+    const short = submitted(orderNo, { lines: [line("I-1", "8.000")] });
+    /** What the list, its filter for short stock and the order itself say. */
+    const shortageAt = async (at?: At) => {
+      const { svc } = service(
+        [short],
+        { "I-1": "5.00" },
+        {},
+        at ? { [orderNo]: at } : {},
+      );
+      const all = await svc.list(query, "SUPPORT");
+      const waiting = await svc.list({ ...query, stock: "waiting" }, "SUPPORT");
+      const one = await svc.one(orderNo, "SUPPORT");
+      return {
+        row: all.items[0]?.shortage?.shortBy,
+        items: all.items[0]?.shortageCount,
+        found: waiting.total,
+        page: one.shortage?.shortBy,
+        line: one.lines[0]?.shortBy,
+      };
+    };
+    const SHORT = {
+      row: "3.00",
+      items: 1,
+      found: 1,
+      page: "3.00",
+      line: "3.00",
+    };
+    const NOT_SHORT = {
+      row: undefined,
+      items: 0,
+      found: 0,
+      page: undefined,
+      line: null,
+    };
+    const PACKED_OR_CANCELLED: readonly OrderStatus[] = [
+      "Packing",
+      "Invoiced",
+      "Released",
+      "AwaitingShippingDocuments",
+      "Closed",
+      "Cancelled",
+    ];
 
-    it("gives a submitted stored order the workflow's label, and null when the workflow does not hold it", async () => {
+    it.each(ORDER_STATUSES.filter((status) => status !== "OnHold"))(
+      "at %s",
+      async (status) => {
+        expect(await shortageAt({ status })).toEqual(
+          PACKED_OR_CANCELLED.includes(status) ? NOT_SHORT : SHORT,
+        );
+      },
+    );
+
+    it("on hold, as it was where it was held", async () => {
+      expect(
+        await shortageAt({ status: "OnHold", resumeTo: "StockChecked" }),
+      ).toEqual(SHORT);
+      expect(
+        await shortageAt({ status: "OnHold", resumeTo: "Packing" }),
+      ).toEqual(NOT_SHORT);
+    });
+
+    it("stays when no workflow holds the order", async () => {
+      expect(await shortageAt()).toEqual(SHORT);
+    });
+
+    it("asks the workflow only about submitted orders that stock leaves short", async () => {
+      const { svc, workflowAsks } = service(
+        [
+          short,
+          submitted("SO-20261108-0011", { lines: [line("I-1", "2.000")] }),
+          shortStored,
+          waitingSample,
+        ],
+        { "I-1": "5.00" },
+      );
+      // An empty page asks for no label, so this is the one question.
+      await svc.list({ page: 9, pageSize: 25, stock: "waiting" }, "SUPPORT");
+      expect(workflowAsks).toEqual([[orderNo]]);
+    });
+  });
+
+  describe("what is left to ship, by where the workflow has the order (#773)", () => {
+    const orderNo = "SO-20261108-0010";
+    const lines = [line("I-1", "8.000"), line("I-2", "3.000")];
+    const toShip = async (order: OrderFacts, at?: At) => {
+      const { svc } = service(
+        [order],
+        {},
+        {},
+        at ? { [order.orderNo]: at } : {},
+      );
+      const one = await svc.one(order.orderNo, "SUPPORT");
+      // What was ordered stays, whatever became of it.
+      expect(one.lines.map((l) => l.quantity)).toEqual(["8.000", "3.000"]);
+      return one.lines.map((l) => l.qtyToShip);
+    };
+    const ALL = ["8.000", "3.000"];
+    const NOTHING = ["0", "0"];
+    const GONE: readonly OrderStatus[] = [
+      "Released",
+      "AwaitingShippingDocuments",
+      "Closed",
+      "Cancelled",
+    ];
+
+    it.each(ORDER_STATUSES.filter((status) => status !== "OnHold"))(
+      "at %s",
+      async (status) => {
+        expect(await toShip(submitted(orderNo, { lines }), { status })).toEqual(
+          GONE.includes(status) ? NOTHING : ALL,
+        );
+      },
+    );
+
+    it("on hold, as it was where it was held", async () => {
+      const held = submitted(orderNo, { lines });
+      expect(
+        await toShip(held, { status: "OnHold", resumeTo: "Packing" }),
+      ).toEqual(ALL);
+      expect(
+        await toShip(held, { status: "OnHold", resumeTo: "Released" }),
+      ).toEqual(NOTHING);
+    });
+
+    it("is the order's own figure while no workflow runs it, and on a sample", async () => {
+      expect(await toShip(submitted(orderNo, { lines }))).toEqual(ALL);
+      const shipped = lines.map((l) => ({ ...l, qtyToShip: "0" }));
+      expect(
+        await toShip(
+          facts({
+            orderNo: "SO-0001",
+            source: "sample",
+            captureState: null,
+            lines: shipped,
+          }),
+        ),
+      ).toEqual(NOTHING);
+    });
+  });
+
+  describe("the workflow's label on a submitted stored order", () => {
+    it("gives a submitted stored order the workflow's label and the team that holds it, and null for both when the workflow does not hold it", async () => {
       const { svc } = service(
         [submitted("SO-20261108-0010"), submitted("SO-20261108-0011")],
         {},
         {},
-        { "SO-20261108-0010": "PO received" },
+        { "SO-20261108-0010": { status: "Received" } },
       );
       const page = await svc.list(query, "SUPPORT");
       const labels = Object.fromEntries(
@@ -282,10 +411,32 @@ describe("the orders service", () => {
         "SO-20261108-0010": "PO received",
         "SO-20261108-0011": null,
       });
+      expect(
+        Object.fromEntries(
+          page.items.map((r) => [r.orderNo, r.workflowOwnerRole]),
+        ),
+      ).toEqual({
+        "SO-20261108-0010": "PRODUCT_MANAGER",
+        "SO-20261108-0011": null,
+      });
       const held = await svc.one("SO-20261108-0010", "SUPPORT");
       expect(held.workflowStatus).toBe("PO received");
+      expect(held.workflowOwnerRole).toBe("PRODUCT_MANAGER");
       const free = await svc.one("SO-20261108-0011", "SUPPORT");
       expect(free.workflowStatus).toBeNull();
+      expect(free.workflowOwnerRole).toBeNull();
+    });
+
+    it("names no team for an order the workflow has finished with, while its label stays", async () => {
+      const { svc } = service(
+        [submitted("SO-20261108-0010")],
+        {},
+        {},
+        { "SO-20261108-0010": { status: "Cancelled" } },
+      );
+      const done = await svc.one("SO-20261108-0010", "SUPPORT");
+      expect(done.workflowStatus).toBe("Cancelled");
+      expect(done.workflowOwnerRole).toBeNull();
     });
 
     it("asks the workflow once for the submitted stored orders of the page it shows, and not at all when there is none", async () => {
@@ -342,7 +493,7 @@ describe("the orders service", () => {
         [submitted("SO-20261108-0010", { lines: [line("I-1", "8.000")] })],
         { "I-1": "5.00" },
         {},
-        { "SO-20261108-0010": "PO received" },
+        { "SO-20261108-0010": { status: "Received" } },
       );
       const page = await svc.list(query, "SUPPORT");
       expect(page.items[0]).toMatchObject({

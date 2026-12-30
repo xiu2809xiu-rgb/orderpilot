@@ -27,6 +27,7 @@ export function DotPattern({
   return (
     <svg
       aria-hidden="true"
+      data-slot="dot-pattern"
       className={cn(
         "pointer-events-none absolute inset-0 h-full w-full text-(--border-strong)",
         fade &&

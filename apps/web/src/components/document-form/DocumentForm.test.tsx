@@ -15,6 +15,7 @@ import { printer } from "@/components/list-page/printDocument";
 import i18n from "@/i18n";
 import { ApiError } from "@/lib/api/errors";
 import { axeViolations } from "@/test/axe";
+import { pressTwice } from "@/test/pressTwice";
 import { renderDocument } from "./documentHarness";
 import type { DocumentAction } from "./types";
 
@@ -325,7 +326,7 @@ describe("actions on what is saved", () => {
           permission: "orders.read",
           reasoned: {
             title: "Void this order?",
-            confirmLabel: "Void order",
+            confirmLabel: "Hold to void order",
             doneMessage: "SO-1 voided",
             run: voidRun,
           },
@@ -336,17 +337,17 @@ describe("actions on what is saved", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Void this order?",
     });
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Void order" }),
-    );
+    const confirm = within(dialog).getByRole("button", {
+      name: "Hold to void order",
+    });
+    pressTwice(confirm);
+    expect(await within(dialog).findByText("Enter a reason")).toBeVisible();
     expect(voidRun).not.toHaveBeenCalled();
     await userEvent.type(
       within(dialog).getByRole("textbox", { name: /Reason/ }),
       "Customer withdrew",
     );
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Void order" }),
-    );
+    pressTwice(confirm);
     await waitFor(() => {
       expect(voidRun).toHaveBeenCalledWith("Customer withdrew");
     });

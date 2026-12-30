@@ -209,6 +209,12 @@ describe("the dot's sheet", () => {
     expect(dot).toMatch(/\.ap-ring\s*{[^}]*z-index: -1/s);
   });
 
+  it("lays the larger dot on an opaque disc, which cuts it out of the avatar and its ring", () => {
+    const disc = must(/\.ap-ring\s*{([^}]*)}/.exec(dot))[1] ?? "";
+    expect(disc).toMatch(/background: var\(--popover\);/);
+    expect(disc).not.toMatch(/transparent|backdrop-filter|opacity/);
+  });
+
   it("takes the mark's colour from its dot, whatever a menu item says about icons, and forced colours still reach it through the dot", () => {
     // A menu item paints every icon with no text colour class in its muted
     // colour, which would draw the mark in the row's text colour on the dot.

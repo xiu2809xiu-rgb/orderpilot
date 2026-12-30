@@ -9,7 +9,7 @@ const SORTABLE = new Set([
   "shipmentDate",
 ]);
 
-/** The filters a link can carry, such as a home tile or a flow step. */
+/** The filters a link can carry, such as a step on Home. */
 export const TRACKER_URL_FILTERS = [
   "status",
   "open",

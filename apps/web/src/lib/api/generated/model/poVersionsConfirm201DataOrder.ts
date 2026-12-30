@@ -10,6 +10,7 @@ import type { PoVersionsConfirm201DataOrderCaptureState } from './poVersionsConf
 import type { PoVersionsConfirm201DataOrderLinesItem } from './poVersionsConfirm201DataOrderLinesItem.ts';
 import type { PoVersionsConfirm201DataOrderShortage } from './poVersionsConfirm201DataOrderShortage.ts';
 import type { PoVersionsConfirm201DataOrderSource } from './poVersionsConfirm201DataOrderSource.ts';
+import type { PoVersionsConfirm201DataOrderWorkflowOwnerRole } from './poVersionsConfirm201DataOrderWorkflowOwnerRole.ts';
 
 export type PoVersionsConfirm201DataOrder = {
   /** @minLength 1 */
@@ -35,6 +36,8 @@ export type PoVersionsConfirm201DataOrder = {
      * @nullable
      */
   workflowStatus: string | null;
+  /** @nullable */
+  workflowOwnerRole: PoVersionsConfirm201DataOrderWorkflowOwnerRole;
   amount: PoVersionsConfirm201DataOrderAmount;
   /** @minLength 1 */
   currencyCode: string;

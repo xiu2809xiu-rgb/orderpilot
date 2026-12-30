@@ -2,6 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { useToastStore } from "@/components/common/toast";
+import { held } from "@/test/held";
+import { watchProgress } from "@/test/watchProgress";
 import {
   CODES,
   codesAnswer,
@@ -33,8 +35,8 @@ const press = (user: User, name: string) =>
   user.click(within(dialog()).getByRole("button", { name }));
 
 /** Open the dialog from the card, as a password session or a demo session. */
-async function open(user: User, demo: boolean) {
-  serveStatus(OFF);
+async function open(user: User, demo: boolean, status = OFF) {
+  serveStatus(status);
   const ui = renderCard({ demo, role: "MANAGEMENT" });
   await user.click(await screen.findByRole("button", { name: "Turn on" }));
   await screen.findByRole("dialog");
@@ -62,6 +64,29 @@ describe("the setup dialog", () => {
       name: "QR code for your authenticator app",
     });
     expect(bodies).toEqual([{ password: "right-pass" }]);
+  });
+
+  it("shows the ring on Continue until the code to scan is there, and Cancel waits", async () => {
+    const user = userEvent.setup();
+    await open(user, false);
+    const answer = held();
+    record("/setup", async () => {
+      await answer.promise;
+      return setupAnswer();
+    });
+    await user.type(password(), "right-pass");
+    const go = within(dialog()).getByRole("button", { name: "Continue" });
+    const seen = watchProgress(go);
+    await user.click(go);
+    expect(go).toHaveAttribute("data-progress", "working");
+    expect(
+      within(dialog()).getByRole("button", { name: "Cancel" }),
+    ).toBeDisabled();
+    answer.release();
+    await screen.findByRole("img", {
+      name: "QR code for your authenticator app",
+    });
+    expect(seen).toEqual(["at rest", "working", "gone"]);
   });
 
   it("asks for the password again, and says so, when it is left empty", async () => {
@@ -104,6 +129,20 @@ describe("the setup dialog", () => {
       within(dialog()).queryByLabelText("Password", { selector: "input" }),
     ).toBeNull();
     expect(dialog()).toHaveTextContent("This is a shared demo account.");
+    expect(dialog()).toHaveTextContent("The demo role buttons skip this step");
+  });
+
+  it("says where the demo role buttons exist that they skip this step, to a password session too, and nowhere else", async () => {
+    const user = userEvent.setup();
+    const demoSystem = await open(user, false);
+    await reachScan(user);
+    expect(dialog()).toHaveTextContent(
+      "The demo role buttons skip this step, so a shared demo account is never locked.",
+    );
+    demoSystem.unmount();
+    await open(user, false, { ...OFF, demoSignInSkips: false });
+    await reachScan(user);
+    expect(dialog()).not.toHaveTextContent("demo role buttons");
   });
 
   it("shows the QR code and the setup key as text, in groups of four, with the 10 minute note", async () => {

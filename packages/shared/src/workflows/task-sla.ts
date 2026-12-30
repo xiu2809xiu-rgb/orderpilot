@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { pageQuerySchema } from "../envelope.js";
+import { orderSourceSchema } from "../order-source.js";
 import { roleSchema, type Role } from "../roles.js";
 import { orderNoSchema } from "./common.js";
 import { taskKindSchema, type TaskKind } from "./tasks.js";
@@ -58,6 +59,8 @@ const draft = (
 
 export const DEFAULT_TASK_SLAS: readonly TaskSla[] = [
   draft("REVIEW_FIELDS", 8, 2, 8),
+  draft("CHECK_STOCK", 8, 2, 8),
+  draft("REQUEST_PO_REVISION", 24, 4, 24),
   draft("RAISE_SPR", 24, 4, 24),
   draft("APPROVE_SPR", 24, 4, 0, "MANAGEMENT"),
   draft("PLACE_VENDOR_PO", 24, 4, 24),
@@ -83,4 +86,8 @@ export const workflowNoticeSchema = z.object({
 });
 export type WorkflowNotice = z.infer<typeof workflowNoticeSchema>;
 
-export const noticesQuerySchema = pageQuerySchema;
+export const noticesQuerySchema = pageQuerySchema.extend({
+  /** Keeps what went out about stored orders, or about the samples. Leave out for both. */
+  source: orderSourceSchema.optional(),
+});
+export type NoticesQuery = z.infer<typeof noticesQuerySchema>;

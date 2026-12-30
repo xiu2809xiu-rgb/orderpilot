@@ -185,13 +185,14 @@ describe("menu entries", () => {
     ]);
   });
 
-  it("count the same list as the home tile that opens it", () => {
-    const apis = new Set(
-      allFeatures.flatMap((feature) => feature.cues.map((cue) => cue.api)),
+  it("count the list they open, with its filters and without the samples", () => {
+    const counted = entries.flatMap((entry) =>
+      entry.count ? [[entry.to, entry.count.api]] : [],
     );
-    for (const entry of entries) {
-      if (entry.count) expect(apis.has(entry.count.api), entry.id).toBe(true);
-    }
+    expect(Object.fromEntries(counted)).toEqual({
+      "/workflows": "/workflows/tasks?source=stored",
+      "/exceptions?state=OPEN": "/exceptions?state=OPEN&source=stored",
+    });
   });
 
   it("tell two tabs of one page apart", () => {

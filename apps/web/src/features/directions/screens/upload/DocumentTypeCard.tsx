@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReadableDocumentType } from "@orderpilot/shared";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import { ReviewRefusal } from "./ReviewRefusal";
 import { ShowOnPageButton } from "./ShowOnPageButton";
@@ -9,6 +10,7 @@ import { TypeCardBadge } from "./TypeCardBadge";
 import { TypeCardState } from "./TypeCardState";
 import { TypeChange } from "./TypeChange";
 import { TYPE_CARD_ID } from "./reviewState";
+import { useFocusTo } from "./useFocusTo";
 import {
   TYPE_CHANGE_ID,
   TYPE_SELECT_ID,
@@ -50,19 +52,13 @@ export function DocumentTypeCard({
   onShow?: (page: number, segmentId: string | null) => void;
 }) {
   const { t } = useTranslation("directions-intake");
-  const [focusTo, setFocusTo] = useState<{ id: string; n: number } | null>(
-    null,
-  );
-  const ask = (id: string) => {
-    setFocusTo((before) => ({ id, n: (before?.n ?? 0) + 1 }));
-  };
-  useEffect(() => {
-    if (focusTo) globalThis.document.getElementById(focusTo.id)?.focus();
-  }, [focusTo]);
+  const ask = useFocusTo();
   const decide = useTypeDecision(documentId, ask);
   useTakeTypeHandoff(documentId, decide.say);
   const [choosing, setChoosing] = useState(false);
   const { decision } = classification;
+  // The card holds one button that decides at a time: Confirm type, or Save type.
+  const busy = decide.running !== null;
   const selecting =
     canDecide && (choosing || (classification.mustBeChosen && !decision));
   const shown = effectiveType(classification);
@@ -107,7 +103,7 @@ export function DocumentTypeCard({
               standing={decision?.type ?? null}
               startsReading={fieldsMissing}
               readAs={readAs}
-              busy={decide.busy}
+              busy={busy}
               onSave={(type) => {
                 void decide.changeType(type, documentVersion).then((ok) => {
                   if (!ok) return;
@@ -129,11 +125,11 @@ export function DocumentTypeCard({
         ) : (
           <div className="flex flex-wrap gap-2">
             {decision ? null : (
-              <Button
+              <ProgressButton
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={decide.busy}
+                progress={busy ? "working" : "idle"}
                 onClick={() => {
                   void decide.confirmType(documentVersion).then((ok) => {
                     if (ok) ask(TYPE_CHANGE_ID);
@@ -142,14 +138,14 @@ export function DocumentTypeCard({
                 className="pointer-coarse:h-11"
               >
                 {t("type.actions.confirm")}
-              </Button>
+              </ProgressButton>
             )}
             <Button
               id={TYPE_CHANGE_ID}
               type="button"
               variant="outline"
               size="sm"
-              disabled={decide.busy}
+              disabled={busy}
               onClick={() => {
                 setChoosing(true);
                 ask(TYPE_SELECT_ID);

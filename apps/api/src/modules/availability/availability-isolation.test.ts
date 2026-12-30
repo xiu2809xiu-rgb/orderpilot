@@ -23,17 +23,33 @@ const SHARED_FILE = resolve(
 );
 
 const APP_MODULE = join(SRC, "app.module.ts");
+const LIVE_TABLES = join(SRC, "live", "live-tables.ts");
 const MIGRATIONS = resolve(SRC, "../prisma/migrations");
 /** The one migration that may name the table: this story's own. */
 const OWN_MIGRATION = join(MIGRATIONS, "20261125100000_user_availability");
 
-/** Under src/, what may name the feature: itself and the generated client. The app module is read on its own, line by line. */
-const SKIPPED = [FEATURE, APP_MODULE, join(SRC, "generated", "prisma")];
+/**
+ * Under src/, what may name the feature: itself and the generated client. The
+ * app module and the map of the live lists are read on their own, line by line.
+ */
+const SKIPPED = [
+  FEATURE,
+  APP_MODULE,
+  LIVE_TABLES,
+  join(SRC, "generated", "prisma"),
+];
 
 /** The only two lines of the app module that may name the feature: its import and its entry in `imports`. */
 const APP_MODULE_IMPORT =
   'import { AvailabilityModule } from "./modules/availability/availability.module.js";';
 const APP_MODULE_ENTRY = "AvailabilityModule,";
+
+/**
+ * The only line of the live lists that may name the table: a change to it tells
+ * the open pages to ask the feature's own route again (ADR 0111). It reads
+ * nothing, and it says neither whose availability changed nor to what.
+ */
+const LIVE_TABLES_ENTRY = 'UserAvailability: ["availability"],';
 
 function isSkipped(path: string): boolean {
   return SKIPPED.some(
@@ -193,6 +209,15 @@ describe("availability is information only", () => {
     expect(text).toContain(APP_MODULE_IMPORT);
     expect(text).toContain(APP_MODULE_ENTRY);
     expect(appModuleHits(text, terms)).toEqual([]);
+  });
+
+  it("names the table once in the map of the live lists, for the feature's own route only", () => {
+    const lines = readFileSync(LIVE_TABLES, "utf8")
+      .split("\n")
+      .map((line) => line.trim());
+    expect(lines.filter((line) => line === LIVE_TABLES_ENTRY)).toHaveLength(1);
+    const others = lines.filter((line) => line !== LIVE_TABLES_ENTRY);
+    expect(forbiddenIn(others.join("\n"), terms)).toEqual([]);
   });
 
   it("flags a provider or a second entry in the app module that names the feature", () => {

@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { checkCompose } from "./check-deploy-files.mjs";
+import { checkCompose, checkCopies } from "./check-deploy-files.mjs";
 
-const real = readFileSync(
-  new URL("../../infra/deploy/docker-compose.prod.yml", import.meta.url),
-  "utf8",
-);
+const FOLDER = new URL("../../infra/deploy/", import.meta.url);
+const real = readFileSync(new URL("docker-compose.prod.yml", FOLDER), "utf8");
 
 test("the real compose file passes", () => {
   assert.deepEqual(checkCompose(real), []);
@@ -36,6 +34,103 @@ test("a latest tag, an unpinned image, S3_ENDPOINT and a postgres service are re
   assert.ok(problems.some((p) => p.includes("redis image")));
   assert.ok(problems.some((p) => p.includes("S3_ENDPOINT")));
   assert.ok(problems.some((p) => p.includes("postgres or minio")));
+});
+
+test("redis without its own user is refused", () => {
+  const broken = real.replace("    user: redis\n", "");
+  assert.notEqual(broken, real);
+  assert.deepEqual(checkCompose(broken), [
+    "redis must run as `user: redis`: root cannot write to /data here",
+  ]);
+});
+
+test("a limit or a price of the AI that does not reach the containers is refused", () => {
+  for (const name of [
+    "AI_DAILY_CALL_LIMIT",
+    "AI_DAILY_COST_LIMIT_USD",
+    "AI_PRICE_INPUT_USD_PER_MTOK",
+    "AI_PRICE_OUTPUT_USD_PER_MTOK",
+    "AI_VISION_PRICE_INPUT_USD_PER_MTOK",
+    "AI_VISION_PRICE_OUTPUT_USD_PER_MTOK",
+  ]) {
+    const broken = real.replace(`  ${name}:\n`, "");
+    assert.notEqual(broken, real, name);
+    assert.deepEqual(checkCompose(broken), [
+      `${name} is not passed to the containers, so the server's .env cannot set it`,
+    ]);
+  }
+});
+
+test("an API that keeps the background jobs beside the worker is refused", () => {
+  for (const line of ['  API_RUNS_JOBS: "true"\n', ""]) {
+    const broken = real.replace('  API_RUNS_JOBS: "false"\n', line);
+    assert.notEqual(broken, real);
+    assert.deepEqual(checkCompose(broken), [
+      'API_RUNS_JOBS must be "false": the worker runs the background jobs',
+    ]);
+  }
+});
+
+const HEALTH =
+  "the api's health check must ask /health/live: the image's own asks the database, which then never sleeps";
+
+test("a health check of the API that asks the database is refused", () => {
+  const broken = real.replace("/health/live", "/health/ready");
+  assert.notEqual(broken, real);
+  assert.deepEqual(checkCompose(broken), [HEALTH]);
+});
+
+test("an API without a health check of its own is refused: the image's asks the database", () => {
+  const broken = real.replace(
+    /(max-old-space-size=384\n)[\s\S]*?( {4}depends_on:)/,
+    "$1$2",
+  );
+  assert.notEqual(broken, real);
+  assert.ok(broken.includes("  worker:"));
+  assert.deepEqual(checkCompose(broken), [HEALTH]);
+});
+
+test("an API or a worker that a restart of the server would leave stopped is refused", () => {
+  const ALWAYS = "    restart: always\n";
+  const [head, api, rest, more] = real.split(ALWAYS);
+  assert.equal(more, undefined);
+  for (const [name, broken] of [
+    ["api", `${head}${api}${ALWAYS}${rest}`],
+    ["worker", `${head}${ALWAYS}${api}${rest}`],
+  ]) {
+    assert.deepEqual(checkCompose(String(broken)), [
+      `${name} must have \`restart: always\`: the reset of the demo stops it for a moment`,
+    ]);
+  }
+});
+
+const WORKFLOW = readFileSync(
+  new URL("../../.github/workflows/deploy.yml", import.meta.url),
+  "utf8",
+);
+const BOOTSTRAP = readFileSync(new URL("bootstrap.sh", FOLDER), "utf8");
+
+test("every file that the server uses is copied, on the first day and with each release", () => {
+  const names = readdirSync(FOLDER);
+  assert.ok(names.includes("reset-demo.sh"));
+  assert.deepEqual(checkCopies(names, WORKFLOW, BOOTSTRAP), []);
+});
+
+test("a script that only one of the two copies is refused", () => {
+  const names = ["reset-demo.sh", "README.md", "bootstrap.sh"];
+  // A comment that names the file copies nothing.
+  const workflow = `${WORKFLOW.split(" infra/deploy/reset-demo.sh").join("")}\n# infra/deploy/reset-demo.sh\n`;
+  const bootstrap = BOOTSTRAP.replace(" reset-demo.sh", "");
+  assert.notEqual(bootstrap, BOOTSTRAP);
+  assert.deepEqual(checkCopies(names, workflow, BOOTSTRAP), [
+    "deploy.yml does not copy reset-demo.sh",
+  ]);
+  assert.deepEqual(checkCopies(names, WORKFLOW, bootstrap), [
+    "bootstrap.sh does not copy reset-demo.sh",
+  ]);
+  assert.deepEqual(checkCopies(names, WORKFLOW, ""), [
+    "bootstrap.sh does not copy reset-demo.sh",
+  ]);
 });
 
 const STEP = "node dist/database/markers/record-migration-markers.js";

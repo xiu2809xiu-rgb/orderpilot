@@ -1,8 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { Page } from "@playwright/test";
-import { checkPage, expect, signInAs, test } from "../src/index.js";
+import {
+  checkPage,
+  decideTheFields,
+  expect,
+  signInAs,
+  test,
+} from "../src/index.js";
 
 // A-2 (#65, ADR 0096): the fields of a packing list are read once Support
 // decides its type. The demo packing list with the planted mismatch (line 1
@@ -34,47 +39,6 @@ function typedFor(label: string): string {
   }
   if (/amount|balance|total|price/.test(label)) return "10.00";
   return "Checked by a person";
-}
-
-/**
- * Decides every field that still needs a person, following focus the way a
- * keyboard user does: after each answer focus lands on the next field's
- * Confirm, or its Edit when the value has to be typed, and after the last one
- * Confirm the document can be used. `pressed` is the name of the button
- * pressed just before the walk.
- */
-async function decideTheRest(page: Page, pressed: string) {
-  const confirmDocument = page.getByRole("button", {
-    name: "Confirm the document",
-  });
-  const focusedName = async () =>
-    (await page.locator(":focus").getAttribute("aria-label")) ?? "";
-  let last = pressed;
-  for (let step = 0; step < 80; step++) {
-    let next = "";
-    await expect
-      .poll(
-        async () => {
-          next = "";
-          if (await confirmDocument.isEnabled()) return "done";
-          const name = await focusedName();
-          if (/^(Confirm|Edit) /.test(name) && name !== last) next = name;
-          return next === "" ? "waiting" : "next";
-        },
-        { message: "focus on the next field's Confirm or Edit" },
-      )
-      .not.toBe("waiting");
-    if (next === "") break;
-    last = next;
-    await page.getByRole("button", { name: next, exact: true }).click();
-    if (next.startsWith("Edit ")) {
-      await page
-        .getByRole("textbox", { name: /^Value of / })
-        .fill(typedFor(next.toLowerCase()));
-      await page.keyboard.press("Enter");
-    }
-  }
-  await expect(confirmDocument).toBeEnabled();
 }
 
 test("a packing list is read after Support confirms its type, and its fields are decided, confirmed and read only after a reload", async ({
@@ -141,12 +105,7 @@ test("a packing list is read after Support confirms its type, and its fields are
   );
 
   // Decide what needs a person, then confirm the document.
-  const start = list
-    .getByRole("button", { name: /^Confirm (?!the document)/ })
-    .first();
-  const started = (await start.getAttribute("aria-label")) ?? "";
-  await start.click();
-  await decideTheRest(page, started);
+  await decideTheFields(page, typedFor);
   await page.getByRole("button", { name: "Confirm the document" }).click();
   await expect(
     page.getByRole("heading", { name: "Confirmed by you" }),
@@ -220,6 +179,16 @@ test("a PI is read after Support confirms its type, its amount due and balance a
   await expect(
     list.getByRole("button", { name: /^Balance \(Page 1\) / }),
   ).toBeVisible();
+  // The page asks for Spectra to be paid, so nobody has to say who gets paid (ADR 0113).
+  const payee = page.getByRole("region", { name: "Who gets paid" });
+  await expect(
+    payee.getByText(
+      "The page asks the customer to pay Spectra, so this is Spectra's own proforma invoice.",
+    ),
+  ).toBeVisible();
+  await expect(
+    payee.getByRole("button", { name: "It is a vendor's" }),
+  ).toBeVisible();
   // No bank detail is a field, though the page prints a payment box.
   await expect(
     list.getByRole("button", { name: /^(Bank|Beneficiary|Account|SWIFT)/i }),
@@ -230,12 +199,7 @@ test("a PI is read after Support confirms its type, its amount due and balance a
     name: "Confirm the document",
   });
   await expect(confirmDocument).toBeDisabled();
-  const start = list
-    .getByRole("button", { name: /^Confirm (?!the document)/ })
-    .first();
-  const started = (await start.getAttribute("aria-label")) ?? "";
-  await start.click();
-  await decideTheRest(page, started);
+  await decideTheFields(page, typedFor);
   await confirmDocument.click();
   await expect(
     page.getByRole("heading", { name: "Confirmed by you" }),

@@ -1,0 +1,162 @@
+{
+  "title": "Messages to the customer",
+  "intro": "Every message goes to the Mailpit test inbox only. No customer receives it.",
+  "order": {
+    "sample": "This is a sample order of the synthetic demo set. Its messages work as for any other order.",
+    "draft": "This order is still a draft, so its lines may change. Check them before you send a message about it.",
+    "void": "This order was voided. A message can still be written, for example to tell the customer."
+  },
+  "new": "New message",
+  "shortage": {
+    "line": "The order asks for more than is in stock.",
+    "action": "Ask the customer for a revised PO"
+  },
+  "sendingOff": "Sending is switched off here. You can still write, edit and discard messages.",
+  "readOnly": "Support edits and sends these messages.",
+  "empty": "No message has been written for this order yet.",
+  "emptyNext": "No message has been written for this order yet. Press New message to start one.",
+  "kind": {
+    "CUSTOMER_ORDER_UPDATE": "Order update",
+    "CUSTOMER_REVISE_PO": "Request for a revised PO"
+  },
+  "help": {
+    "CUSTOMER_ORDER_UPDATE": "The status and the expected ship date.",
+    "CUSTOMER_REVISE_PO": "Ask the customer to lower the quantity to what is available."
+  },
+  "dialog": {
+    "title": "New message",
+    "about": "What is it about?",
+    "ai": "Draft with AI",
+    "blank": "Write it myself"
+  },
+  "writing": {
+    "ai": "The AI is writing a first version",
+    "blank": "Starting your message",
+    "hint": "You can keep reading. It appears here when it is ready."
+  },
+  "badge": {
+    "ai": "AI draft",
+    "notSent": "Not sent",
+    "sent": "Sent",
+    "discarded": "Discarded"
+  },
+  "field": {
+    "to": "To",
+    "subject": "Subject",
+    "message": "Message"
+  },
+  "who": {
+    "gone": "an account that no longer exists",
+    "drafted": "Drafted by {{who}}, {{when}}",
+    "askedAi": "Drafted by the AI for {{who}}, {{when}}",
+    "edited": "Last edited by {{who}}, {{when}}",
+    "sent": "Sent by {{who}}, {{when}}",
+    "sentWhere": "It went to the Mailpit test inbox. No customer received it.",
+    "discarded": "Discarded by {{who}}, {{when}}",
+    "reason": "Reason: {{reason}}"
+  },
+  "actions": {
+    "edit": "Edit",
+    "send": "Send",
+    "discard": "Discard",
+    "save": "Save",
+    "cancel": "Cancel",
+    "show": "Show the message",
+    "hide": "Hide the message",
+    "retry": "Try again",
+    "load": "Load it again",
+    "write": "Write it myself",
+    "dismiss": "Dismiss"
+  },
+  "editor": {
+    "label": "Edit the message: {{kind}}",
+    "toHint": "A test address, such as name@customers.example.test.",
+    "count": "{{count}} of {{max}} characters",
+    "required": "Fill this in.",
+    "tooLong": "Keep this to {{max}} characters or fewer."
+  },
+  "send": {
+    "title": "Send this message?",
+    "line": "This exact text goes to the Mailpit test inbox. No customer receives it.",
+    "region": "The message to be sent",
+    "confirm": "Send",
+    "cancel": "Cancel"
+  },
+  "discard": {
+    "title": "Discard this message?",
+    "body": "It stays in the list to read. It can no longer be edited or sent.",
+    "reason": "Reason (optional)",
+    "reasonCount": "{{count}} of {{max}} characters",
+    "confirm": "Discard",
+    "keep": "Keep it"
+  },
+  "toast": {
+    "sent": "Message sent to the test inbox",
+    "saved": "Message saved",
+    "discarded": "Message discarded"
+  },
+  "next": {
+    "markAsked": "If your task “Ask the customer for a revised PO” is still open, mark it as asked at the top of this page."
+  },
+  "pager": {
+    "label": "Pages of messages",
+    "of": "Page {{page}} of {{pages}}",
+    "previous": "Newer",
+    "next": "Older"
+  },
+  "problem": {
+    "loadFailed": "It could not be read just now. Try again in a moment.",
+    "typed": "Your text is still here. If you press Load it again, what you typed is lost.",
+    "unread": {
+      "sent": "This message was already sent, so nothing was changed. Load it again to see it as it is now.",
+      "discarded": "This message was discarded, so nothing was changed. Load it again to see it as it is now."
+    },
+    "left": {
+      "moved": "Someone changed this message. Load it again to see their version.",
+      "missing": "This message is no longer there.",
+      "unknown": "It is not known whether your change was saved. Load it again to see what is stored."
+    },
+    "send": {
+      "moved": "Someone changed this message, so it was not sent. Load it again to read the new text.",
+      "sent": "This message was already sent. It is shown as it is now.",
+      "discarded": "This message was discarded, so it was not sent.",
+      "inbox": "The test inbox did not take the message, so nothing was sent. Your message is kept.",
+      "disabled": "Sending is switched off here. Your message is kept.",
+      "content": "This message holds what looks like bank details. They travel only on the proforma invoice. Edit it and take them out.",
+      "recipient": "The address in To is not on a test domain, so nothing was sent. Edit the message and change it.",
+      "limited": "Too many sends in a minute. Wait a moment, then try again.",
+      "forbidden": "You no longer have access to this.",
+      "missing": "This message is no longer there.",
+      "unknown": "No clear answer came back, so it is not known whether the message was sent. Load it again to see."
+    },
+    "save": {
+      "moved": "Someone changed this message, so your change was not saved. Your text is still here. If you press Load it again, you see their version and what you typed is lost.",
+      "content": "Take out the bank details. They travel only on the proforma invoice.",
+      "limited": "Too many requests. Wait a moment, then press Save again.",
+      "forbidden": "You no longer have access to this, so your change was not saved.",
+      "missing": "This message is no longer there, so your change was not saved.",
+      "unknown": "No clear answer came back, so it is not known whether your change was saved. Your text is still here. If you press Load it again, you see what is stored and what you typed is lost."
+    },
+    "discard": {
+      "moved": "Someone changed this message, so it was not discarded. Load it again to read the new text.",
+      "sent": "This message was already sent, so it cannot be discarded.",
+      "discarded": "This message was already discarded.",
+      "limited": "Too many requests. Wait a moment, then try again.",
+      "forbidden": "You no longer have access to this.",
+      "missing": "This message is no longer there.",
+      "unknown": "No clear answer came back, so it is not known whether the message was discarded. Load it again to see."
+    },
+    "create": {
+      "cap": "Five messages are already open for this order. Send or discard one of them first.",
+      "refused": "The AI may not write this message: your access, or the rule on what may be sent to an AI provider, refuses it.",
+      "forbidden": "You no longer have access to this.",
+      "gone": "This order can no longer be opened.",
+      "content": "The AI's text was not kept, because it held a bank detail, a link or an amount.",
+      "limited": "The AI cannot be asked right now: too many requests, or today's limit of AI calls is reached.",
+      "busy": "Too many requests. Wait a moment, then try again.",
+      "provider": "The AI did not answer with a text that could be used.",
+      "unknown": "No clear answer came back, so it is not known whether the message was started. Look at the list before you try again.",
+      "other": "The message could not be started."
+    }
+  }
+}

@@ -89,3 +89,35 @@ describe("the run of one question", () => {
     });
   });
 });
+
+describe("the places a run offers", () => {
+  it("keeps two sections of Settings as two places", () => {
+    const run = new SparkRun();
+    run.addPlace({ place: "settings", section: "help" });
+    run.addPlace({ place: "settings", section: "appearance" });
+    run.addPlace({ place: "settings", section: "help" });
+    expect(run.opens).toEqual([
+      { place: "settings", section: "help" },
+      { place: "settings", section: "appearance" },
+    ]);
+  });
+
+  it("keeps three, once each, and drops one the contract does not know", () => {
+    const run = new SparkRun();
+    expect(run.addPlace({ place: "orders" })).toBe("kept");
+    expect(run.addPlace({ place: "orders" })).toBe("kept");
+    expect(run.addPlace({ place: "order", id: "https://example.test/" })).toBe(
+      "invalid",
+    );
+    expect(run.addPlace({ place: "order", id: "SO-0001" })).toBe("kept");
+    expect(run.addPlace({ place: "order", id: "SO-0001", tab: "checks" })).toBe(
+      "kept",
+    );
+    expect(run.addPlace({ place: "home" })).toBe("full");
+    expect(run.opens).toEqual([
+      { place: "orders" },
+      { place: "order", id: "SO-0001" },
+      { place: "order", id: "SO-0001", tab: "checks" },
+    ]);
+  });
+});

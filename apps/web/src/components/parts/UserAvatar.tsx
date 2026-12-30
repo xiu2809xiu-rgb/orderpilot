@@ -14,13 +14,28 @@ const DECORATIVE = "";
 
 export type ImageStatus = "idle" | "loading" | "loaded" | "error";
 
+/**
+ * The sizes a person's circle is drawn at, in pixels: 36 in the side panel and
+ * in a reviewer's list, 64 for a picture that waits, 80 on the profile card.
+ */
+export type AvatarSize = 36 | 64 | 80;
+
+// The ring is the box's own border, so it stays in forced colours, and the
+// padding is the gap between it and what it holds. At 36 px the letters are 12:
+// at 14 the availability's dot came within a hair of a wide pair, such as WW
+// (availability.spec.ts measures it).
+const LOOK: Readonly<Record<AvatarSize, { circle: string; letters: string }>> =
+  {
+    36: { circle: "size-9 p-px", letters: "fs-12" },
+    64: { circle: "size-16 p-0.5", letters: "fs-20" },
+    80: { circle: "size-20 p-[3px]", letters: "fs-28" },
+  };
+
 interface UserAvatarProps {
   name: string;
   /** The id of an approved picture. Pass a pending one only where the viewer is its owner or a reviewer: the server answers 404 to anyone else. */
   pictureId?: string | null;
-  className?: string;
-  /** The size of the initials. */
-  textClassName?: string;
+  size?: AvatarSize;
   /** Tells the caller when the picture loaded or failed, so a card can say so in words. */
   onImageStatus?: (status: ImageStatus) => void;
   /**
@@ -37,30 +52,34 @@ interface UserAvatarProps {
 
 /**
  * A person's approved picture, or their initials while it loads, when it
- * fails, and when there is none. It is decoration: the name is beside it.
+ * fails, and when there is none, in the same ring. It is decoration: the name
+ * is beside it.
  */
 export function UserAvatar({
   name,
   pictureId,
-  className,
-  textClassName,
+  size = 36,
   onImageStatus,
   availability,
   showAvailable = false,
 }: UserAvatarProps) {
   const avatar = (
-    <Avatar className={cn("shrink-0", className)} aria-hidden="true">
+    <Avatar
+      className={cn("border-2 border-(--avatar-ring)", LOOK[size].circle)}
+      aria-hidden="true"
+    >
       {pictureId ? (
         <AvatarImage
           src={profilePictureImagePath(pictureId)}
           alt={DECORATIVE}
           onLoadingStatusChange={onImageStatus}
+          className="rounded-full"
         />
       ) : null}
       <AvatarFallback
         className={cn(
-          "bg-accent font-semibold text-accent-foreground",
-          textClassName,
+          "bg-(--avatar-fill) font-semibold text-(--avatar-foreground)",
+          LOOK[size].letters,
         )}
       >
         {initials(name)}

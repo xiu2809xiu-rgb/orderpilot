@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { HoldButton } from "@/components/common/HoldButton";
 import { Alert, AlertDescription } from "@/components/kit/Alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,14 +17,16 @@ import { useRestoreFocus } from "@/lib/useRestoreFocus";
 
 /**
  * The one question before an upload is deleted. Cancel takes focus, so Enter
- * never deletes, and Escape cancels. It says what goes at once and what does
- * not, in the words of ADR 0090. A failure stays in the dialog with its trace
- * id, and the button to try again is the same one.
+ * never deletes, Escape cancels, and the button that deletes is held (ADR 0124).
+ * It says what goes at once and what does not, in the words of ADR 0090. A
+ * failure stays in the dialog with its trace id, and the button to try again is
+ * the same one.
  */
 export function DeleteUploadDialog({
   open,
   working,
   pending,
+  again,
   error,
   onCancel,
   onDelete,
@@ -32,6 +35,8 @@ export function DeleteUploadDialog({
   /** A job may still be running for it. */
   working: boolean;
   pending: boolean;
+  /** A try has failed since the dialog opened. */
+  again: boolean;
   error: unknown;
   onCancel: () => void;
   onDelete: () => void;
@@ -85,18 +90,12 @@ export function DeleteUploadDialog({
           >
             {t("delete.cancel")}
           </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={pending}
-            onClick={onDelete}
+          <HoldButton
+            progress={pending ? "working" : "idle"}
+            onConfirm={onDelete}
           >
-            {pending
-              ? t("delete.deleting")
-              : error !== null
-                ? t("delete.retry")
-                : t("delete.confirm")}
-          </Button>
+            {again ? t("delete.retry") : t("delete.confirm")}
+          </HoldButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -16,6 +16,7 @@ export interface TermLine {
  * or focuses a word, so the pages that show words carry none of the tooltip's
  * code until then. Its anchor is an empty box over the word, so the word
  * itself is never given to the tooltip and is not remounted when this arrives.
+ * It is not visible, so nothing lies over the word for a check of contrast.
  * A label with several words says each one, led by the word.
  */
 export default function TermTipBody({
@@ -39,7 +40,7 @@ export default function TermTipBody({
         <span
           aria-hidden="true"
           tabIndex={-1}
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none invisible absolute inset-0"
         />
       </TooltipTrigger>
       <TooltipContent

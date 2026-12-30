@@ -11,6 +11,7 @@ import {
 } from "vitest";
 import i18n from "@/i18n";
 import { logout } from "@/lib/api/auth";
+import { anyFormDirty, discardUnsaved } from "@/lib/dirty-forms";
 import { DRAFT_MAX_AGE_MS, draftKey } from "@/lib/draft-store";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
@@ -62,6 +63,27 @@ async function typeAndWaitForDraft(
 }
 
 describe("drafts", () => {
+  it("are gone once the person agreed to lose what they typed", async () => {
+    const {
+      user: { id },
+    } = signInAs("SUPPORT");
+    const first = renderInRouter(<KitForm />);
+    await typeAndWaitForDraft(id, LABELS.customerPo, "CPO-1");
+
+    act(() => {
+      discardUnsaved();
+    });
+    expect(box(LABELS.customerPo)).toHaveValue("");
+    first.unmount();
+    expect(stored(id)).toBeNull();
+
+    renderInRouter(<KitForm />);
+    expect(
+      await screen.findByRole("textbox", { name: LABELS.customerPo }),
+    ).toHaveValue("");
+    expect(screen.queryByText(/Draft restored./)).toBeNull();
+  });
+
   it("come back after a remount, with a notice and a way out", async () => {
     const {
       user: { id },
@@ -80,6 +102,25 @@ describe("drafts", () => {
     expect(box(LABELS.customerPo)).toHaveValue("");
     expect(stored(id)).toBeNull();
     expect(screen.queryByText("Draft restored.")).toBeNull();
+  });
+
+  it("are unsaved changes from the moment they are back, before anything more is typed", async () => {
+    const {
+      user: { id },
+    } = signInAs("SUPPORT");
+    const first = renderInRouter(<KitForm />);
+    await typeAndWaitForDraft(id, LABELS.customerPo, "CPO-1");
+    first.unmount();
+    expect(anyFormDirty()).toBe(false);
+
+    renderInRouter(<KitForm />);
+    await screen.findByText(/Draft restored./);
+    expect(anyFormDirty()).toBe(true);
+    act(() => {
+      discardUnsaved();
+    });
+    expect(box(LABELS.customerPo)).toHaveValue("");
+    expect(stored(id)).toBeNull();
   });
 
   it("leave no errors behind when discarded over fields that show them", async () => {

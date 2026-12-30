@@ -23,6 +23,10 @@
       "state": "State",
       "opened": "Opened"
     },
+    "impact": {
+      "blocks": "Blocks",
+      "warns": "Warns"
+    },
     "state": {
       "OPEN": "Open",
       "RESOLVED": "Resolved"

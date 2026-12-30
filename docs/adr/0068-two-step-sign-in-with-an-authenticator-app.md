@@ -1,7 +1,8 @@
 # ADR 0068: Two-step sign-in with an authenticator app
 
-- **Status:** Proposed. Sessions and the sign-in page are area 1's, so Richie accepts or declines it in review. Angelyn co-owns the auth code and is asked to review it.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn co-owns the auth code, and that review is still asked. The repository has been public since [ADR 0083](0083-the-repository-is-public-again.md) and the author in decision 12 was not asked: [#689](https://github.com/xiu2809xiu-rgb/orderpilot/issues/689) checks the field against its source.
 - **Date:** 2026-11-24
+- **Amended:** 27 Dec 2026 ([#724](https://github.com/xiu2809xiu-rgb/orderpilot/issues/724)) by [ADR 0115](0115-settings-is-a-card-of-sections-and-a-note-stands-where-it-matters.md): decisions 7 and 14. The sentence about the demo sign-in stands in the dialog that turns two-step on, and the card has no footnote.
 - **Story:** [#380](https://github.com/xiu2809xiu-rgb/orderpilot/issues/380)
 
 ## Context

@@ -66,11 +66,13 @@ describe("badges", () => {
     );
   });
 
-  it("names the classification level for assistive technology", () => {
+  it("says the classification level in words, for a screen reader with what it is about", () => {
     render(<ClassificationBadge level="restricted" />);
-    expect(
-      screen.getByLabelText("Classification: Restricted"),
-    ).toBeInTheDocument();
+    const badge = screen.getByText("Restricted");
+    expect(badge).toHaveTextContent(/^Classification: Restricted$/);
+    // An element with no role may not carry a label: some readers skip it.
+    expect(badge).not.toHaveAttribute("aria-label");
+    expect(screen.getByText("Classification:")).toHaveClass("sr-only");
   });
 });
 
@@ -225,6 +227,19 @@ describe("page layout and states", () => {
     expect(within(card).getByRole("button", { name: "Add" })).toBeVisible();
   });
 
+  it("names the samples beside the count of a list, and never adds them to it", () => {
+    const { rerender } = render(
+      <PageHeader title="Exceptions" total={2} samples={13} />,
+    );
+    expect(screen.getByText("2 records")).toBeInTheDocument();
+    expect(screen.getByText("13 samples")).toBeVisible();
+    rerender(<PageHeader title="Exceptions" total={1} samples={1} />);
+    expect(screen.getByText("1 record")).toBeInTheDocument();
+    expect(screen.getByText("1 sample")).toBeVisible();
+    rerender(<PageHeader title="Customers" total={64} />);
+    expect(screen.queryByText(/sample/)).toBeNull();
+  });
+
   it("puts the one primary last in the head, as a link with its N hint when it has an href", () => {
     render(
       <MemoryRouter>
@@ -248,6 +263,8 @@ describe("page layout and states", () => {
     expect(link).toHaveAttribute("href", "/orders/new");
     expect(link).toHaveAttribute("aria-keyshortcuts", "N");
     expect(link).toHaveTextContent(/N$/);
+    // The hint is as clear as the name: at 80% it was under 4.5:1 (#737).
+    expect(within(link).getByText("N").className).not.toContain("opacity");
     expect(link.dataset.variant).toBe("default");
     const actions = link.parentElement;
     expect(actions?.lastElementChild).toBe(link);

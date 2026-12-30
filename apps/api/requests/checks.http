@@ -47,6 +47,8 @@ GET {{baseUrl}}/api/v1/tracker/orders/SO-0001
 GET {{baseUrl}}/api/v1/exceptions?page=1&pageSize=25
 ###
 GET {{baseUrl}}/api/v1/exceptions?state=RESOLVED
+### Only those of stored orders: what the menu counts. None until a check runs on a stored order.
+GET {{baseUrl}}/api/v1/exceptions?state=OPEN&source=stored
 
 ### Spectra's five measures, as mock lab estimates, with twelve weekly values and a target each.
 GET {{baseUrl}}/api/v1/insights/kpis

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useFormState, useWatch } from "react-hook-form";
 import { useMasterDataAvailableStock } from "@/lib/api/generated/endpoints/master-data/master-data";
+import { itemsOn } from "./lineFacts";
 import {
   setLineFigures,
   type LineFigures,
@@ -29,11 +30,7 @@ export function LineAvailability({
 }) {
   const lines = useWatch({ control: form.control, name: "lines" });
   const { isSubmitting } = useFormState({ control: form.control });
-  const itemNos = [
-    ...new Set(lines.flatMap((line) => (line.item ? [line.item.number] : []))),
-  ]
-    .sort()
-    .join(",");
+  const itemNos = itemsOn(lines);
   const stock = useMasterDataAvailableStock(
     { itemNos },
     {

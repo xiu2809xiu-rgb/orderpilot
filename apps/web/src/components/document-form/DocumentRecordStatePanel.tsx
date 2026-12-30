@@ -1,23 +1,21 @@
 import { SearchX } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import {
-  EmptyState,
-  ErrorPanel,
-  LoadingState,
-  PermissionDenied,
-} from "@/components/common";
-import type { DocumentRecordState } from "./types";
+import { EmptyState, ErrorPanel, PermissionDenied } from "@/components/common";
+import { DocumentBones } from "./DocumentBones";
+import type { DocumentRecordState, SectionTitles } from "./types";
 
-/** The record-level states, drawn from the same pieces the lists use. */
+/** The record-level states: the form's own shape while it loads, and the pieces the lists use. */
 export function DocumentRecordStatePanel({
   state,
+  titles,
 }: {
   state: DocumentRecordState;
+  titles: SectionTitles | undefined;
 }) {
   const { t } = useTranslation("document-form");
   switch (state.kind) {
     case "loading":
-      return <LoadingState lines={6} />;
+      return <DocumentBones notices={state.notices ?? false} titles={titles} />;
     case "error":
       return (
         <ErrorPanel

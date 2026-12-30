@@ -15,6 +15,11 @@ export type MasterDataVendor200DataOpenPurchaseOrdersItem = {
   /** @minLength 1 */
   expectedReceiptDate: string;
   /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  daysOverdue: number;
+  /**
      * @minimum 1
      * @maximum 9007199254740991
      */

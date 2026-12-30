@@ -5,6 +5,7 @@ import { formatDay } from "@/lib/format";
 import { orderHref } from "../home/homeLinks";
 import { FoldedFacts } from "./FoldedFacts";
 import { HeldAtCell } from "./HeldAtCell";
+import { orderBlocks } from "./orderBlocks";
 import { foldedAt, type Fit } from "./orderFit";
 import { OrderCell } from "./OrderCell";
 import { AgeCell, DocsCell, StockCell, ValueCell } from "./OrderFigures";
@@ -67,10 +68,10 @@ export function orderColumns({
   const day = (value: string | null) =>
     value ? formatDay(value) : t("cells.notSet");
   const folded = foldedAt(fit);
+  const blocks = orderBlocks(fit);
   // The tracker has answered for this row only when it is not down and the
-  // row is not one it never heard of (a draft, a void order, or a submitted
-  // one no team holds): DocsCell.tsx's `answered` prop, read the same way
-  // here and in FoldedFacts.tsx.
+  // row is not one it never heard of (any order entered here): DocsCell's
+  // `answered` prop, read the same way here and in FoldedFacts.tsx.
   const answered = (row: OrderRow) => !trackerMissing && !isUntracked(row);
   return [
     {
@@ -103,6 +104,7 @@ export function orderColumns({
           />
         );
       },
+      placeholder: blocks.orderNo,
       exportValue: (row) => row.orderNo,
       sortable: true,
       hideable: false,
@@ -149,6 +151,7 @@ export function orderColumns({
           hideLate={ageColumnShown}
         />
       ),
+      placeholder: blocks.step,
       exportValue: (row) => row.status?.label ?? row.workflowStatus ?? "",
       sortable: true,
     },
@@ -181,7 +184,7 @@ export function orderColumns({
     {
       // Folded at every width too, the same as heldAt above: not offered in
       // the Columns menu, which could not turn on a column that never
-      // draws. SortMenu.tsx sorts by it without needing its own header.
+      // draws. filters/SortField.tsx sorts by it without a header of its own.
       id: "shipmentDate",
       header: t("columns.shipDate"),
       cell: (row) => day(row.shipmentDate),

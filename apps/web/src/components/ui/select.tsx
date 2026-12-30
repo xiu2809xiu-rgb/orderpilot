@@ -1,11 +1,19 @@
 // From shadcn/ui (new-york), adapted to our tokens. The default trigger is the
-// height of Input; size "sm" fits a filter bar or a form's compact grid. On a
-// touch screen each option row is 44 px tall, as the warehouse tablets need.
+// height of Input; size "sm" fits a filter bar or a form's compact grid. A page
+// that wants a plain choice from a few takes SelectMenu (components/common),
+// which is built on this.
 import type * as React from "react";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { CONTROL_SKIN } from "./controlSkin";
+import {
+  MENU_CARD,
+  MENU_EDGE,
+  MENU_PAD,
+  MENU_ROW,
+  MENU_ROW_FOCUS,
+} from "./menuSkin";
 
 function Select({
   ...props
@@ -38,8 +46,12 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-full items-center justify-between gap-2 rounded-md px-3 py-1 text-sm whitespace-nowrap data-[placeholder]:text-muted-foreground data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2",
+        // m-0: inside a form Radix puts a hidden select after this button, so
+        // a column that spaces all but its last child would push it apart.
+        "m-0 flex w-full items-center justify-between gap-2 rounded-md px-3 py-1 text-sm whitespace-nowrap data-[placeholder]:text-muted-foreground data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2",
         CONTROL_SKIN,
+        // No ring after a choice with the mouse, until a key is used (lib/pointing.ts).
+        "in-data-pointing:focus-visible:border-input in-data-pointing:focus-visible:ring-0",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
         className,
       )}
@@ -48,9 +60,9 @@ function SelectTrigger({
       {children}
       <SelectPrimitive.Icon asChild>
         {/* -me-0.5: the chevron has 4 px of empty box on its right, so its
-            ink ended 16 px from the edge; this matches the data table's
-            selects (14 px) and keeps the trigger's width (an icon's margin
-            comes out of the trigger's padding, not its size). */}
+            ink ended 16 px from the edge, where the words begin 12 px from
+            theirs. The margin comes out of the padding, so the trigger keeps
+            its width. */}
         <ChevronDown className="-me-0.5 size-4 opacity-50" aria-hidden="true" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
@@ -61,6 +73,7 @@ function SelectContent({
   className,
   children,
   position = "popper",
+  collisionPadding = MENU_EDGE,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
   return (
@@ -68,8 +81,12 @@ function SelectContent({
       <SelectPrimitive.Content
         data-slot="select-content"
         position={position}
+        collisionPadding={collisionPadding}
         className={cn(
-          "relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          MENU_CARD,
+          // Ten rows, so the nine roles and their "any" are all in sight. A
+          // longer list has an arrow at the end where it goes on.
+          "relative max-h-[min(24rem,var(--radix-select-content-available-height))] max-w-(--radix-select-content-available-width) origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto",
           position === "popper" &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           className,
@@ -79,7 +96,7 @@ function SelectContent({
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
           className={cn(
-            "p-1",
+            MENU_PAD,
             position === "popper" &&
               "h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1",
           )}
@@ -99,7 +116,7 @@ function SelectLabel({
   return (
     <SelectPrimitive.Label
       data-slot="select-label"
-      className={cn("px-2 py-1.5 text-xs text-muted-foreground", className)}
+      className={cn("px-2.5 py-1.5 text-xs text-muted-foreground", className)}
       {...props}
     />
   );
@@ -114,12 +131,15 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm pointer-coarse:min-h-11 outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        MENU_ROW,
+        MENU_ROW_FOCUS,
+        // The chosen row is said twice: its words are heavier and a tick stands at its end.
+        "w-full pr-9 data-[state=checked]:font-medium",
         className,
       )}
       {...props}
     >
-      <span className="absolute right-2 flex size-3.5 items-center justify-center">
+      <span className="absolute right-2.5 flex size-4 items-center justify-center text-primary">
         <SelectPrimitive.ItemIndicator>
           <Check className="size-4" aria-hidden="true" />
         </SelectPrimitive.ItemIndicator>
@@ -136,7 +156,10 @@ function SelectSeparator({
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      className={cn("pointer-events-none -mx-1 my-1 h-px bg-border", className)}
+      className={cn(
+        "pointer-events-none -mx-1.5 my-1.5 h-px bg-border",
+        className,
+      )}
       {...props}
     />
   );

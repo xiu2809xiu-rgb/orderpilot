@@ -10,6 +10,7 @@ import {
   trackerOrderSchema,
   type ExceptionQuery,
   type TrackerQuery,
+  type UnmaskedCheckException,
 } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { SAMPLE_STEPS } from "./domain/mock-status.js";
@@ -292,6 +293,49 @@ describe("the exceptions queue over mock data", () => {
       .list({ page: 1, pageSize: 50 })
       .items.map((e) => e.openedAt);
     expect(times).toEqual([...times].sort().reverse());
+  });
+
+  it("holds samples only today, so there is no stored exception to count (#703)", () => {
+    const all = exceptions.list({ page: 1, pageSize: 200 });
+    expect(all.total).toBeGreaterThan(0);
+    expect(all.samples).toBe(all.total);
+    const stored = exceptions.list({
+      page: 1,
+      pageSize: 200,
+      source: "stored",
+    });
+    expect(stored).toMatchObject({ items: [], total: 0, samples: all.total });
+  });
+
+  it("counts an exception on a stored order as soon as the repository holds one", () => {
+    const [sample] = repo.exceptions();
+    if (!sample) throw new Error("The dataset has no exceptions");
+    const real: UnmaskedCheckException = {
+      ...sample,
+      id: "stored-1",
+      orderNo: "SO-20261227-0001",
+      state: "OPEN",
+    };
+    const queue = new ExceptionsService({
+      exceptions: () => [...repo.exceptions(), real],
+    } as unknown as MockChecksRepository);
+    const stored = queue.list(
+      { page: 1, pageSize: 25, source: "stored" },
+      "MANAGEMENT",
+    );
+    expect(stored.items.map((e) => e.id)).toEqual(["stored-1"]);
+    expect(stored.total).toBe(1);
+    const samples = queue.list(
+      { page: 1, pageSize: 25, source: "sample" },
+      "MANAGEMENT",
+    );
+    expect(samples.total).toBe(samples.samples);
+    expect(samples.items.map((e) => e.id)).not.toContain("stored-1");
+    const search = queue.list(
+      { page: 1, pageSize: 25, search: "SO-20261227-0001" },
+      "MANAGEMENT",
+    );
+    expect(search).toMatchObject({ total: 1, samples: 0 });
   });
 });
 

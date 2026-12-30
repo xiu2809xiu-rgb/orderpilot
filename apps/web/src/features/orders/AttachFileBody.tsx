@@ -1,4 +1,3 @@
-import { Loader2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertAction, AlertTitle } from "@/components/kit/Alert";
 import { FileDropzone } from "@/components/kit/FileDropzone";
@@ -16,6 +15,7 @@ import {
   type Refusal,
 } from "@/features/directions/screens/upload/uploadRules";
 import { describeError } from "@/lib/errors";
+import { ChosenFile } from "./ChosenFile";
 import type { AttachState } from "./useAttachFile";
 
 interface AttachFileBodyProps {
@@ -33,8 +33,8 @@ interface AttachFileBodyProps {
 }
 
 /**
- * What the Attach dialog holds: the drop zone, the statement of what the file
- * is, and what became of the last try. The upload's own answers are the Upload
+ * What the Attach dialog holds: the drop zone or the file that was chosen, the
+ * statement of what the file is, and what became of the last try. The upload's own answers are the Upload
  * screen's (its words and its trace line); the link's answers are worded here
  * from a code, and a refusal never shows the server's sentence.
  */
@@ -70,29 +70,14 @@ export function AttachFileBody({
           onFiles={onFiles}
         />
       ) : (
-        <div className="flex items-center justify-between gap-s2 rounded-md border p-s2 text-sm">
-          <p className="min-w-0 break-words">
-            <span className="font-medium">{file.name}</span>{" "}
-            <span className="numeral text-muted-foreground">
-              {t("attachments.dialog.sizeKb", {
-                size: Math.max(1, Math.round(file.size / 1024)),
-              })}
-            </span>
-          </p>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="pointer-coarse:size-11"
-            aria-label={t("attachments.dialog.remove", { name: file.name })}
-            disabled={busy}
-            onClick={() => {
-              onFile(null);
-            }}
-          >
-            <X aria-hidden="true" />
-          </Button>
-        </div>
+        <ChosenFile
+          file={file}
+          upload={upload}
+          busy={busy}
+          onRemove={() => {
+            onFile(null);
+          }}
+        />
       )}
       {refusal ? (
         <p role="alert" className="text-sm text-destructive">
@@ -103,18 +88,6 @@ export function AttachFileBody({
       ) : null}
       <OriginQuestion value={origin} onChange={onOrigin} disabled={busy} />
       <UploadOutcome state={upload} onRetry={onRetry} />
-      {attach.phase === "attaching" ? (
-        <p
-          role="status"
-          className="flex items-center gap-2 text-sm text-muted-foreground"
-        >
-          <Loader2
-            aria-hidden="true"
-            className="size-4 motion-safe:animate-spin"
-          />
-          {t("attachments.dialog.attaching")}
-        </p>
-      ) : null}
       {attach.phase === "refused" || attach.phase === "failed" ? (
         <Alert variant="destructive">
           <AlertTitle>

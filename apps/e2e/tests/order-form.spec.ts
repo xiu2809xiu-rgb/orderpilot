@@ -17,6 +17,8 @@ import {
   expectNoButton,
   expectRefused,
   apiUrl,
+  holdButton,
+  holdDown,
   signInAs,
   test,
 } from "../src/index.js";
@@ -75,7 +77,9 @@ async function createOrder(page: Page, po: string): Promise<string> {
 async function voidDraft(page: Page, orderNo: string): Promise<void> {
   await page.getByRole("button", { name: "Void", exact: true }).click();
   await page.getByRole("textbox", { name: /Reason/ }).fill("E2E clean-up");
-  await page.getByRole("button", { name: "Void order" }).click();
+  await holdDown(
+    await holdButton(page.getByRole("dialog"), "Hold to void order"),
+  );
   await expect(page.getByText(`Order ${orderNo} voided`)).toBeVisible();
   // The draft is no longer a form: the route opens the order's page, which says what became of it.
   await expect(
@@ -387,7 +391,12 @@ async function submittedOrderFor(po: string): Promise<string> {
   return draft.orderNo;
 }
 
-const SUBMITTED_NOTICE = "Submitted. No team has a task for it";
+/**
+ * Since area 2 took the handoff (prompt 019), a submitted order starts its
+ * workflow at once, with the product manager's stock check. So the notice that
+ * follows a submit names the team that holds it, and is drawn only then.
+ */
+const SUBMITTED_NOTICE = "Submitted. Held at Product manager";
 
 /** Presses Submit order on the draft's form and returns the dialog it opens. */
 async function askToSubmit(page: Page) {
@@ -456,7 +465,7 @@ test.describe("Save pressed before a lookup answers", () => {
 });
 
 test.describe("Submit an order", () => {
-  test("Support submits a draft, the page says it is submitted and no team has a task, and nothing can change it", async ({
+  test("Support submits a draft, the page says it is submitted and the product manager has it next, and nothing can change it", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -488,11 +497,13 @@ test.describe("Submit an order", () => {
       await expect(
         page.getByRole("button", { name: /^Submitted\./ }),
       ).toBeVisible();
-      // The status card says that nobody holds it, in its own words. It is
-      // found by what it holds, so no other match on the page can pass for it.
+      // The status card says where area 2's workflow has it, and who holds it.
+      // It is found by what it holds, so no other match on the page can pass for it.
       const card = page.locator("dl", { has: page.getByText("Current Stage") });
-      await expect(card.getByText("Not in the order flow")).toBeVisible();
-      await expect(card.getByText("Nobody", { exact: true })).toBeVisible();
+      await expect(card.getByText("Fields confirmed")).toBeVisible();
+      await expect(
+        card.getByText("Product manager", { exact: true }),
+      ).toBeVisible();
       await expect(
         page.getByRole("table", { name: "Lines of the order" }),
       ).toBeVisible();
@@ -506,29 +517,53 @@ test.describe("Submit an order", () => {
       }
     });
 
-    await test.step("a reload keeps the page and does not take focus again", async () => {
+    await test.step("a reload keeps the page, without the notice that only follows a submit", async () => {
       await page.reload();
-      const notice = page.getByRole("region", { name: SUBMITTED_NOTICE });
-      await expect(notice).toBeVisible();
-      await expect(notice).not.toBeFocused();
+      await expect(
+        page.getByRole("heading", { level: 1, name: orderNo }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("region", { name: SUBMITTED_NOTICE }),
+      ).toHaveCount(0);
     });
 
-    await test.step("the orders list shows it with the stage word and Nobody, and its peek says the same", async () => {
+    await test.step("the product manager has the stock check for it", async () => {
+      const tasks = await callAs(
+        "PRODUCT_MANAGER",
+        "GET",
+        "/workflows/tasks?kind=CHECK_STOCK&pageSize=200",
+      );
+      expect(tasks.status).toBe(200);
+      const rows = (tasks.body as { data: { orderNo: string | null }[] }).data;
+      expect(rows.map((row) => row.orderNo)).toContain(orderNo);
+    });
+
+    await test.step("the orders list shows its stage and who holds it, and its side panel says the same", async () => {
       await page.goto(`/orders?q=${orderNo}`);
       const row = page.getByRole("row", { name: new RegExp(orderNo) });
       await expect(row).toBeVisible();
-      await expect(row.getByText("Not in the order flow")).toBeVisible();
-      await expect(row.getByText("Nobody", { exact: true })).toBeVisible();
-      // The customer's cell opens the peek, as the orders spec does.
+      await expect(row.getByText("Fields confirmed")).toBeVisible();
+      await expect(row.getByText("Held at Product manager")).toBeVisible();
+      // The tracker does not know it, so its documents are not read, not clear.
+      await expect(
+        row.getByLabel("The tracker has not answered for this order yet."),
+      ).toBeVisible();
+      await expect(row.getByText("No issues")).toHaveCount(0);
+      // The customer's cell opens the side panel, as the orders spec does.
       await row.getByRole("cell").nth(2).click();
       const peek = page.getByRole("dialog");
       await expect(peek.getByText(orderNo)).toBeVisible();
-      // The peek says it twice, in its facts and in the journey's sentence:
-      // the facts' words are the whole of their element.
+      await expect(peek).toHaveAccessibleDescription(
+        "Waiting on Product manager",
+      );
       await expect(
-        peek.getByText("Not in the order flow", { exact: true }),
+        peek.getByText("Fields confirmed", { exact: true }),
       ).toBeVisible();
-      await expect(peek.getByText("Nobody", { exact: true })).toBeVisible();
+      // The tracker follows only the demo orders: these steps are the workflow's own.
+      await expect(peek.getByRole("tab")).toHaveCount(9);
+      await expect(
+        peek.getByRole("tab", { selected: true }),
+      ).toHaveAccessibleName("Step 2 of 9: Stock checked, Now");
       await page.keyboard.press("Escape");
       await expect(peek).toHaveCount(0);
     });
@@ -619,10 +654,15 @@ test.describe("Submit an order", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: orderNo }),
     ).toBeVisible();
-    const notice = page.getByRole("region", { name: SUBMITTED_NOTICE });
-    await expect(notice).toBeVisible();
-    // Only a role that may edit orders reads what a mistake means.
-    await expect(page.getByText(/submitted by mistake/)).toHaveCount(0);
+    // Warehouse did not submit it, so no notice follows; the status card says
+    // who holds it. Who reads what a mistake means is the notice's unit test.
+    await expect(
+      page.getByRole("region", { name: /^Submitted\./ }),
+    ).toHaveCount(0);
+    const card = page.locator("dl", { has: page.getByText("Current Stage") });
+    await expect(
+      card.getByText("Product manager", { exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole("table", { name: "Lines of the order" }),
     ).toBeVisible();
@@ -834,12 +874,19 @@ test.describe("PO versions", () => {
       await expect(rows.nth(1)).toContainText("PO version 1");
       await expect(rows.nth(1)).toContainText("Superseded");
       await expect(rows.nth(1)).toContainText("Draft started");
-      // The comparison of 1 and 2 shows the quantity, and nobody holds the order.
+      // The comparison of 1 and 2 shows the quantity. A team holds the order,
+      // so the tab does not say that nobody was told: the revised PO sent it
+      // back to the product manager's stock check.
       await expect(
         versionsTab(page).getByRole("cell", { name: /2 to 3/ }),
       ).toBeVisible();
       await expect(
         versionsTab(page).getByText(/Nobody was told about PO version 2/),
+      ).toHaveCount(0);
+      const card = page.locator("dl", { has: page.getByText("Current Stage") });
+      await expect(card.getByText("Fields confirmed")).toBeVisible();
+      await expect(
+        card.getByText("Product manager", { exact: true }),
       ).toBeVisible();
       await expect(
         page.getByRole("link", {

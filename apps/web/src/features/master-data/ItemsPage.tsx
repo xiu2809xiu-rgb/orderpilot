@@ -5,12 +5,7 @@ import {
 } from "@orderpilot/shared";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  allPages,
-  apiParams,
-  useUrlQuery,
-  type TableQuery,
-} from "@/components/common";
+import { apiParams, useUrlQuery, type TableQuery } from "@/components/common";
 import { ListPage, type ListFilter } from "@/components/list-page";
 import {
   masterDataItems,
@@ -29,6 +24,8 @@ const URL_FILTERS = {
   availability: ITEM_AVAILABILITIES,
 };
 
+const SHORT_FIRST = { columnId: "availability", direction: "asc" } as const;
+
 /** A role that cannot see prices cannot sort by them, whatever the address says. */
 function withoutPriceSort(query: TableQuery, priceHidden: boolean): TableQuery {
   return priceHidden && query.sort?.columnId === "unitPrice"
@@ -38,9 +35,12 @@ function withoutPriceSort(query: TableQuery, priceHidden: boolean): TableQuery {
 
 const ACTIONS = readOnlyActions<ItemRow>();
 
-/** Every item with its stock. Read-only, because Business Central stays the system of record. */
+/**
+ * Every item with its stock, the short ones first until the viewer sorts them.
+ * Read-only, because Business Central stays the system of record.
+ */
 export default function ItemsPage() {
-  const { t } = useTranslation("master-data");
+  const { t } = useTranslation(["master-data", "list-page", "form"]);
   const [asked, setQuery] = useUrlQuery(URL_FILTERS, { pageSize: 25 });
   // The server ignores a price sort for a role that cannot see prices, so the
   // first request may carry it. Once the rows say prices are masked, the page
@@ -50,7 +50,11 @@ export default function ItemsPage() {
     () => withoutPriceSort(asked, priceHidden),
     [asked, priceHidden],
   );
-  const params: MasterDataItemsParams = apiParams(query, ITEM_SORTABLE);
+  const params: MasterDataItemsParams = apiParams(
+    query,
+    ITEM_SORTABLE,
+    SHORT_FIRST,
+  );
   const list = useMasterDataItems(params, {
     query: { placeholderData: (previous) => previous },
   });
@@ -113,7 +117,6 @@ export default function ItemsPage() {
     <ListPage
       tableId="master-data-items"
       title={t("items.title")}
-      description={t("items.description")}
       demo="mockBusinessCentral"
       caption={t("items.caption")}
       columns={columns}
@@ -124,13 +127,8 @@ export default function ItemsPage() {
       list={list}
       filters={filters}
       actions={ACTIONS}
-      exportOptions={{
-        fileName: "items",
-        loadRows: () =>
-          allPages(async (page) =>
-            masterDataItems({ ...params, page, pageSize: 200 }),
-          ),
-      }}
+      loadPage={(page) => masterDataItems({ ...params, page, pageSize: 200 })}
+      exportOptions={{ fileName: "items" }}
       empty={{
         title: t("items.emptyTitle"),
         description: t("emptyDescription"),

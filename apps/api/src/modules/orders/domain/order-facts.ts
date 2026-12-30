@@ -24,15 +24,16 @@ export interface OrderFactsShortfall {
 /** What is late and since when, as the tracker counts it. */
 export interface OrderFactsOverdue {
   readonly daysOverdue: number;
-  readonly step: string;
+  /** The document or the piece of work that is late: "AWB", "Payment". */
+  readonly what: string;
   readonly dueDate: string;
 }
 
 /**
  * One order as everything else asks for it, whether it is a sample or a stored
  * row. Neither kind invents what it does not have: a sample has no capture
- * state, and a stored order has no owner and carries no workflow status: the
- * orders service overlays area 2's label for a submitted one (ADR 0073).
+ * state, and a stored order has no owner and carries no workflow status. The
+ * pages lay area 2's label over a submitted one with `inItsWorkflow` (ADR 0073).
  */
 export interface OrderFacts {
   readonly orderNo: string;

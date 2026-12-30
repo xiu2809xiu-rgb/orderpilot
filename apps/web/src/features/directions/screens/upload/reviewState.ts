@@ -14,14 +14,29 @@ export interface LineState {
 /** The ids of the controls of a row and a line, which focus is sent to by id. */
 export const confirmId = (field: FoundField) => `found-confirm-${field.id}`;
 export const editId = (field: FoundField) => `found-edit-${field.id}`;
+/** Save never takes focus: this one only says which button was pressed. */
+export const saveId = (field: FoundField) => `found-save-${field.id}`;
 export const reopenId = (field: FoundField) => `found-reopen-${field.id}`;
 export const dropId = (lineIndex: number) => `found-drop-${String(lineIndex)}`;
 export const restoreId = (lineIndex: number) =>
   `found-restore-${String(lineIndex)}`;
 export const CONFIRM_DOCUMENT_ID = "found-confirm-document";
+export const REOPEN_DOCUMENT_ID = "found-reopen-document";
 export const CONFIRMED_HEADING_ID = "found-confirmed-heading";
 /** Where focus goes when the only thing left is the type: the card that holds its buttons. */
 export const TYPE_CARD_ID = "document-type-card";
+/** The same for who gets paid. */
+export const PAYEE_CARD_ID = "document-payee-card";
+
+/** The id of the button whose decision is on its way, or null: there is one at a time. */
+export type Running = string | null;
+
+/** A button while a decision is on its way: a ring on the one that was pressed, and the others wait. */
+export const whileRunning = (running: Running, id: string) =>
+  ({
+    progress: running === id ? "working" : "idle",
+    disabled: running !== null && running !== id,
+  }) as const;
 
 export const isDecided = (field: FoundField) =>
   field.review.status !== "PENDING";
@@ -70,15 +85,20 @@ export const isDropped = (
   dropped: ReadonlySet<number>,
 ): boolean => field.lineIndex !== null && dropped.has(field.lineIndex);
 
-export interface Progress {
-  /** Fields that need a person, on the lines that are kept. */
-  readonly total: number;
-  readonly decided: number;
-  /** Those still undecided, in the order the list shows them. */
-  readonly left: readonly FoundField[];
-  /** Clear, optional, undecided fields that Confirm the document confirms as read. */
-  readonly asRead: number;
-  readonly lineKept: boolean;
+/**
+ * Who the document asks to be paid: still to decide, decided, or null when
+ * nobody has to say, as on every kind of document but a proforma invoice. It is
+ * `open` while a person changes the answer that stands: confirming the document
+ * then would send off the old one and drop what they typed.
+ */
+export type PayeeProgress = "left" | "open" | "decided" | null;
+
+/** Whether that question waits for the person: nobody has answered it, or they are changing the answer. */
+export const payeeWaits = (payee: PayeeProgress) =>
+  payee === "left" || payee === "open";
+
+/** The questions about the document itself, which count beside its fields. */
+export interface Questions {
   /** The type of the document is still a draft: it counts as one more thing a person must decide. */
   readonly typeLeft: boolean;
   /**
@@ -87,31 +107,51 @@ export interface Progress {
    * "0 of 10".
    */
   readonly typed: boolean;
+  readonly payee: PayeeProgress;
 }
 
-/** True when the document has a type that nobody has decided. */
-export const typeLeftOf = (
+const NO_QUESTIONS: Questions = { typeLeft: false, typed: false, payee: null };
+
+export const questionsOf = (
   classification: { decision: unknown } | null | undefined,
-) => classification?.decision === null;
+  payee: PayeeProgress,
+): Questions => ({
+  typeLeft: classification?.decision === null,
+  typed: Boolean(classification),
+  payee,
+});
+
+/** How many of those questions still wait for a person. */
+export const questionsLeft = ({ typeLeft, payee }: Questions) =>
+  Number(typeLeft) + Number(payeeWaits(payee));
+
+export interface Progress extends Questions {
+  /** Fields that need a person, on the lines that are kept. */
+  readonly total: number;
+  readonly decided: number;
+  /** Those still undecided, in the order the list shows them. */
+  readonly left: readonly FoundField[];
+  /** Clear, optional, undecided fields that Confirm the document confirms as read. */
+  readonly asRead: number;
+  readonly lineKept: boolean;
+}
 
 export function progressOf(
   fields: readonly FoundField[],
   lineStates: readonly LineState[],
-  typeLeft = false,
-  typed = typeLeft,
+  questions: Questions = NO_QUESTIONS,
 ): Progress {
   const dropped = droppedLines(lineStates);
   const kept = fields.filter((field) => !isDropped(field, dropped));
   const needing = kept.filter(needsPerson);
   const left = listOrder(needing.filter((field) => !isDecided(field)));
   return {
+    ...questions,
     total: needing.length,
     decided: needing.length - left.length,
     left,
     asRead: kept.filter((f) => !isDecided(f) && !needsPerson(f)).length,
     lineKept: kept.some((field) => field.lineIndex !== null),
-    typeLeft,
-    typed,
   };
 }
 
@@ -134,16 +174,19 @@ export const blockingWarning = (warnings: readonly string[]) =>
  * The control to focus after a decision: the next field that still needs a
  * person (after `from` in list order, then from the top), its Confirm button or
  * its Edit button when it cannot be confirmed as it stands; with none left,
- * Confirm the document.
+ * the card of a question about the document itself, then Confirm the document.
  */
 export function nextTarget(
   fields: readonly FoundField[],
   lineStates: readonly LineState[],
   from: FoundField | null,
-  typeLeft = false,
+  questions: Questions = NO_QUESTIONS,
 ): string {
   const { left } = progressOf(fields, lineStates);
-  if (left.length === 0) return typeLeft ? TYPE_CARD_ID : CONFIRM_DOCUMENT_ID;
+  if (left.length === 0) {
+    if (questions.typeLeft) return TYPE_CARD_ID;
+    return payeeWaits(questions.payee) ? PAYEE_CARD_ID : CONFIRM_DOCUMENT_ID;
+  }
   const order = listOrder(fields);
   const at = from ? order.findIndex((field) => field.id === from.id) : -1;
   const ids = new Set(left.map((field) => field.id));

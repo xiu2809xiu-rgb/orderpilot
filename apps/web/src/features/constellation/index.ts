@@ -15,7 +15,6 @@ export default defineFeature({
       icon: Orbit,
     },
   ],
-  cues: [],
   planned: true,
   Page: devOnlyPage(
     import.meta.env.DEV ? () => import("./ConstellationPage") : undefined,

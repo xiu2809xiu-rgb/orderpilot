@@ -12,6 +12,19 @@ describe("isRefusalAction", () => {
     expect(isRefusalAction("user.disabled")).toBe(false);
     expect(isRefusalAction("auth.refused.later")).toBe(false);
   });
+
+  it.each(["upload", "file", "fields", "review", "delete"])(
+    "knows what the document routes write when they refuse: %s (#756)",
+    (step) => {
+      expect(isRefusalAction(`document.${step}-refused`)).toBe(true);
+    },
+  );
+
+  it("does not take an upload, a block or a failed read for a refusal", () => {
+    for (const step of ["uploaded", "ai-blocked", "not-read", "read-failed"]) {
+      expect(isRefusalAction(`document.${step}`), step).toBe(false);
+    }
+  });
 });
 
 describe("auditEventQuerySchema", () => {

@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getPoVersionsListQueryKey } from "@/lib/api/generated/endpoints/orders/orders";
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
+import { choose, rowsOf } from "@/test/choose";
 import { server } from "@/test/server";
 import { markConfirmedFocus } from "./confirmedFocus";
 import {
@@ -123,27 +124,24 @@ describe("the Versions tab", () => {
     renderVersions();
     const from = await screen.findByLabelText("Earlier PO version");
     const to = screen.getByLabelText("Later PO version");
-    expect(from).toHaveValue("2");
-    expect(to).toHaveValue("3");
+    expect(from).toHaveTextContent(/^PO version 2$/);
+    expect(to).toHaveTextContent(/^PO version 3$/);
     await waitFor(() => {
       expect(requests.diffs).toContain("?from=2&to=3");
     });
     // The earlier one cannot be the current one, so it offers 1 and 2.
-    expect(
-      within(from)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["PO version 1", "PO version 2"]);
-    await user.selectOptions(from, "1");
-    expect(to).toHaveValue("3");
+    expect(await rowsOf(user, from)).toEqual(["PO version 1", "PO version 2"]);
+    await user.click(screen.getByRole("option", { name: "PO version 1" }));
+    expect(to).toHaveTextContent(/^PO version 3$/);
     await waitFor(() => {
       expect(requests.diffs).toContain("?from=1&to=3");
     });
     // Choosing the earlier one at the later one moves the later one up.
-    await user.selectOptions(to, "2");
-    await user.selectOptions(from, "2");
-    expect(to).toHaveValue("3");
-    expect(screen.getByLabelText("Earlier PO version")).toHaveValue("2");
+    await choose(user, to, "PO version 2");
+    expect(to).toHaveTextContent(/^PO version 2$/);
+    await choose(user, from, "PO version 2");
+    expect(to).toHaveTextContent(/^PO version 3$/);
+    expect(from).toHaveTextContent(/^PO version 2$/);
   });
 
   it("shows the differences field by field and line by line", async () => {

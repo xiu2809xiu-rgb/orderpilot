@@ -1,4 +1,5 @@
-import { lazy } from "react";
+import type { SalesOrderDetail } from "@orderpilot/shared";
+import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useParams } from "react-router";
 import { usePageCrumb } from "@/app/shell/pageCrumb";
 import { OrderNotFound } from "@/features/directions/screens/order/OrderNotFound";
@@ -7,12 +8,9 @@ import {
   isOrderNo,
 } from "@/features/directions/screens/order/orderNumber";
 import { OrderPage } from "@/features/directions/screens/order/OrderPage";
-import { OrderSkeleton } from "@/features/directions/screens/order/OrderSkeleton";
 import { useOrdersOne } from "@/lib/api/generated/endpoints/orders/orders";
 import { hasPermission, useSessionStore } from "@/stores/session";
-
-// The form and its grid are needed only while an order is still being entered.
-const DraftOrderPage = lazy(() => import("./DraftOrderPage"));
+import { useDraftPage } from "./useDraftPage";
 
 /**
  * One order, at /orders/:orderNo. A draft is still being entered, so a role
@@ -24,6 +22,14 @@ const DraftOrderPage = lazy(() => import("./DraftOrderPage"));
  * the API, which would only answer with a validation error and a pointless retry.
  */
 export default function OrderRoute() {
+  // Every word file of the order page (app/pageWords.test.ts).
+  useTranslation([
+    "directions-orders",
+    "directions-parts",
+    "directions-home",
+    "home",
+    "list-page",
+  ]);
   const { orderNo: typed = "" } = useParams();
   const { search, hash } = useLocation();
   const orderNo = canonicalOrderNo(typed);
@@ -35,14 +41,19 @@ export default function OrderRoute() {
   );
   // The order page reads the same order, so this request is made once.
   const order = useOrdersOne(orderNo, { query: { enabled: valid } });
+  const hasForm = (record: SalesOrderDetail) =>
+    mayEdit && record.captureState === "draft";
+  const record = order.data?.data;
+  const DraftOrderPage = useDraftPage(
+    record && hasForm(record) ? record : null,
+  );
   // The router redirects before this renders; this covers a page rendered without it.
   if (valid && orderNo !== typed) {
     return <Navigate replace to={`/orders/${orderNo}${search}${hash}`} />;
   }
   if (!valid) return <OrderNotFound orderNo={typed} />;
-  if (order.isPending) return <OrderSkeleton />;
-  if (mayEdit && order.data?.data.captureState === "draft") {
-    return <DraftOrderPage />;
-  }
-  return <OrderPage key={orderNo} orderNo={orderNo} />;
+  if (DraftOrderPage) return <DraftOrderPage />;
+  // The order page draws the one placeholder of both, from the first moment
+  // until it is known which of them comes and all of it is here.
+  return <OrderPage key={orderNo} orderNo={orderNo} isElsewhere={hasForm} />;
 }
