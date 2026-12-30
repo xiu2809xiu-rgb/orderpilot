@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param, Query } from "@nestjs/common";
+import { Controller, Get, Header, Inject, Param, Query } from "@nestjs/common";
 import {
   ApiOkResponse,
   ApiOperation,
@@ -13,10 +13,15 @@ import {
   type TrackerQuery,
 } from "@orderpilot/shared";
 import { z } from "zod";
-import { RequirePermission } from "../../auth/decorators.js";
+import type { AuthContext } from "../../auth/auth-context.js";
+import { Auth, RequirePermission } from "../../auth/decorators.js";
 import { openApiQuery, openApiSchema } from "../../common/openapi.js";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
 import { TrackerService } from "./tracker.service.js";
+
+// The list is masked for the role of the person asking (#291), so a copy kept
+// for one person must never be shown to another.
+const NO_STORE = "no-store";
 
 @ApiTags("Tracker")
 @Controller("tracker")
@@ -27,16 +32,18 @@ export class TrackerController {
 
   @Get("orders")
   @RequirePermission("tracker.read")
+  @Header("Cache-Control", NO_STORE)
   @ApiOperation({
     summary:
-      "The order tracker: status, owner and overdue flags, a page at a time. Mock data",
+      "The order tracker: status, owner and overdue flags, a page at a time, each order's value masked for the role asking. Mock data",
   })
   @openApiQuery(trackerQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(trackerListSchema) })
   async list(
     @Query(new ZodValidationPipe(trackerQuerySchema)) query: TrackerQuery,
+    @Auth() auth: AuthContext,
   ) {
-    const page = await this.tracker.list(query);
+    const page = await this.tracker.list(query, auth.user.role);
     return {
       data: page.items,
       meta: {

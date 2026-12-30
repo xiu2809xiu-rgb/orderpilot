@@ -450,12 +450,10 @@ describe("customers over the mock", () => {
         expect(overdue?.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(String(overdue?.dueDate) < dataset.asOf).toBe(true);
       }
-      const late = await tracker.list({
-        page: 1,
-        pageSize: 200,
-        search: row.no,
-        overdue: "true",
-      });
+      const late = await tracker.list(
+        { page: 1, pageSize: 200, search: row.no, overdue: "true" },
+        "SUPPORT",
+      );
       expect(late.total).toBe(row.overdueOrders);
     }
   });
@@ -494,11 +492,10 @@ describe("customers over the mock", () => {
   });
 
   it("says what is late in the words of the tracker", async () => {
-    const list = await tracker.list({
-      page: 1,
-      pageSize: 200,
-      overdue: "true",
-    });
+    const list = await tracker.list(
+      { page: 1, pageSize: 200, overdue: "true" },
+      "SUPPORT",
+    );
     expect(list.total).toBeGreaterThan(0);
     for (const entry of list.items) {
       const { orders } = await service.customer(entry.customerNo, "SUPPORT");

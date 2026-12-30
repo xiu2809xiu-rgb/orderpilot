@@ -3,6 +3,7 @@ import {
   type MaskedField,
   type Permission,
   type Role,
+  type TrackerOrder,
   type WorkflowTask,
 } from "@orderpilot/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -132,7 +133,8 @@ export const FLOW = {
   })),
 };
 
-export const OVERDUE_ORDER = {
+/** A tracker row as the server sends it to a role that may see prices (#291). */
+export const OVERDUE_ORDER: TrackerOrder = {
   orderNo: "SO-0045",
   externalDocumentNo: "EXT-1",
   customerNo: "C-0001",
@@ -143,7 +145,7 @@ export const OVERDUE_ORDER = {
   openExceptions: 1,
   shipmentDate: null,
   orderDate: "2026-10-01",
-  amount: "31406.97",
+  amount: price("31406.97"),
   currencyCode: "USD",
 };
 
