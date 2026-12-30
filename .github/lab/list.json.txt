@@ -1,0 +1,170 @@
+[
+ {
+  "id": 1,
+  "file": "apps/web/src/components/common/useLeavingChips.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/chips.test.tsx"
+  ],
+  "from": 1401,
+  "to": 1435,
+  "put": "    if (prefersReducedMotion()) {",
+  "line": 36,
+  "what": "no picture of a cleared pill",
+  "was": "    if (!prefersReducedMotion()) {"
+ },
+ {
+  "id": 2,
+  "file": "apps/web/src/components/common/useLeavingChips.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.chips.test.tsx"
+  ],
+  "from": 1401,
+  "to": 1435,
+  "put": "    if (prefersReducedMotion()) {",
+  "line": 36,
+  "what": "no picture of a cleared pill in Orders",
+  "was": "    if (!prefersReducedMotion()) {"
+ },
+ {
+  "id": 3,
+  "file": "apps/web/src/features/directions/screens/upload/UploadScreen.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 3242,
+  "to": 3288,
+  "put": "sending !== null",
+  "line": 67,
+  "what": "the form goes at once",
+  "was": "useLongerThan(sending !== null, CARD_AFTER_MS)"
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx"
+  ],
+  "from": 1114,
+  "to": 1147,
+  "put": "busy",
+  "line": 32,
+  "what": "the bar comes at once",
+  "was": "useLongerThan(busy, BAR_AFTER_MS)"
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/features/directions/spark/orb/SparkOrb.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/spark/orb/SparkOrb.test.tsx"
+  ],
+  "from": 3012,
+  "to": 3024,
+  "put": "0",
+  "line": 81,
+  "what": "the CSS orb goes before the fade is over",
+  "was": "FADE_MS + 20"
+ },
+ {
+  "id": 6,
+  "file": "apps/web/src/app/two-step/useCodeAttempt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/signin/SignInForm.twoStep.test.tsx"
+  ],
+  "from": 2647,
+  "to": 2675,
+  "put": "      setState(\"input\");",
+  "line": 80,
+  "what": "nothing says that a code is checked at the sign-in",
+  "was": "      setState(\"verifying\");"
+ },
+ {
+  "id": 7,
+  "file": "apps/web/src/app/two-step/useCodeAttempt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/pages/settings/TwoStepDisableDialog.test.tsx"
+  ],
+  "from": 2647,
+  "to": 2675,
+  "put": "      setState(\"input\");",
+  "line": 80,
+  "what": "nothing says that a code is checked in Settings",
+  "was": "      setState(\"verifying\");"
+ },
+ {
+  "id": 8,
+  "file": "apps/web/src/app/shell/PaletteNotices.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/shell/PaletteSearch.test.tsx"
+  ],
+  "from": 1537,
+  "to": 1578,
+  "put": "{lookedUp && !searching && count === 0 ? (",
+  "line": 47,
+  "what": "no row while it searches",
+  "was": "{lookedUp && searching && count === 0 ? ("
+ },
+ {
+  "id": 9,
+  "file": "apps/web/src/features/orders/DuplicateNotice.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/NewOrderPage.revision.test.tsx"
+  ],
+  "from": 3164,
+  "to": 3204,
+  "put": "aria-busy={undefined}",
+  "line": 92,
+  "what": "the state being read is not marked as such",
+  "was": "aria-busy={existing?.kind === \"reading\"}"
+ },
+ {
+  "id": 10,
+  "file": "apps/web/src/test/holdTimers.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/test/holdTimers.test.ts"
+  ],
+  "from": 1015,
+  "to": 1051,
+  "put": "run(...given);",
+  "line": 27,
+  "what": "a timer that was called off runs",
+  "was": "if (!dropped.has(id)) run(...given);"
+ },
+ {
+  "id": 11,
+  "file": "apps/web/src/test/holdTimers.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/test/holdTimers.test.ts"
+  ],
+  "from": 877,
+  "to": 930,
+  "put": "if (after !== ms && after !== ms + 1) return start(run, after, ...given);",
+  "line": 23,
+  "what": "another timer is held as well",
+  "was": "if (after !== ms) return start(run, after, ...given);"
+ },
+ {
+  "id": 12,
+  "file": "apps/web/src/test/holdTimers.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/test/holdTimers.test.ts"
+  ],
+  "from": 1345,
+  "to": 1366,
+  "put": "if (kept < 0) throw",
+  "line": 42,
+  "what": "nothing waited that long and nobody says so",
+  "was": "if (kept === 0) throw"
+ }
+]
