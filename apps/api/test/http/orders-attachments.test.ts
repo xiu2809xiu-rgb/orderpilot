@@ -110,8 +110,8 @@ describe("files attached to an order", () => {
     const id = await upload(support);
     expect((await attach(null, order.orderNo, id)).status).toBe(401);
     const before = (await rowsOf("auth.permission.refused")).length;
-    // Product Manager edits orders but never uploads; Warehouse does neither.
-    for (const role of ["PRODUCT_MANAGER", "WAREHOUSE", "AUDITOR"] as Role[]) {
+    // Product Manager edits orders but never uploads; the other two do neither.
+    for (const role of ["PRODUCT_MANAGER", "WAREHOUSE", "FINANCE"] as Role[]) {
       const browser = await demoSignIn(t, role);
       const res = await attach(browser, order.orderNo, id);
       expect(res.status, role).toBe(403);

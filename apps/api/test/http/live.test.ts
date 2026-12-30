@@ -106,7 +106,7 @@ describe("GET /live over HTTP", () => {
     });
 
     it("starts at once, stays open and carries what keeps a proxy from holding it back", async () => {
-      const page = await opened(await signIn("AUDITOR"));
+      const page = await opened(await signIn("LOGISTICS"));
       expect(page.headers.get("content-type")).toBe(
         "text/event-stream; charset=utf-8",
       );

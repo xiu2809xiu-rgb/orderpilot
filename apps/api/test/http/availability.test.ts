@@ -86,7 +86,7 @@ describe("availability", () => {
       expect(await repository.find(idOf(support))).toBeNull();
     });
 
-    it.each(["SYSTEM_ADMIN", "AUDITOR"] as const)(
+    it.each(["SYSTEM_ADMIN", "LOGISTICS"] as const)(
       "lets %s, a role with few permissions, set its own and look up ids",
       async (role: Role) => {
         const person = await demoSignIn(t, role);

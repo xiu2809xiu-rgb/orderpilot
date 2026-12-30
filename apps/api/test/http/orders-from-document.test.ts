@@ -357,13 +357,13 @@ describe("an order made from a confirmed customer PO", () => {
   });
 
   describe("who may ask, and what each routes answers", () => {
-    it("refuses Warehouse and Auditor with 403 and leaves no audit row that names the document and no change to it", async () => {
+    it("refuses Warehouse and System admin with 403 and leaves no audit row that names the document and no change to it", async () => {
       const { id } = await confirmed();
       const rowBefore = await prismaOf(t).document.findUniqueOrThrow({
         where: { id },
       });
       const eventsBefore = (await auditEvents(t)).length;
-      for (const role of ["WAREHOUSE", "AUDITOR"] as const) {
+      for (const role of ["WAREHOUSE", "SYSTEM_ADMIN"] as const) {
         const other = await demoSignIn(t, role);
         const res = await call(t, other, "get", orderFromDocumentPath(id));
         expect(res.status, role).toBe(403);

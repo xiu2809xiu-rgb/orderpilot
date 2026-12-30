@@ -356,8 +356,8 @@ describe("reviewing profile pictures", () => {
     });
     expect(refusalOf(rejectApproved.body)).toBe("already_approved");
 
-    const other = await as("AUDITOR");
-    const second = await sent(other);
+    const other = await as("FINANCE");
+    const second = await sent(other, 184);
     expect(
       (await act(reviewer, second.id, "reject", { reasonCode: "offensive" }))
         .status,
@@ -376,8 +376,8 @@ describe("reviewing profile pictures", () => {
   });
 
   it("approving a replaced picture answers 409 replaced and approves nothing", async () => {
-    const owner = await as("MANAGEMENT");
-    const first = await sent(owner);
+    const owner = await as("WAREHOUSE");
+    const first = await sent(owner, 168);
     const second = await sent(owner, 176);
     const res = await act(reviewer, first.id, "approve");
     expect(res.status).toBe(409);
@@ -440,7 +440,7 @@ describe("reviewing profile pictures", () => {
 
   it("leaves a rejected picture's object for the sweep when its delete fails, and the next review commit deletes it and audits the sweep", async () => {
     const storage = t.app.get(ObjectStorage);
-    const owner = await as("AUDITOR");
+    const owner = await as("APPROVER");
     const failed = await sent(owner, 216);
     const spy = vi
       .spyOn(storage, "delete")

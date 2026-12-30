@@ -120,7 +120,7 @@ describe("sign-in", () => {
     });
 
     it("writes an audit event for the sign-in", async () => {
-      await demoSignIn(t, "AUDITOR");
+      await demoSignIn(t, "LOGISTICS");
       const events = (await auditEvents(t)).filter(
         (e) => e.action === "auth.demo-login",
       );
@@ -135,10 +135,10 @@ describe("sign-in", () => {
     it("signs in with the seeded email and password", async () => {
       const res = await request(t.app.getHttpServer())
         .post(`${API}/auth/login`)
-        .send({ email: await emailForRole("MANAGEMENT"), password });
+        .send({ email: await emailForRole("FINANCE"), password });
       expect(res.status).toBe(200);
       const session = sessionResponseSchema.parse(res.body).data;
-      expect(session.user.role).toBe("MANAGEMENT");
+      expect(session.user.role).toBe("FINANCE");
       expect(session.demo).toBe(false);
     });
 

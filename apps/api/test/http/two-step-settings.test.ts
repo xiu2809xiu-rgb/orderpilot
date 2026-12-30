@@ -160,7 +160,7 @@ describe("two-step settings", () => {
     expect(data.otpauthUri).toContain(`secret=${data.setupKey}`);
   });
 
-  it("refuses a demo session setup for an account whose role holds users.manage, with 409 and an audited refusal, and still lets the demo Management session through", async () => {
+  it("refuses a demo session setup for an account whose role holds users.manage, with 409 and an audited refusal, and still lets a demo session of the management approver through", async () => {
     const admin = await demoSignIn(t, "SYSTEM_ADMIN");
     const adminEmail = await emailForRole("SYSTEM_ADMIN");
     await clearTwoStep(t, adminEmail);
@@ -178,10 +178,10 @@ describe("two-step settings", () => {
       await t.app.get(TwoStepRepository).stateOf(admin.session.user.id),
     ).toBeNull();
 
-    const management = await demoSignIn(t, "MANAGEMENT");
-    expect((await statusOf(management)).demoAdminBlocked).toBe(false);
-    expect((await post(management, "/setup", {})).status).toBe(200);
-    await clearTwoStep(t, await emailForRole("MANAGEMENT"));
+    const approver = await demoSignIn(t, "APPROVER");
+    expect((await statusOf(approver)).demoAdminBlocked).toBe(false);
+    expect((await post(approver, "/setup", {})).status).toBe(200);
+    await clearTwoStep(t, await emailForRole("APPROVER"));
   });
 
   it("still lets a password session of the System admin turn two-step on", async () => {

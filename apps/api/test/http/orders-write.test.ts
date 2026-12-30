@@ -101,10 +101,10 @@ describe("writing draft orders over HTTP", () => {
       }
     });
 
-    it("answers 403 to Warehouse, Auditor and System admin, audits it and writes nothing", async () => {
+    it("answers 403 to Warehouse, Finance and System admin, audits it and writes nothing", async () => {
       const mine = await create();
       const before = await storedCount();
-      for (const role of ["WAREHOUSE", "AUDITOR", "SYSTEM_ADMIN"] as const) {
+      for (const role of ["WAREHOUSE", "FINANCE", "SYSTEM_ADMIN"] as const) {
         const calls = [
           () => send("post", role, O, body()),
           () =>
