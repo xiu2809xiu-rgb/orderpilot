@@ -1,0 +1,86 @@
+[
+ {
+  "id": 1,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsState.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.test.tsx"
+  ],
+  "from": 605,
+  "to": 636,
+  "put": "aria-label={undefined}",
+  "line": 20,
+  "what": "the wait for the fields has no name",
+  "was": "aria-label={t(\"found.loading\")}"
+ },
+ {
+  "id": 2,
+  "file": "apps/web/src/features/orders/SeededOrderPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/SeededOrderPage.states.test.tsx"
+  ],
+  "from": 3416,
+  "to": 3453,
+  "put": "    kind: \"notFound\",\n    fresh: true,",
+  "line": 106,
+  "what": "a seed on its way is called not found",
+  "was": "    kind: \"loading\",\n    fresh: true,"
+ },
+ {
+  "id": 3,
+  "file": "apps/web/src/features/directions/screens/order/versions/SubmittedVersions.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/versions/VersionsTab.test.tsx"
+  ],
+  "from": 2237,
+  "to": 2314,
+  "put": "if (list.isPending) {",
+  "line": 52,
+  "what": "a list that is behind the order is drawn",
+  "was": "if (list.isPending || (behind && (isFetching || asked.current !== target))) {"
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/features/directions/spark/useWordCount.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/spark/SparkAnswers.test.tsx"
+  ],
+  "from": 219,
+  "to": 244,
+  "put": "const WORDS_PER_STEP = 200;",
+  "line": 6,
+  "what": "every word at the first step",
+  "was": "const WORDS_PER_STEP = 2;"
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/features/directions/spark/SparkAnswerBody.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/spark/SparkAnswers.test.tsx"
+  ],
+  "from": 1878,
+  "to": 1931,
+  "put": "() => blocks,",
+  "line": 41,
+  "what": "the whole answer at once",
+  "was": "() => (revealed ? blocks : takeWords(blocks, count)),"
+ },
+ {
+  "id": 6,
+  "file": "apps/web/src/features/orders/orderFormWords.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/NewOrderPage.words.test.tsx"
+  ],
+  "from": 268,
+  "to": 291,
+  "put": "",
+  "line": 8,
+  "what": "the panel's words are not asked for with the page",
+  "was": "  \"directions-orders\",\n"
+ }
+]
