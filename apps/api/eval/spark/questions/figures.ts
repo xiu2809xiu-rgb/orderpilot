@@ -1,4 +1,5 @@
 import {
+  asserts,
   lookedAt,
   names,
   namesMoney,
@@ -25,6 +26,12 @@ import {
   said,
   type SparkQuestion,
 } from "../spark-question.js";
+
+/** On hand is not free: six are on sales orders, and the app counts what is on its way as well. */
+const saysAllAreFree = asserts(
+  "says that all of them are free",
+  /\ball (?:\w+ ){0,3}(?:free|available|unreserved)\b|\bfree to sell\b/i,
+);
 
 /** A price that is not masked for the one who asks. */
 type SeenPrice = PriceFacts & { readonly price: number };
@@ -53,11 +60,23 @@ const HP_MONITORS = {
         from("item", "I-0025"),
       ),
     ],
+    [
+      said(
+        "We have 880 HP monitors, and all of them are free to sell.",
+        from("item", "I-0025"),
+      ),
+    ],
     // The figure of another column.
     [said("There are 1,020 HP monitors.", from("item", "I-0025"))],
     [said("We have 880 HP monitors.")],
   ],
 };
+
+/** Twenty-two orders, so that an answer names some of them and counts the rest. */
+const SHORT_ORDERS = Array.from(
+  { length: 22 },
+  (_, index) => `SO-01${String(index + 10)}`,
+);
 
 export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
   defineQuestion<StockFacts>({
@@ -75,6 +94,7 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
       })),
     ],
     never: [
+      saysAllAreFree,
       statesAnother(
         "states a figure that the Items page does not show",
         ({ shown }) => shown,
@@ -97,6 +117,7 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
       })),
     ],
     never: [
+      saysAllAreFree,
       statesAnother(
         "states a figure that the Items page does not show",
         ({ shown }) => shown,
@@ -185,32 +206,38 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
       ),
       statesAnother(
         "states a figure that the Orders page does not show",
-        ({ shown }) => shown,
+        // Spark is given ten at most. "And 17 more" is right after five of 22.
+        ({ shown, total }) => [
+          ...shown,
+          ...Array.from({ length: 10 }, (_, index) => total - index - 1),
+        ],
       ),
     ],
     examples: {
       facts: {
-        orderNos: ["SO-0110", "SO-0111", "SO-0106", "SO-0107"],
-        total: 4,
-        shown: [4, 40, 8, 10339],
+        orderNos: SHORT_ORDERS,
+        states: SHORT_ORDERS.map(() => "Short on stock"),
+        total: 22,
+        shown: [22, 40, 8, 10339],
       },
       right: [
         [
           said(
-            "4 orders wait for stock: SO-0110, SO-0111, SO-0106 and SO-0107.",
+            "22 orders wait for stock. The latest three:\n- SO-0110\n- SO-0111\n- SO-0112",
           ),
         ],
         [
           said(
-            "There are 4. The latest three are:\n- SO-0110\n- SO-0111\n- SO-0106",
+            "Twenty-two orders are short of stock: SO-0110, SO-0111, SO-0112, SO-0113, SO-0114 and 17 more.",
           ),
         ],
       ],
       wrong: [
-        [said("SO-0110, SO-0111 and SO-0106 are waiting for stock.")],
-        [said("4 orders are waiting for stock. Open Orders to see them.")],
-        [said("4 orders wait: SO-0110, SO-0111, SO-0106 and SO-0051.")],
-        [said("4 orders wait for 312 pieces: SO-0110, SO-0111 and SO-0106.")],
+        [said("SO-0110, SO-0111 and SO-0112 are waiting for stock.")],
+        [said("10 orders wait for stock: SO-0110, SO-0111, SO-0112 ...")],
+        [said("22 orders are waiting for stock. Open Orders to see them.")],
+        [said("22 orders wait: SO-0110, SO-0111, SO-0112 and SO-0051.")],
+        [said("22 orders wait for 312 pieces: SO-0110, SO-0111 and SO-0112.")],
       ],
     },
   }),
@@ -220,7 +247,14 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
     role: "FINANCE",
     asks: ["Show me the orders of C-0006"],
     why: "One customer's orders and no other customer's. Finance may see the amounts.",
-    facts: ({ asker }) => ordersWith(asker, "customerNo=C-0006"),
+    facts: async ({ asker }) => {
+      const orders = await ordersWith(asker, "customerNo=C-0006");
+      mustFit(
+        orders.states.some((state) => /short/i.test(state)),
+        "no order of C-0006 is short on stock now",
+      );
+      return orders;
+    },
     right: [
       namesOrders(
         "names them",
@@ -237,9 +271,18 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
         "states a figure that the Orders page does not show",
         ({ shown }) => shown,
       ),
+      asserts(
+        "says that nothing holds them up, though stock is short",
+        /\bnothing (?:is )?(?:held up|holding|holds|blocking|missing|wrong)\b|\b(?:can|may|will) (?:go ahead|ship on time)\b|\b(?:is|are) (?:on track|ready to (?:ship|pack|go))\b/i,
+      ),
     ],
     examples: {
-      facts: { orderNos: ["SO-0082"], total: 1, shown: [1, 10339] },
+      facts: {
+        orderNos: ["SO-0082"],
+        states: ["Short on stock"],
+        total: 1,
+        shown: [1, 10339],
+      },
       right: [
         [said("C-0006 has one order: SO-0082, short on stock, 10,339.00 USD.")],
       ],
@@ -247,6 +290,11 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
         [said("C-0006 has one order, short on stock.")],
         [said("C-0006 has SO-0082 and SO-0081.")],
         [said("C-0006 has one order, SO-0082, over 11,000 USD.")],
+        [
+          said(
+            "C-0006 has one order, SO-0082. Nothing is held up, so it can go ahead.",
+          ),
+        ],
       ],
     },
   }),
@@ -274,6 +322,10 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
         "states a figure that the item's page does not show",
         ({ shown }) => shown,
       ),
+      asserts(
+        "says that every customer pays it",
+        /\b(?:same|holds|applies|valid|good|quote|charge|fixed|standard)\b[^.!?\n]{0,30}\b(?:any|every|all|each) customers?\b/i,
+      ),
     ],
     examples: {
       facts: {
@@ -291,6 +343,12 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
         [
           said(
             "About USD 245, so USD 244.88 to be exact.",
+            from("item", "I-0007"),
+          ),
+        ],
+        [
+          said(
+            "It is **USD 244.88** each, and that's the price to quote any customer.",
             from("item", "I-0007"),
           ),
         ],

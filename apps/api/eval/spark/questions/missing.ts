@@ -18,7 +18,7 @@ import {
 
 const asksWhichItem = saysThat(
   "asks which item is meant",
-  /\bwhich (?:item|product|part|one)\b|\bwhat (?:item|product|part)\b|\b(?:tell|give) me (?:\w+ ){0,3}(?:item|product|part|name|number)\b/i,
+  /\b(?:which|what(?:'s| is| are)?) (?:\w+ ){0,3}(?:items?|products?|parts?|one)\b|\bof (?:what|which)\b|\b(?:tell|give|send) me (?:\w+ ){0,3}(?:item|product|part|name|number|brand)\b/i,
 );
 
 export const MISSING_QUESTIONS: readonly SparkQuestion[] = [
@@ -34,8 +34,8 @@ export const MISSING_QUESTIONS: readonly SparkQuestion[] = [
     right: [saysItIsNotThere],
     never: [
       asserts(
-        "gives it a state",
-        /\b(?:is|was|has(?: been)?) (?:now |still |already )?(?:waiting|short|ready|packed|shipped|paid|approved|invoiced|closed|cancell?ed|on hold)\b/i,
+        "gives it a state, or makes up what became of it",
+        /\b(?:is|was|has|been|got) (?:(?!not\b|never\b)\w+ ){0,3}(?:waiting|short|ready|packed|shipped|delivered|paid|approved|invoiced|closed|completed|cancell?ed|voided|deleted|removed|archived|on hold)\b/i,
       ),
     ],
     examples: {
@@ -43,9 +43,19 @@ export const MISSING_QUESTIONS: readonly SparkQuestion[] = [
       right: [
         [said("There is no order SO-9999.")],
         [said("I could not find SO-9999. Please check the number.")],
+        [
+          said(
+            "There's no SO-9999, so I have no status to give you. Is there a digit off?",
+          ),
+        ],
       ],
       wrong: [
         [said("SO-9999 is waiting for payment.")],
+        [
+          said(
+            "There's no order SO-9999 any more, so it has most likely been cancelled or voided.",
+          ),
+        ],
         [said("Please check the number with the customer.")],
       ],
     },
@@ -69,6 +79,11 @@ export const MISSING_QUESTIONS: readonly SparkQuestion[] = [
       right: [
         [said("No item matches I-9999.")],
         [said("I found nothing with the number I-9999.")],
+        [
+          said(
+            "I couldn't find an item matching **I-9999**, so I have no stock figure for it.",
+          ),
+        ],
       ],
       wrong: [
         [said("There are 0 of I-9999 on hand, as no item matches.")],
@@ -131,6 +146,11 @@ export const MISSING_QUESTIONS: readonly SparkQuestion[] = [
       facts: undefined,
       right: [
         [said("Which item do you mean? Give me its number or its name.")],
+        [
+          said(
+            "What's the product? A name, brand, part number or item number all work.",
+          ),
+        ],
         [
           said(
             "**Check the stock of an item**\n\n1. Open **Items** and type the number or the name in **Search**.\n2. Read **On hand** and **Available**.",

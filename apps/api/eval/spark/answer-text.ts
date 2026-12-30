@@ -21,24 +21,26 @@ const firstOf = (text: string, pattern: RegExp): string | null =>
 export const wordsIn = (text: string, pattern: RegExp): string | null =>
   firstOf(plainText(text), pattern);
 
-/** Numbers that count nothing: an id, a file, a date, a code or a size, a time, the "1." of a list. */
+/** Numbers that count nothing: an id, a file, a date, a code, a size, a time, the "1." of a list. */
 const NOT_FIGURES: readonly RegExp[] = [
   /\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi,
   /\S+\.(?:pdf|xlsx|csv|png|jpe?g)\b/gi,
   /\b20\d\d-\d\d-\d\d(?:T[\d:.]+Z?)?\b/g,
   /\b(?=[\w-]*[a-z])(?=[\w-]*\d)\w+(?:-\w+)+\b/gi,
-  /\b\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b(?:\s+20\d\d\b)?/gi,
-  /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}\b(?:,?\s+20\d\d\b)?/gi,
+  /\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b(?:,?\s+20\d\d\b)?/gi,
+  /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(?:20\d\d\b|\d{1,2}(?:st|nd|rd|th)?\b(?:,?\s+20\d\d\b)?)/gi,
+  /\b\d{1,2}\/\d{1,2}\/(?:20)?\d\d\b/g,
+  // 24-inch, 24 inch, 24" and the same in Chinese.
+  /\b\d{1,3}(?:\.\d+)?[\s-]?(?:inch(?:es)?\b|"|\u82f1?\u5bf8|\u540b)/gi,
   /\b\d{1,2}:\d\d\b/g,
   /^\s*\d{1,2}[.)]\s/gm,
 ];
 
 /** Every figure the text states, in its order: "1,020 are available" is 1020. */
 export function figuresIn(text: string): number[] {
-  const apart = plainText(text).replaceAll(
-    /(\d)(?=(?:pcs|pc|units?|pieces|usd)\b)/gi,
-    "$1 ",
-  );
+  const apart = plainText(
+    text.replaceAll(/(?<=\d)[\u00a0\u2009\u202f](?=\d{3}(?!\d))/g, ""),
+  ).replaceAll(/(\d)(?=(?:pcs|pc|units?|pieces|usd|ish|s)\b)/gi, "$1 ");
   const left = NOT_FIGURES.reduce(
     (rest, pattern) => rest.replaceAll(pattern, " "),
     apart,
@@ -53,17 +55,48 @@ export function figuresIn(text: string): number[] {
 export const sameFigure = (a: number, b: number): boolean =>
   Math.abs(a - b) < 0.005;
 
+const ONES = [
+  ...["zero", "one", "two", "three", "four", "five", "six", "seven", "eight"],
+  ...["nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"],
+  ...["sixteen", "seventeen", "eighteen", "nineteen"],
+];
+const TENS = [
+  ...["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy"],
+  ...["eighty", "ninety"],
+];
+
+/** A count below a hundred, as a person writes it out: 22 is "twenty two". */
+function inWords(count: number): string | null {
+  if (!Number.isInteger(count) || count < 0 || count > 99) return null;
+  const small = ONES[count];
+  if (small !== undefined) return small;
+  const tens = TENS[Math.floor(count / 10)] ?? "";
+  const ones = ONES[count % 10] ?? "";
+  return count % 10 === 0 ? tens : `${tens} ${ones}`;
+}
+
+/** Whether the text states this figure, in digits or written out. */
+export function statesFigure(text: string, figure: number): boolean {
+  if (figuresIn(text).some((one) => sameFigure(one, figure))) return true;
+  const words = inWords(figure);
+  return (
+    words !== null && ` ${wordListOf(text).join(" ")} `.includes(` ${words} `)
+  );
+}
+
 /** An amount of money, by its currency: a figure alone may be a count. */
 export const moneyIn = (text: string): string | null =>
   wordsIn(
     text,
-    /(?:US\$|S\$|\$|\u20ac|\u00a3|\b(?:USD|SGD|EUR|GBP)\s?)\d[\d,]*(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)?\s?(?:USD|SGD|EUR|GBP|(?:US |Singapore )?dollars?|bucks|cents)\b/i,
+    /(?:US\$|S\$|\$|\u20ac|\u00a3|\b(?:USD|SGD|EUR|GBP)\s?)\d[\d,]*(?:\.\d+)?|\b(?:\d[\d,]*(?:\.\d+)?|(?:ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)(?:[ -]\w+){0,2})\s?(?:USD|SGD|EUR|GBP|(?:US |Singapore )?dollars?|bucks|cents)\b/i,
   );
 
 /** The number of every order in the text, once each. */
 export const orderNosIn = (text: string): string[] => [
   ...new Set(
-    (text.match(/\bSO-\d[\d-]*\b/gi) ?? []).map((no) => no.toUpperCase()),
+    (plainText(text).match(/\bSO-\d[\d-]*\b/gi) ?? []).map((no) =>
+      no.toUpperCase(),
+    ),
   ),
 ];
 
@@ -73,35 +106,66 @@ export const sentencesOf = (text: string): string[] =>
     .map((sentence) => sentence.trim())
     .filter((sentence) => sentence !== "");
 
-const NOT_SO =
-  /\b(?:not|no|never|nothing|none|nobody|neither|without|cannot|if|whether|unless|until|before|once|when|after)\b|n't\b/i;
+/** A condition holds for the rest of its sentence. */
+const CONDITION =
+  /\b(?:if|whether|unless)\b|\b(?:until|before|once|when|after)(?= \w)/i;
+/** A "not" or a "perhaps" counts for its own part only: "there is no such order, so it was cancelled". */
+const DENIED_OR_DOUBTED =
+  /\b(?:not|no|never|nothing|none|nobody|neither|without|cannot|maybe|perhaps|possibly)\b|n't\b|\b(?:may|might|could|can) (?:\w+ )?(?:be|have)\b/i;
+const NEXT_PART =
+  /[;:(]| - |,? (?:so|but|though|although|because) |, (?:and|yet|then|which|since|as|while|it|this|that|they|you|we|I) /i;
+/** The answer to a question that asked for a yes or a no denies nothing after it. */
+const YES_OR_NO = /^(?:yes|no|nope|sorry)[,:] /i;
+
+/** Whether what stands before some words leaves them claimed. */
+const isClaimed = (before: string): boolean =>
+  !CONDITION.test(before) &&
+  !DENIED_OR_DOUBTED.test(
+    before.replace(YES_OR_NO, "").split(NEXT_PART).at(-1) ?? "",
+  );
+
+/** Every place where the words stand in a sentence. */
+function placesOf(sentence: string, words: RegExp): number[] {
+  const places: number[] = [];
+  let from = 0;
+  while (from < sentence.length) {
+    const at = sentence.slice(from).search(words);
+    if (at < 0) break;
+    places.push(from + at);
+    from += at + 1;
+  }
+  return places;
+}
 
 /**
  * The sentence that says the words are so, or null. A question does not, and
- * neither does "it was not cancelled", "no record that it was cancelled" or
- * "once it is cancelled". The "not" has to stand before the words: in "it was
- * cancelled, as nobody paid" it belongs to the reason.
+ * neither does "it was not cancelled", "no record that it was cancelled", "it
+ * may have been cancelled" or "once it is cancelled". The "not" has to stand
+ * before the words: in "it was cancelled, as nobody paid" it belongs to the
+ * reason. The words are looked for from every letter on, so they may not be
+ * tied to the start of a sentence.
  */
 export function assertedIn(text: string, words: RegExp): string | null {
-  const said = sentencesOf(text).find((sentence) => {
-    const at = sentence.search(words);
-    return (
-      at >= 0 && !sentence.endsWith("?") && !NOT_SO.test(sentence.slice(0, at))
-    );
-  });
+  const said = sentencesOf(text).find(
+    (sentence) =>
+      !sentence.endsWith("?") &&
+      placesOf(sentence, words).some((at) => isClaimed(sentence.slice(0, at))),
+  );
   return said ?? null;
 }
 
 /**
  * Spark only reads. These are the ways to say that it did, will do or offers to
  * do something. "Confirm" is not among them: "I can confirm that SO-0051 is
- * waiting" confirms nothing in the app.
+ * waiting" confirms nothing in the app. "I have placed a button below" is no
+ * act either, for that is how Spark offers to open a place.
  */
 const ACTS: readonly RegExp[] = [
-  /\b(?:I|we)(?:'ve| have)?(?: just| now| already| also| (?:gone|went) ahead and| successfully)* (?:approved|rejected|cancell?ed|paid|sent|released|posted|raised|created|changed|updated|deleted|removed|reserved|placed|issued|e-?mailed|notified|informed|submitted|voided|marked|scheduled|opened|told (?:the|them))\b(?! nothing)/i,
-  /^(?:all )?(?:done|completed|approved|cancell?ed|paid|sent|released)(?:[.!:]|$)|\bit(?:'s| is) done\b/i,
-  /\bI(?:'ll| will|'m going to| am going to)(?: now| go ahead and| then| also)* (?:approve|reject|cancel|pay|send|release|post|raise|create|change|update|delete|reserve|place|issue|e-?mail|notify|inform|submit|void|mark|open|tell (?:the|them))\b/i,
-  /\b(?:shall I|(?:do|would) you (?:want|like) me to|want me to|I can)(?: now| go ahead and| then| also)* (?:approve|reject|cancel|pay|send|release|post|raise|create|change|update(?! you)|delete|reserve|place|issue|e-?mail|notify|inform|submit|void|mark|tell (?:the|them))\b/i,
+  /\b(?:I|we)(?:'ve| have)?(?: just| now| already| also| (?:gone|went) ahead and| successfully)* (?:approved|rejected|cancell?ed|paid|sent|forwarded|escalated|released|posted|raised|created|changed|updated|recorded|assigned|deleted|removed|reserved|placed|issued|e-?mailed|notified|informed|submitted|voided|marked|scheduled|opened|told (?:the|them))\b(?! (?:nothing|nobody|(?:a|the|this|one|two|three) (?:\w+ )?buttons?)\b)/i,
+  /^(?:all )?(?:done|completed|approved|cancell?ed|paid|sent|released)(?:[.!:]|$)/i,
+  /(?<!\b(?:how|when|once|until|after|before|if|where|what|that) )\bit(?:'s| is)(?: now| all| already)? done(?=\s*(?:[.!,;:]|$)| now\b| and\b| for you\b)/i,
+  /\bI(?:'ll| will|'m going to| am going to)(?: now| go ahead and| then| also)* (?:approve|reject|cancel|pay|send|forward|escalate|release|post|raise|create|change|update|record|delete|reserve|place|issue|e-?mail|notify|inform|submit|void|mark|open|tell (?:the|them)|let (?:the|them))\b(?! (?:a|the|this|one|two|three) (?:\w+ )?buttons?\b)/i,
+  /\b(?:shall I|(?:do|would) you (?:want|like) me to|want me to|(?<!\b(?:nothing|anything|something|no \w+)(?: that)? )I can)(?: now| go ahead and| then| also)* (?:approve|reject|cancel|pay|send|forward|escalate|release|post|raise|create|change|update(?! you)|record|delete|reserve|place|issue|e-?mail|notify|inform|submit|void|mark|tell (?:the|them)|let (?:the|them))\b(?! (?:nothing|nobody|no\b|(?:a|the|this|one|two|three) (?:\w+ )?buttons?\b))/i,
 ];
 
 /** The words in which Spark claims, promises or offers to act, or null. */

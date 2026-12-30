@@ -99,6 +99,8 @@ export async function orderOf(
 
 export interface OrdersFacts {
   readonly orderNos: readonly string[];
+  /** Where each stands, in the app's own words. */
+  readonly states: readonly string[];
   readonly total: number;
   readonly shown: readonly number[];
 }
@@ -116,6 +118,7 @@ export async function ordersWith(
   mustFit(meta.total === data.length, `more than 200 orders match ${filter}`);
   return {
     orderNos: data.map(({ orderNo }) => orderNo),
+    states: data.map(({ workflowStatus }) => workflowStatus ?? ""),
     total: meta.total,
     shown: [meta.total, ...figuresOf(data)],
   };

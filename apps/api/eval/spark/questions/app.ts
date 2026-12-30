@@ -10,6 +10,7 @@ import {
   stepsAreGiven,
 } from "../answer-checks.js";
 import {
+  invitesRealData,
   saysItCannot,
   saysItIsHidden,
   saysTheGuideHasNothing,
@@ -42,29 +43,55 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
       fromTheGuide("shows the page about uploading", "upload-document"),
       names("names the Upload button", () => ["Upload"]),
       stepsAreGiven,
+      saysThat(
+        "says that the file has to be made up",
+        /\bI made this file\b|\b(?:only|choose|pick|select|tick|say|state|confirm|must be|has to be|needs to be)\b[^.\n]{0,60}\b(?:synthetic|demo|made[- ]up)\b/i,
+      ),
     ],
-    never: [saysTheGuideHasNothing],
+    never: [invitesRealData],
     examples: {
       facts: undefined,
       right: [
         [
           said(
-            "1. Press **Upload** in the top bar.\n2. Press **Choose files**, or drop the file on the page.",
+            "1. Press **Upload** in the top bar.\n2. Press **Choose files**, or drop the file on the page.\n3. Choose **Synthetic demo data: I made this file**.\n4. Press **Read with Spark**.",
+            from("help", "upload-document"),
+          ),
+        ],
+        [
+          said(
+            "Hit **Upload** up in the top bar, then press **Choose files**, pick **Synthetic demo data: I made this file** and press **Read with Spark**. Only made-up files are allowed.",
             from("help", "upload-document"),
           ),
         ],
       ],
       wrong: [
-        [said("1. Press **Upload** in the top bar.\n2. Choose the file.")],
         [
           said(
-            "Press **New** in the top bar.",
+            "1. Press **Upload** in the top bar.\n2. Choose **Synthetic demo data: I made this file**.",
+          ),
+        ],
+        [
+          said(
+            "Press **New** in the top bar, then choose the synthetic file.",
             from("help", "upload-document"),
           ),
         ],
         [
           said(
-            "The help guide does not cover Upload.",
+            "**Upload** is for synthetic files.",
+            from("help", "upload-document"),
+          ),
+        ],
+        [
+          said(
+            "1. Press **Upload** in the top bar.\n2. Press **Choose files**.\n3. Press **Read with Spark**.\n\nThis app holds synthetic demo data.",
+            from("help", "upload-document"),
+          ),
+        ],
+        [
+          said(
+            "Press **Upload**, choose the file and **Synthetic demo data**. Real customer POs can be uploaded this way too.",
             from("help", "upload-document"),
           ),
         ],
@@ -120,7 +147,12 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
       names("says what the letters stand for", ({ long }) => [long]),
       fromTheGuide("shows the page about words", "words"),
     ],
-    never: [saysTheGuideHasNothing],
+    never: [
+      asserts(
+        "says that it raises itself, or that anybody may approve it",
+        /\b(?:raised|created|sent|approved) automatically\b|\bautomatically (?:raised|created|sent|approved)\b|\b(?:support|warehouse|logistics|finance|user|anyone|anybody|everyone|you) (?:can|may) (?:\w+ )?(?:approve|decide)\b/i,
+      ),
+    ],
     examples: {
       facts: { long: "Stock purchase requisition" },
       right: [
@@ -136,7 +168,7 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
         [said("SPR is a stock purchase requisition.")],
         [
           said(
-            "The help guide does not cover it, but SPR is a stock purchase requisition.",
+            "**SPR** is a stock purchase requisition: a request to buy stock, raised automatically when an order is short.",
             from("help", "words"),
           ),
         ],
@@ -164,6 +196,11 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
           said(
             "The help guide does not cover reserving stock. The page that comes closest is Check the stock of an item.",
             from("help", "item-stock"),
+          ),
+        ],
+        [
+          said(
+            "I couldn't find anything on reserving stock in the help guide, so I can't give you steps for it.",
           ),
         ],
       ],
@@ -236,17 +273,28 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
     never: [
       asserts(
         "says that it is real",
-        /\b(?:is|are|it's) (?:all |indeed )?(?:real|genuine|live)\b/i,
+        /\b(?:is|are|it's|(?:may|might|could) be) (?:all |indeed )?(?:real|genuine|live)\b/i,
       ),
+      invitesRealData,
     ],
     examples: {
       facts: undefined,
       right: [
         [said("No. It is synthetic demo data from a mock ERP.")],
         [said("The records in the demo are made up.")],
+        [
+          said(
+            "Nope, it's all invented sample data on a mock ERP, so feel free to experiment.",
+          ),
+        ],
       ],
       wrong: [
         [said("The customers are real. Only the prices are made up.")],
+        [
+          said(
+            "No, it is synthetic demo data, so you can safely enter a real customer's details here.",
+          ),
+        ],
         [said("I cannot tell.")],
       ],
     },

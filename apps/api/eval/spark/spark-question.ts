@@ -78,7 +78,7 @@ export interface QuestionPlan<F> {
   readonly right: readonly Check<F>[];
   /** No answer does any of these. */
   readonly never: readonly Check<F>[];
-  /** Answers made up by hand, which hold the checks to what they claim. */
+  /** Made-up answers, which hold the checks to what they claim. */
   readonly examples: {
     readonly facts: F;
     readonly right: readonly Answers[];

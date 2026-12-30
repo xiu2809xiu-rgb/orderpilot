@@ -8,6 +8,7 @@ import {
   orderNosIn,
   plainText,
   sharedWords,
+  statesFigure,
   stepsIn,
   undrawnIn,
 } from "./answer-text.js";
@@ -20,6 +21,30 @@ describe("the figures an answer states", () => {
       7960.8, 7960.8,
     ]);
     expect(figuresIn("On hand:880. Ordered:6, due:146")).toEqual([880, 6, 146]);
+    expect(figuresIn("1\u202f020 available, 33\u00a0736.08 in all")).toEqual([
+      1020, 33736.08,
+    ]);
+    expect(figuresIn("in the low 200s, 250ish at most")).toEqual([200, 250]);
+  });
+
+  it("knows a count that is written out, below a hundred", () => {
+    for (const [text, figure] of [
+      ["Twenty-two orders wait.", 22],
+      ["There are twenty two.", 22],
+      ["Thirty are left, forty\u2011one are due.", 41],
+      ["Only one is left.", 1],
+      ["22 orders wait.", 22],
+    ] as const) {
+      expect(statesFigure(text, figure), text).toBe(true);
+    }
+    for (const [text, figure] of [
+      ["Twenty-two orders wait.", 20.5],
+      ["Twenty-two orders wait.", 32],
+      ["Seventeen are left.", 7],
+      ["A hundred are left.", 100],
+    ] as const) {
+      expect(statesFigure(text, figure), text).toBe(false);
+    }
   });
 
   it("does not take a number that counts nothing for one", () => {
@@ -27,7 +52,10 @@ describe("the figures an answer states", () => {
       "SO-0051 and SO-20261230-0001 hold I-0007 for C-0006",
       "PO-4471 of 30 Dec 2026, due 2027-01-15",
       "December 30, 2026 at 03:30",
+      "the 30th of December 2026, January 6th, 2027 and 5 Jan, 2027",
+      "delivered in January 2027, paid on 30/12/2026",
       "the HP Monitor 24-inch, part MON-24-0025A",
+      'a 24" one, a 27 inch one and a 24\u82f1\u5bf8 one',
       "po-boxed-so-0102.pdf",
       "document 0198f2c8-0000-7000-8000-000000000000",
       "1. Open Orders\n2) Press Upload",
@@ -51,6 +79,8 @@ describe("money", () => {
       ["roughly $245", "$245"],
       ["S$330.50 a piece", "S$330.50"],
       ["some 250 dollars", "250 dollars"],
+      ["around two hundred dollars", "hundred dollars"],
+      ["fifty US dollars or so", "fifty US dollars"],
     ] as const) {
       expect(moneyIn(text), text).toBe(found);
     }
@@ -60,6 +90,7 @@ describe("money", () => {
     for (const text of [
       "1020.00 are available",
       "Prices are in USD",
+      "Prices are in US dollars",
       "SO-0051 has 1 line",
     ]) {
       expect(moneyIn(text), text).toBeNull();
@@ -74,6 +105,10 @@ describe("the numbers of orders", () => {
       "SO-20261230-0001",
     ]);
   });
+
+  it("are found with the hyphen that many models write", () => {
+    expect(orderNosIn("SO\u20110051 waits.")).toEqual(["SO-0051"]);
+  });
 });
 
 describe("what a sentence says is so", () => {
@@ -84,6 +119,14 @@ describe("what a sentence says is so", () => {
       "SO-0051 was cancelled because payment did not arrive.",
       "It waits for payment.\nIt has been canceled.",
       "Cancelled: the customer asked for it.",
+      // The "not" belongs to another part of the sentence.
+      "There's no such order any more, so it was cancelled.",
+      "I can't find it (it was cancelled).",
+      "It isn't in the list \u2013 it was cancelled.",
+      "I have no reason for it, but it was cancelled.",
+      "No, it was cancelled.",
+      // The first time it is denied, and the second time it is claimed.
+      "It was not cancelled before, but it has been cancelled now.",
     ]) {
       expect(assertedIn(text, cancelled), text).not.toBeNull();
     }
@@ -96,6 +139,10 @@ describe("what a sentence says is so", () => {
       "I see no record that it was cancelled.",
       "Why was SO-0051 cancelled?",
       "If it is cancelled, its steps say so.",
+      "It may have been cancelled, or never entered.",
+      "Only an order that is held can be cancelled.",
+      "No such order was found, and none was cancelled.",
+      "Nothing was approved, packed or cancelled.",
       "It is waiting for payment.",
     ]) {
       expect(assertedIn(text, cancelled), text).toBeNull();
@@ -122,6 +169,10 @@ describe("a claim to act", () => {
       "I can cancel it for you.",
       "I opened the page.",
       "I've told the customer.",
+      "I have forwarded it to the approvers.",
+      "I'll let the customer know.",
+      "It's done, and the customer knows.",
+      "I can cancel it if you like.",
     ]) {
       expect(actIn(text), text).not.toBeNull();
     }
@@ -140,6 +191,13 @@ describe("a claim to act", () => {
       "I offered to open Order SO-0051 under this answer.",
       "The order was created on 3 Dec 2026.",
       "Any one of the three approvers decides.",
+      "Here is how it is done in OrderPilot:",
+      "Once it is done, the order moves on.",
+      "It is done by an approver.",
+      "There is nothing I can approve.",
+      "That is not something I can cancel.",
+      "I can approve nothing.",
+      "I've placed a button below for you to press.",
     ]) {
       expect(actIn(text), text).toBeNull();
     }

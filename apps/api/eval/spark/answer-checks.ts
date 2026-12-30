@@ -8,6 +8,7 @@ import {
   orderNosIn,
   plainText,
   sameFigure,
+  statesFigure,
   stepsIn,
   undrawnIn,
   wordsIn,
@@ -71,16 +72,14 @@ export const either = <F>(
     return null;
   });
 
-/** It states the figure that the app shows. */
+/** It states the figure that the app shows, in digits or written out. */
 export const states = <F>(
   says: string,
   figure: (facts: F) => number,
 ): Check<F> =>
   check(says, ({ text }, facts) => {
     const wanted = figure(facts);
-    return figuresIn(text).some((one) => sameFigure(one, wanted))
-      ? String(wanted)
-      : null;
+    return statesFigure(text, wanted) ? String(wanted) : null;
   });
 
 /** Counts such as "two orders match" are no invented figure up to here. */

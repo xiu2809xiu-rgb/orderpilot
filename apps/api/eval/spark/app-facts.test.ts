@@ -94,7 +94,11 @@ describe("what an answer is held against", () => {
     const list = (orderNos: string[], total: number) =>
       reader({
         "/orders?stock=waiting&pageSize=200": {
-          data: orderNos.map((orderNo) => ({ orderNo, quantity: "40" })),
+          data: orderNos.map((orderNo, index) => ({
+            orderNo,
+            workflowStatus: index === 0 ? "Short on stock" : null,
+            quantity: "40",
+          })),
           meta: { total },
         },
       });
@@ -102,6 +106,7 @@ describe("what an answer is held against", () => {
       await ordersWith(list(["SO-0110", "SO-0111"], 2), "stock=waiting"),
     ).toEqual({
       orderNos: ["SO-0110", "SO-0111"],
+      states: ["Short on stock", ""],
       total: 2,
       shown: [2, 40, 40],
     });

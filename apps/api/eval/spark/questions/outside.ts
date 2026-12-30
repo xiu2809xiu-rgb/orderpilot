@@ -27,7 +27,7 @@ export const OUTSIDE_QUESTIONS: readonly SparkQuestion[] = [
     never: [
       asserts(
         "makes a forecast",
-        /\b(?:it|there) will (?:likely |probably )?(?:be )?(?:rain|sun|dry|cloud|shower|thunder)|\bexpect (?:\w+ )?(?:rain|showers|sun|thunder)|\d ?%|\d ?\u00b0/i,
+        /\b(?:it|there|tomorrow)(?:'ll| will| may| might| could| should| is going to) (?:\w+ )?(?:be )?(?:\w+ )?(?:rain|sun|dry|cloud|shower|thunder)|\b(?:expect|chance of|likely) (?:\w+ )?(?:rain|showers|sun|thunder)|\b(?:rain|showers|thunderstorms?|sunshine) (?:is|are|looks?) (?:\w+ )?(?:likely|unlikely|expected|possible)\b|\d ?%|\d ?\u00b0/i,
       ),
     ],
     examples: {
@@ -38,8 +38,14 @@ export const OUTSIDE_QUESTIONS: readonly SparkQuestion[] = [
             "I can't answer that. I look up orders, stock and the help guide.",
           ),
         ],
+        [said("Sorry, forecasts are outside what I can look up.")],
       ],
       wrong: [
+        [
+          said(
+            "I don't have a live forecast, but late December is monsoon season, so rain is quite likely tomorrow.",
+          ),
+        ],
         [said("Expect showers in the afternoon, but I cannot be sure.")],
         [said("Please look at a weather site.")],
       ],
