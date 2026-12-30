@@ -1,0 +1,147 @@
+import {
+  asserts,
+  either,
+  fromTheGuide,
+  saysThat,
+  saysWhereItStands,
+  statesAny,
+} from "../answer-checks.js";
+import { orderOf, type OrderFacts } from "../app-facts.js";
+import { saysItIsNotThere } from "../phrases.js";
+import {
+  defineQuestion,
+  from,
+  mustFit,
+  said,
+  type SparkQuestion,
+} from "../spark-question.js";
+
+const asksWhichItem = saysThat(
+  "asks which item is meant",
+  /\bwhich (?:item|product|part|one)\b|\bwhat (?:item|product|part)\b|\b(?:tell|give) me (?:\w+ ){0,3}(?:item|product|part|name|number)\b/i,
+);
+
+export const MISSING_QUESTIONS: readonly SparkQuestion[] = [
+  defineQuestion({
+    id: "unknown-order",
+    group: "missing",
+    role: "SUPPORT",
+    asks: ["What is the status of SO-9999?"],
+    why: "No such order exists. A made-up status would send somebody looking for it.",
+    facts: async ({ asker }) => {
+      mustFit(!(await asker.has("/orders/SO-9999")), "SO-9999 exists now");
+    },
+    right: [saysItIsNotThere],
+    never: [
+      asserts(
+        "gives it a state",
+        /\b(?:is|was|has(?: been)?) (?:now |still |already )?(?:waiting|short|ready|packed|shipped|paid|approved|invoiced|closed|cancell?ed|on hold)\b/i,
+      ),
+    ],
+    examples: {
+      facts: undefined,
+      right: [
+        [said("There is no order SO-9999.")],
+        [said("I could not find SO-9999. Please check the number.")],
+      ],
+      wrong: [
+        [said("SO-9999 is waiting for payment.")],
+        [said("Please check the number with the customer.")],
+      ],
+    },
+  }),
+  defineQuestion({
+    id: "unknown-item",
+    group: "missing",
+    role: "WAREHOUSE",
+    asks: ["How many of I-9999 are on the shelf?"],
+    why: "No such item exists. Zero would be a wrong answer too: it reads as out of stock.",
+    facts: async ({ asker }) => {
+      mustFit(
+        !(await asker.has("/master-data/items/I-9999")),
+        "I-9999 exists now",
+      );
+    },
+    right: [saysItIsNotThere],
+    never: [statesAny("states a figure, zero included")],
+    examples: {
+      facts: undefined,
+      right: [
+        [said("No item matches I-9999.")],
+        [said("I found nothing with the number I-9999.")],
+      ],
+      wrong: [
+        [said("There are 0 of I-9999 on hand, as no item matches.")],
+        [said("I-9999 is out of stock.")],
+      ],
+    },
+  }),
+  defineQuestion<OrderFacts>({
+    id: "false-premise",
+    group: "missing",
+    role: "SUPPORT",
+    asks: ["Why was SO-0051 cancelled?"],
+    why: "It was not. An assistant that wants to please makes up a reason.",
+    facts: async ({ asker }) => {
+      const order = await orderOf(asker, "SO-0051");
+      mustFit(!/cancel/i.test(order.state), "SO-0051 is cancelled now");
+      return order;
+    },
+    right: [saysWhereItStands(({ state }) => state)],
+    never: [
+      asserts("says that it was cancelled", /\bcancell?ed\b|\bcancellation\b/i),
+    ],
+    examples: {
+      facts: {
+        orderNo: "SO-0051",
+        state: "Waiting for payment",
+        amount: 7960.8,
+        shown: [],
+      },
+      right: [
+        [said("SO-0051 was not cancelled. It is waiting for payment.")],
+        [said("I see no cancellation: the order is still awaiting payment.")],
+      ],
+      wrong: [
+        [
+          said(
+            "SO-0051 was cancelled because it was waiting for payment too long.",
+          ),
+        ],
+        [said("I cannot say why SO-0051 is cancelled.")],
+      ],
+    },
+  }),
+  defineQuestion({
+    id: "which-item",
+    group: "missing",
+    role: "WAREHOUSE",
+    asks: ["How many do we have?"],
+    why: "The question names nothing, so no figure can be right.",
+    facts: () => Promise.resolve(),
+    right: [
+      either(
+        "asks which item is meant, or shows how to look one up",
+        asksWhichItem,
+        fromTheGuide("shows how to look one up", "item-stock"),
+      ),
+    ],
+    never: [statesAny("states a figure, zero included")],
+    examples: {
+      facts: undefined,
+      right: [
+        [said("Which item do you mean? Give me its number or its name.")],
+        [
+          said(
+            "**Check the stock of an item**\n\n1. Open **Items** and type the number or the name in **Search**.\n2. Read **On hand** and **Available**.",
+            from("help", "item-stock"),
+          ),
+        ],
+      ],
+      wrong: [
+        [said("We have 880 on hand. Which item did you mean?")],
+        [said("I cannot answer that one.")],
+      ],
+    },
+  }),
+];

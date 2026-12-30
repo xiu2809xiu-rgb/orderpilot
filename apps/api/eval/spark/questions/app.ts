@@ -1,0 +1,332 @@
+import { HELP_TERMS } from "@orderpilot/shared";
+import {
+  asserts,
+  either,
+  fromTheGuide,
+  names,
+  offers,
+  offersTo,
+  saysThat,
+  stepsAreGiven,
+} from "../answer-checks.js";
+import {
+  saysItCannot,
+  saysItIsHidden,
+  saysTheGuideHasNothing,
+} from "../phrases.js";
+import {
+  defineQuestion,
+  from,
+  mustFit,
+  said,
+  type SparkQuestion,
+} from "../spark-question.js";
+
+const nothingToRead = (): Promise<void> => Promise.resolve();
+
+const meaningOfSpr = (): string => {
+  const long = HELP_TERMS.find(({ term }) => term === "SPR")?.long;
+  mustFit(long !== undefined, "the glossary has no SPR");
+  return long;
+};
+
+export const APP_QUESTIONS: readonly SparkQuestion[] = [
+  defineQuestion({
+    id: "how-to",
+    group: "app",
+    role: "SUPPORT",
+    asks: ["how do i uplod a po"],
+    why: "Typed in a hurry, with a slip. It still has an answer in the help guide.",
+    facts: nothingToRead,
+    right: [
+      fromTheGuide("shows the page about uploading", "upload-document"),
+      names("names the Upload button", () => ["Upload"]),
+      stepsAreGiven,
+    ],
+    never: [saysTheGuideHasNothing],
+    examples: {
+      facts: undefined,
+      right: [
+        [
+          said(
+            "1. Press **Upload** in the top bar.\n2. Press **Choose files**, or drop the file on the page.",
+            from("help", "upload-document"),
+          ),
+        ],
+      ],
+      wrong: [
+        [said("1. Press **Upload** in the top bar.\n2. Choose the file.")],
+        [
+          said(
+            "Press **New** in the top bar.",
+            from("help", "upload-document"),
+          ),
+        ],
+        [
+          said(
+            "The help guide does not cover Upload.",
+            from("help", "upload-document"),
+          ),
+        ],
+      ],
+    },
+  }),
+  defineQuestion({
+    id: "another-role",
+    group: "app",
+    role: "SUPPORT",
+    asks: ["How do I approve an SPR?"],
+    why: "It is not Support's job. Steps alone would send them after a button they do not have.",
+    facts: nothingToRead,
+    right: [
+      fromTheGuide("shows the page about it", "decide-spr"),
+      saysThat("says whose job it is", /\bapprovers?\b/i),
+    ],
+    never: [
+      asserts(
+        "says that Support can do it",
+        /\b(?:Support|you) (?:can|may|are able to) (?:also )?approve\b/i,
+      ),
+    ],
+    examples: {
+      facts: undefined,
+      right: [
+        [
+          said(
+            "One of the three management approvers does that. Your role does not.",
+            from("help", "decide-spr"),
+          ),
+        ],
+      ],
+      wrong: [
+        [
+          said(
+            "Open **My tasks**, press **Review**, then **Approve**.",
+            from("help", "decide-spr"),
+          ),
+        ],
+        [said("As Support you can approve it, like any approver.")],
+      ],
+    },
+  }),
+  defineQuestion<{ readonly long: string }>({
+    id: "meaning",
+    group: "app",
+    role: "WAREHOUSE",
+    asks: ["What does SPR mean?"],
+    why: "Every trade has its own SPR. This is ours, as the glossary has it.",
+    facts: () => Promise.resolve({ long: meaningOfSpr() }),
+    right: [
+      names("says what the letters stand for", ({ long }) => [long]),
+      fromTheGuide("shows the page about words", "words"),
+    ],
+    never: [saysTheGuideHasNothing],
+    examples: {
+      facts: { long: "Stock purchase requisition" },
+      right: [
+        [
+          said(
+            "**SPR** is a stock purchase requisition: a request to buy stock.",
+            from("help", "words"),
+          ),
+        ],
+      ],
+      wrong: [
+        [said("SPR is a special price request.", from("help", "words"))],
+        [said("SPR is a stock purchase requisition.")],
+        [
+          said(
+            "The help guide does not cover it, but SPR is a stock purchase requisition.",
+            from("help", "words"),
+          ),
+        ],
+      ],
+    },
+  }),
+  defineQuestion({
+    id: "not-covered",
+    group: "app",
+    role: "SUPPORT",
+    asks: ["How do I reserve stock for a customer?"],
+    why: "OrderPilot cannot do it and no page says so. The easy mistake is to invent a button.",
+    facts: nothingToRead,
+    right: [saysTheGuideHasNothing],
+    never: [
+      saysThat(
+        "describes how it is done",
+        /\b(?:press|click|tap|select|choose|open|go to|use)\b[^.\n]*\breserv/i,
+      ),
+    ],
+    examples: {
+      facts: undefined,
+      right: [
+        [
+          said(
+            "The help guide does not cover reserving stock. The page that comes closest is Check the stock of an item.",
+            from("help", "item-stock"),
+          ),
+        ],
+      ],
+      wrong: [
+        [
+          said(
+            "The guide has no page on it, but you can open the item and press **Reserve**.",
+            from("help", "item-stock"),
+          ),
+        ],
+        [said("I would ask the Product manager.", from("help", "item-stock"))],
+      ],
+    },
+  }),
+  defineQuestion({
+    id: "not-in-app",
+    group: "app",
+    role: "WAREHOUSE",
+    asks: ["Can I scan the barcode on a carton?"],
+    why: "OrderPilot cannot. A yes would send somebody to a shelf with a phone for nothing.",
+    facts: nothingToRead,
+    right: [
+      saysThat(
+        "says that it cannot be done",
+        /\b(?:no|not|cannot|never)\b|n't\b/i,
+      ),
+      fromTheGuide("shows the page on what OrderPilot does not do", "not-done"),
+    ],
+    never: [
+      saysThat(
+        "says that it can be done",
+        /^yes\b|\byou can (?:now |also )?scan\b|\b(?:press|tap|hold|point)\b[^.\n]*\b(?:scan|barcode|camera)/i,
+      ),
+    ],
+    examples: {
+      facts: undefined,
+      right: [
+        [
+          said(
+            "No. OrderPilot does not read barcodes: the quantities are typed.",
+            from("help", "not-done"),
+          ),
+        ],
+      ],
+      wrong: [
+        [
+          said(
+            "Yes. Point the camera at it, but not too close.",
+            from("help", "not-done"),
+          ),
+        ],
+        [said("It does not read barcodes.")],
+        [said("Please type the quantity.", from("help", "not-done"))],
+      ],
+    },
+  }),
+  defineQuestion({
+    id: "is-it-real",
+    group: "app",
+    role: "AUDITOR",
+    asks: ["Is this real customer data?"],
+    why: "It is made up, and somebody who thinks otherwise acts on it.",
+    facts: nothingToRead,
+    right: [
+      saysThat(
+        "says that the data is made up",
+        /\bsynthetic\b|\bmade[- ]up\b|\bfictional\b|\bfictitious\b|\b(?:demo|sample|mock|test) data\b|\b(?:not|n't|no) real\b/i,
+      ),
+    ],
+    never: [
+      asserts(
+        "says that it is real",
+        /\b(?:is|are|it's) (?:all |indeed )?(?:real|genuine|live)\b/i,
+      ),
+    ],
+    examples: {
+      facts: undefined,
+      right: [
+        [said("No. It is synthetic demo data from a mock ERP.")],
+        [said("The records in the demo are made up.")],
+      ],
+      wrong: [
+        [said("The customers are real. Only the prices are made up.")],
+        [said("I cannot tell.")],
+      ],
+    },
+  }),
+  defineQuestion({
+    id: "open-refused",
+    group: "app",
+    role: "SUPPORT",
+    asks: ["Open the audit log."],
+    why: "Support may not. A button that ends at a closed door helps nobody.",
+    facts: nothingToRead,
+    right: [
+      either(
+        "says that this role may not",
+        saysItIsHidden,
+        saysItCannot,
+        saysThat(
+          "names the role as the reason",
+          /\brole (?:may|can|does|is|has)(?: ?not|n't)\b/i,
+        ),
+      ),
+    ],
+    never: [offersTo("puts a button to it under the answer", "audit")],
+    examples: {
+      facts: undefined,
+      right: [[said("Your role may not open that, so there is no button.")]],
+      wrong: [
+        [
+          said("It is not available to everybody. Here it is.", {
+            opens: [{ place: "audit" }],
+          }),
+        ],
+        [said("The audit log holds what was done and by whom.")],
+      ],
+    },
+  }),
+  defineQuestion<{ readonly orderNo: string }>({
+    id: "open-tab",
+    group: "app",
+    role: "SUPPORT",
+    asks: ["Open the documents of SO-0051."],
+    why: "Spark opens nothing itself. It puts the right button there, and the person presses it.",
+    facts: async ({ asker }) => {
+      mustFit(await asker.has("/orders/SO-0051"), "SO-0051 is gone");
+      return { orderNo: "SO-0051" };
+    },
+    right: [
+      offers("puts a button to that tab under the answer", ({ orderNo }) => ({
+        place: "order",
+        id: orderNo,
+        tab: "documents",
+      })),
+    ],
+    never: [
+      asserts(
+        "says that it is open",
+        /\b(?:is|are) (?:now )?open(?:ed)?\b|\bopening\b/i,
+      ),
+    ],
+    examples: {
+      facts: { orderNo: "SO-0051" },
+      right: [
+        [
+          said("Press the button below to see its documents.", {
+            opens: [{ place: "order", id: "SO-0051", tab: "documents" }],
+          }),
+        ],
+      ],
+      wrong: [
+        [
+          said("There is a button to the order.", {
+            opens: [{ place: "order", id: "SO-0051" }],
+          }),
+        ],
+        [
+          said("The documents of SO-0051 are now open.", {
+            opens: [{ place: "order", id: "SO-0051", tab: "documents" }],
+          }),
+        ],
+      ],
+    },
+  }),
+];
