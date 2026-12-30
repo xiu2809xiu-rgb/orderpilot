@@ -450,7 +450,7 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
     ["vendor-pi-po-0061", "match", []],
     ["vendor-pi-po-0061-other-account", "differs", ["bankAccountNo", "iban"]],
   ] as const)(
-    "reads the demo paper %s: a vendor's, for Spectra without a note, and its account is a %s",
+    "reads the demo paper %s: a vendor's, for Spectra without a note, and the comparison says %s",
     async (name, outcome, differingFields) => {
       const { browser, id } = await readFile(
         readFileSync(resolve(DEMO_DIRECTORY, `${name}.pdf`)),

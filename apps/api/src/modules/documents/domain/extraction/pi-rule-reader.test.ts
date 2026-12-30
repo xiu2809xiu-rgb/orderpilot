@@ -358,32 +358,39 @@ describe("the PI rule reader on a sheet with one entry a row", () => {
   });
 });
 
+/** A table of one line, to end a page's head. */
+const LINES = rows(
+  [
+    [6, "Item"],
+    [30, "Description"],
+    [60, "Qty"],
+    [70, "Unit price"],
+    [84, "Amount"],
+  ],
+  [
+    [6, "DV-CB-10"],
+    [30, "Patch cable 1 m"],
+    [60, "10"],
+    [70, "5.00"],
+    [84, "50.00"],
+  ],
+);
+
 describe("the PI rule reader on a paper that a vendor made out to Spectra (#633)", () => {
   const US = "Spectra Demo Pte Ltd";
-  const LINES = rows(
-    [
-      [6, "Item"],
-      [30, "Description"],
-      [60, "Qty"],
-      [70, "Unit price"],
-      [84, "Amount"],
-    ],
-    [
-      [6, "DV-CB-10"],
-      [30, "Patch cable 1 m"],
-      [60, "10"],
-      [70, "5.00"],
-      [84, "50.00"],
-    ],
-  );
   /** A paper with this head: the customer and the address that were read. */
   const read = (...head: RuleRowSpec[]) => {
-    const { outcome } = piReading(rulePages([...head, ...LINES]), "VENDOR");
+    const pages = rulePages([...head, ...LINES]);
+    const { answer, outcome } = piReading(pages, "VENDOR");
     const of = (id: string) => {
       const field = outcome.fields.find((f) => f.id === id);
       return field === undefined ? null : [field.value, field.confidence];
     };
-    return { customer: of("customerName"), billTo: of("billTo") };
+    return {
+      customer: of("customerName"),
+      billTo: of("billTo"),
+      nameStandsIn: answer.header.customerName?.at,
+    };
   };
 
   it.each<[string, RuleRowSpec[], string]>([
@@ -426,6 +433,8 @@ describe("the PI rule reader on a paper that a vendor made out to Spectra (#633)
       [[6, "18 Demo Quay"]],
     );
     expect(below.customer).toEqual([US, 0.8]);
+    // The name is shown on the page without the address under it.
+    expect(below.nameStandsIn).toHaveLength(1);
     const other = read(
       vendor,
       us,
@@ -445,6 +454,23 @@ describe("the PI rule reader on a paper that a vendor made out to Spectra (#633)
     }
   });
 
+  it("takes our name at the top of the next page for no head of ours", () => {
+    const pages = rulePages(
+      [[[6, "Demo Vendor Ltd"]], [[6, "Bill to"]], [[6, US]], ...LINES],
+      [[[6, US]], [[6, "Page 2 of 2"]]],
+    );
+    const { outcome } = piReading(pages, "VENDOR");
+    expect(outcome.fields.find((f) => f.id === "customerName")?.value).toBe(US);
+  });
+
+  it("takes no number after a customer label for a name", () => {
+    const { customer } = read(
+      [[6, "PROFORMA INVOICE"]],
+      [[6, "Customer: 4471"]],
+    );
+    expect(customer).toEqual([null, 0]);
+  });
+
   it("knows our head on the page before as well", () => {
     const pages = rulePages(
       [[[6, US]]],
@@ -454,6 +480,45 @@ describe("the PI rule reader on a paper that a vendor made out to Spectra (#633)
     expect(
       outcome.fields.find((f) => f.id === "customerName")?.value,
     ).toBeNull();
+  });
+});
+
+describe("the first line under Bill to, on a PI", () => {
+  const read = (...block: string[]) => {
+    const { outcome } = piReading(
+      rulePages(
+        rows(
+          [[6, "PROFORMA INVOICE"]],
+          [[6, "Bill to"]],
+          ...block.map((line): RuleRowSpec => [[6, line]]),
+          ...LINES,
+        ),
+      ),
+    );
+    return (id: string) => {
+      const field = outcome.fields.find((f) => f.id === id);
+      return [field?.value, field?.confidence];
+    };
+  };
+
+  it("is the customer's name, and only probably where it does not end like a company", () => {
+    const company = read("Larkspur Hardware Sdn Bhd", "Lot 9");
+    expect(company("customerName")).toEqual([
+      "Larkspur Hardware Sdn Bhd",
+      0.95,
+    ]);
+    const plain = read("Larkspur Hardware", "Lot 9");
+    expect(plain("customerName")).toEqual(["Larkspur Hardware", 0.8]);
+    expect(plain("billTo")[0]).toBe("Lot 9");
+  });
+
+  it.each([
+    ["a street", "9 Foxglove Quay"],
+    ["no word", "c/o"],
+  ])("is no name when it is %s, and stays in the address", (_what, line) => {
+    const valueOf = read(line, "Shah Mirela 40000");
+    expect(valueOf("customerName")).toEqual([null, 0]);
+    expect(valueOf("billTo")[0]).toBe(`${line}, Shah Mirela 40000`);
   });
 });
 
