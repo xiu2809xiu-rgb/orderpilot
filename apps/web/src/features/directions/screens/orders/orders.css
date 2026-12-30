@@ -888,6 +888,21 @@
   gap: 0.5rem;
 }
 
+/* On a phone the words have the row to themselves, and where the document
+   stands comes under them. Beside them it left them a column of 14 px. */
+@media (max-width: 47.99rem) {
+  .od-doc {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.75rem;
+  }
+
+  .od-doc-state {
+    grid-column: 2;
+    flex-flow: row wrap;
+    align-items: center;
+  }
+}
+
 .od-doc-rules {
   display: flex;
   flex-direction: column;
@@ -1111,10 +1126,14 @@
   font-weight: 500;
 }
 
-/* Scrolls sideways on a narrow screen rather than squeeze the item columns;
-   the card around it already draws the border, so this adds none of its own. */
-.od-check-table-scroll {
-  overflow-x: auto;
+/* Scrolls sideways on a narrow screen rather than squeeze the item columns.
+   The card around it already draws the border, so the shared scroll box adds
+   none of its own here (more specific than .sr-region). */
+.od-check-body .sr-region {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 /* The heading above the four document cross-checks, the same weight and size
@@ -1140,11 +1159,6 @@
 }
 
 @media (max-width: 39.99rem) {
-  .od-check-legacy-table {
-    display: block;
-    overflow-x: auto;
-  }
-
   .od-check-pair {
     flex-direction: column;
     align-items: flex-start;
@@ -1505,15 +1519,20 @@
 }
 
 /* The checkbox and row menu columns are pinned (`sticky`, cells.ts), so a
-   column sliding under them on a narrow screen must never show through: the
-   shared bg-card they paint has an alpha channel in both themes (tokens.css),
-   so without a layer under it, a little of whatever is scrolling past still
-   shows. --background has no alpha, as the opaque base under the same
-   --panel-strong the rest of the card reads, so a pinned cell stays the
-   card's own colour, in light and in dark, rather than a patch of its own. */
+   column sliding under them on a narrow screen must never show through. Each
+   pinned cell has one plain colour: the card's own, the light of the pointer or
+   the accent of a chosen row on that card. The last two are written out here,
+   because the light and the accent of the row's other cells are clear. */
 .od-table [class~="sticky"] {
-  background-color: var(--background);
-  background-image: linear-gradient(var(--panel-strong), var(--panel-strong));
+  background-color: var(--dx-card-work-bg);
+}
+
+.od-table tbody tr:hover > [class~="sticky"] {
+  background-color: var(--dx-hover-solid);
+}
+
+.od-table tbody tr[data-selected] > [class~="sticky"] {
+  background-color: var(--dx-selected-solid);
 }
 
 /* The row and header checkboxes, smaller than the shared table's usual 24

@@ -570,6 +570,7 @@
       "overdue": "Overdue",
       "evidence": "Evidence",
       "details": "Details",
+      "table": "{{from}} and {{to}}, side by side",
       "item": "{{doc}} Item",
       "qty": "{{doc}} Qty",
       "price": "{{doc}} Price",
