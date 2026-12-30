@@ -1,5 +1,6 @@
 import { RotateCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ScrollRegion } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -69,7 +70,7 @@ export function TableSection() {
       ) : rows.length === 0 ? (
         <p className="fs-14 text-muted-foreground">{t("table.empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <ScrollRegion label={t("table.caption")}>
           <Table>
             <caption className="fs-12 pb-2 text-left text-muted-foreground">
               {t("table.caption")}. {t("table.synthetic")}.
@@ -115,7 +116,7 @@ export function TableSection() {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </ScrollRegion>
       )}
     </Section>
   );

@@ -81,12 +81,18 @@ function textPairs(): [string, string[]][] {
   // stage rail's second line and the small print sit on it in the faint tier.
   pairs.push(["faint-foreground", ["accent", "panel-strong"]]);
   pairs.push(["faint-foreground", ["dx-hover-bg", "panel-strong"]]);
-  // A link in a record's table takes this ink on the row under the pointer.
-  pairs.push(["accent-foreground", ["dx-hover-bg", "panel-strong"]]);
+  // Words in the accent, a link above all, stand anywhere: on the ground, on
+  // a surface, and there on the light of the pointer and on the accent of a
+  // chosen row. On the dots of an empty state stand its muted words.
+  for (const s of ["background", ...SURFACES]) {
+    pairs.push(["accent-foreground", [s]]);
+    pairs.push(["accent-foreground", ["dx-hover-bg", s]]);
+    pairs.push(["accent-foreground", ["accent", s]]);
+    pairs.push(["muted-foreground", ["border-strong", s]]);
+  }
   pairs.push(["primary-foreground", ["primary"]]);
   pairs.push(["avatar-foreground", ["avatar-fill"]]);
   pairs.push(["destructive-foreground", ["destructive"]]);
-  pairs.push(["accent-foreground", ["accent", "card"]]);
   pairs.push(["sidebar-foreground", ["panel"]]);
   pairs.push(["sidebar-accent-foreground", ["sidebar-accent", "panel"]]);
   for (const status of STATUS) {
@@ -190,15 +196,21 @@ describe.each(SCHEMES)("%s scheme", (scheme) => {
     expect(failures).toEqual([]);
   });
 
-  it("lights the cell that stays in place in the colour of the rest of its row", () => {
-    const { r, g, b } = surface(t, ["dx-hover-bg", "panel-strong"]);
-    expect(colour("dx-hover-solid")).toEqual({
-      r: Math.round(r),
-      g: Math.round(g),
-      b: Math.round(b),
-      a: 1,
-    });
-  });
+  it.each([
+    ["the row under the pointer", "dx-hover-solid", "dx-hover-bg"],
+    ["a chosen row", "dx-selected-solid", "accent"],
+  ])(
+    "gives the cell that stays in place the colour of the rest of %s",
+    (_row, solid, light) => {
+      const { r, g, b } = surface(t, [light, "panel-strong"]);
+      expect(colour(solid)).toEqual({
+        r: Math.round(r),
+        g: Math.round(g),
+        b: Math.round(b),
+        a: 1,
+      });
+    },
+  );
 
   it("keeps the work panel opaque enough for table text", () => {
     // A card that holds a table or a form takes --dx-card-work-bg.
@@ -441,6 +453,24 @@ describe("the values of the design", () => {
   it("defines radius and an ease-out curve", () => {
     expect(light.radius).toBeDefined();
     expect(light["ease-out"]).toContain("cubic-bezier");
+  });
+});
+
+describe("words in the accent", () => {
+  it("take the ink made for a tinted ground: the fill's own teal is too pale there", () => {
+    expect(theme).toMatch(/--text-color-primary: var\(--accent-foreground\);/);
+    const lit = surface(light, ["dx-hover-bg", "card"]);
+    expect(contrast(parseColor(must(light.primary)), lit)).toBeLessThan(4.5);
+  });
+
+  it("are never written in the fill's teal by a style sheet", () => {
+    const found = walk(src)
+      .filter((file) => file.endsWith(".css"))
+      .filter((file) =>
+        /[^-]color:\s*var\(--primary\)/.test(readFileSync(file, "utf8")),
+      )
+      .map((file) => path.relative(src, file));
+    expect(found).toEqual([]);
   });
 });
 

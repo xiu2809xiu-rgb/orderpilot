@@ -367,7 +367,7 @@ describe("the Documents tab", () => {
     );
     open("SO-0001", "?tab=documents");
     const link = await screen.findByRole("link", {
-      name: "Open the file of Sales invoice SI-100000, in a new tab",
+      name: "Open file of Sales invoice SI-100000, in a new tab",
     });
     expect(link).toHaveAttribute("href", "/demo-documents/invoice-so-0001.pdf");
     expect(link).toHaveAttribute("target", "_blank");
@@ -432,7 +432,7 @@ describe("keyboard and accessibility", () => {
     );
     const view = open("SO-0001", "?tab=documents");
     await screen.findByText(/^Latest:/);
-    await screen.findByRole("link", { name: /Open the file of Sales invoice/ });
+    await screen.findByRole("link", { name: /Open file of Sales invoice/ });
     expect(await axeViolations(view.container)).toEqual([]);
   });
 });

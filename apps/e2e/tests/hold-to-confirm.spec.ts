@@ -330,6 +330,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectNoAxeFaults(page, DIALOG);
       expect(writes).toEqual([]);
 
+      await page.waitForTimeout(APART_MS);
       await page.keyboard.down("Enter");
       await expect(button).toHaveAccessibleName(LET_GO);
       await expectNoAxeFaults(page, DIALOG);

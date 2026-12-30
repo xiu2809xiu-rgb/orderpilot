@@ -191,6 +191,75 @@ describe("what makes a check a money check, in the words of the check", () => {
   });
 });
 
+describe("the box a check's table scrolls in", () => {
+  const draw = (check: Check) =>
+    render(
+      <ChecksTab
+        orderNo={ORDER}
+        checks={[check]}
+        priceMask={null}
+        typedHere={false}
+        currentPoVersionNo={null}
+      />,
+    );
+  const pair = {
+    from: {
+      type: "CUSTOMER_PO",
+      label: "Customer PO",
+      shortLabel: "PO",
+      number: "PO-AE-4261",
+    },
+    to: {
+      type: "PACKING_LIST",
+      label: "Packing list",
+      shortLabel: "PL",
+      number: "PL-0069",
+    },
+  };
+  const line = {
+    fromItemNo: "I-0217",
+    fromDescription: "Wireless mouse",
+    toItemNo: "I-0217",
+    toDescription: "Wireless mouse",
+    fromQuantity: "120",
+    toQuantity: "108",
+    fromPrice: null,
+    toPrice: null,
+    matched: false,
+    action: null,
+  };
+  const field = {
+    label: "Payment terms",
+    fromValue: "30 days",
+    toValue: "60 days",
+    matched: false,
+    action: null,
+  };
+  const cases: [kind: string, check: Check, name: string][] = [
+    [
+      "item by item",
+      { ...quantity, pair, lines: [line] },
+      "Customer PO and Packing list, side by side",
+    ],
+    [
+      "field by field",
+      { ...quantity, pair, fields: [field] },
+      "Customer PO and Packing list, side by side",
+    ],
+    ["with one result", quantity, quantity.ruleLabel],
+  ];
+
+  // Wide tables scroll sideways on a phone. The shared box takes a tab stop
+  // when it does, so a person with a keyboard reaches the last column.
+  it.each(cases)("is the shared one, with a name: a table %s", (...given) => {
+    const [, check, name] = given;
+    draw(check);
+    const region = screen.getByRole("region", { name });
+    expect(region).toHaveClass("sr-region");
+    expect(within(region).getByRole("table")).toBeInTheDocument();
+  });
+});
+
 describe("the PO version a check ran on", () => {
   const draw = (currentPoVersionNo: number | null, checks: Check[]) =>
     render(
