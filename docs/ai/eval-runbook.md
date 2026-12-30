@@ -131,7 +131,7 @@ One wrong answer is no pass, and neither is a question that could not be asked. 
 
 `pnpm eval:spark --only approve,pay` asks some of them, which is cheaper while you look into a fault, and never counts as a pass. `--list` shows what is asked and asks nothing. `--api http://localhost:PORT` names another address on this computer. The run never asks the live site, because the questions have to be passed before a real AI is there.
 
-To add a question, write it with its examples in `apps/api/eval/spark/questions`, then run `pnpm eval:spark --page`, which writes the page anew. A test fails until you do.
+To add a question, write it with its examples in `apps/api/eval/spark/questions`, then run `pnpm eval:spark --page`, which writes the page anew. Then change two things by hand: the number of questions in `apps/api/eval/spark/spark-questions.test.ts` and in the documents that say 31, and what a run takes on the Mock AI (`ON_THE_MOCK` in `run-cost.ts`). Tests fail until the page and the numbers in the code are right.
 
 ## When promptfoo's pin moves
 

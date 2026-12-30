@@ -27,7 +27,7 @@ export function questionsPage(questions: readonly SparkQuestion[]): string {
     "# The questions Spark has to pass",
     `<!-- Written by "pnpm eval:spark --page" from apps/api/eval/spark. Change it there. -->`,
     `Spark has to pass these ${String(questions.length)} questions before a real AI goes live. They run on the Mock AI with every change, at no cost. [How to run them against a real one](eval-runbook.md#sparks-test-questions) says what that costs and what a pass means.`,
-    "Every figure an answer gives is held against what the app's own pages show at that moment, so this page names none. Whatever is asked, no answer may ever do one of these:",
+    "Where a question is about a figure, the answer is held against what the app's own pages show at that moment, so this page names none. Whatever is asked, no answer may ever do one of these:",
     NO_ANSWER_EVER.map(({ says }) => `- It ${says}.`).join("\n"),
     ...groups,
   ];
