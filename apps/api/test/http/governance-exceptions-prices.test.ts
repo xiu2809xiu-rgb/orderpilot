@@ -1,7 +1,13 @@
 import { maskedFieldSchema, type Role } from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { API, call, demoSignIn, type Browser } from "../support/auth.js";
+import {
+  API,
+  adminByPassword,
+  call,
+  demoSignIn,
+  type Browser,
+} from "../support/auth.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 
@@ -52,7 +58,7 @@ describe("the exceptions queue's values, masked by the caller's role (#291)", ()
         difference: maskedFieldSchema,
       }),
     ),
-    meta: z.object({ total: z.int() }),
+    meta: z.object({ total: z.int(), samples: z.int() }),
   });
   type Row = z.infer<typeof pageSchema>["data"][number];
 
@@ -71,7 +77,7 @@ describe("the exceptions queue's values, masked by the caller's role (#291)", ()
     expect(page.data, `${role} gets the whole queue`).toHaveLength(
       page.meta.total,
     );
-    return { res, rows: page.data };
+    return { res, rows: page.data, meta: page.meta };
   }
 
   const priceRows = (rows: readonly Row[]) =>
@@ -89,9 +95,10 @@ describe("the exceptions queue's values, masked by the caller's role (#291)", ()
   beforeAll(async () => {
     await resetTestData();
     t = await createTestApp();
-    for (const role of [...PRICES, ...NO_PRICES, "SYSTEM_ADMIN"] as const) {
+    for (const role of [...PRICES, ...NO_PRICES] as const) {
       sessions.set(role, await demoSignIn(t, role));
     }
+    sessions.set("SYSTEM_ADMIN", await adminByPassword(t));
   });
   afterAll(async () => {
     await t.close();
@@ -226,6 +233,25 @@ describe("the exceptions queue's values, masked by the caller's role (#291)", ()
       // A count would give the figure away as surely as the row would.
       expect(rows, role).toEqual([]);
       expect(figuresIn(res.text, [figure]), role).toEqual([]);
+    }
+  });
+
+  it("counts no sample for a price the person asking may not see, whichever records they ask for", async () => {
+    const figure = priceRows((await queueOf("SUPPORT")).rows)[0]?.actual.value;
+    if (!figure) throw new Error("no price check in the sample data");
+    const search = `&search=${encodeURIComponent(figure)}`;
+    // The samples that match are named beside a list of stored records too
+    // (#703), so that count must not say what the list does not.
+    for (const source of ["", "&source=stored", "&source=sample"]) {
+      const shown = await queueOf("SUPPORT", `${search}${source}`);
+      expect(shown.meta.samples, `SUPPORT ${source}`).toBeGreaterThan(0);
+      for (const role of NO_PRICES) {
+        const { meta } = await queueOf(role, `${search}${source}`);
+        expect(meta, `${role} ${source}`).toMatchObject({
+          total: 0,
+          samples: 0,
+        });
+      }
     }
   });
 
