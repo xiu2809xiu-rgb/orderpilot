@@ -56,8 +56,8 @@ peerDependencyRules:
 # Forced versions. Each entry needs a reason and a review date:
 #   <selector>: <version> # <reason>. Review: <date>
 # Rechecked on 2026-12-30 (#761): multer, undici and semver left the list, because
-# what asks for them now asks for the fixed versions itself. Every other entry
-# is still needed and stays for two more weeks.
+# what asks for them now asks for the fixed versions itself. The other entries
+# stay for two more weeks, glob's for another reason than before.
 overrides:
   # @commitlint 21.3.0 and recharts 3.11.3 pull es-toolkit 1.52.0, which has a
   # high-severity advisory (GHSA-mc5p-3gj7-h877, published on 2026-12-22: `template`
@@ -96,24 +96,25 @@ overrides:
   # is right to refuse it. Drop this when @prisma/config depends on effect
   # 3.22.1 or later. Review: 2027-01-13.
   "effect@<3.22.1": 3.22.1
-  # exceljs 4.4.0, its newest release, reaches glob 7.2.3 through archiver-utils
-  # 2.1.0 and 3.0.4. GHSA-c6wh-w8c3-cv3g, published 2026-12-04 (an absolute
-  # ignore pattern is silently bypassed when the root or cwd path holds braces),
-  # affects every glob up to 14.0.5. archiver-utils calls glob only to expand
-  # file patterns, which ExcelJS never asks it to do, and the browser runs
-  # ExcelJS's own prebuilt bundle (its browser field), but the scan is right to
-  # refuse it. @sentry/bundler-plugins 11.26.0, for whose glob this entry was
-  # made, asks for ^14.0.6 itself. Drop this when exceljs reaches glob 14.0.6 or
-  # later. Review: 2027-01-13.
+  # No advisory asks for this entry any more. @sentry/bundler-plugins 11.26.0, for
+  # whose glob it was made, asks for ^14.0.6 itself, and GHSA-c6wh-w8c3-cv3g lists
+  # only 14.0.0 to 14.0.5 today (read on 2026-12-30). It stays for exceljs 4.4.0,
+  # its newest release, which reaches glob 7.2.3 through archiver-utils 2.1.0 and
+  # 3.0.4: npm marks that glob, and the inflight it brings, as no longer supported.
+  # archiver-utils calls only glob.sync, to expand file patterns, which 14.0.6
+  # still has and which ExcelJS never asks it to do; the browser runs ExcelJS's
+  # own prebuilt bundle (its browser field). Drop this when exceljs reaches a
+  # supported glob itself. Review: 2027-01-13.
   "glob@<14.0.6": 14.0.6
   # ESLint 10.16.0, @eslint/config-array 0.23.7 and glob 14.0.6 ask for minimatch
   # ^11.0.5, and @typescript-eslint/typescript-estree 8.75.0 for ^11.0.1. Those
   # ranges still let in versions with two advisories: GHSA-c859-jr93-m5j4
-  # (escape() returns a pattern that matches more or less than its input; up to
-  # 11.0.8) and GHSA-3924-r96c-gp9w (a key named after an object's prototype gets
-  # past the size weighting of the shared matcher cache; up to 11.0.9). 11.0.10 is
-  # past both. The minimatch 3 and 5 that eslint-plugin-jsx-a11y and readdir-glob
-  # use are outside the affected ranges and stay.
+  # (escape() returns a pattern that matches more or less than its input; fixed
+  # in 11.0.8) and GHSA-3924-r96c-gp9w (a key named after an object's prototype
+  # gets past the size weighting of the shared matcher cache; fixed in 11.0.10).
+  # The forced version is past both. The minimatch 3 and 5 that
+  # eslint-plugin-jsx-a11y and readdir-glob use are outside the affected ranges
+  # and stay.
   # A third one, GHSA-p9q2-3w37-w9wr, published 2026-12-30 (a pattern made for it
   # takes seconds to compile), affects 11.0.0 up to 11.0.24. Its first fixed
   # version came out on 2026-12-25 and is past the 7-day window on 2027-01-02, so

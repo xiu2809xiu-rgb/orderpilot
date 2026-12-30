@@ -46,6 +46,6 @@ overrides:
   # high advisory (unbounded automatic pong responses, fixed in 8.23.0). promptfoo opens
   # that socket only to share results, which no script here does. 8.23.1 was published
   # on 2026-11-27, past the 7-day window. Drop this when the lockfile holds an
-  # engine.io-client that asks for ws 8.23.0 or later: 6.6.9 does, and the next bump of
-  # promptfoo brings it. Review: 2027-01-13.
+  # engine.io-client that asks for ws 8.23.0 or later, as 6.6.9 does.
+  # Review: 2027-01-13.
   "ws@>=8.0.0 <8.23.0": 8.23.1
