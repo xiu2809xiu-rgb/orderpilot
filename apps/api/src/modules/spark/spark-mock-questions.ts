@@ -91,10 +91,10 @@ function lookupFor(
   question: string,
   offered: ReadonlySet<string>,
 ): MockToolCallScript | null {
-  // As a model would: the words that were typed, and not the item's own.
-  const named = /\bhp\b[^.?!]{0,40}\bmonitors?\b/i.exec(question)?.[0];
-  if (named !== undefined) {
-    return { name: CHECK_STOCK, input: { search: named } };
+  // As a model would: the two words that were typed, and not the item's own name.
+  const named = /\b(hp)\b[^.?!]*\b(monitors?)\b/i.exec(question);
+  if (named !== null) {
+    return { name: CHECK_STOCK, input: { search: named.slice(1).join(" ") } };
   }
   const order = ORDER_NO.exec(question)?.[0];
   if (order !== undefined) {

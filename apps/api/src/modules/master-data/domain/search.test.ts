@@ -94,6 +94,9 @@ describe("the rows that a search finds", () => {
     "I-0030 HP Mini PC",
     "I-0260 Cable Box, Pro Series",
     "I-0261 HDMI Cables, 3 pieces",
+    "I-0262 Boom Microphone",
+    "I-0263 USB Hub",
+    "I-0264 Huawei Router",
   ];
   const search = (words: string): readonly string[] =>
     found(STOCK, words, (text) => ({ text: [text] })).map((row) =>
@@ -114,17 +117,19 @@ describe("the rows that a search finds", () => {
     expect(search("hp 24 inch")).toEqual(["I-0025"]);
     expect(search("inch hp")).toEqual(["I-0025", "I-0022"]);
     expect(search("hp printer")).toEqual([]);
+    // The marks around a word are not a part of it.
+    expect(search("(I-0025), monitor")).toEqual(["I-0025"]);
   });
 
   it("have a word where a word begins, and not in the middle of a number", () => {
     // "24" is in the number of the other switch, which has 8 ports.
     expect(search("24 port switch")).toEqual(["I-0218"]);
-    expect(search("switch 24")).toEqual(["I-0218"]);
+    // And the number of the 24-port one ends in "8".
+    expect(search("8 port")).toEqual(["I-0244"]);
   });
 
   it("are none for a number that nothing has, though its two halves stand in other numbers", () => {
     expect(search("I-0124")).toEqual([]);
-    expect(search("(I-0025), monitor")).toEqual(["I-0025"]);
   });
 
   it("have the thing itself when somebody types more than one of it", () => {
@@ -132,7 +137,9 @@ describe("the rows that a search finds", () => {
     expect(search("monitors")).toEqual(["I-0025", "I-0004"]);
     expect(search("switches")).toEqual(["I-0218", "I-0244"]);
     expect(search("hp batteries")).toEqual(["I-0031"]);
+    // A letter too many cut off, and these would find "Boom" and "Huawei" as well.
     expect(search("boxes")).toEqual(["I-0260"]);
+    expect(search("hubs")).toEqual(["I-0263"]);
     expect(search("HP mice")).toEqual(["I-0027"]);
     expect(search("mini PCs")).toEqual(["I-0030"]);
   });
@@ -155,7 +162,15 @@ describe("the rows that a search finds", () => {
     expect(found(rows, "l digital", (row) => row)).toEqual([]);
   });
 
-  it("are none when no word was typed", () => {
+  it("have a code beside the names that hold its letters", () => {
+    const rows = [
+      { text: ["Aegis Traders"], codes: ["SG"] },
+      { text: ["Dune Works"], codes: ["AE"] },
+    ];
+    expect(found(rows, "ae", (row) => row)).toEqual(rows);
+  });
+
+  it("are none for marks alone that stand in no row", () => {
     expect(search("--")).toEqual([]);
     expect(search("(")).toEqual([]);
   });
