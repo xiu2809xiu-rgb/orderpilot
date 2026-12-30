@@ -10,7 +10,7 @@ import { SPARK_QUESTIONS } from "./questions/index.js";
  * with everything that Spark looked up for it, or one reading of an upload. The
  * run in CI fails when these no longer hold.
  */
-export const ON_THE_MOCK = { calls: 36, inputTokens: 100_000 } as const;
+export const ON_THE_MOCK = { calls: 35, inputTokens: 124_000 } as const;
 
 /** A real model looks more up than the mock, and its tokens are shorter than the mock's four letters. */
 const TIMES_THE_INPUT = 2;
