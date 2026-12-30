@@ -188,9 +188,6 @@ importers:
       '@orderpilot/tsconfig':
         specifier: workspace:*
         version: link:packages/tsconfig
-      '@secretlint/secretlint-rule-preset-recommend':
-        specifier: 13.1.0
-        version: 13.1.0
       '@types/node':
         specifier: 24.19.5
         version: 24.19.5
@@ -3173,11 +3170,6 @@ packages:
   '@secretlint/resolver@15.1.0':
     resolution: {integrity: sha512-1npiB8VtyzfIo+RhP+hFwV9USLtjH0rvWIErfVzBObzbYWxw6+MFmaNFwgyLCclO1VXG3SEFhxLEW4rr6A9PNg==}
     engines: {node: '>=22.18.0'}
-
-  '@secretlint/secretlint-rule-preset-recommend@13.1.0':
-    resolution: {integrity: sha512-dPnplMyjJYpVCJDNTjpUA8c/AfoHbWANJJJWKroK50DGGhAB4Oumzk+XinBMyMMAwgOsjU9CB9lUHXDvObMVCg==}
-    engines: {node: '>=22.0.0'}
-    deprecated: Built into secretlint v14 and later. Remove this package; the rule id still works. https://github.com/secretlint/secretlint/blob/HEAD/docs/rules/preset-recommend.md
 
   '@secretlint/source-creator@15.1.0':
     resolution: {integrity: sha512-xAClF42Mh4F1ubMyfa+NmIA3J5R5Vj2+69p1PwEsj3CG0VzBlG7hHAJGlPh2UGFV8yyTW1yjCt9TmniGcSZ9Ow==}
@@ -8999,8 +8991,6 @@ snapshots:
   '@secretlint/profiler@15.1.0': {}
 
   '@secretlint/resolver@15.1.0': {}
-
-  '@secretlint/secretlint-rule-preset-recommend@13.1.0': {}
 
   '@secretlint/source-creator@15.1.0':
     dependencies:
