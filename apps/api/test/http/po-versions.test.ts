@@ -54,6 +54,7 @@ const handoff = {
 const reader = {
   statusOf: () => Promise.resolve(null),
   statusOfMany: () => Promise.resolve(new Map()),
+  doneWithStock: () => Promise.resolve(new Set()),
 };
 
 // The last is the masked writer's revised total: 230 at 31.97.

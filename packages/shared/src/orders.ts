@@ -83,7 +83,7 @@ export const salesOrderRowSchema = z.object({
   /** Masked with the selling price: a total gives the prices away. */
   amount: maskedFieldSchema,
   currencyCode: z.string().min(1),
-  /** The largest gap, or null when stock covers the order. */
+  /** The largest gap, or null when stock covers the order or it needs no more of it. */
   shortage: salesOrderShortageSchema.nullable(),
   /** How many items are short in all. */
   shortageCount: z.int().min(0),

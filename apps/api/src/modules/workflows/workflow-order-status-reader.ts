@@ -4,6 +4,7 @@ import type {
   OrderStatusReader,
   ReportedOrderStatus,
 } from "../checks/domain/order-status-reader.js";
+import { needsStock } from "./domain/order-state-machine.js";
 import {
   OrderWorkflowService,
   type OrderStatusView,
@@ -60,5 +61,18 @@ export class WorkflowOrderStatusReader implements OrderStatusReader {
   ): Promise<ReadonlyMap<string, ReportedOrderStatus>> {
     const views = await this.workflow.statusOfMany(orderNos);
     return new Map([...views].map(([no, view]) => [no, reportOf(view)]));
+  }
+
+  /**
+   * Those of these orders that need nothing more from stock: their goods are
+   * packed, or they were cancelled. An order the machine never ran is not one.
+   */
+  async doneWithStock(
+    orderNos: readonly string[],
+  ): Promise<ReadonlySet<string>> {
+    const views = await this.workflow.statusOfMany(orderNos);
+    return new Set(
+      [...views].filter(([, view]) => !needsStock(view)).map(([no]) => no),
+    );
   }
 }

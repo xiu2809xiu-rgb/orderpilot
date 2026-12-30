@@ -77,14 +77,40 @@ export class OrdersService {
         ? await this.stock.availableStockOf(itemNos)
         : new Map(),
     );
-    return orders.map((facts) => {
-      if (facts.source === "sample")
-        return { facts, shortages: sampleShortages(facts) };
-      return {
-        facts,
-        shortages: live.has(facts) ? calculator.of(facts.lines) : [],
-      };
-    });
+    return this.stillShort(
+      orders.map((facts) => {
+        if (facts.source === "sample")
+          return { facts, shortages: sampleShortages(facts) };
+        return {
+          facts,
+          shortages: live.has(facts) ? calculator.of(facts.lines) : [],
+        };
+      }),
+    );
+  }
+
+  /**
+   * An order whose goods are packed is no longer short, however little is left:
+   * the stock went to it (#738). Neither is a cancelled one. Area 2's workflow
+   * knows which those are. It is asked before the filter, whose count would
+   * else be wrong, and only about submitted orders that stock leaves short.
+   */
+  private async stillShort(
+    entries: readonly OrderEntry[],
+  ): Promise<OrderEntry[]> {
+    const short = entries
+      .filter(
+        ({ facts, shortages }) =>
+          facts.source === "stored" &&
+          facts.captureState === "submitted" &&
+          shortages.length > 0,
+      )
+      .map(({ facts }) => facts.orderNo);
+    if (short.length === 0) return [...entries];
+    const done = await this.workflow.doneWithStock(short);
+    return entries.map((entry) =>
+      done.has(entry.facts.orderNo) ? { ...entry, shortages: [] } : entry,
+    );
   }
 
   /**
