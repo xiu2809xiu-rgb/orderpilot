@@ -1,0 +1,75 @@
+diff --git a/scripts/deploy/server-scripts.test.mjs b/scripts/deploy/server-scripts.test.mjs
+index 9bc1b12a9..81a73c9a5 100644
+--- a/scripts/deploy/server-scripts.test.mjs
++++ b/scripts/deploy/server-scripts.test.mjs
+@@ -23,6 +23,25 @@ const GIT_BASH = "C:/Program Files/Git/bin/bash.exe";
+ const BASH =
+   process.platform === "win32" && existsSync(GIT_BASH) ? GIT_BASH : "bash";
+ 
++/**
++ * What a test gives as its reason to be skipped, or false when the shell can do
++ * this.
++ * @param {string} command
++ * @param {string} needs
++ */
++const skipUnless = (command, needs) =>
++  spawnSync(BASH, ["-c", command], { stdio: "ignore" }).status === 0
++    ? false
++    : `needs ${needs}, as on the server`;
++
++// The scripts are written for the server, which is Linux. The sed and date of a
++// Mac take other options, and neither a Mac nor Git Bash has flock (#772).
++const NO_GNU_TOOLS = skipUnless(
++  "sed --version && date -u -d now",
++  "the GNU sed and date",
++);
++const NO_FLOCK = skipUnless("command -v flock", "flock");
++
+ /** @param {string} name */
+ const script = (name) =>
+   fileURLToPath(new URL(`../../infra/deploy/${name}`, import.meta.url)).replace(
+@@ -73,6 +92,14 @@ const allCalls = () =>
+         .replace(/--user \d+:\d+ /, ""),
+     );
+ 
++it(
++  "skips nothing where GitHub runs it",
++  { skip: !process.env.GITHUB_ACTIONS },
++  () => {
++    assert.deepEqual([NO_GNU_TOOLS, NO_FLOCK], [false, false]);
++  },
++);
++
+ describe("init-env.sh", () => {
+   it("writes the file once, names what is empty and shows no secret", () => {
+     const first = run("init-env.sh");
+@@ -98,7 +125,7 @@ describe("init-env.sh", () => {
+   });
+ });
+ 
+-describe("deploy.sh", () => {
++describe("deploy.sh", { skip: NO_GNU_TOOLS }, () => {
+   // What bash reads before the script. Docker notes every call, and the call that
+   // holds the words in FAILS fails. The worker of the tag in BAD never beats, and
+   // the API of the tag in DOWN never answers. The server holds the images named in
+@@ -324,10 +351,9 @@ describe("the turns of a release, a backup and a reset", () => {
+     ["deploy.sh", ["start"], / start api worker$/],
+     ["backup.sh", [], / backup sh -c pg_dump /],
+   ]) {
+-    // Windows has no flock.
+     it(
+       `waits for the other one to end, and then goes on: ${String(name)}`,
+-      { skip: process.platform === "win32" },
++      { skip: NO_FLOCK, timeout: 60_000 },
+       async () => {
+         writeFileSync(
+           `${folder}/.env`,
+@@ -362,7 +388,7 @@ describe("the turns of a release, a backup and a reset", () => {
+   }
+ });
+ 
+-describe("backup.sh", () => {
++describe("backup.sh", { skip: NO_GNU_TOOLS }, () => {
+   // What bash reads before the scripts. NOW is the time, and a call of docker that
+   // holds the words in FAILS fails. SIGNAL comes during the reset, and once more
+   // while the site is being started again.
