@@ -133,8 +133,13 @@ export function clearTheView(page: Page): Promise<JSHandle<() => void>> {
         if (ground !== null) set(box, "background-color", ground);
         setOverflow(box, "auto");
         for (let el = box.parentElement; el; el = el.parentElement) {
-          if (!getComputedStyle(el).overflow.includes("hidden")) continue;
+          const css = getComputedStyle(el);
+          if (!css.overflow.includes("hidden")) continue;
           setOverflow(el, "clip");
+          // In a grid or a flex row only what hides may be smaller than its content.
+          for (const side of ["min-width", "min-height"]) {
+            if (css.getPropertyValue(side) === "auto") set(el, side, "0");
+          }
         }
       }
 

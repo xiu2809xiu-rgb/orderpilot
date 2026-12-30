@@ -118,17 +118,18 @@ test.describe("Words in the app's own parts", () => {
       const role = page.locator(".dx-person .truncate").last();
       const button = page.locator(".dx-person-dot");
       await expect(button).toBeVisible();
-      // The room lies over the middle of the word, which is where axe asks.
+      // The room lies over the middle of the word, which is where axe asks. To
+      // axe it is a square, although it is drawn round.
       const words = await role.evaluate((el) => {
         const range = document.createRange();
         range.selectNodeContents(el);
         const { left, right, top, bottom } = range.getBoundingClientRect();
         return { x: (left + right) / 2, y: (top + bottom) / 2 };
       });
-      const over = await button.evaluate(
-        (el, { x, y }) => el.contains(document.elementFromPoint(x, y)),
-        words,
-      );
+      const over = await button.evaluate((el, { x, y }) => {
+        const { left, right, top, bottom } = el.getBoundingClientRect();
+        return left < x && x < right && top < y && y < bottom;
+      }, words);
       expect(over).toBe(true);
       expect(await axeFaults(page)).toEqual([]);
       await makePale(role);
@@ -239,6 +240,20 @@ test.describe("On a page made up for it", () => {
             <td style="text-align: right">${words}</td>
             <td style="position: sticky; right: 0; background: #fff">Stays in place</td>
           </tr></table>
+        </div>
+      </div>`,
+    ],
+    [
+      // Two lines, one on each side of where the part around the box ends.
+      "over two lines in a wide row of a part that folds away",
+      (words: string) => `<div style="display: grid; width: 200px">
+        <div style="overflow: hidden">
+          <div tabindex="0" style="overflow: auto">
+            <div style="display: flex; width: 240px">
+              <p style="flex: 0 0 180px">Beside</p>
+              <div style="flex: 0 0 60px">${words}</div>
+            </div>
+          </div>
         </div>
       </div>`,
     ],
