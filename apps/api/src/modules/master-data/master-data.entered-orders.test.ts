@@ -153,7 +153,7 @@ describe("an order entered here, by where the workflow has it (#773)", () => {
     }
   });
 
-  it("asks the workflow once for a page, about the submitted orders alone, and never when there is none", async () => {
+  it("asks the workflow once for a page that counts or lists orders, about the submitted ones alone, and never when there is none", async () => {
     const { service, asked } = over([
       order(),
       order({ orderNo: "SO-20261108-0002" }),
@@ -164,7 +164,6 @@ describe("an order entered here, by where the workflow has it (#773)", () => {
     for (const read of [
       () => service.listCustomers({ page: 1, pageSize: 25 }),
       () => service.customer(customer.no, "SUPPORT"),
-      () => service.listItems({ page: 1, pageSize: 25 }, "SUPPORT"),
       () => service.item(item.no, "SUPPORT"),
     ]) {
       asked.length = 0;
@@ -177,13 +176,27 @@ describe("an order entered here, by where the workflow has it (#773)", () => {
     expect(quiet.asked).toEqual([]);
   });
 
-  it("answers with an error when the workflow cannot be read, and never with a count that may be wrong", async () => {
+  it("answers those pages with an error when the workflow cannot be read, and never with a count that may be wrong", async () => {
     const { service } = over([order()], {}, new Error("the workflow is down"));
-    await expect(
-      service.listCustomers({ page: 1, pageSize: 25 }),
-    ).rejects.toThrow("the workflow is down");
-    await expect(service.customer(customer.no, "SUPPORT")).rejects.toThrow(
-      "the workflow is down",
+    for (const read of [
+      () => service.listCustomers({ page: 1, pageSize: 25 }),
+      () => service.customer(customer.no, "SUPPORT"),
+      () => service.item(item.no, "SUPPORT"),
+    ]) {
+      await expect(read()).rejects.toThrow("the workflow is down");
+    }
+  });
+
+  it("needs no workflow for the Items list and a vendor's page, which show no sales order", async () => {
+    const down = over([order()], {}, new Error("the workflow is down"));
+    const without = over([]);
+    const query = { page: 1, pageSize: 200 };
+    expect(await down.service.listItems(query, "SUPPORT")).toEqual(
+      await without.service.listItems(query, "SUPPORT"),
     );
+    expect(await down.service.vendor(item.vendorNo, "SUPPORT")).toEqual(
+      await without.service.vendor(item.vendorNo, "SUPPORT"),
+    );
+    expect(down.asked).toEqual([]);
   });
 });

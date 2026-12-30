@@ -53,7 +53,7 @@ import { WorkflowsService } from "./workflows.service.js";
  * which runs the state machine (C-2) and is what other areas read status from.
  */
 @Module({
-  // The order directory imports no feature, and master data only the order status, so neither makes a cycle.
+  // Neither the order directory nor master data imports this module, so neither makes a cycle.
   imports: [
     AuditModule,
     GovernanceModule,

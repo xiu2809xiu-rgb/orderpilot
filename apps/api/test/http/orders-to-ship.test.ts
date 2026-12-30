@@ -95,7 +95,9 @@ describe("an order entered here, on the pages of its customer and its item (#773
     const before = await counted();
     const orderNo = await orders.submit("PO-NOT-TO-SHIP", "2");
     await orders.checkStock(orderNo, false);
+    const state = await stateInTheList(orderNo);
     const held = await pagesOf(orderNo);
+    expect(state).toBe("On hold");
     expect(held.toShip).toEqual([2]);
     expect(await counted()).toBe(before + 1);
 
@@ -107,6 +109,6 @@ describe("an order entered here, on the pages of its customer and its item (#773
       item: null,
       toShip: [0],
     });
-    expect(held).toMatchObject({ customer: "On hold", item: "On hold" });
+    expect(held).toMatchObject({ customer: state, item: state });
   });
 });

@@ -26,6 +26,7 @@ import {
   ORDER_DIRECTORY,
   type OrderDirectory,
 } from "../orders/domain/order-directory.js";
+import type { OrderFacts } from "../orders/domain/order-facts.js";
 import {
   inItsWorkflow,
   mayHaveWorkflow,
@@ -227,12 +228,29 @@ export class MasterDataService {
    * Every order master data lists, sample or stored, through the one directory.
    * `MasterDataReader.salesOrders()` stays on the port for P-20, but nothing
    * here asks it, or a stored order would be missing from items and customers.
-   * Only area 2's workflow knows whether a stored one still has to ship (#773).
-   * When it cannot be asked the page fails, because a count that includes
-   * cancelled orders would look right.
    */
-  private async salesOrders(): Promise<readonly MasterDataSalesOrder[]> {
-    const listed = (await this.directory.list()).filter(listedInMasterData);
+  private async listedOrders(): Promise<readonly OrderFacts[]> {
+    return (await this.directory.list()).filter(listedInMasterData);
+  }
+
+  /**
+   * The orders for an item's band alone. Only a shortfall counts there, and an
+   * order entered here brings none, so the workflow has nothing to add.
+   */
+  private async ordersForBands(): Promise<readonly MasterDataSalesOrder[]> {
+    return (await this.listedOrders()).map(toMasterDataSalesOrder);
+  }
+
+  /**
+   * The orders for a page that counts or lists the open ones. Only area 2's
+   * workflow knows whether one entered here still has to ship (#773). When it
+   * cannot be asked the page fails, because a count that includes cancelled
+   * orders would look right.
+   */
+  private async ordersInTheirWorkflow(): Promise<
+    readonly MasterDataSalesOrder[]
+  > {
+    const listed = await this.listedOrders();
     const standings = await this.workflow.standingOf(
       listed.filter(mayHaveWorkflow).map((facts) => facts.orderNo),
     );
@@ -285,7 +303,7 @@ export class MasterDataService {
   ): Promise<MasterDataPage<ItemRow>> {
     const [items, orders, names] = await Promise.all([
       this.reader.items(),
-      this.salesOrders(),
+      this.ordersForBands(),
       this.vendorNames(),
     ]);
     const vendorOf = (item: MasterDataItem) => names.get(item.vendorNo) ?? "";
@@ -362,7 +380,7 @@ export class MasterDataService {
     const [items, orders, purchaseOrders, sprs, names, customers] =
       await Promise.all([
         this.reader.items(),
-        this.salesOrders(),
+        this.ordersInTheirWorkflow(),
         this.reader.purchaseOrders(),
         this.reader.sprs(),
         this.vendorNames(),
@@ -429,7 +447,7 @@ export class MasterDataService {
   ): Promise<MasterDataPage<CustomerRow>> {
     const [customers, orders] = await Promise.all([
       this.reader.customers(),
-      this.salesOrders(),
+      this.ordersInTheirWorkflow(),
     ]);
     const left = customers.filter(
       (customer) =>
@@ -457,7 +475,7 @@ export class MasterDataService {
   async customer(no: string, role: Role): Promise<CustomerDetail> {
     const [customers, orders] = await Promise.all([
       this.reader.customers(),
-      this.salesOrders(),
+      this.ordersInTheirWorkflow(),
     ]);
     const customer = customers.find((candidate) => candidate.no === no);
     if (!customer) throw new NotFoundError("Customer");
@@ -536,7 +554,7 @@ export class MasterDataService {
       this.reader.vendors(),
       this.reader.items(),
       this.reader.purchaseOrders(),
-      this.salesOrders(),
+      this.ordersForBands(),
     ]);
     const vendor = vendors.find((candidate) => candidate.no === no);
     if (!vendor) throw new NotFoundError("Vendor");

@@ -498,7 +498,7 @@ const GOODS_LEFT: Readonly<Record<OrderStatus, GoodsLeft>> = {
   // The warehouse has packed them, so today's stock no longer matters.
   Packing: "to-ship",
   Invoiced: "to-ship",
-  // The forwarder has them.
+  // The forwarder has them, or the order is over.
   Released: "none",
   AwaitingShippingDocuments: "none",
   Closed: "none",
