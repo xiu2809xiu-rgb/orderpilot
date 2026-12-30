@@ -17,7 +17,8 @@ const TRY_AGAIN_MS = 10_000;
  * ended, and renews it then. It is the same when nobody is at the tab at that
  * moment: an open page does not keep a sign-in alive by itself. When they are
  * back it first finds out whose page it is. A session the server has ended is
- * left alone, for its page stays under the sign-in dialog.
+ * not renewed: its page stays under the sign-in dialog, until somebody signs in
+ * there or at another tab.
  */
 export function useScheduledRefresh(): void {
   const expiresAt = useSessionStore((state) =>

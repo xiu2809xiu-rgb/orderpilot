@@ -68,4 +68,8 @@ export const toast = {
   dismiss: (id: number) => {
     useToastStore.getState().dismiss(id);
   },
+  /** For when the tab goes to somebody else: an Undo that is still open would be sent as them. */
+  clear: () => {
+    useToastStore.setState({ items: [] });
+  },
 };

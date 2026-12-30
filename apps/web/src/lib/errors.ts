@@ -1,5 +1,11 @@
 import type { TFunction } from "i18next";
-import { ApiError, ContractError, NetworkError, traceIdOf } from "./api/errors";
+import {
+  AnotherPersonError,
+  ApiError,
+  ContractError,
+  NetworkError,
+  traceIdOf,
+} from "./api/errors";
 
 /** A message for a person, and the trace id to quote. All text is from `common`. */
 export function describeError(
@@ -15,6 +21,9 @@ export function describeError(
   }
   if (error instanceof ContractError) {
     return { message: t("errors.contract"), traceId };
+  }
+  if (error instanceof AnotherPersonError) {
+    return { message: t("errors.anotherPerson"), traceId };
   }
   return { message: t("errors.unknown"), traceId };
 }

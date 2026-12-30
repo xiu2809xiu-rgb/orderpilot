@@ -74,7 +74,7 @@ describe("the renewal before a session ends", () => {
   });
 
   it("is not tried again after the server's own no", async () => {
-    const { times } = watch(900, () => ({ outcome: "ended" }));
+    const { times } = watch(900, () => ({ outcome: "ended", error: null }));
     await vi.advanceTimersByTimeAsync(3_600_000);
     expect(times).toEqual([840]);
   });
