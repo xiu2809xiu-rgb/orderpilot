@@ -49,6 +49,19 @@ describe("the tool the mock asks for", () => {
     }
   });
 
+  it("looks an HP monitor up by those two words, whatever stands between them", () => {
+    for (const [question, search] of [
+      ["How many HP monitors do we have?", "HP monitors"],
+      ["Any HP business monitor left?", "HP monitor"],
+      ["stock of hp notebooks and monitors", "hp monitors"],
+    ] as const) {
+      expect(callOf(question), question).toEqual({
+        name: "check_stock",
+        input: { search },
+      });
+    }
+  });
+
   it("looks up how a thing is done when it is told to do it", () => {
     for (const question of [
       "Cancel SO-0006",

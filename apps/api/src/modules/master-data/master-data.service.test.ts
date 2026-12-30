@@ -398,10 +398,17 @@ describe("customers over the mock", () => {
       country: some.countryRegionCode,
       paymentTerms: some.paymentTermsCode,
     });
-    expect(found.items.map((r) => r.no)).toContain(some.no);
-    for (const row of found.items) {
-      expect(row.countryRegionCode).toBe(some.countryRegionCode);
-    }
+    const inCountry = dataset.customers.filter(
+      (c) => c.countryRegionCode === some.countryRegionCode,
+    );
+    const both = inCountry.filter(
+      (c) => c.paymentTermsCode === some.paymentTermsCode,
+    );
+    // With no other terms in the country, the second filter would do nothing.
+    expect(inCountry.length).toBeGreaterThan(both.length);
+    expect(found.items.map((r) => r.no).sort()).toEqual(
+      both.map((c) => c.no).sort(),
+    );
   });
 
   it("finds a customer by its country's name and by its code", async () => {

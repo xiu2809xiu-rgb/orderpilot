@@ -104,7 +104,7 @@ describe("the first step of a question", () => {
     );
     expect(reply).toEqual({
       kind: "tool-calls",
-      calls: [{ name: "check_stock", input: { search: "HP Monitor" } }],
+      calls: [{ name: "check_stock", input: { search: "HP monitors" } }],
     });
   });
 
