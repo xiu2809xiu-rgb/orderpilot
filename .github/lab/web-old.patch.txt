@@ -1,0 +1,879 @@
+diff --git a/apps/web/src/app/shell/HintTipBody.tsx b/apps/web/src/app/shell/HintTipBody.tsx
+index aade754e9..f1706ce9e 100644
+--- a/apps/web/src/app/shell/HintTipBody.tsx
++++ b/apps/web/src/app/shell/HintTipBody.tsx
+@@ -8,8 +8,7 @@ import {
+  * The tooltip under a button of the top bar, or beside a button that has lines
+  * under it. Loaded by `HintTip`, which decides when it is open. Its anchor is
+  * an empty box over the button, so the button itself is not given to the
+- * tooltip. It is there for its place only, so it is not visible: a check of
+- * contrast says nothing about words that something visible lies over (#737).
++ * tooltip.
+  */
+ export default function HintTipBody({
+   hint,
+@@ -33,7 +32,7 @@ export default function HintTipBody({
+         <span
+           aria-hidden="true"
+           tabIndex={-1}
+-          className="pointer-events-none invisible absolute inset-0"
++          className="pointer-events-none absolute inset-0"
+         />
+       </TooltipTrigger>
+       <TooltipContent
+diff --git a/apps/web/src/app/shell/PaletteDialog.tsx b/apps/web/src/app/shell/PaletteDialog.tsx
+index 2efa60768..ab7e5c9c2 100644
+--- a/apps/web/src/app/shell/PaletteDialog.tsx
++++ b/apps/web/src/app/shell/PaletteDialog.tsx
+@@ -25,9 +25,7 @@ interface PaletteDialogProps {
+  * decides what is listed (the server's records, and pages and actions that
+  * match by word), and cmdk's fuzzy filter would hide records again or match
+  * "kpi" to "Use the dark theme". The highlighted row is controlled so that it
+- * can go back to the first one when results arrive late. The field stays
+- * within its row, and ends before the close button, which would else lie over
+- * its words.
++ * can go back to the first one when results arrive late.
+  */
+ export function PaletteDialog({
+   open,
+@@ -53,7 +51,7 @@ export function PaletteDialog({
+           shouldFilter={false}
+           value={value}
+           onValueChange={onValueChange}
+-          className="**:data-[slot=command-input-wrapper]:h-12 **:data-[slot=command-input-wrapper]:pr-14 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-full [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
++          className="**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
+         >
+           {children}
+         </Command>
+diff --git a/apps/web/src/app/shell/PaletteRecordRow.tsx b/apps/web/src/app/shell/PaletteRecordRow.tsx
+index c0b30df0c..aa7276c8b 100644
+--- a/apps/web/src/app/shell/PaletteRecordRow.tsx
++++ b/apps/web/src/app/shell/PaletteRecordRow.tsx
+@@ -36,39 +36,34 @@ export function PaletteRecordRow({
+   const kindName = t(`kinds.${kind}`, { ns: "record-tabs" });
+   const poText = po ? t("palette.po", { po }) : undefined;
+   // One name for a screen reader that carries every word the row shows, so it
+-  // reads the same as the row looks (WCAG 2.5.3). A row with no name of its own
+-  // shows what kind of record it is, so its words are its name.
+-  const label = name
+-    ? [
+-        t("palette.rowName", { kind: kindName, no }),
+-        voided ? t("palette.void") : undefined,
+-        name,
+-        poText,
+-        stage,
+-      ]
+-        .filter(Boolean)
+-        .join(", ")
+-    : undefined;
++  // reads the same as the row looks (WCAG 2.5.3).
++  const label = [
++    t("palette.rowName", { kind: kindName, no }),
++    voided ? t("palette.void") : undefined,
++    name,
++    poText,
++    stage,
++  ]
++    .filter(Boolean)
++    .join(", ");
+ 
+-  // The spaces between the parts are not drawn. Without them the words run
+-  // together for whatever reads the row, and are not those of its name.
+   return (
+     <CommandItem value={value} aria-label={label} onSelect={onSelect}>
+       <Icon aria-hidden="true" />
+-      <span className="shrink-0 font-medium tabular-nums">{no}</span>{" "}
++      <span className="shrink-0 font-medium tabular-nums">{no}</span>
+       {voided ? (
+         <span className="shrink-0 text-xs font-medium text-muted-foreground">
+           {t("palette.void")}
+         </span>
+-      ) : null}{" "}
++      ) : null}
+       <span className="min-w-0 flex-1 truncate text-muted-foreground">
+         {name ?? kindName}
+-      </span>{" "}
++      </span>
+       {poText ? (
+         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+           {poText}
+         </span>
+-      ) : null}{" "}
++      ) : null}
+       {stage ? (
+         <span className="max-w-[10rem] shrink-0 truncate text-xs text-muted-foreground">
+           {stage}
+diff --git a/apps/web/src/components/common/ClassificationBadge.tsx b/apps/web/src/components/common/ClassificationBadge.tsx
+index 965605d7f..b1041a39b 100644
+--- a/apps/web/src/components/common/ClassificationBadge.tsx
++++ b/apps/web/src/components/common/ClassificationBadge.tsx
+@@ -20,19 +20,19 @@ const LEVELS = {
+   },
+ } as const;
+ 
+-/**
+- * How sensitive a record is. The data-to-AI policy keys off the same four
+- * levels. A screen reader hears what the word is about first, as words: an
+- * element with no role may not carry a label of its own.
+- */
++/** How sensitive a record is. The data-to-AI policy keys off the same four levels. */
+ export function ClassificationBadge({ level }: { level: Classification }) {
+   const { t } = useTranslation("components");
+   const { icon: Icon, style } = LEVELS[level];
++  const name = t(`badges.classification.${level}`);
+   return (
+-    <Badge className={style} data-level={level}>
++    <Badge
++      className={style}
++      data-level={level}
++      aria-label={`${t("badges.classification.label")}: ${name}`}
++    >
+       <Icon aria-hidden="true" />
+-      <span className="sr-only">{t("badges.classification.label")}: </span>
+-      {t(`badges.classification.${level}`)}
++      {name}
+     </Badge>
+   );
+ }
+diff --git a/apps/web/src/components/common/PrimaryButton.tsx b/apps/web/src/components/common/PrimaryButton.tsx
+index d5ab5d17d..b38f972c9 100644
+--- a/apps/web/src/components/common/PrimaryButton.tsx
++++ b/apps/web/src/components/common/PrimaryButton.tsx
+@@ -16,7 +16,7 @@ export function PrimaryButton({ action }: { action: PrimaryAction }) {
+       {action.label}
+       <kbd
+         aria-hidden="true"
+-        className="ml-1 hidden rounded border border-primary-foreground/40 px-1 font-mono text-xs md:inline"
++        className="ml-1 hidden rounded border border-primary-foreground/40 px-1 font-mono text-xs opacity-80 md:inline"
+       >
+         N
+       </kbd>
+diff --git a/apps/web/src/components/common/ScrollRegion.css b/apps/web/src/components/common/ScrollRegion.css
+index f3e4998c4..aeee1197d 100644
+--- a/apps/web/src/components/common/ScrollRegion.css
++++ b/apps/web/src/components/common/ScrollRegion.css
+@@ -22,7 +22,7 @@
+      shadow tokens are lists, not colours), so the keyword is used. A dark mark
+      does not show on a dark card, so dark keeps the teal light below.
+      ScrollRegion.contrast.test.ts reads this value and the dark one, and keeps
+-     the text under the mark at 4.5:1. */
++     the text under the mark at 4.5:1 (one named exception, set out there). */
+   --sr-edge: color-mix(in srgb, black 6%, transparent);
+ }
+ 
+diff --git a/apps/web/src/components/common/TermTipBody.tsx b/apps/web/src/components/common/TermTipBody.tsx
+index a3cc6bcd8..c6f0cab34 100644
+--- a/apps/web/src/components/common/TermTipBody.tsx
++++ b/apps/web/src/components/common/TermTipBody.tsx
+@@ -16,7 +16,6 @@ export interface TermLine {
+  * or focuses a word, so the pages that show words carry none of the tooltip's
+  * code until then. Its anchor is an empty box over the word, so the word
+  * itself is never given to the tooltip and is not remounted when this arrives.
+- * It is not visible, so nothing lies over the word for a check of contrast.
+  * A label with several words says each one, led by the word.
+  */
+ export default function TermTipBody({
+@@ -40,7 +39,7 @@ export default function TermTipBody({
+         <span
+           aria-hidden="true"
+           tabIndex={-1}
+-          className="pointer-events-none invisible absolute inset-0"
++          className="pointer-events-none absolute inset-0"
+         />
+       </TooltipTrigger>
+       <TooltipContent
+diff --git a/apps/web/src/components/common/data-table/DataTableRow.tsx b/apps/web/src/components/common/data-table/DataTableRow.tsx
+index 9480ff6e4..cdde8050b 100644
+--- a/apps/web/src/components/common/data-table/DataTableRow.tsx
++++ b/apps/web/src/components/common/data-table/DataTableRow.tsx
+@@ -119,11 +119,18 @@ function RecordRow<Row>({
+   const openRecord = useOpenRecord();
+   const { row } = props;
+   const href = rowHref(row);
+-  if (href === undefined) return <Cells {...props} />;
++  if (href === undefined) {
++    return (
++      <Cells
++        {...props}
++        className="group/row hover:bg-muted data-[selected]:bg-accent"
++      />
++    );
++  }
+   return (
+     <Cells
+       {...props}
+-      className="cursor-pointer"
++      className="group/row cursor-pointer hover:bg-muted data-[selected]:bg-accent"
+       onClick={(event: RowEvent) => {
+         if (opensRow(event)) openRecord(href, gestureOf(event));
+       }}
+@@ -148,7 +155,10 @@ export function DataTableRow<Row>(props: DataTableRowProps<Row>) {
+     <Cells
+       row={row}
+       {...rest}
+-      className={onRowClick && "cursor-pointer"}
++      className={cn(
++        "group/row hover:bg-muted data-[selected]:bg-accent",
++        onRowClick && "cursor-pointer",
++      )}
+       onClick={
+         onRowClick
+           ? (event: RowEvent) => {
+diff --git a/apps/web/src/components/common/data-table/LoadingRows.tsx b/apps/web/src/components/common/data-table/LoadingRows.tsx
+index 1eb7fd803..53db22943 100644
+--- a/apps/web/src/components/common/data-table/LoadingRows.tsx
++++ b/apps/web/src/components/common/data-table/LoadingRows.tsx
+@@ -69,7 +69,7 @@ export function LoadingRows<Row>({
+   return (
+     <TableBody>
+       {Array.from({ length: count }, (_, index) => (
+-        <TableRow key={index}>
++        <TableRow key={index} className="group/row hover:bg-transparent">
+           {selectable ? <TableCell className={SELECT_CELL} /> : null}
+           {columns.map((column, position) => (
+             <TableCell
+diff --git a/apps/web/src/components/common/data-table/cells.ts b/apps/web/src/components/common/data-table/cells.ts
+index 31e6403c6..9b28a6352 100644
+--- a/apps/web/src/components/common/data-table/cells.ts
++++ b/apps/web/src/components/common/data-table/cells.ts
+@@ -34,7 +34,10 @@ export function cellClass(column: Shape, first: Sticky | boolean): string {
+     alignsEnd(column) && "text-right tabular-nums",
+     column.wrap ? "min-w-[26rem] whitespace-normal" : "whitespace-nowrap",
+     sticky !== "none" &&
+-      cn("sticky z-[1] bg-card max-md:border-r", STICKY_LEFT[sticky]),
++      cn(
++        "sticky z-[1] bg-card group-hover/row:bg-muted group-data-[selected]/row:bg-accent max-md:border-r",
++        STICKY_LEFT[sticky],
++      ),
+   );
+ }
+ 
+@@ -61,8 +64,8 @@ export function absorbedOnPhone(position: number): boolean {
+ 
+ /** The row checkbox column: 44 px wide, pinned to the left edge. */
+ export const SELECT_CELL =
+-  "sticky left-0 z-[1] w-11 min-w-11 bg-card px-0 py-0 text-center";
++  "sticky left-0 z-[1] w-11 min-w-11 bg-card px-0 py-0 text-center group-hover/row:bg-muted group-data-[selected]/row:bg-accent";
+ 
+ /** The row menu column: pinned to the right edge, so it is never scrolled away. */
+ export const ACTIONS_CELL =
+-  "sticky right-0 z-[1] w-px bg-card px-1 py-0 text-right border-l";
++  "sticky right-0 z-[1] w-px bg-card px-1 py-0 text-right group-hover/row:bg-muted group-data-[selected]/row:bg-accent border-l";
+diff --git a/apps/web/src/components/common/data-table/data-table.css b/apps/web/src/components/common/data-table/data-table.css
+index 608523d7a..107ac83df 100644
+--- a/apps/web/src/components/common/data-table/data-table.css
++++ b/apps/web/src/components/common/data-table/data-table.css
+@@ -221,12 +221,8 @@
+   height: 2.5rem;
+ }
+ 
+-/* The light of the pointer and the accent of a chosen row are on the cells
+-   alone. On the row as well they would lie twice under the words, and in the
+-   dark theme the quiet ones could no longer be read (#737). */
+ .dt-table tbody tr {
+   border-bottom: 1px solid var(--border);
+-  background: none;
+ }
+ 
+ .dt-table tbody tr:last-child {
+@@ -241,20 +237,28 @@
+   background-color: var(--accent);
+ }
+ 
+-/* What scrolls sideways goes under the pinned cells, so they are never clear.
+-   Each has one plain colour, on the row under the pointer and on a chosen row
+-   too: no check can measure the words on a gradient (#737). */
++/* The pinned cells are solid, so what scrolls under them never shows through glass. */
+ .dt-table th.sticky,
+ .dt-table td.sticky {
+-  background-color: var(--dx-card-work-bg);
++  background-color: var(--background);
++  background-image: linear-gradient(var(--panel-strong), var(--panel-strong));
++}
++
++.dt-table tbody tr:hover > td.sticky,
++.dt-table tbody tr[data-selected] > td.sticky {
++  background-color: var(--background);
+ }
+ 
+-.dt-table tbody tr:hover > :is(th, td).sticky {
+-  background-color: var(--dx-hover-solid);
++.dt-table tbody tr:hover > td.sticky {
++  background-image:
++    linear-gradient(var(--dx-hover-bg), var(--dx-hover-bg)),
++    linear-gradient(var(--panel-strong), var(--panel-strong));
+ }
+ 
+-.dt-table tbody tr[data-selected] > :is(th, td).sticky {
+-  background-color: var(--dx-selected-solid);
++.dt-table tbody tr[data-selected] > td.sticky {
++  background-image:
++    linear-gradient(var(--accent), var(--accent)),
++    linear-gradient(var(--panel-strong), var(--panel-strong));
+ }
+ 
+ /* A record number is a figure, as the Orders table draws an order number:
+diff --git a/apps/web/src/components/common/states.css b/apps/web/src/components/common/states.css
+index 3f1321b53..27e571756 100644
+--- a/apps/web/src/components/common/states.css
++++ b/apps/web/src/components/common/states.css
+@@ -16,11 +16,6 @@
+   border-radius: var(--radius-card);
+ }
+ 
+-/* The dots are placed, so without this they would be painted over the words. */
+-.st-panel > svg {
+-  z-index: -1;
+-}
+-
+ .st-panel[data-variant="page"] {
+   max-width: 28rem;
+   margin-inline: auto;
+diff --git a/apps/web/src/components/kit/DotPattern.tsx b/apps/web/src/components/kit/DotPattern.tsx
+index 97a74d4e1..b4a3512db 100644
+--- a/apps/web/src/components/kit/DotPattern.tsx
++++ b/apps/web/src/components/kit/DotPattern.tsx
+@@ -27,7 +27,6 @@ export function DotPattern({
+   return (
+     <svg
+       aria-hidden="true"
+-      data-slot="dot-pattern"
+       className={cn(
+         "pointer-events-none absolute inset-0 h-full w-full text-(--border-strong)",
+         fade &&
+diff --git a/apps/web/src/components/parts/EmptyState.tsx b/apps/web/src/components/parts/EmptyState.tsx
+index 907864f11..bd1b78675 100644
+--- a/apps/web/src/components/parts/EmptyState.tsx
++++ b/apps/web/src/components/parts/EmptyState.tsx
+@@ -31,11 +31,11 @@ export function EmptyState({
+       )}
+       style={{ borderRadius: "var(--radius-card)" }}
+     >
+-      {/* The dots frame the words and leave the middle clear, and they lie behind them. */}
++      {/* The dots frame the words and leave the middle clear, so none runs behind text. */}
+       <DotPattern
+         gap={14}
+         fade={false}
+-        className="-z-10 [mask-image:radial-gradient(ellipse_at_center,transparent_35%,#000_95%)]"
++        className="[mask-image:radial-gradient(ellipse_at_center,transparent_35%,#000_95%)]"
+       />
+       <BlurFade className="flex flex-col items-center gap-3">
+         <span
+diff --git a/apps/web/src/features/directions/screens/home/home.css b/apps/web/src/features/directions/screens/home/home.css
+index b2efa794d..9eade61cc 100644
+--- a/apps/web/src/features/directions/screens/home/home.css
++++ b/apps/web/src/features/directions/screens/home/home.css
+@@ -266,7 +266,7 @@
+   border-top-color: var(--primary);
+ }
+ .home-step[data-busiest] .home-step-count {
+-  color: var(--accent-foreground);
++  color: var(--primary);
+ }
+ a.home-step-link:hover .home-step-name {
+   color: var(--foreground);
+diff --git a/apps/web/src/features/directions/screens/kit/ColourSection.tsx b/apps/web/src/features/directions/screens/kit/ColourSection.tsx
+index 6e8367d84..2c8e550c8 100644
+--- a/apps/web/src/features/directions/screens/kit/ColourSection.tsx
++++ b/apps/web/src/features/directions/screens/kit/ColourSection.tsx
+@@ -51,10 +51,14 @@ const NAMES = [
+   ]),
+ ];
+ 
+-/** "accent over card" as the one colour a person sees there. */
+-function groundOf(tokens: Tokens, chain: string[]): string {
+-  const { r, g, b } = surface(tokens, chain);
+-  return `rgb(${[r, g, b].map((v) => String(Math.round(v))).join(" ")})`;
++/** "accent over card" as one background: translucent layers first, the base colour last. */
++function layered(chain: string[]): string {
++  const layers = chain.map((name) => `var(--${name})`);
++  const base = layers.pop() ?? "transparent";
++  return [
++    ...layers.map((layer) => `linear-gradient(${layer}, ${layer})`),
++    base,
++  ].join(", ");
+ }
+ 
+ function ratioOf(tokens: Tokens, text: string, chain: string[]): number {
+@@ -105,7 +109,7 @@ export function ColourSection() {
+                   className="fs-14 w-12 shrink-0 py-1 text-center font-semibold"
+                   style={{
+                     color: `var(--${text})`,
+-                    background: groundOf(tokens, chain),
++                    background: layered(chain),
+                     borderRadius: "var(--radius-control)",
+                   }}
+                 >
+diff --git a/apps/web/src/features/directions/screens/kit/TableSection.tsx b/apps/web/src/features/directions/screens/kit/TableSection.tsx
+index 95463750c..bda6cd511 100644
+--- a/apps/web/src/features/directions/screens/kit/TableSection.tsx
++++ b/apps/web/src/features/directions/screens/kit/TableSection.tsx
+@@ -1,6 +1,5 @@
+ import { RotateCw } from "lucide-react";
+ import { useTranslation } from "react-i18next";
+-import { ScrollRegion } from "@/components/common";
+ import { Button } from "@/components/ui/button";
+ import { Skeleton } from "@/components/ui/skeleton";
+ import {
+@@ -70,7 +69,7 @@ export function TableSection() {
+       ) : rows.length === 0 ? (
+         <p className="fs-14 text-muted-foreground">{t("table.empty")}</p>
+       ) : (
+-        <ScrollRegion label={t("table.caption")}>
++        <div className="overflow-x-auto">
+           <Table>
+             <caption className="fs-12 pb-2 text-left text-muted-foreground">
+               {t("table.caption")}. {t("table.synthetic")}.
+@@ -116,7 +115,7 @@ export function TableSection() {
+               ))}
+             </TableBody>
+           </Table>
+-        </ScrollRegion>
++        </div>
+       )}
+     </Section>
+   );
+diff --git a/apps/web/src/features/directions/screens/kit/items/ItemCard.tsx b/apps/web/src/features/directions/screens/kit/items/ItemCard.tsx
+index 42801a73e..bd00f64a6 100644
+--- a/apps/web/src/features/directions/screens/kit/items/ItemCard.tsx
++++ b/apps/web/src/features/directions/screens/kit/items/ItemCard.tsx
+@@ -1,6 +1,5 @@
+ import type { ReactNode } from "react";
+ import { useTranslation } from "react-i18next";
+-import { ScrollRegion } from "@/components/common";
+ import { cn } from "@/lib/utils";
+ 
+ export type Vendor = "magic" | "bits" | "reui" | "orb";
+@@ -48,27 +47,22 @@ export function ItemCard({
+         licence: t(`licence.${licence}`),
+       })
+     : note;
+-  const title = name ?? t(`items.${item ?? ""}`);
+-  const box = cn(
+-    "relative flex min-h-28 min-w-0 flex-1 flex-col justify-center gap-2 border border-border bg-background p-4",
+-    align === "center" ? "items-center text-center" : "items-start",
+-  );
+   return (
+     <figure className={cn("flex h-full min-w-0 flex-col gap-2", className)}>
+-      {scroll ? (
+-        <ScrollRegion label={title} className={box}>
+-          {children}
+-        </ScrollRegion>
+-      ) : (
+-        <div
+-          className={cn(box, "overflow-hidden")}
+-          style={{ borderRadius: "var(--radius-card)" }}
+-        >
+-          {children}
+-        </div>
+-      )}
++      <div
++        className={cn(
++          "relative flex min-h-28 min-w-0 flex-1 flex-col justify-center gap-2 border border-border bg-background p-4",
++          scroll ? "overflow-x-auto" : "overflow-hidden",
++          align === "center" ? "items-center text-center" : "items-start",
++        )}
++        style={{ borderRadius: "var(--radius-card)" }}
++      >
++        {children}
++      </div>
+       <figcaption className="flex flex-col">
+-        <span className="fs-14 font-medium text-foreground">{title}</span>
++        <span className="fs-14 font-medium text-foreground">
++          {name ?? t(`items.${item ?? ""}`)}
++        </span>
+         <span className="fs-14 text-muted-foreground">{line}</span>
+       </figcaption>
+     </figure>
+diff --git a/apps/web/src/features/directions/screens/order/ChecksTab.tsx b/apps/web/src/features/directions/screens/order/ChecksTab.tsx
+index 92700cfd1..485028b46 100644
+--- a/apps/web/src/features/directions/screens/order/ChecksTab.tsx
++++ b/apps/web/src/features/directions/screens/order/ChecksTab.tsx
+@@ -1,4 +1,4 @@
+-import { useState, type ReactNode } from "react";
++import { useState } from "react";
+ import { Link } from "react-router";
+ import type { CheckResult } from "@orderpilot/shared";
+ import {
+@@ -10,7 +10,6 @@ import {
+   TriangleAlert,
+ } from "lucide-react";
+ import { useTranslation } from "react-i18next";
+-import { ScrollRegion } from "@/components/common";
+ import {
+   Table,
+   TableBody,
+@@ -73,34 +72,6 @@ function PairTitle({ pair }: { pair: NonNullable<CheckResult["pair"]> }) {
+   );
+ }
+ 
+-/**
+- * The box a check's table scrolls in on a narrow screen, so that a person with
+- * a keyboard reaches its last column too. It is named after what is compared.
+- */
+-function TableBox({
+-  check,
+-  children,
+-}: {
+-  check: CheckResult;
+-  children: ReactNode;
+-}) {
+-  const { t } = useTranslation("directions-orders");
+-  return (
+-    <ScrollRegion
+-      label={
+-        check.pair
+-          ? t("detail.checks.table", {
+-              from: check.pair.from.label,
+-              to: check.pair.to.label,
+-            })
+-          : check.ruleLabel
+-      }
+-    >
+-      {children}
+-    </ScrollRegion>
+-  );
+-}
+-
+ /** One row of a document cross-check's line table, item against item. */
+ function LineRow({
+   line,
+@@ -225,7 +196,7 @@ function LineTable({
+   const fromShort = pair?.from.shortLabel ?? "";
+   const toShort = pair?.to.shortLabel ?? "";
+   return (
+-    <TableBox check={check}>
++    <div className="od-check-table-scroll">
+       <Table className="od-table od-check-table">
+         <TableHeader>
+           <TableRow className="hover:bg-transparent">
+@@ -271,7 +242,7 @@ function LineTable({
+           ))}
+         </TableBody>
+       </Table>
+-    </TableBox>
++    </div>
+   );
+ }
+ 
+@@ -313,7 +284,7 @@ function FieldTable({
+       doc: pair?.to.number ?? pair?.to.label ?? "",
+     });
+   return (
+-    <TableBox check={check}>
++    <div className="od-check-table-scroll">
+       <Table className="od-table od-check-table">
+         <TableHeader>
+           <TableRow className="hover:bg-transparent">
+@@ -366,7 +337,7 @@ function FieldTable({
+           ))}
+         </TableBody>
+       </Table>
+-    </TableBox>
++    </div>
+   );
+ }
+ 
+@@ -388,26 +359,24 @@ function LegacyTable({
+     );
+   return (
+     <>
+-      <TableBox check={check}>
+-        <table className="od-check-legacy-table fs-14">
+-          <thead>
+-            <tr>
+-              <th scope="col">{t("detail.checks.expected")}</th>
+-              <th scope="col">{t("detail.checks.found")}</th>
+-              <th scope="col">{t("detail.checks.tolerance")}</th>
+-            </tr>
+-          </thead>
+-          <tbody>
+-            <tr>
+-              <td>{figure(check.expected)}</td>
+-              <td>{figure(check.actual)}</td>
+-              <td>
+-                {check.tolerance.label}: {figure(check.tolerance.value)}
+-              </td>
+-            </tr>
+-          </tbody>
+-        </table>
+-      </TableBox>
++      <table className="od-check-legacy-table fs-14">
++        <thead>
++          <tr>
++            <th scope="col">{t("detail.checks.expected")}</th>
++            <th scope="col">{t("detail.checks.found")}</th>
++            <th scope="col">{t("detail.checks.tolerance")}</th>
++          </tr>
++        </thead>
++        <tbody>
++          <tr>
++            <td>{figure(check.expected)}</td>
++            <td>{figure(check.actual)}</td>
++            <td>
++              {check.tolerance.label}: {figure(check.tolerance.value)}
++            </td>
++          </tr>
++        </tbody>
++      </table>
+       {check.evidence.length > 0 ? (
+         // Only the document and the place are listed, never the value read there.
+         <p className="fs-14 text-muted-foreground">
+diff --git a/apps/web/src/features/directions/screens/order/SubmittedNotice.tsx b/apps/web/src/features/directions/screens/order/SubmittedNotice.tsx
+index b76b39ff8..2d8067c33 100644
+--- a/apps/web/src/features/directions/screens/order/SubmittedNotice.tsx
++++ b/apps/web/src/features/directions/screens/order/SubmittedNotice.tsx
+@@ -20,7 +20,8 @@ import { peekSubmittedFocus, takeSubmittedFocus } from "./submittedFocus";
+  * that role could have made one. It names no price, so a masked role reads the
+  * same words.
+  *
+- * Its links take the notice's own info colour, as its other words do.
++ * Its links take the notice's own info colour: the teal link colour is 4.06:1
++ * on this tinted ground in the light theme, under the 4.5:1 that WCAG needs.
+  *
+  * It is a labelled region and not a live region: the toast that ended the
+  * submit already announced it, and a focused, labelled region is read once.
+diff --git a/apps/web/src/features/directions/screens/orders/orders.css b/apps/web/src/features/directions/screens/orders/orders.css
+index 98aef8749..7af56c8a6 100644
+--- a/apps/web/src/features/directions/screens/orders/orders.css
++++ b/apps/web/src/features/directions/screens/orders/orders.css
+@@ -427,10 +427,8 @@
+   padding-inline: 0.375rem;
+ }
+ 
+-/* Its cells alone are lit, as in the shared lists (data-table.css). */
+ .od-table tbody tr {
+   border-bottom: 1px solid var(--border);
+-  background: none;
+ }
+ 
+ .od-table tbody tr:hover > td {
+@@ -890,21 +888,6 @@
+   gap: 0.5rem;
+ }
+ 
+-/* On a phone the words have the row to themselves, and where the document
+-   stands comes under them. Beside them it left them a column of 14 px. */
+-@media (max-width: 47.99rem) {
+-  .od-doc {
+-    grid-template-columns: auto minmax(0, 1fr);
+-    row-gap: 0.75rem;
+-  }
+-
+-  .od-doc-state {
+-    grid-column: 2;
+-    flex-flow: row wrap;
+-    align-items: center;
+-  }
+-}
+-
+ .od-doc-rules {
+   display: flex;
+   flex-direction: column;
+@@ -1128,14 +1111,10 @@
+   font-weight: 500;
+ }
+ 
+-/* Scrolls sideways on a narrow screen rather than squeeze the item columns.
+-   The card around it already draws the border, so the shared scroll box adds
+-   none of its own here (more specific than .sr-region). */
+-.od-check-body .sr-region {
+-  border: 0;
+-  border-radius: 0;
+-  background: transparent;
+-  box-shadow: none;
++/* Scrolls sideways on a narrow screen rather than squeeze the item columns;
++   the card around it already draws the border, so this adds none of its own. */
++.od-check-table-scroll {
++  overflow-x: auto;
+ }
+ 
+ /* The heading above the four document cross-checks, the same weight and size
+@@ -1161,6 +1140,11 @@
+ }
+ 
+ @media (max-width: 39.99rem) {
++  .od-check-legacy-table {
++    display: block;
++    overflow-x: auto;
++  }
++
+   .od-check-pair {
+     flex-direction: column;
+     align-items: flex-start;
+@@ -1521,20 +1505,15 @@
+ }
+ 
+ /* The checkbox and row menu columns are pinned (`sticky`, cells.ts), so a
+-   column sliding under them on a narrow screen must never show through. Each
+-   pinned cell has one plain colour: the card's own, the light of the pointer or
+-   the accent of a chosen row on that card. The last two are written out here,
+-   because the light and the accent of the row's other cells are clear. */
++   column sliding under them on a narrow screen must never show through: the
++   shared bg-card they paint has an alpha channel in both themes (tokens.css),
++   so without a layer under it, a little of whatever is scrolling past still
++   shows. --background has no alpha, as the opaque base under the same
++   --panel-strong the rest of the card reads, so a pinned cell stays the
++   card's own colour, in light and in dark, rather than a patch of its own. */
+ .od-table [class~="sticky"] {
+-  background-color: var(--dx-card-work-bg);
+-}
+-
+-.od-table tbody tr:hover > [class~="sticky"] {
+-  background-color: var(--dx-hover-solid);
+-}
+-
+-.od-table tbody tr[data-selected] > [class~="sticky"] {
+-  background-color: var(--dx-selected-solid);
++  background-color: var(--background);
++  background-image: linear-gradient(var(--panel-strong), var(--panel-strong));
+ }
+ 
+ /* The row and header checkboxes, smaller than the shared table's usual 24
+diff --git a/apps/web/src/features/directions/screens/orders/peek/peek.css b/apps/web/src/features/directions/screens/orders/peek/peek.css
+index 008dace77..28ee121ff 100644
+--- a/apps/web/src/features/directions/screens/orders/peek/peek.css
++++ b/apps/web/src/features/directions/screens/orders/peek/peek.css
+@@ -80,7 +80,7 @@
+ .pk-step[data-step="done"] .pk-mark {
+   border-color: transparent;
+   background: color-mix(in srgb, var(--ring) 14%, transparent);
+-  color: var(--accent-foreground);
++  color: var(--primary);
+ }
+ 
+ .pk-step[data-step="now"] .pk-mark {
+diff --git a/apps/web/src/features/directions/screens/upload/DemoReviewSkeleton.tsx b/apps/web/src/features/directions/screens/upload/DemoReviewSkeleton.tsx
+index e6608aa3d..c38b3f0fb 100644
+--- a/apps/web/src/features/directions/screens/upload/DemoReviewSkeleton.tsx
++++ b/apps/web/src/features/directions/screens/upload/DemoReviewSkeleton.tsx
+@@ -24,8 +24,8 @@ function Words({
+   className?: string;
+ }) {
+   return (
+-    <Skeleton className={cn("w-fit", className)}>
+-      <span className="invisible">{children}</span>
++    <Skeleton className={cn("w-fit text-transparent select-none", className)}>
++      {children}
+     </Skeleton>
+   );
+ }
+diff --git a/apps/web/src/features/master-data/RecordTable.tsx b/apps/web/src/features/master-data/RecordTable.tsx
+index 27d0f2f0c..5d7d6aa54 100644
+--- a/apps/web/src/features/master-data/RecordTable.tsx
++++ b/apps/web/src/features/master-data/RecordTable.tsx
+@@ -107,7 +107,10 @@ export function RecordTable<Row>({
+         </TableHeader>
+         <TableBody>
+           {rows.map((row) => (
+-            <TableRow key={rowKey(row)}>
++            <TableRow
++              key={rowKey(row)}
++              className="group/row hover:bg-transparent"
++            >
+               {shown.map((column, position) => (
+                 <TableCell
+                   key={column.id}
+diff --git a/apps/web/src/features/master-data/record.css b/apps/web/src/features/master-data/record.css
+index f4c3015bb..fc59e7a09 100644
+--- a/apps/web/src/features/master-data/record.css
++++ b/apps/web/src/features/master-data/record.css
+@@ -155,7 +155,7 @@
+   width: fit-content;
+   align-items: center;
+   border-radius: 0.25rem;
+-  color: var(--accent-foreground);
++  color: var(--primary);
+   font-size: var(--type-14);
+   font-weight: 500;
+   line-height: 1.25rem;
+@@ -200,10 +200,8 @@
+   font-size: var(--type-14);
+ }
+ 
+-/* Its cells alone are lit, as in the shared lists (data-table.css). */
+ .rec-table tbody tr {
+   border-bottom: 1px solid var(--border);
+-  background: none;
+ }
+ 
+ .rec-table tbody tr:last-child {
+@@ -223,6 +221,12 @@
+   background: var(--dx-hover-solid);
+ }
+ 
++/* The accent is too pale for words on the light of that row (4.3:1), so a link
++   takes the darker one there, which is made for a tinted ground. */
++.rec-table tbody tr:hover a {
++  color: var(--accent-foreground);
++}
++
+ /* On a phone the first cell carries how the row stands under its number, and
+    what the columns that step back would say. */
+ .rec-table[data-stacked] td {
+@@ -280,7 +284,7 @@
+ }
+ 
+ .rec-folds > details > summary:hover {
+-  color: var(--accent-foreground);
++  color: var(--primary);
+ }
+ 
+ /* What opens stands under the words, past the arrow. A phone needs the room. */
+diff --git a/apps/web/src/locales/en/directions-orders.json b/apps/web/src/locales/en/directions-orders.json
+index 441b0da9e..9887ed258 100644
+--- a/apps/web/src/locales/en/directions-orders.json
++++ b/apps/web/src/locales/en/directions-orders.json
+@@ -516,7 +516,7 @@
+     },
+     "file": {
+       "open": "Open file",
+-      "openLabel": "Open file of {{document}}, in a new tab",
++      "openLabel": "Open the file of {{document}}, in a new tab",
+       "none": "No file in the demo set"
+     },
+     "noChecks": "No check has read this document yet.",
+@@ -570,7 +570,6 @@
+       "overdue": "Overdue",
+       "evidence": "Evidence",
+       "details": "Details",
+-      "table": "{{from}} and {{to}}, side by side",
+       "item": "{{doc}} Item",
+       "qty": "{{doc}} Qty",
+       "price": "{{doc}} Price",
+diff --git a/apps/web/src/styles/index.css b/apps/web/src/styles/index.css
+index 2b50a88ad..8823e726c 100644
+--- a/apps/web/src/styles/index.css
++++ b/apps/web/src/styles/index.css
+@@ -48,10 +48,6 @@
+   --color-popover-foreground: var(--popover-foreground);
+   --color-primary: var(--primary);
+   --color-primary-foreground: var(--primary-foreground);
+-  /* Words in the accent (`text-primary`) take the darker of the two teals: a
+-     link is also read on a row or an entry under the pointer, where the fill's
+-     own teal is under 4.5:1 (#737). A fill and an edge keep --primary. */
+-  --text-color-primary: var(--accent-foreground);
+   --color-secondary: var(--secondary);
+   --color-secondary-foreground: var(--secondary-foreground);
+   --color-muted: var(--muted);
+diff --git a/apps/web/src/styles/tokens.css b/apps/web/src/styles/tokens.css
+index 4a24058c1..0f1725c15 100644
+--- a/apps/web/src/styles/tokens.css
++++ b/apps/web/src/styles/tokens.css
+@@ -157,8 +157,6 @@
+      place while others go under it. A gradient would do that too, but no
+      accessibility check can measure the words on one. */
+   --dx-hover-solid: #e7f2f3;
+-  /* The accent of a chosen row on a card, as one solid colour, for the same cell. */
+-  --dx-selected-solid: #f1f7f8;
+   --dx-current-bg: rgb(14 124 134 / 0.1);
+   --dx-current-image: none;
+   --dx-current-fg: var(--foreground);
+@@ -221,7 +219,6 @@
+   --dx-title-to: #5eb4ff;
+   --dx-hover-bg: rgb(255 255 255 / 0.07);
+   --dx-hover-solid: #1c2e41;
+-  --dx-selected-solid: #103a4a;
+   --dx-current-bg: rgb(46 230 214 / 0.12);
+   --dx-current-shadow: inset 0 0 0 1px rgb(46 230 214 / 0.28);
+   --dx-bar-btn-border: rgb(255 255 255 / 0.2);
