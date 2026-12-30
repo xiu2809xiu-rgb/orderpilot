@@ -36,6 +36,7 @@ export interface Fields {
     bankName: FieldSpec;
     accountNo: FieldSpec;
     swiftCode: FieldSpec;
+    iban: FieldSpec | null;
   } | null;
 }
 
@@ -73,6 +74,7 @@ export function allSpecs(fields: Fields): FieldSpec[] {
     bank?.bankName ?? null,
     bank?.accountNo ?? null,
     bank?.swiftCode ?? null,
+    bank?.iban ?? null,
   ];
   return all.filter((field): field is FieldSpec => field !== null);
 }

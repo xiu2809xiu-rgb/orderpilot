@@ -43,17 +43,14 @@ const TITLES: Record<DocumentKind, string> = {
 };
 
 /**
- * Renders one order's document of one kind to a real PDF, and says where each
- * field sits. Pure: the same inputs give the same bytes, on any day.
+ * Draws a document as a real PDF, and says where each field sits. Pure: the
+ * same inputs give the same bytes, on any day.
  */
-export async function renderDocument(
-  dataset: SyntheticDataset,
-  orderNo: string,
-  kind: DocumentKind,
-  options: RenderOptions = {},
+export async function drawDocument(
+  facts: DocumentFacts,
+  { scanned, uncertain }: Pick<ConfidencePlan, "scanned" | "uncertain">,
 ): Promise<RenderedDocument> {
-  const scanned = options.scanned ?? false;
-  const facts = buildFacts(dataset, orderNo, kind);
+  const { kind, orderNo } = facts;
   const fields = fieldsOf(facts);
   const canvas = new Canvas();
   LAYOUTS[facts.layout](canvas, facts, fields);
@@ -83,12 +80,7 @@ export async function renderDocument(
         subject: `${DEMO_LABEL}. ${TITLES[kind]} for ${orderNo}.`,
         keywords: [DEMO_LABEL, kind, orderNo],
       };
-  const plan: ConfidencePlan = {
-    orderNo,
-    kind,
-    uncertain: uncertainIds(dataset, orderNo, kind),
-    scanned,
-  };
+  const plan: ConfidencePlan = { orderNo, kind, uncertain, scanned };
   if (scanned) {
     const scan = await scanPages(canvas.pages, meta);
     return {
@@ -110,4 +102,17 @@ export async function renderDocument(
     fields: placeFields(canvas.fields, plan),
     facts,
   };
+}
+
+/** Renders one customer order's document of one kind. */
+export async function renderDocument(
+  dataset: SyntheticDataset,
+  orderNo: string,
+  kind: DocumentKind,
+  options: RenderOptions = {},
+): Promise<RenderedDocument> {
+  return drawDocument(buildFacts(dataset, orderNo, kind), {
+    scanned: options.scanned ?? false,
+    uncertain: uncertainIds(dataset, orderNo, kind),
+  });
 }

@@ -1,6 +1,6 @@
 import type { DocumentFacts, FactLine } from "./facts.js";
 import type { Fields, LineFields } from "./fields.js";
-import { printDate, printMoney, printQuantity } from "./format.js";
+import { printDate, printGroups, printMoney, printQuantity } from "./format.js";
 import { spec } from "./model.js";
 
 const NAMES = {
@@ -173,8 +173,13 @@ export function fieldsOf(facts: DocumentFacts): Fields {
             "Account number",
             "bank",
             bank.accountNo,
+            printGroups(bank.accountNo),
           ),
           swiftCode: spec("swiftCode", "SWIFT code", "bank", bank.swiftCode),
+          iban:
+            bank.iban === null
+              ? null
+              : spec("iban", "IBAN", "bank", bank.iban, printGroups(bank.iban)),
         }
       : null,
   };

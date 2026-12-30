@@ -1,6 +1,6 @@
 # Demo documents
 
-Synthetic demo data. Twelve PDFs of fictional companies, with USD prices and demo bank details that cannot be paid into. Nothing here is a real document, and none comes from a client.
+Synthetic demo data. Fourteen PDFs of fictional companies, with USD prices and demo bank details that cannot be paid into. Nothing here is a real document, and none comes from a client.
 
 Each file is tied to an order in the synthetic data (`2026-11-02` is the reference date they are made on) and has a JSON file beside it with the ground truth: every field's value, its page and box (fractions of the page, from the top-left corner), and the confidence Mock AI reports. A field is uncertain when its confidence is under the shared threshold of 0.9.
 
@@ -19,6 +19,13 @@ Each file is tied to an order in the synthetic data (`2026-11-02` is the referen
 | `pi-so-0063.pdf` | Proforma invoice PI-20261029-0001 | SO-0063 | house | 0 | A PI for payment in full before shipment. (`pi-so-0063.json`) |
 | `invoice-so-0001.pdf` | Commercial invoice SI-100000 | SO-0001 | house | 0 | A commercial invoice on 30-day terms, with its due date. (`invoice-so-0001.json`) |
 
+Two more are what a vendor sends to Spectra: one proforma invoice for one purchase order, printed twice. Only the account differs, because that is how a changed account arrives. In their JSON files, `notOnRecord` names the bank details that are not the ones on the vendor's record.
+
+| File | Document | Purchase order | Vendor | Account | What it is for |
+| --- | --- | --- | --- | --- | --- |
+| `vendor-pi-po-0061.pdf` | Proforma invoice QOW-PI-0061 | PO-0061 | V-0003 | On record | What a vendor sends for a purchase order of Spectra's. It asks to be paid into the account on the vendor's record, so confirming it holds nothing. (`vendor-pi-po-0061.json`) |
+| `vendor-pi-po-0061-other-account.pdf` | Proforma invoice QOW-PI-0061 | PO-0061 | V-0003 | Another one | The same paper with another account number and IBAN, for end-to-end test 4: confirming it holds the vendor's payments. (`vendor-pi-po-0061-other-account.json`) |
+
 ## Making them again
 
 These files are generated. Do not edit them by hand.
@@ -27,6 +34,6 @@ These files are generated. Do not edit them by hand.
 pnpm docs:generate
 ```
 
-The dates on the files, and the number of a proforma invoice (which carries its date), are those of `2026-11-02`. The dates in the app move with today, so after that day the three PIs show another number in the app than the file prints. Every other number agrees on any day.
+The dates on the files, and the number of a proforma invoice (which carries its date), are those of `2026-11-02`. The dates in the app move with today, so after that day the three PIs of customer orders show another number in the app than the file prints. Every other number agrees on any day.
 
-A test regenerates all twelve and compares them with these byte for byte, so the script and the files cannot drift apart. If a change to the synthetic data or to a layout changes a file, that test fails until the files are regenerated and committed.
+A test regenerates them all and compares them with these byte for byte, so the script and the files cannot drift apart. If a change to the synthetic data or to a layout changes a file, that test fails until the files are regenerated and committed.

@@ -39,7 +39,7 @@ const COLUMNS: Column[] = [
 /** The customer's own look: a colour band with a mark, soft cards, and a coloured table heading. */
 export const drawBranded: DrawLayout = (canvas, facts, f) => {
   const brand =
-    COLOURS[Number(facts.customerNo.slice(2)) % COLOURS.length] ??
+    COLOURS[Number(facts.partnerNo.slice(2)) % COLOURS.length] ??
     COLOURS[0] ??
     WHITE;
   const soft = tint(brand, 0.92);

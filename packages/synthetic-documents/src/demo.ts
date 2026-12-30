@@ -377,7 +377,7 @@ export function groundTruth(
     layout: rendered.layout,
     readable: file.scanned ? "image" : "text",
     orderNo: file.orderNo,
-    customerNo: rendered.facts.customerNo,
+    customerNo: rendered.facts.partnerNo,
     purpose: file.purpose,
     pageCount: rendered.pageCount,
     page: { width: PAGE.width, height: PAGE.height },
