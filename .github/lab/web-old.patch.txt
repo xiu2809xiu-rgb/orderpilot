@@ -1,0 +1,499 @@
+diff --git b/apps/web/src/app/shell/AppShell.tsx a/apps/web/src/app/shell/AppShell.tsx
+index 9ff466753..887ea1987 100644
+--- b/apps/web/src/app/shell/AppShell.tsx
++++ a/apps/web/src/app/shell/AppShell.tsx
+@@ -29,7 +29,6 @@ import { matchesShortcut, shortcut } from "./shortcutRegistry";
+ import { usePanelCollapsed } from "./usePanelCollapsed";
+ import { useScheduledRefresh } from "./useScheduledRefresh";
+ import { useScrollerStop } from "./useScrollerStop";
+-import { useTakenOver } from "./useTakenOver";
+ import "./shell.css";
+ 
+ // The palette (and cmdk) and the session-ended dialog stay out of the entry
+@@ -111,16 +110,6 @@ export function AppShell() {
+   const announcement = usePageArrival(main);
+   useScrollerStop(main);
+   useScheduledRefresh();
+-  const drawAnew = () => {
+-    setDrawing((number) => number + 1);
+-  };
+-  useTakenOver(drawAnew);
+-  // A control that had the focus is gone with the page that was drawn before.
+-  useEffect(() => {
+-    if (drawing > 0 && document.activeElement === document.body) {
+-      main.current?.focus({ preventScroll: true });
+-    }
+-  }, [drawing, main]);
+   useGlobalShortcuts();
+   useEffect(
+     () =>
+@@ -171,7 +160,13 @@ export function AppShell() {
+             </main>
+             {/* Right after `main`: shell.css makes room at its foot while the notice is open. */}
+             <Suspense fallback={null}>
+-              {live ? <LiveUpdates onShown={drawAnew} /> : null}
++              {live ? (
++                <LiveUpdates
++                  onShown={() => {
++                    setDrawing((number) => number + 1);
++                  }}
++                />
++              ) : null}
+             </Suspense>
+             <div
+               role="status"
+diff --git b/apps/web/src/app/shell/RoleSwitcher.tsx a/apps/web/src/app/shell/RoleSwitcher.tsx
+index 173e7057c..a6a2bdbfb 100644
+--- b/apps/web/src/app/shell/RoleSwitcher.tsx
++++ a/apps/web/src/app/shell/RoleSwitcher.tsx
+@@ -17,7 +17,7 @@ import { useSessionStore } from "@/stores/session";
+ import { splitDemoRoles, type DemoRole } from "../demoRoles";
+ import { RoleButton } from "./RoleButton";
+ import { RoleItem } from "./RoleItem";
+-import { landAs } from "./roleSwitch";
++import { announceStay, landingAfterSwitch, startAsNewRole } from "./roleSwitch";
+ 
+ // Only needed when someone switches over unsaved input.
+ const RoleSwitchDialog = lazy(() =>
+@@ -64,7 +64,12 @@ export function RoleSwitcher() {
+   async function switchTo(role: Role) {
+     if (role === current) return;
+     const session = await demoLogin(role);
+-    await landAs(session, { client: queryClient, pathname, navigate });
++    // The sign-in has emptied the query cache already; this drops what is kept beside it.
++    await startAsNewRole(queryClient);
++    const landing = landingAfterSwitch(pathname, session);
++    // Staying put needs no navigation: the sign-in's reset already redraws the page.
++    if (landing !== pathname) await navigate(landing);
++    else announceStay(pathname);
+   }
+ 
+   // A switch drops what forms and reviews hold, so unsaved input is asked about first.
+diff --git b/apps/web/src/app/shell/roleSwitch.ts a/apps/web/src/app/shell/roleSwitch.ts
+index ceb8bc318..838014243 100644
+--- b/apps/web/src/app/shell/roleSwitch.ts
++++ a/apps/web/src/app/shell/roleSwitch.ts
+@@ -44,8 +44,8 @@ export function onStay(listener: StayListener): () => void {
+  * After a sign-in as another role, what the page kept beside the live queries
+  * goes too: the possible-match lists, which live for a minute, and what the
+  * given client only holds. What is on screen is not touched here. The sign-in
+- * answer empties and asks again before the store holds the new person (`adoptSession`
+- * in `lib/api/adopt-session.ts`), the one place that can promise no render pairs the
++ * answer empties and asks again before the store holds the new person (`begin`
++ * in `lib/api/auth.ts`), the one place that can promise no render pairs the
+  * new name with the old figures. It does only synchronous work now, and stays
+  * promise-shaped so the callers that await it (the role menu, and Upload's
+  * switch to Support in screens/upload) keep working unchanged.
+@@ -55,24 +55,3 @@ export function startAsNewRole(client: QueryClient): Promise<void> {
+   client.removeQueries({ type: "inactive" });
+   return Promise.resolve();
+ }
+-
+-/** What `landAs` needs of the page it is called from. */
+-export interface Landing {
+-  client: QueryClient;
+-  /** The address the tab shows now. */
+-  pathname: string;
+-  navigate: (to: string) => void | Promise<void>;
+-}
+-
+-/** Takes the tab, which is the new person's now, to where they begin. */
+-export async function landAs(
+-  session: Session,
+-  { client, pathname, navigate }: Landing,
+-): Promise<void> {
+-  // The new session has emptied the query cache already; this drops what is kept beside it.
+-  await startAsNewRole(client);
+-  const landing = landingAfterSwitch(pathname, session);
+-  // Staying put needs no navigation: that reset already redraws the page.
+-  if (landing !== pathname) await navigate(landing);
+-  else announceStay(pathname);
+-}
+diff --git b/apps/web/src/components/common/toast.ts a/apps/web/src/components/common/toast.ts
+index af88c1270..b9d372bdc 100644
+--- b/apps/web/src/components/common/toast.ts
++++ a/apps/web/src/components/common/toast.ts
+@@ -68,8 +68,4 @@ export const toast = {
+   dismiss: (id: number) => {
+     useToastStore.getState().dismiss(id);
+   },
+-  /** For when the tab goes to somebody else: an Undo that is still open would be sent as them. */
+-  clear: () => {
+-    useToastStore.setState({ items: [] });
+-  },
+ };
+diff --git b/apps/web/src/lib/api/adopt-session.ts a/apps/web/src/lib/api/adopt-session.ts
+index f1e26e2d4..8b6852b2f 100644
+--- b/apps/web/src/lib/api/adopt-session.ts
++++ a/apps/web/src/lib/api/adopt-session.ts
+@@ -1,5 +1,4 @@
+ import type { Session } from "@orderpilot/shared";
+-import { toast } from "@/components/common/toast";
+ import { forgetShown, queryClient } from "@/lib/query";
+ import { useSessionStore } from "@/stores/session";
+ 
+@@ -15,51 +14,11 @@ import { useSessionStore } from "@/stores/session";
+  *
+  * Its own file so the API client's instance and the sign-in calls can both
+  * import it: it needs the query client and the store, and not the other way.
+- * It answers whether the tab has gone to another person.
+  */
+-export function adoptSession(session: Session): boolean {
++export function adoptSession(session: Session): void {
+   const before = useSessionStore.getState();
+-  const isAnother =
+-    before.session !== null && before.session.user.id !== session.user.id;
+-  if (isAnother) {
++  if (before.session !== null && before.session.user.id !== session.user.id) {
+     forgetShown(queryClient);
+-    toast.clear();
+   }
+   before.setSession(session);
+-  return isAnother;
+-}
+-
+-let signInsHere = 0;
+-
+-/** Runs a sign-in of this tab's own, so that nobody takes it for one at another tab. */
+-export async function signInHere<T>(work: () => Promise<T>): Promise<T> {
+-  signInsHere += 1;
+-  try {
+-    return await work();
+-  } finally {
+-    signInsHere -= 1;
+-  }
+-}
+-
+-type TakenOverListener = (session: Session) => void;
+-const listeners = new Set<TakenOverListener>();
+-
+-/**
+- * Tells when this tab has become another person's because they signed in at
+- * another tab of the browser. Returns the way to stop listening.
+- */
+-export function onTakenOver(listener: TakenOverListener): () => void {
+-  listeners.add(listener);
+-  return () => {
+-    listeners.delete(listener);
+-  };
+-}
+-
+-/**
+- * Takes in the session that a renewal has brought. It is another person's only
+- * when somebody has signed in elsewhere: at another tab, or here a moment ago.
+- */
+-export function adoptRenewed(session: Session): void {
+-  if (!adoptSession(session) || signInsHere > 0) return;
+-  for (const listener of [...listeners]) listener(session);
+ }
+diff --git b/apps/web/src/lib/api/auth.ts a/apps/web/src/lib/api/auth.ts
+index 3391e3a4e..2a5dd1a2c 100644
+--- b/apps/web/src/lib/api/auth.ts
++++ a/apps/web/src/lib/api/auth.ts
+@@ -5,11 +5,10 @@ import {
+   type Role,
+   type Session,
+ } from "@orderpilot/shared";
+-import { toast } from "@/components/common/toast";
+ import { removeDraftsOf } from "@/lib/draft-keys";
+ import { queryClient } from "@/lib/query";
+ import { useSessionStore } from "@/stores/session";
+-import { adoptSession, signInHere } from "./adopt-session";
++import { adoptSession } from "./adopt-session";
+ import { endsSession, waitBeforeTrying } from "./errors";
+ import { apiClient } from "./instance";
+ 
+@@ -19,16 +18,16 @@ export async function fetchAuthOptions(): Promise<AuthOptions> {
+ 
+ /** Adopts a session the server has issued. The second step calls it once its code is right and its green hold is over. */
+ export function finishSignIn(session: Session): Session {
+-  apiClient.markSessionStarted(session.user.id);
++  apiClient.markSessionStarted();
+   // The guard for a different person is in adoptSession, which a silent
+   // refresh goes through as well.
+   adoptSession(session);
+   return session;
+ }
+ 
+-export function demoLogin(role: Role): Promise<Session> {
+-  return signInHere(async () =>
+-    finishSignIn((await apiClient.call(authRoutes.demoLogin, { role })).data),
++export async function demoLogin(role: Role): Promise<Session> {
++  return finishSignIn(
++    (await apiClient.call(authRoutes.demoLogin, { role })).data,
+   );
+ }
+ 
+@@ -50,7 +49,6 @@ export async function forgetSession(): Promise<void> {
+   // drawn again without asking. So every kept answer goes with the session:
+   // the next person to sign in at this tab starts with none. Requests still
+   // on their way are stopped first, so none can land afterwards.
+-  toast.clear();
+   await queryClient.cancelQueries();
+   queryClient.clear();
+ }
+@@ -74,7 +72,7 @@ async function whoIsSignedIn(): Promise<Session> {
+   const started = Date.now();
+   for (const usual of OPENING_WAITS_MS) {
+     try {
+-      return await apiClient.me();
++      return (await apiClient.call(authRoutes.me)).data;
+     } catch (error) {
+       const wait = waitBeforeTrying(error, usual);
+       const tooLate = Date.now() - started + wait > OPENING_LIMIT_MS;
+@@ -82,7 +80,7 @@ async function whoIsSignedIn(): Promise<Session> {
+       await new Promise((resolve) => setTimeout(resolve, wait));
+     }
+   }
+-  return apiClient.me();
++  return (await apiClient.call(authRoutes.me)).data;
+ }
+ 
+ let booting: Promise<void> | null = null;
+@@ -95,7 +93,7 @@ export function bootstrapSession(): Promise<void> {
+       return;
+     }
+     try {
+-      adoptSession(await whoIsSignedIn());
++      finishSignIn(await whoIsSignedIn());
+     } catch (error) {
+       if (!endsSession(error)) {
+         // A renewal on the way may have said who is signed in. Then the app is
+diff --git b/apps/web/src/lib/api/client.ts a/apps/web/src/lib/api/client.ts
+index c737ba4d5..4881bd53f 100644
+--- b/apps/web/src/lib/api/client.ts
++++ a/apps/web/src/lib/api/client.ts
+@@ -10,13 +10,7 @@ import {
+   type Session,
+ } from "@orderpilot/shared";
+ import { z } from "zod";
+-import {
+-  AnotherPersonError,
+-  ApiError,
+-  ContractError,
+-  endsSession,
+-  NetworkError,
+-} from "./errors";
++import { ApiError, ContractError, endsSession, NetworkError } from "./errors";
+ import { readCookie as readDocumentCookie } from "./cookies";
+ import { oneTabAtATime, type Turn } from "./one-tab";
+ 
+@@ -98,7 +92,7 @@ const DOWNLOAD_TIMEOUT_MS = 60_000;
+ export type Renewal =
+   | { outcome: "renewed" }
+   /** The server said no: the session is over. */
+-  | { outcome: "ended"; error: unknown }
++  | { outcome: "ended" }
+   /** No answer, or one that says nothing about the session, which stays as it was. */
+   | { outcome: "failed"; error: unknown };
+ 
+@@ -119,7 +113,7 @@ type CallArgs<Req extends z.ZodType | null> = Req extends z.ZodType
+   ? [body: z.input<Req>]
+   : [];
+ 
+-// These never trigger a refresh, and are sent whoever is signed in: they are how a session starts or ends.
++// These never trigger a refresh: they are how a session starts or ends.
+ const NO_REFRESH = new Set<string>([
+   authRoutes.options.path,
+   authRoutes.demoLogin.path,
+@@ -141,10 +135,6 @@ const STATUS_TO_CODE: Record<number, ErrorCode> = Object.fromEntries(
+  * header, renews an expired access token once for all callers at the same time,
+  * validates every answer with the shared zod schemas, and throws errors that
+  * carry the trace id.
+- *
+- * All tabs of a browser share its cookies, so a request goes out as whoever
+- * signed in last, at any of them. A request of a page that belongs to somebody
+- * else is therefore not sent.
+  */
+ export class ApiClient {
+   readonly #fetch: typeof fetch;
+@@ -155,8 +145,6 @@ export class ApiClient {
+   #sessionEnded = false;
+   /** The CSRF token of the session this tab knows of. Another one in the cookie came by another tab. */
+   #known: string | undefined;
+-  /** Whose page this is, by user id. It stays theirs when their session ends, until somebody else signs in. */
+-  #person: string | undefined;
+   #refreshing: Promise<Renewal> | null = null;
+ 
+   constructor(options: ApiClientOptions = {}) {
+@@ -167,15 +155,11 @@ export class ApiClient {
+     this.#newRequestId = options.newRequestId ?? (() => crypto.randomUUID());
+   }
+ 
+-  /** Call after a sign-in or a refresh worked, with the id of the person it is for. */
+-  markSessionStarted(
+-    person?: string,
+-    token = this.#readCookie(COOKIES.csrf),
+-  ): void {
++  /** Call after a sign-in, `me` or refresh worked. */
++  markSessionStarted(): void {
+     this.#sessionStarted = true;
+     this.#sessionEnded = false;
+-    this.#known = token;
+-    this.#person = person;
++    this.#known = this.#readCookie(COOKIES.csrf);
+   }
+ 
+   /** Back to a fresh page load: nothing started, nothing ended. For tests. */
+@@ -183,7 +167,6 @@ export class ApiClient {
+     this.#sessionStarted = false;
+     this.#sessionEnded = false;
+     this.#known = undefined;
+-    this.#person = undefined;
+     this.#refreshing = null;
+   }
+ 
+@@ -211,23 +194,6 @@ export class ApiClient {
+     return this.#callWith(route, args[0]);
+   }
+ 
+-  /** Asks who is signed in, and knows them from then on. */
+-  me(): Promise<Session> {
+-    return this.#withRefresh(authRoutes.me, () => this.#askWho());
+-  }
+-
+-  /**
+-   * The answer is about the cookies the question went out with. Should somebody
+-   * sign in at another tab before it is here, the cookies are not the ones kept
+-   * here any more, and the next request finds out.
+-   */
+-  async #askWho(): Promise<Session> {
+-    const token = this.#readCookie(COOKIES.csrf);
+-    const session = (await this.#send(authRoutes.me, undefined)).data;
+-    this.markSessionStarted(session.user.id, token);
+-    return session;
+-  }
+-
+   /**
+    * Sends raw bytes as the body, with the content type the route names. It
+    * takes the same road as `call`: the same blob goes again after a refresh,
+@@ -286,49 +252,20 @@ export class ApiClient {
+     route: { path: string },
+     run: () => Promise<T>,
+   ): Promise<T> {
+-    if (NO_REFRESH.has(route.path)) return run();
+-    const person = this.#person;
+-    if (this.#hasChangedSince(this.#known)) await this.#mustStillBe(person);
+     const token = this.#readCookie(COOKIES.csrf);
+     try {
+       return await run();
+     } catch (error) {
+-      if (!this.#shouldRefresh(error)) throw error;
++      if (!this.#shouldRefresh(route, error)) throw error;
+       const renewal = await this.refresh(token);
+       if (renewal.outcome === "ended") throw error;
+       // The session still stands. What stopped this call is that the server
+       // could not renew it, and that is worth another try.
+       if (renewal.outcome === "failed") throw renewal.error;
+-      await this.#mustStillBe(person);
+       return run();
+     }
+   }
+ 
+-  /**
+-   * Whether the cookies are those of another session than the one that came
+-   * with `token`. No cookie at all is not another session: nobody is signed in
+-   * then, and the server says so itself.
+-   */
+-  #hasChangedSince(token: string | undefined): boolean {
+-    const now = this.#readCookie(COOKIES.csrf);
+-    return token !== undefined && now !== undefined && now !== token;
+-  }
+-
+-  /**
+-   * Lets a call go on for the person who made it, and for nobody else. When the
+-   * cookies are not the ones this tab knows, it asks first whose they are, and
+-   * again should they change while the answer is on its way.
+-   */
+-  async #mustStillBe(person: string | undefined): Promise<void> {
+-    while (this.#hasChangedSince(this.#known)) {
+-      const renewal = await this.refresh(this.#known);
+-      if (renewal.outcome !== "renewed") throw renewal.error;
+-    }
+-    if (person !== undefined && this.#person !== person) {
+-      throw new AnotherPersonError();
+-    }
+-  }
+-
+   /**
+    * A call by URL, for generated hooks (src/lib/api/mutator.ts). It takes the
+    * same road as `call`: CSRF, refresh, request id, typed errors. The answer
+@@ -391,35 +328,38 @@ export class ApiClient {
+   async #renew(token: string | undefined): Promise<Renewal> {
+     try {
+       const session = await this.#renewedSession(token);
++      this.markSessionStarted();
+       this.#options.onSessionRefreshed?.(session);
+       return { outcome: "renewed" };
+     } catch (error) {
+       if (!endsSession(error)) return { outcome: "failed", error };
+       this.markSessionEnded();
+       this.#options.onSessionEnded?.(error);
+-      return { outcome: "ended", error };
++      return { outcome: "ended" };
+     }
+   }
+ 
+   async #renewedSession(token: string | undefined): Promise<Session> {
+-    if (this.#hasChangedSince(token)) {
++    const now = this.#readCookie(COOKIES.csrf);
++    if (token !== undefined && now !== undefined && now !== token) {
+       // Renewed while this caller waited. Who is signed in is one question
+       // away, and no refresh token is spent on it.
+       try {
+-        return await this.#askWho();
++        return (await this.#send(authRoutes.me, undefined)).data;
+       } catch (error) {
+         // That one is over already: the refresh token beside it is still unused.
+         if (!endsSession(error)) throw error;
+       }
+     }
+-    const session = (await this.#send(authRoutes.refresh, undefined)).data;
+-    this.markSessionStarted(session.user.id);
+-    return session;
++    return (await this.#send(authRoutes.refresh, undefined)).data;
+   }
+ 
+-  #shouldRefresh(error: unknown): boolean {
++  #shouldRefresh(route: { path: string }, error: unknown): boolean {
+     return (
+-      error instanceof ApiError && error.status === 401 && this.hasSession()
++      error instanceof ApiError &&
++      error.status === 401 &&
++      !NO_REFRESH.has(route.path) &&
++      this.hasSession()
+     );
+   }
+ 
+@@ -459,11 +399,7 @@ export class ApiClient {
+       payload = body;
+     }
+     if (route.csrf || route.method !== "GET") {
+-      // The token of the session this tab knows. Should the cookies change after
+-      // all as the request goes out, they do not match it, and the server refuses.
+-      const token =
+-        (NO_REFRESH.has(route.path) ? undefined : this.#known) ??
+-        this.#readCookie(COOKIES.csrf);
++      const token = this.#readCookie(COOKIES.csrf);
+       if (token) headers[HEADERS.csrf] = token;
+     }
+ 
+diff --git b/apps/web/src/lib/api/instance.ts a/apps/web/src/lib/api/instance.ts
+index 5fc4cfdb3..91156d2a5 100644
+--- b/apps/web/src/lib/api/instance.ts
++++ a/apps/web/src/lib/api/instance.ts
+@@ -1,6 +1,6 @@
+ import { isDemoReset } from "@/lib/demo-reset";
+ import { useSessionStore } from "@/stores/session";
+-import { adoptRenewed } from "./adopt-session";
++import { adoptSession } from "./adopt-session";
+ import { ApiClient } from "./client";
+ 
+ /** The app's one client. It tells the session store when a session changes. */
+@@ -8,5 +8,5 @@ export const apiClient = new ApiClient({
+   onSessionEnded: (refusal) => {
+     useSessionStore.getState().setExpired(isDemoReset(refusal));
+   },
+-  onSessionRefreshed: adoptRenewed,
++  onSessionRefreshed: adoptSession,
+ });
