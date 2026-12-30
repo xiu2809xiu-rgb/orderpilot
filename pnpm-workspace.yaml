@@ -97,27 +97,31 @@ overrides:
   # 3.22.1 or later. Review: 2027-01-13.
   "effect@<3.22.1": 3.22.1
   # @sentry/node 11.26.0 brings @sentry/bundler-plugins, which asks for glob ^14.0.6.
-  # Two moderate advisories, published on 2026-12-30, name versions in that range:
-  # GHSA-c2rc-mfgr-7g6v (14.0.0 to 14.0.8) and GHSA-hp5p-9wvv-f553 (14.0.6 and
-  # 14.0.7). With either one an `ignore` pattern is dropped for a folder that has a
-  # backslash or braces in its name. Nothing here calls that plugin, but the scan is
-  # right to refuse it. 14.0.9 was published on 2026-12-08.
+  # Three moderate advisories, published on 2026-12-30, name versions in that range:
+  # GHSA-c2rc-mfgr-7g6v (up to 14.0.8) and GHSA-hp5p-9wvv-f553 (14.0.6 and 14.0.7),
+  # where an `ignore` pattern is dropped for a folder that has a backslash or braces
+  # in its name, and GHSA-ph72-6qx5-m2gq (10.4.0 up to 15.0.4), where the option
+  # `includeChildMatches: false` hides or shows the wrong files beside such a folder.
+  # Nothing here calls that plugin, and it calls glob() with neither option, but the
+  # scan is right to refuse it. 15.0.10 was published on 2026-12-22; it needs Node 20
+  # or 22 and later, and still has the glob() that the plugin calls.
   # The entry serves exceljs 4.4.0 too, its newest release, which reaches glob 7.2.3
   # through archiver-utils 2.1.0 and 3.0.4: npm marks that glob, and the inflight it
   # brings, as no longer supported. archiver-utils calls only glob.sync, to expand
-  # file patterns, which 14.0.9 still has and which ExcelJS never asks it to do; the
+  # file patterns, which 15.0.10 still has and which ExcelJS never asks it to do; the
   # browser runs ExcelJS's own prebuilt bundle (its browser field). Drop this when
-  # both ask for 14.0.9 or later. Review: 2027-01-13.
-  "glob@<14.0.9": 14.0.9
-  # ESLint 10.16.0 and @eslint/config-array 0.23.7 ask for minimatch ^11.0.5, glob
-  # 14.0.9 for ^11.0.8, and @typescript-eslint/typescript-estree 8.75.0 for ^11.0.1.
+  # both ask for 15.0.5 or later. Review: 2027-01-13.
+  "glob@<15.0.5": 15.0.10
+  # ESLint 10.16.0 and @eslint/config-array 0.23.7 ask for minimatch ^11.0.5, and
+  # @typescript-eslint/typescript-estree 8.75.0 for ^11.0.1.
   # Those ranges still let in versions with four advisories: GHSA-c859-jr93-m5j4
   # (escape() returns a pattern that matches more or less than its input; fixed
   # in 11.0.8), GHSA-3924-r96c-gp9w (a key named after an object's prototype
   # gets past the size weighting of the shared matcher cache; fixed in 11.0.10),
   # GHSA-2mvf-44v5-7m6v (such a key still reaches that cache through defaults();
   # fixed in 11.0.11) and GHSA-49wm-jrhm-7jr8 (null, NaN and Infinity share one key
-  # of it; fixed in 11.0.12). The forced version is past the four. The minimatch 3
+  # of it; fixed in 11.0.12). The forced version is past the four, and it is the one
+  # that glob 15.0.10 asks for (^11.0.22), so there is one minimatch 11. The minimatch 3
   # and 5 that eslint-plugin-jsx-a11y and readdir-glob use are outside the affected
   # ranges and stay.
   # A fifth one, GHSA-p9q2-3w37-w9wr, published 2026-12-30 (a pattern made for it
@@ -126,7 +130,7 @@ overrides:
   # osv-scanner.toml accepts it until 2027-01-06. Move this entry to 11.0.25 or
   # later then, and take the acceptance out. Drop this when all four ask for a
   # version past the five. Review: 2027-01-02.
-  "minimatch@>=7.0.0 <11.0.12": 11.0.12
+  "minimatch@>=7.0.0 <11.0.22": 11.0.22
   # orval 8.52.0, whose newest release is no different, asks for exactly js-yaml 4.3.2.
   # cosmiconfig 9.0.2 (under commitlint), and rc-config-loader 4.1.4 and
   # @textlint/linter-formatter 15.8.0 (both under secretlint), ask for ranges that let

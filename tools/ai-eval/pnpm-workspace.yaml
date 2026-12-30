@@ -50,10 +50,13 @@ overrides:
   # published on 2026-12-09, past the 7-day window. Drop this when each asks for ws 8.23.2
   # or later. Review: 2027-01-13.
   "ws@>=8.0.0 <8.23.2": 8.23.2
-  # promptfoo 0.128.0 asks for exactly glob 14.0.7, which has two moderate advisories
-  # (GHSA-c2rc-mfgr-7g6v and GHSA-hp5p-9wvv-f553, published on 2026-12-30: an ignore pattern
-  # is dropped for a folder that has a backslash or braces in its name; fixed in 14.0.9). Our
-  # runs read files of this repository only, but the scan is right to refuse it. 14.0.9 was
-  # published on 2026-12-08, past the 7-day window. Drop this when promptfoo asks for glob
-  # 14.0.9 or later. Review: 2027-01-13.
-  "glob@<14.0.9": 14.0.9
+  # promptfoo 0.128.0 asks for exactly glob 14.0.7, which has three moderate advisories, all
+  # published on 2026-12-30. With GHSA-c2rc-mfgr-7g6v and GHSA-hp5p-9wvv-f553 an ignore pattern
+  # is dropped for a folder that has a backslash or braces in its name (fixed in 14.0.9), and
+  # with GHSA-ph72-6qx5-m2gq the option `includeChildMatches: false` hides or shows the wrong
+  # files beside such a folder (fixed in 15.0.5). promptfoo uses neither option, and our runs
+  # read files of this repository only, but the scan is right to refuse it. promptfoo calls
+  # globSync, hasMagic and escape, which 15.0.10 still has. That one was published on
+  # 2026-12-22, past the 7-day window. Drop this when promptfoo asks for glob 15.0.5 or later.
+  # Review: 2027-01-13.
+  "glob@<15.0.5": 15.0.10
