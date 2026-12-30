@@ -4,6 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { serveStore } from "@/features/directions/screens/upload/uploadHarness";
 import type * as Sender from "@/lib/api/send-with-progress";
+import { holdTimers } from "@/test/holdTimers";
 import {
   attachRefusal,
   attachedReply,
@@ -148,8 +149,11 @@ describe("the Attach dialog while the upload is on its way", () => {
       await dialog.findByRole("radio", { name: /Synthetic demo data/ }),
     );
     expect(dialog.getByText("18 B")).toBeVisible();
+    // A quick upload shows no bar, so it comes only after this long.
+    const goOn = holdTimers(400);
     await user.click(dialog.getByRole("button", { name: "Attach" }));
     expect(dialog.queryByRole("progressbar")).toBeNull();
+    goOn();
     const bar = await dialog.findByRole("progressbar", {
       name: "Attaching scan.pdf",
     });

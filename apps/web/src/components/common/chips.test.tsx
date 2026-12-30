@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations } from "@/test/axe";
+import { holdTimers } from "@/test/holdTimers";
 import { must } from "@/test/must";
 import { CountBadge } from "./CountBadge";
 import { FilterChips } from "./FilterChips";
@@ -155,9 +156,12 @@ describe("a cleared applied-filter pill", () => {
   const clear = (id: string) =>
     screen.getByRole("button", { name: `Clear filter: Owner ${id}` });
   const leaving = () => document.querySelectorAll("[data-leaving]");
+  /** A picture whose fade does not end goes after this long, so it is held. */
+  const holdGhosts = () => holdTimers(400);
 
   it("fades where it stood, leaves the DOM when the fade ends, and moves focus to the next pill", async () => {
     stubReducedMotion(false);
+    holdGhosts();
     const user = userEvent.setup();
     render(<Row />);
     await user.click(clear("a"));
@@ -206,6 +210,7 @@ describe("a cleared applied-filter pill", () => {
 
   it("stands where the pill stood, between its neighbours, while it fades", async () => {
     stubReducedMotion(false);
+    holdGhosts();
     const user = userEvent.setup();
     render(<Row />);
     await user.click(clear("b"));
@@ -222,6 +227,7 @@ describe("a cleared applied-filter pill", () => {
 
   it("passes by a pill that is still fading when the one before it goes", async () => {
     stubReducedMotion(false);
+    holdGhosts();
     const user = userEvent.setup();
     render(<Row />);
     await user.click(clear("b"));
@@ -288,6 +294,7 @@ describe("a cleared applied-filter pill", () => {
 
   it("has no accessibility violation with a row of pills and a ghost in it", async () => {
     stubReducedMotion(false);
+    holdGhosts();
     const user = userEvent.setup();
     const { container } = render(<Row />);
     await user.click(clear("a"));

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { useRecordTabs } from "@/stores/recordTabs";
 import { axeViolations } from "@/test/axe";
+import { holdBack } from "@/test/holdBack";
 import {
   customerRow,
   itemRow,
@@ -163,11 +164,15 @@ describe("searching the records from the palette", () => {
 
   it("shows a quiet searching row while the first answer is on its way", async () => {
     serve({});
+    const answer = holdBack("*/api/v1/orders");
     openPalette();
     await userEvent.type(await box(), "zzqq");
-    expect(
-      screen.getByText(/^Searching orders/, { selector: "p" }),
-    ).toBeInTheDocument();
+    const row = screen.getByText(/^Searching orders/, { selector: "p" });
+    expect(row).toBeInTheDocument();
+    answer();
+    await waitFor(() => {
+      expect(row).not.toBeInTheDocument();
+    });
   });
 
   it("names the trace id on a failure, keeps the other results, and Retry asks again", async () => {

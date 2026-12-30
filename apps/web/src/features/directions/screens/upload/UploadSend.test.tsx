@@ -13,6 +13,7 @@ import {
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
 import { held } from "@/test/held";
+import { holdTimers } from "@/test/holdTimers";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
 import { useWorkStatus } from "@/components/common/workStatus";
@@ -97,6 +98,8 @@ function serveSlowly(name: string, refusal?: number) {
   return { release: gate.release, calls: () => seen.calls };
 }
 const SLOW_ID = "0192b2b0-0000-7000-8000-000000000a02";
+/** The form makes way for the card once sending has taken this long: held until a test lets it. */
+const holdCard = () => holdTimers(400);
 
 function refuse(
   status: number,
@@ -283,6 +286,7 @@ describe("sending a file to be stored", () => {
   });
 
   it("shows a ring on Read at first, and when it takes longer one card for the file that stays until it is read", async () => {
+    const showCard = holdCard();
     const store = serveSlowly("slow.pdf");
     const { user } = await addPdfs(pdf("slow.pdf"));
     await answer(user, "synthetic");
@@ -291,6 +295,7 @@ describe("sending a file to be stored", () => {
     expect(read()).toHaveFocus();
     // A second press while it works is nothing.
     await user.click(read());
+    showCard();
     const heading = await card("slow.pdf");
     expect(heading).toHaveFocus();
     expect(
@@ -427,11 +432,13 @@ describe("sending a file to be stored", () => {
   });
 
   it("stops a file that is taken out of the list while it is on its way", async () => {
+    const showCard = holdCard();
     const store = serveSlowly("slow.pdf");
     const { user, router } = await addPdfs(pdf("slow.pdf"));
     await answer(user, "synthetic");
     await user.click(read());
     await user.click(screen.getByRole("button", { name: "Remove slow.pdf" }));
+    showCard();
     store.release();
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 600));
@@ -537,6 +544,7 @@ describe("sending a file to be stored", () => {
 
   it("does not disturb the demo that was started while the file was on its way", async () => {
     stubDemo();
+    const showCard = holdCard();
     const store = serveSlowly("slow.pdf");
     const { user, router } = await addPdfs(pdf("slow.pdf"));
     await answer(user, "synthetic");
@@ -544,6 +552,7 @@ describe("sending a file to be stored", () => {
     await user.click(
       screen.getByRole("button", { name: "Use the demo purchase order" }),
     );
+    showCard();
     store.release();
     expect(await card("po-boxed-so-0102.pdf")).toBeVisible();
     await act(async () => {
@@ -703,10 +712,12 @@ describe("sending a file to be stored", () => {
     expect(within(alert).getByText("The file could not be sent")).toBeVisible();
     expect(within(alert).getByText(/could not reach the server/)).toBeVisible();
     // The message goes with its button, so Read takes the focus and shows the work.
+    const showCard = holdCard();
     const store = serveSlowly("offline.pdf");
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(read()).toHaveFocus();
     expect(read()).toHaveAttribute("data-progress", "working");
+    showCard();
     store.release();
     expect(
       await screen.findByText("Read 1 page and 12 pieces of text"),
