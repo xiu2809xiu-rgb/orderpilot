@@ -13,6 +13,7 @@ import {
 import { useTrackerList } from "@/lib/api/generated/endpoints/tracker/tracker";
 import { formatDay, formatMoney } from "@/lib/format";
 import { Section } from "@/components/parts/Section";
+import { Amount } from "../orders/Amount";
 
 /** Up to `count` rows, a new stage first and the rest in order. */
 function pickByStage<T extends { status: { label: string } }>(
@@ -31,7 +32,9 @@ function pickByStage<T extends { status: { label: string } }>(
 
 /**
  * Five orders from the tracker, as far as possible one for each stage, with
- * its loading, empty and error states. A page of 40 gives the choice.
+ * its loading, empty and error states. A page of 40 gives the choice. The
+ * server masks each value for a role whose prices are hidden (#291), and the
+ * cell then draws the Orders page's mask with its reason.
  */
 export function TableSection() {
   const { t } = useTranslation("directions-kit");
@@ -96,9 +99,17 @@ export function TableSection() {
                       : t("table.noDate")}
                   </TableCell>
                   <TableCell className="fs-14 numeral text-right">
-                    {row.amount
-                      ? formatMoney(row.amount, row.currencyCode)
-                      : t("table.hidden")}
+                    {row.amount?.masked === false &&
+                    row.amount.value !== null ? (
+                      formatMoney(row.amount.value, row.currencyCode)
+                    ) : row.amount ? (
+                      <Amount
+                        field={row.amount}
+                        currency={row.currencyCode ?? "USD"}
+                      />
+                    ) : (
+                      t("table.hidden")
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

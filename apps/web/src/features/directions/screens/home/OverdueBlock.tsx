@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Money } from "@/components/common";
 import { Button } from "@/components/ui/button";
+import { Amount } from "../orders/Amount";
 import { BlockPart } from "./BlockPart";
 import { LeadBones, LineBones } from "./HomeBones";
 import { HomeLead } from "./HomeLead";
@@ -18,7 +19,9 @@ const ALL = "/orders?overdue=true";
  * The orders that are late the longest: the list of a role without an inbox
  * that neither manages settings nor reads the audit trail, and the one a role
  * that decides approvals and reads the tracker has below its timeline. Each
- * says whose order it is, where it stands and how late it is.
+ * says whose order it is, where it stands and how late it is. The server masks
+ * the value for a role whose prices are hidden (#291), and the first order
+ * then draws the Orders page's mask with its reason.
  */
 export function OverdueBlock({
   query,
@@ -41,8 +44,13 @@ export function OverdueBlock({
         <>
           <span>{order.status.label}</span>
           <span>{order.customerName}</span>
-          {order.amount ? (
-            <Money value={order.amount} currency={order.currencyCode} />
+          {order.amount?.masked === false && order.amount.value !== null ? (
+            <Money value={order.amount.value} currency={order.currencyCode} />
+          ) : order.amount ? (
+            <Amount
+              field={order.amount}
+              currency={order.currencyCode ?? "USD"}
+            />
           ) : null}
         </>
       }

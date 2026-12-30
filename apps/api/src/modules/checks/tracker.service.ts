@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type {
   OrderTimeline,
+  Role,
   SalesFlow,
   TrackerOrder,
   TrackerQuery,
@@ -17,6 +18,7 @@ import {
   ORDER_STATUS_READER,
   type OrderStatusReader,
 } from "./domain/order-status-reader.js";
+import { amountHiddenFrom, toTrackerOrderView } from "./domain/tracker-view.js";
 import { MockChecksRepository } from "./mock-checks.repository.js";
 
 export interface TrackerPage {
@@ -36,7 +38,7 @@ const SORT_KEY = {
 function comparer(column: NonNullable<TrackerQuery["sort"]>) {
   if (column === "amount") {
     return (a: TrackerOrder, b: TrackerOrder) =>
-      Number(a.amount ?? 0) - Number(b.amount ?? 0);
+      Number(a.amount?.value ?? 0) - Number(b.amount?.value ?? 0);
   }
   const key = SORT_KEY[column];
   return (a: TrackerOrder, b: TrackerOrder) => key(a).localeCompare(key(b));
@@ -47,8 +49,10 @@ function comparer(column: NonNullable<TrackerQuery["sort"]>) {
  * `OrderStatusReader` port (area 2's), overdue flags and the timeline from the
  * sample builders. This service pages, searches and sorts the list so the
  * data table works server-side; it keeps no status logic and decides no
- * overdue rule. Area 3 replaces the builders with a read model fed by
- * area 2's events (starter story D-4).
+ * overdue rule. Each row is masked for the person asking before any of that
+ * (#291), so a search, a filter or a sort cannot read a figure they cannot
+ * see. Area 3 replaces the builders with a read model fed by area 2's events
+ * (starter story D-4).
  */
 @Injectable()
 export class TrackerService {
@@ -57,7 +61,7 @@ export class TrackerService {
     @Inject(ORDER_STATUS_READER) private readonly statuses: OrderStatusReader,
   ) {}
 
-  async list(query: TrackerQuery): Promise<TrackerPage> {
+  async list(query: TrackerQuery, viewer: Role): Promise<TrackerPage> {
     const orders = this.repo.orders();
     const asOf = this.repo.asOf();
     const reported = await this.statuses.statusOfMany(
@@ -81,20 +85,23 @@ export class TrackerService {
         if (waiting !== (query.documentToConfirm === "true")) return [];
       }
       return [
-        {
-          orderNo: order.header.no,
-          externalDocumentNo: order.header.externalDocumentNo,
-          customerNo: order.header.sellToCustomerNo,
-          customerName: this.repo.customerName(order.header.sellToCustomerNo),
-          status: status.status,
-          ownerRole: status.ownerRole,
-          overdue: mockOverdue(order, asOf),
-          openExceptions: openByOrder.get(order.header.no) ?? 0,
-          shipmentDate: order.header.shipmentDate,
-          orderDate: order.header.orderDate,
-          amount: order.total,
-          currencyCode: order.header.currencyCode,
-        },
+        toTrackerOrderView(
+          {
+            orderNo: order.header.no,
+            externalDocumentNo: order.header.externalDocumentNo,
+            customerNo: order.header.sellToCustomerNo,
+            customerName: this.repo.customerName(order.header.sellToCustomerNo),
+            status: status.status,
+            ownerRole: status.ownerRole,
+            overdue: mockOverdue(order, asOf),
+            openExceptions: openByOrder.get(order.header.no) ?? 0,
+            shipmentDate: order.header.shipmentDate,
+            orderDate: order.header.orderDate,
+            amount: order.total,
+            currencyCode: order.header.currencyCode,
+          },
+          viewer,
+        ),
       ];
     });
 
@@ -130,8 +137,16 @@ export class TrackerService {
         b.orderDate.localeCompare(a.orderDate) ||
         b.orderNo.localeCompare(a.orderNo),
     );
-    if (query.sort) {
-      const compare = comparer(query.sort);
+    // A sort by value is ignored for a role that cannot see the values, as on
+    // the Orders list (order-sorter.ts): their order would give them away, and
+    // asking for the hidden column must not look different from asking for
+    // nothing.
+    const sort =
+      query.sort === "amount" && amountHiddenFrom(viewer)
+        ? undefined
+        : query.sort;
+    if (sort) {
+      const compare = comparer(sort);
       const sign = query.direction === "desc" ? -1 : 1;
       rows = [...rows].sort(
         (a, b) => sign * compare(a, b) || a.orderNo.localeCompare(b.orderNo),
