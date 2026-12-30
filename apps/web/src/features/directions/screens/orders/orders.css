@@ -1169,6 +1169,15 @@
   .od-check-pair-arrow {
     display: none;
   }
+
+  /* There the result and its button wrap below the title: on one line, the
+     result where the title begins. */
+  .od-check-actions {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 }
 
 .od-activity {

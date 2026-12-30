@@ -32,6 +32,8 @@ for (const { size, use } of SIZES) {
     test.use(use);
 
     test("the documents of an order", async ({ page, picture }) => {
+      // A part that is taller than the window would come out cut off.
+      await page.setViewportSize({ ...use.viewport, height: 2600 });
       await openPage(page, "SUPPORT", "/orders/SO-0006?tab=documents");
       await picture(`words-documents-${size}`, page.getByRole("tabpanel"));
     });
@@ -42,6 +44,8 @@ for (const { size, use } of SIZES) {
       await check.getByRole("button", { name: "Details" }).click();
       const table = check.getByRole("region", { name: /, side by side$/ });
       await expect(table).toBeVisible();
+      // Away from the row that opened under the pointer.
+      await page.mouse.move(0, 0);
       await picture(`words-check-${size}`, check);
     });
 

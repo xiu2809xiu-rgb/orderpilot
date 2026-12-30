@@ -27,7 +27,8 @@ interface PaletteDialogProps {
  * "kpi" to "Use the dark theme". The highlighted row is controlled so that it
  * can go back to the first one when results arrive late. The field stays
  * within its row, and ends before the close button, which would else lie over
- * its words.
+ * its words. A finger gets a larger button, which starts higher so that its
+ * cross stays level with the field.
  */
 export function PaletteDialog({
   open,
@@ -46,7 +47,7 @@ export function PaletteDialog({
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
       <DialogContent
-        className="overflow-hidden p-0"
+        className="overflow-hidden p-0 pointer-coarse:[&>[data-slot=dialog-close]]:top-0.5"
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <Command

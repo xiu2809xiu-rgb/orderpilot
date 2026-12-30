@@ -360,6 +360,10 @@ test.describe("The Orders workspace on a touch screen", () => {
   });
 });
 
+/** How far down the middle of a part stands. */
+const middleOf = (box: { y: number; height: number } | null) =>
+  box ? box.y + box.height / 2 : NaN;
+
 test.describe("An order's page on a phone", () => {
   test.use({
     hasTouch: true,
@@ -388,9 +392,19 @@ test.describe("An order's page on a phone", () => {
     await page.goto("/orders/SO-0006?tab=checks");
     const check = page.locator(".od-check").first();
     // A check that passed is folded until somebody asks for it.
-    await check.getByRole("button", { name: "Details", exact: true }).click();
+    const details = check.getByRole("button", { name: "Details", exact: true });
+    await details.click();
     const table = check.getByRole("region", { name: /, side by side$/ });
     await expect(table).toBeVisible();
+    // Its result begins where the title over it does, on one line with the button.
+    const title = await check.getByRole("heading").boundingBox();
+    const result = await check
+      .locator(".od-check-actions > *")
+      .first()
+      .boundingBox();
+    const button = await details.boundingBox();
+    expect(result?.x).toBeCloseTo(title?.x ?? 0, 0);
+    expect(middleOf(result)).toBeCloseTo(middleOf(button), 0);
     await expectNoAxeFaults(page, "main");
     await table.focus();
     await page.keyboard.press("ArrowRight");
