@@ -78,6 +78,8 @@ function libraryTransport(settings: MailSettings): MailTransport {
  * under the same Message-ID (ADR 0104).
  */
 export class MailpitMailer extends Mailer {
+  readonly sendingEnabled = true;
+
   constructor(
     private readonly settings: MailSettings,
     private readonly makeTransport: MailTransportFactory = libraryTransport,

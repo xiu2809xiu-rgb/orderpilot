@@ -2,7 +2,7 @@
 
 Pictures of the skeleton states, taken from a Docker build of commit `0adacffa` (the review site at http://localhost:4472, with fresh synthetic data, labelled "Synthetic demo data" in every picture). They were taken in the installed Microsoft Edge (version 158.0.4370.33, driven by Playwright with `channel: "msedge"`, headless), signed in as the demo persona Support (Management for Insights).
 
-The pictures of Orders and of the order page were taken from the earlier build `181cfbe5`. Neither page's skeleton has changed since, so they are kept as they are.
+The pictures of Orders and of the order page were taken from the earlier build `181cfbe5`. Neither page's skeleton had changed when the other pictures were taken, so these were kept. [#729](https://github.com/xiu2809xiu-rgb/orderpilot/issues/729) has changed both since: [the pictures of movement](../../area-1/motion/README.md#grey-blocks-melt-into-the-words) show them as they are now.
 
 ## The rule the pictures show
 

@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertTitle } from "@/components/kit/Alert";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { toast } from "@/components/common/toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -87,15 +88,15 @@ export function RemovePictureDialog({
           </Alert>
         ) : null}
         <DialogFooter>
-          <Button
+          <ProgressButton
             variant="outline"
-            disabled={withdraw.isPending}
+            progress={withdraw.isPending ? "working" : "idle"}
             onClick={() => {
               withdraw.mutate();
             }}
           >
             {t("account.picture.removeConfirm")}
-          </Button>
+          </ProgressButton>
           <Button
             ref={keep}
             onClick={() => {

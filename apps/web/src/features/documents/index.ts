@@ -20,6 +20,5 @@ export default defineFeature({
       permission: "documents.upload",
     },
   ],
-  cues: [],
   Page: lazy(() => import("./DocumentsPage")),
 });

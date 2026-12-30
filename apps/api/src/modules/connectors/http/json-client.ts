@@ -1,6 +1,6 @@
 import { Logger } from "@nestjs/common";
 import { trace, type Span } from "@opentelemetry/api";
-import type { z } from "zod";
+import { z } from "zod";
 import {
   BodyTimeoutError,
   BodyTooLargeError,
@@ -49,9 +49,17 @@ interface Call<T> {
   readonly url: string;
   readonly headers: Headers;
   readonly body?: string;
-  readonly schema: z.ZodType<T>;
+  /** Null for an answer with no body (a 204): nothing is read or parsed. */
+  readonly schema: z.ZodType<T> | null;
   readonly budget: OperationBudget;
   readonly onUnauthorized?: () => Promise<Headers | null>;
+  /**
+   * A write: one attempt whatever the budget says, because a retried write may
+   * be applied twice. Only a 401 reissues, since it was refused before it did anything.
+   */
+  readonly singleAttempt?: boolean;
+  /** Keep the other system's error code from a 4xx answer (never its message). */
+  readonly readErrorCode?: boolean;
   /** The token endpoint answers a refused client with 400 or 401: both are `auth`. */
   readonly refusalIsAuth: readonly number[];
 }
@@ -67,6 +75,11 @@ type Attempt<T> =
 const RETRIED: ReadonlySet<number> = new Set([408, 429, 500, 502, 503, 504]);
 
 const noop = (): void => undefined;
+
+/** A code is a short word: anything longer or stranger is not kept, so a message cannot ride in it. */
+const errorBodySchema = z.object({
+  error: z.object({ code: z.string().regex(/^[A-Za-z0-9_.]{1,64}$/u) }),
+});
 
 /**
  * A gateway over `fetch` for JSON APIs. It owns what every call needs and no
@@ -138,6 +151,39 @@ export class JsonHttpClient {
     });
   }
 
+  /**
+   * A write. It makes one attempt: a 5xx, a timeout and a network error are
+   * thrown as they are, because the system may have applied the request. The one
+   * exception is a 401, which gets one fresh sign-in. A 4xx answer's error code
+   * is kept on the error, and its message never is.
+   */
+  sendJson<T>(
+    method: "POST",
+    url: string,
+    body: unknown,
+    o: {
+      headers: Headers;
+      schema: z.ZodType<T> | null;
+      budget: OperationBudget;
+      onUnauthorized?: () => Promise<Headers | null>;
+    },
+  ): Promise<T> {
+    return this.call({
+      method,
+      url,
+      headers: { "Content-Type": "application/json", ...o.headers },
+      body: JSON.stringify(body),
+      schema: o.schema,
+      budget: o.budget,
+      refusalIsAuth: [],
+      singleAttempt: true,
+      readErrorCode: true,
+      ...(o.onUnauthorized === undefined
+        ? {}
+        : { onUnauthorized: o.onUnauthorized }),
+    });
+  }
+
   private async call<T>(call: Call<T>): Promise<T> {
     const span = this.tracer.startSpan("connector.http");
     span.setAttribute("connector.id", this.options.connectorId);
@@ -168,6 +214,7 @@ export class JsonHttpClient {
           attempts -= 1;
           continue;
         }
+        if (call.singleAttempt === true) throw result.error;
         if (outcome.kind === "status" && outcome.status === 429) {
           call.budget.gate.reduceToOne();
         }
@@ -245,8 +292,12 @@ export class JsonHttpClient {
       };
     }
     if (!response.ok) {
-      cancelBody(response);
       const { status } = response;
+      const remoteCode =
+        call.readErrorCode === true && status >= 400 && status < 500
+          ? await this.errorCodeOf(response, limitMs, startedAt)
+          : undefined;
+      if (remoteCode === undefined) cancelBody(response);
       return {
         ok: false,
         outcome: {
@@ -262,13 +313,20 @@ export class JsonHttpClient {
               undefined,
               // A status is not sensitive, and the caller needs it to tell a 404 from the rest.
               `status: ${String(status)}`,
+              remoteCode ?? undefined,
             ),
       };
     }
     try {
       const remaining = Math.max(1, limitMs - (performance.now() - startedAt));
       const text = await this.readBody(response, remaining);
-      return { ok: true, value: parseBody(text, call.schema) };
+      return {
+        ok: true,
+        value:
+          call.schema === null
+            ? (undefined as T)
+            : parseBody(text, call.schema),
+      };
     } catch (error) {
       // Asked before our own abort below, which would make every case look like a timeout.
       const timedOut = signal.aborted;
@@ -286,6 +344,29 @@ export class JsonHttpClient {
       }
       // Cut off, or anything else that broke the stream: the path, not the answer.
       return failure("network");
+    }
+  }
+
+  /** The `error.code` of a refused write, or null. Bounded and never thrown: a failure only means no code. */
+  private async errorCodeOf(
+    response: Response,
+    limitMs: number,
+    startedAt: number,
+  ): Promise<string | null> {
+    try {
+      const stream = response.body;
+      if (stream === null) return null;
+      const bytes = await readBoundedBody(stream, {
+        maxBytes: 16 * 1024,
+        timeoutMs: Math.max(1, limitMs - (performance.now() - startedAt)),
+      });
+      const parsed = errorBodySchema.safeParse(
+        JSON.parse(bytes.toString("utf8")),
+      );
+      return parsed.success ? parsed.data.error.code : null;
+    } catch {
+      cancelBody(response);
+      return null;
     }
   }
 

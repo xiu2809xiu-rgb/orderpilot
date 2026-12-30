@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterEach,
@@ -10,6 +10,7 @@ import {
   vi,
 } from "vitest";
 import i18n from "@/i18n";
+import { getMasterDataLastPricesQueryKey } from "@/lib/api/generated/endpoints/master-data/master-data";
 import { fakeServer, renderOrders } from "./orderTestKit";
 
 beforeAll(async () => {
@@ -133,6 +134,25 @@ describe("the customer's last agreed price beside a line", () => {
     expect(screen.queryByText("No earlier price")).not.toBeInTheDocument();
     expect(unitPrice()).toHaveValue("");
   }, 15_000);
+
+  it("says Last price not known when a later lookup fails, not the last one as if it still held", async () => {
+    const user = userEvent.setup();
+    let status = 200;
+    fakeServer({ lastPriceStatus: () => status });
+    const { client } = renderOrders("/orders/new");
+    await pickCustomerAndItem(user);
+    expect(await screen.findByText("Last USD 17.90")).toBeVisible();
+    status = 400;
+    await act(() =>
+      client.invalidateQueries({
+        queryKey: getMasterDataLastPricesQueryKey("C-0001", {
+          itemNos: "I-0001",
+        }),
+      }),
+    );
+    expect(await screen.findByText("Last price not known")).toBeVisible();
+    expect(screen.queryByText("Last USD 17.90")).toBeNull();
+  });
 
   describe("asking again by itself after a failure", () => {
     afterEach(() => {

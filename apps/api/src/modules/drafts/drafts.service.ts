@@ -18,7 +18,7 @@ import { raceLost } from "./draft-race-lost.js";
 import { DraftAiService } from "./draft-ai.service.js";
 import { DraftOrderReader } from "./draft-order.reader.js";
 import { DraftRepository, type StoredDraft } from "./draft.repository.js";
-import { draftOf } from "./draft.mapper.js";
+import { DraftViews } from "./draft-views.js";
 import {
   DraftContentGuard,
   type ContentSource,
@@ -75,6 +75,7 @@ export class DraftsService {
     @Inject(DraftAiService) private readonly ai: DraftAiService,
     @Inject(DraftAuditor) private readonly auditor: DraftAuditor,
     @Inject(DraftAccess) private readonly access: DraftAccess,
+    @Inject(DraftViews) private readonly views: DraftViews,
     @Inject(Database) private readonly database: Database,
   ) {}
 
@@ -99,7 +100,7 @@ export class DraftsService {
       { page: query.page, pageSize: query.pageSize },
     );
     if (query.subjectNo !== undefined) {
-      return { items: items.map(draftOf), total };
+      return { items: await this.views.many(items), total };
     }
     // An unfiltered list must not show what a read by id or a list for one
     // order would answer 404 for. Each distinct order of the page is asked
@@ -107,14 +108,10 @@ export class DraftsService {
     // than pageSize and total still counts every draft that matches the
     // filter: it is a count of drafts, not of drafts this person may open.
     const openable = await this.openableOrders(caller, items);
-    return {
-      items: items
-        .filter(
-          (row) => row.subjectType !== "ORDER" || openable.has(row.subjectNo),
-        )
-        .map(draftOf),
-      total,
-    };
+    const shown = items.filter(
+      (row) => row.subjectType !== "ORDER" || openable.has(row.subjectNo),
+    );
+    return { items: await this.views.many(shown), total };
   }
 
   /** The order numbers of a page that the person may open. An SPR draft names no order and is not asked. */
@@ -138,7 +135,7 @@ export class DraftsService {
 
   async read(caller: DraftCaller, id: string): Promise<Draft> {
     await this.access.assertMayReadPrices(caller);
-    return draftOf(await this.access.own(caller, id));
+    return this.views.one(await this.access.own(caller, id));
   }
 
   async create(caller: DraftCaller, input: DraftCreate): Promise<Draft> {
@@ -207,7 +204,7 @@ export class DraftsService {
       });
       return row;
     });
-    return draftOf(saved);
+    return this.views.one(saved);
   }
 
   async discard(
@@ -234,7 +231,7 @@ export class DraftsService {
       });
       return row;
     });
-    return draftOf(saved);
+    return this.views.one(saved);
   }
 
   /**
@@ -370,7 +367,7 @@ export class DraftsService {
         });
         return stored;
       });
-      return draftOf(row);
+      return await this.views.one(row);
     } catch (error) {
       if (error instanceof ConflictError)
         await this.auditor.refuse(caller, "cap", input);

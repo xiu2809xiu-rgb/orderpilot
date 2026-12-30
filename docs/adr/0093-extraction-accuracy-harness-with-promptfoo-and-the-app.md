@@ -1,6 +1,6 @@
 # ADR 0093: An extraction accuracy harness, with promptfoo on the mock and real models only through the app
 
-- **Status:** Proposed on 18 Dec 2026, for Richie. The pinned promptfoo version, its two forced versions and the choice to run the check as its own CI job are his to change.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. The pinned promptfoo version, its two forced versions and the choice to run the check as its own CI job are Richie's to change.
 - **Date:** 2026-12-18
 - **Story:** [#74](https://github.com/xiu2809xiu-rgb/orderpilot/issues/74) (E-2), step 8 of [#486](https://github.com/xiu2809xiu-rgb/orderpilot/issues/486), after [ADR 0033](0033-pdf-lib-for-the-demo-documents.md) (the demo documents and their ground truth), [ADR 0078](0078-po-extraction-rules.md) (the rules that judge a model's answer), [ADR 0079](0079-a-second-job-reads-the-fields-through-the-ai-gateway.md) (the fields job and the Mock AI) and [ADR 0089](0089-a-daily-call-and-cost-ceiling-on-real-ai-providers.md) (the daily ceiling).
 

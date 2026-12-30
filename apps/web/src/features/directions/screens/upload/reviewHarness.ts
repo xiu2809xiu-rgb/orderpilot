@@ -117,8 +117,8 @@ export interface ReviewStand {
   listed: number;
   /** The next decision (any route) is refused with this, once. */
   fail: Answer | null;
-  /** Milliseconds each decision takes, so a test can press twice while one is on its way. */
-  delay: number;
+  /** What each decision's answer waits for, so a test can look at one that is on its way. */
+  until: Promise<void>;
   /** The type of the document, as the fields answer carries it. Null for a document read before the type step. */
   classification: Classification | null;
   /** The order made from the document, as the fields answer carries it. */
@@ -190,15 +190,11 @@ export function serveReview(
     calls: { field: 0, line: 0, confirm: 0, reopen: 0 },
     listed: 0,
     fail: null,
-    delay: 0,
+    until: Promise.resolve(),
     lastValue: null,
     classification: over.classification ?? null,
     orderNo: null,
   };
-  const wait = () =>
-    stand.delay > 0
-      ? new Promise((done) => setTimeout(done, stand.delay))
-      : Promise.resolve();
   const taken = () => {
     const answer = stand.fail;
     stand.fail = null;
@@ -239,7 +235,7 @@ export function serveReview(
       "*/api/v1/documents/:id/fields/:fieldId/review",
       async ({ params, request }) => {
         stand.calls.field += 1;
-        await wait();
+        await stand.until;
         const failed = taken();
         if (failed) return refuse(failed);
         const body = (await request.json()) as {
@@ -308,7 +304,7 @@ export function serveReview(
       "*/api/v1/documents/:id/lines/:lineIndex/review",
       async ({ params, request }) => {
         stand.calls.line += 1;
-        await wait();
+        await stand.until;
         const failed = taken();
         if (failed) return refuse(failed);
         const body = (await request.json()) as {
@@ -336,7 +332,7 @@ export function serveReview(
     ),
     http.post("*/api/v1/documents/:id/confirm", async ({ request }) => {
       stand.calls.confirm += 1;
-      await wait();
+      await stand.until;
       const failed = taken();
       if (failed) return refuse(failed);
       const body = (await request.json()) as { documentVersion: number };
@@ -395,7 +391,7 @@ export function serveReview(
     }),
     http.post("*/api/v1/documents/:id/reopen", async () => {
       stand.calls.reopen += 1;
-      await wait();
+      await stand.until;
       const failed = taken();
       if (failed) return refuse(failed);
       stand.status = "NEEDS_REVIEW";

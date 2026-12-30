@@ -1,7 +1,7 @@
 import type { TimelineStep } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { STEP_TIMES } from "../../data/index";
-import { buildJourney, daysPastShipDate } from "./journeyModel";
+import { buildJourney } from "./journeyModel";
 
 const event = (
   n: number,
@@ -72,8 +72,6 @@ describe("buildJourney", () => {
     expect(now?.since).toEqual(new Date("2026-11-10T12:00:00.000Z"));
     expect(now?.waitedDays).toBe(2);
     expect(now?.usual).toEqual({ kind: "days", amount: 3 });
-    expect(now?.late).toBe(false);
-    expect(journey("2026-11-16")?.steps[4]?.late).toBe(true);
   });
 
   it("dates a later step by adding usual days, and leaves a step with no usual time undated", () => {
@@ -145,15 +143,12 @@ describe("when the current step began", () => {
     const now = withSince(new Date("2026-11-06T08:00:00.000Z"));
     expect(now?.since).toEqual(new Date("2026-11-06T08:00:00.000Z"));
     expect(now?.waitedDays).toBe(6);
-    // Six days against a usual three: the step has run over.
-    expect(now?.late).toBe(true);
   });
 
   it("says no wait while the workflow's record has not answered", () => {
     const now = withSince(null);
     expect(now?.since).toBeNull();
     expect(now?.waitedDays).toBeNull();
-    expect(now?.late).toBe(false);
   });
 
   it("keeps the tracker's time when the workflow has none to give", () => {
@@ -256,15 +251,5 @@ describe("the calendar the wait is counted on", () => {
     expect(waited("2026-11-06T16:07:00.000Z", "2026-11-21")).toBe(14);
     // 6 Nov 15:53 UTC is 6 Nov 23:53 in Singapore: fourteen days before 20 Nov.
     expect(waited("2026-11-06T15:53:00.000Z", "2026-11-20")).toBe(14);
-  });
-});
-
-describe("daysPastShipDate", () => {
-  it("compares the expected day with the order's own ship date", () => {
-    const ship = journey("2026-11-12")?.ship ?? null;
-    expect(daysPastShipDate(ship, "2026-11-12")).toBe(3);
-    expect(daysPastShipDate(ship, "2026-11-20")).toBe(-5);
-    expect(daysPastShipDate(ship, null)).toBeNull();
-    expect(daysPastShipDate(null, "2026-11-12")).toBeNull();
   });
 });

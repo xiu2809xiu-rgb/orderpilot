@@ -15,6 +15,8 @@ import type * as QueryModule from "@/lib/query";
 import { apiClient } from "@/lib/api/instance";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
+import { watchProgress } from "@/test/watchProgress";
 import { reduceMotion, stubDemo, upload } from "./uploadHarness";
 
 beforeAll(async () => {
@@ -28,26 +30,28 @@ vi.mock("@/lib/query", async (original) => {
 });
 
 const asked: string[] = [];
+/** The answer to the switch waits for this, when a test looks meanwhile. */
+let hold: Promise<void> | undefined;
 
 beforeEach(() => {
   reduceMotion();
   asked.length = 0;
+  hold = undefined;
   vi.mocked(forgetShown).mockClear();
   const preview = stubDemo();
   vi.stubGlobal(
     "fetch",
-    vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : input.toString();
       if (url.endsWith("/auth/demo-login")) {
         const body: unknown =
           typeof init?.body === "string" ? JSON.parse(init.body) : null;
         asked.push(JSON.stringify(body));
-        return Promise.resolve(
-          new Response(JSON.stringify({ data: sessionFor("SUPPORT") }), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          }),
-        );
+        await hold;
+        return new Response(JSON.stringify({ data: sessionFor("SUPPORT") }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
       }
       return preview(url);
     }),
@@ -79,11 +83,17 @@ describe("Upload for a role that may not use it", () => {
     expect(
       await screen.findByText(/Switch to Support to try it/),
     ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Switch to Support" }));
+    const answer = held();
+    hold = answer.promise;
+    const change = screen.getByRole("button", { name: "Switch to Support" });
+    const seen = watchProgress(change);
+    await user.click(change);
     await waitFor(() => {
       expect(asked).toEqual(['{"role":"SUPPORT"}']);
     });
+    answer.release();
     expect(await screen.findByText("Choose files")).toBeVisible();
+    expect(seen).toEqual(["at rest", "working", "gone"]);
     expect(
       screen.queryByRole("button", { name: "Switch to Support" }),
     ).toBeNull();

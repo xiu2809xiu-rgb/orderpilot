@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TwoStepAlert } from "@/app/signin/TwoStepAlert";
 import type { TwoStepFailure } from "@/app/two-step/twoStepFailure";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import { DialogPasswordField } from "./DialogPasswordField";
 
@@ -80,11 +81,11 @@ export function SetupPasswordStep({
         >
           {t("account.twoStep.setup.cancel")}
         </Button>
-        <Button type="submit" disabled={starting}>
+        <ProgressButton type="submit" progress={starting ? "working" : "idle"}>
           {needsPassword
             ? t("account.twoStep.setup.continue")
             : t("account.twoStep.setup.restart")}
-        </Button>
+        </ProgressButton>
       </div>
     </form>
   );

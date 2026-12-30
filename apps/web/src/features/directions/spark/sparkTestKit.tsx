@@ -33,6 +33,7 @@ export function message(over: Partial<SparkMessage> = {}): SparkMessage {
     status: "OK",
     text: "",
     sources: [],
+    opens: [],
     steps: [],
     provider: { provider: "mock", model: "mock-llm", mock: true },
     errorCode: null,
@@ -168,6 +169,7 @@ export async function loadSparkWords() {
     "directions",
     "directions-spark",
     "directions-parts",
+    "components",
   ]);
 }
 
@@ -194,6 +196,12 @@ export function panel(onOpenChange = vi.fn()) {
 }
 
 export const openPanel = () => screen.findByRole("dialog", { name: "Spark" });
+
+/** The name of a stored conversation's row: what a press does, its title, and when it was last used. */
+export const rowOf = (title: string, when = "") => ({
+  name: (name: string) =>
+    name.startsWith(`Open the conversation: ${title} `) && name.endsWith(when),
+});
 
 /**
  * Queries inside the conversation's list. A result is also said aloud in the

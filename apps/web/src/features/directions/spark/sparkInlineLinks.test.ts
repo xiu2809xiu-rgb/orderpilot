@@ -71,6 +71,16 @@ describe("which record numbers in a text become links", () => {
     expect(linked("X-1 and I-0025", both)).toEqual(["I-0025"]);
   });
 
+  it("leaves a plain word alone that is also the name of a page of the guide", () => {
+    const guide = linkTableOf([
+      { kind: "help", id: "theme", label: "Change between light and dark" },
+      item("I-0025"),
+    ]);
+    expect(linked("Press the theme switch, then I-0025", guide)).toEqual([
+      "I-0025",
+    ]);
+  });
+
   it("does not link a kind with no page, or an id with odd characters", () => {
     const odd = linkTableOf([
       { kind: "exception", id: "EX-1", label: "Exception" },

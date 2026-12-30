@@ -14,8 +14,12 @@ import {
 import type { AuditViewerList200DataItem } from "@/lib/api/generated/model";
 import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
+import { choose, rowsOf } from "@/test/choose";
 import { errorBody, sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
+import { must } from "@/test/must";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
 import AuditPage from "./AuditPage";
 import { EntityOperationLog } from "./EntityOperationLog";
@@ -121,6 +125,9 @@ describe("AuditPage", () => {
   it("lists events with the synthetic label, no export, and no axe violations", async () => {
     const { container } = renderAt();
     expect(await screen.findByText("Farah Finance")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Audit log" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Synthetic demo data")).toBeInTheDocument();
     expect(screen.getByText("Refused")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /export/i })).toBeNull();
@@ -143,6 +150,43 @@ describe("AuditPage", () => {
     expect(seen).toHaveLength(1);
   });
 
+  it("keeps the places of the count and of the label in the head until the first answer", async () => {
+    const answer = held();
+    server.use(
+      getAuditViewerListMockHandler(async () => {
+        await answer.promise;
+        return page([event()], 42);
+      }),
+    );
+    const { container } = renderAt();
+    const head = must(container.querySelector("header.dx-page-head"));
+    const blocks = () => head.querySelectorAll('[data-slot="skeleton"]');
+    expect(blocks()).toHaveLength(2);
+    // The label keeps its own size: its words lie in the block, unseen.
+    expect(must(blocks()[1])).toHaveTextContent("Synthetic demo data");
+    answer.release();
+    expect(
+      await within(head as HTMLElement).findByText("42 records"),
+    ).toBeVisible();
+    expect(blocks()).toHaveLength(0);
+  });
+
+  it("keeps no place for a count that nobody can say", async () => {
+    server.use(
+      http.get("*/api/v1/audit/events", () =>
+        HttpResponse.json(errorBody("FORBIDDEN"), { status: 403 }),
+      ),
+    );
+    const { container } = renderAt();
+    const head = must(container.querySelector("header.dx-page-head"));
+    await waitFor(() => {
+      expect(head.querySelector('[data-slot="skeleton"]')).toBeNull();
+    });
+    expect(
+      within(head as HTMLElement).getByText("Synthetic demo data"),
+    ).toBeVisible();
+  });
+
   it("keeps the count in the title row while a changed filter loads", async () => {
     const seen: URL[] = [];
     server.use(
@@ -160,6 +204,32 @@ describe("AuditPage", () => {
       expect(seen.length).toBeGreaterThan(1);
     });
     expect(screen.getByText("42 records")).toBeInTheDocument();
+  });
+
+  it("keeps the rows until the next page is there, as every other list does", async () => {
+    const next = held();
+    const asked: (string | null)[] = [];
+    server.use(
+      getAuditViewerListMockHandler(async (info) => {
+        const which = new URL(info.request.url).searchParams.get("page");
+        asked.push(which);
+        if (which !== "2") return page([event()], 42);
+        await next.promise;
+        return page([event({ sequence: 11, actorName: "Wei Warehouse" })], 42);
+      }),
+    );
+    const user = userEvent.setup();
+    const { container } = renderAt();
+    await screen.findByText("Farah Finance");
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => {
+      expect(asked).toContain("2");
+    });
+    expect(screen.getByText("Farah Finance")).toBeVisible();
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
+    next.release();
+    expect(await screen.findByText("Wei Warehouse")).toBeVisible();
+    expect(screen.queryByText("Farah Finance")).toBeNull();
   });
 
   it("sends the filters from the address bar to the server", async () => {
@@ -332,27 +402,39 @@ describe("AuditPage", () => {
   });
 
   it("reports a verified chain up to a sequence", async () => {
+    const answer = held();
     server.use(
-      getAuditViewerChainMockHandler({
-        data: {
-          ok: true,
-          checked: 40,
-          verifiedThrough: 57,
-          brokenAtSequence: null,
-          brokenAtEventId: null,
-          problem: null,
-          checkedAt: new Date().toISOString(),
-        },
+      getAuditViewerChainMockHandler(async () => {
+        await answer.promise;
+        return {
+          data: {
+            ok: true,
+            checked: 40,
+            verifiedThrough: 57,
+            brokenAtSequence: null,
+            brokenAtEventId: null,
+            problem: null,
+            checkedAt: new Date().toISOString(),
+          },
+        };
       }),
     );
     const user = userEvent.setup();
     renderAt();
-    await user.click(
-      await screen.findByRole("button", { name: "Check the chain" }),
-    );
+    const check = await screen.findByRole("button", {
+      name: "Check the chain",
+    });
+    const states = watchProgress(check);
+    await user.click(check);
+    await waitFor(() => {
+      expect(check).toHaveAttribute("data-progress", "working");
+    });
+    answer.release();
     expect(
       await screen.findByText("Verified up to sequence 57"),
     ).toBeInTheDocument();
+    // A check found something out and stored nothing, so it gets no tick.
+    expect(states).toEqual(["at rest", "working", "at rest"]);
     // The picture (F-10) numbers only what the check sent: 40 events checked
     // up to 57 says nothing about the numbers in between.
     await waitFor(() => {
@@ -561,6 +643,60 @@ describe("the person and action pickers (F-9)", () => {
       );
     });
   });
+
+  it.each([
+    {
+      name: "Actor type",
+      key: "actorKind",
+      row: "The AI",
+      sends: "ai",
+      any: "Any",
+      rows: ["Any", "A person", "The system", "The AI"],
+    },
+    {
+      name: "Role",
+      key: "role",
+      row: "Finance",
+      sends: "FINANCE",
+      any: "Any role",
+      rows: [
+        "Any role",
+        "System admin",
+        "Product manager",
+        "Management approver",
+        "Support",
+        "Warehouse",
+        "Finance",
+        "Logistics",
+        "Management",
+        "Auditor",
+      ],
+    },
+  ])(
+    "narrows by $name, and takes the choice back with its first row",
+    async ({ name, key, row, sends, any, rows }) => {
+      const user = userEvent.setup();
+      renderAt();
+      await screen.findByText("Farah Finance");
+      await openMoreFilters(user);
+      const field = screen.getByRole("combobox", { name });
+      expect(field).toHaveTextContent(any);
+      expect(await rowsOf(user, field)).toEqual(rows);
+      await user.click(screen.getByRole("option", { name: row }));
+      await waitFor(() => {
+        expect(seen.at(-1)?.searchParams.get(key)).toBe(sends);
+      });
+      expect(
+        screen.getByRole("button", { name: "More filters (1 in use)" }),
+      ).toBeInTheDocument();
+      // Its answer is the first one, which is still fresh: no request to look at.
+      await choose(user, field, any);
+      expect(
+        await screen.findByRole("button", { name: "More filters" }),
+      ).toBeInTheDocument();
+      expect(field.textContent).toBe(any);
+    },
+  );
 
   it("keeps an action prefix from an older link", async () => {
     renderAt("/audit?action=auth.");
@@ -819,7 +955,7 @@ describe("the audit table, folded for the demo", () => {
       name: "More filters (2 in use)",
     });
     expect(more).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByLabelText("Role")).toHaveValue("FINANCE");
+    expect(screen.getByLabelText("Role")).toHaveTextContent(/^Finance$/);
   });
 
   it("shortens a record's ID, keeps the whole in its title, and offers to copy it", async () => {

@@ -181,7 +181,8 @@ jobs:
         run: |
           scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
             infra/deploy/docker-compose.prod.yml infra/deploy/Caddyfile \
-            infra/deploy/deploy.sh infra/deploy/backup.sh infra/deploy/init-env.sh \
+            infra/deploy/deploy.sh infra/deploy/backup.sh infra/deploy/reset-demo.sh \
+            infra/deploy/init-env.sh \
             "${DEPLOY_USER}@${DEPLOY_HOST}:/opt/orderpilot/"
 
       # The token goes in on stdin, never on a command line or into a file.
@@ -196,6 +197,21 @@ jobs:
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
             -o IdentitiesOnly=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "GHCR_USER='${GITHUB_ACTOR}' bash /opt/orderpilot/deploy.sh release '${TAG}'"
+
+      # A new server starts with an empty database, and the seed is run by hand after
+      # its first release (docs/deploy.md, section 8). Only then may the smoke test
+      # find no demo users. If this cannot be read, the smoke test stays strict.
+      - name: See whether this is the server's first release
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true' && env.ACTION == 'release'
+        id: first
+        continue-on-error: true
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          status=$(ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" "bash /opt/orderpilot/deploy.sh status")
+          if grep -qx 'previous: none' <<<"$status"; then echo "first=true" >>"$GITHUB_OUTPUT"; fi
 
       - name: Roll back on the server
         if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true' && env.ACTION == 'rollback'
@@ -213,10 +229,13 @@ jobs:
           node-version-file: .node-version
 
       # From outside, as a browser would: HTTPS, the app, the API through nginx,
-      # and a demo sign-in. It fails the run if the live site is not working.
+      # Swagger closed and a demo sign-in. It fails the run if the live site is not
+      # working.
       - name: Smoke test the live site
         if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true'
-        run: node scripts/stack-smoke.mjs "https://${DEPLOY_DOMAIN}"
+        env:
+          FIRST: ${{ steps.first.outputs.first }}
+        run: node scripts/stack-smoke.mjs "https://${DEPLOY_DOMAIN}" --swagger-off ${FIRST:+--may-be-empty}
 
       # Best effort: the images are already live. Keeps the five newest versions.
       - name: Keep five versions of each image

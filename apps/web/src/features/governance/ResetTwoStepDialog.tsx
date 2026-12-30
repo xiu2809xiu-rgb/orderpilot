@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { HoldButton } from "@/components/common/HoldButton";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,8 +19,9 @@ const PRESSABLE = "pointer-coarse:h-11 aria-disabled:pointer-events-none";
  * The step before a two-step reset (#388), because nothing can take it back:
  * the person signs in with a password alone until they turn it on again, and
  * every session of theirs ends. Focus starts on Cancel, so Enter never resets
- * by habit. While the reset is in flight both buttons are `aria-disabled` and
- * Escape and an outside click do nothing, and a second press sends nothing.
+ * by habit, and the button that resets is held (ADR 0124). While the reset is in
+ * flight it shows a ring, both are `aria-disabled`, and Escape and an outside
+ * click do nothing.
  */
 export function ResetTwoStepDialog({
   user,
@@ -33,7 +35,6 @@ export function ResetTwoStepDialog({
 }) {
   const { t } = useTranslation("governance");
   const [open, setOpen] = useState(false);
-  const pressed = useRef(false);
   const cancel = useRef<HTMLButtonElement>(null);
   const name = user.displayName;
   const hold = (event: Event) => {
@@ -44,7 +45,6 @@ export function ResetTwoStepDialog({
       open={open}
       onOpenChange={(next) => {
         if (busy) return;
-        pressed.current = false;
         setOpen(next);
       }}
     >
@@ -90,22 +90,17 @@ export function ResetTwoStepDialog({
           >
             {t("users.reset.cancel")}
           </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            aria-disabled={busy || undefined}
+          <HoldButton
+            progress={busy ? "working" : "idle"}
             className={PRESSABLE}
-            onClick={() => {
-              // aria-disabled keeps focus on the button, so this keeps a second press out.
-              if (busy || pressed.current) return;
-              pressed.current = true;
+            onConfirm={() => {
               onConfirm(user, () => {
                 setOpen(false);
               });
             }}
           >
             {t("users.reset.confirm")}
-          </Button>
+          </HoldButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

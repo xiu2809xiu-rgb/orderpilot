@@ -5,6 +5,7 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
+import type { ExceptionsListSource } from './exceptionsListSource.ts';
 import type { ExceptionsListState } from './exceptionsListState.ts';
 
 export type ExceptionsListParams = {
@@ -21,4 +22,5 @@ export type ExceptionsListParams = {
   /** @maxLength 100 */
   search?: string;
   state?: ExceptionsListState;
+  source?: ExceptionsListSource;
 };

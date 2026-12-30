@@ -61,7 +61,7 @@ APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 AUTO
 # Kernel fixes need a reboot. 19:00 UTC is 03:00 in Singapore; the containers
-# restart by themselves (restart: unless-stopped), so the demo is back in a minute.
+# restart by themselves (their restart policy), so the demo is back in a minute.
 cat >/etc/apt/apt.conf.d/52orderpilot-reboot <<'REBOOT'
 Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "19:00";
@@ -105,7 +105,7 @@ chmod 600 /home/deploy/.ssh/authorized_keys
 install -d -m 755 -o deploy -g deploy "$APP_DIR"
 install -d -m 700 -o deploy -g deploy /var/backups/orderpilot
 # The deploy files the workflow copies later; the first copy lets init-env.sh run.
-for f in docker-compose.prod.yml Caddyfile deploy.sh backup.sh init-env.sh; do
+for f in docker-compose.prod.yml Caddyfile deploy.sh backup.sh reset-demo.sh init-env.sh; do
   if [ -f "$SRC_DIR/$f" ]; then
     install -m 755 -o deploy -g deploy "$SRC_DIR/$f" "$APP_DIR/$f"
   fi

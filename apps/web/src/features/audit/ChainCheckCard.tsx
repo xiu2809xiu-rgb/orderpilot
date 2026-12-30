@@ -4,11 +4,11 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import {
   ErrorPanel,
+  ProgressButton,
   RelativeTime,
   SectionCard,
   StatusBadge,
 } from "@/components/common";
-import { Button } from "@/components/ui/button";
 import { useAuditViewerChain } from "@/lib/api/generated/endpoints/audit/audit";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { chainModel, type ChainKnowledge } from "./chain/chainModel";
@@ -94,13 +94,13 @@ export function ChainCheckCard() {
       title={t("chain.title")}
       description={t("chain.description")}
       actions={
-        <Button
+        <ProgressButton
           variant="outline"
-          disabled={check.isFetching}
+          progress={check.isFetching ? "working" : "idle"}
           onClick={() => void check.refetch()}
         >
-          {check.isFetching ? t("chain.checking") : t("chain.check")}
-        </Button>
+          {t("chain.check")}
+        </ProgressButton>
       }
     >
       {picture.blocks.length > 0 ? (

@@ -16,4 +16,5 @@ export const SparkAsk201DataAnswerSourcesItemKind = {
   kpi: 'kpi',
   query: 'query',
   document: 'document',
+  help: 'help',
 } as const;

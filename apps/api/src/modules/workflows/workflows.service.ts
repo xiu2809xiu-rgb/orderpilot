@@ -1,19 +1,23 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
-import type {
-  DocumentTypeConfig,
-  HandedTask,
-  InboxRole,
-  OpenRule,
-  OrderFlow,
-  UnmaskedOrderFlow,
-  PageMeta,
-  PageQuery,
-  Role,
-  SprDetail,
-  TasksQuery,
-  WorkflowReminder,
-  UnmaskedWorkflowTask,
-  WorkflowTask,
+import {
+  orderSourceOf,
+  taskSourceOf,
+  type DocumentTypeConfig,
+  type HandedTask,
+  type InboxRole,
+  type OpenRule,
+  type OrderFlow,
+  type OrderSource,
+  type UnmaskedOrderFlow,
+  type PageMeta,
+  type PageQuery,
+  type RemindersQuery,
+  type Role,
+  type SprDetail,
+  type TasksQuery,
+  type WorkflowReminder,
+  type UnmaskedWorkflowTask,
+  type WorkflowTask,
 } from "@orderpilot/shared";
 import { NotFoundError } from "../../common/domain-error.js";
 import { ApprovalPolicy } from "./domain/approval-policy.js";
@@ -28,12 +32,19 @@ import { maskFlow } from "./domain/flow-view.js";
 import { runningFlowOf } from "./running-flow.js";
 import { SprRecordRepository } from "./spr-record.repository.js";
 import { SprRoutingService } from "./spr-routing.service.js";
+import { StockCheckReader } from "./stock-check-reader.js";
 import { WorkflowReadModel } from "./workflow-read-model.js";
 import { WorkflowTaskRepository } from "./workflow-task.repository.js";
 
 export interface Page<T> {
   readonly items: T[];
   readonly meta: PageMeta;
+}
+
+/** A page of a list that holds samples too, with how many of them match the same filters. */
+export interface MixedPage<T> {
+  readonly items: T[];
+  readonly meta: PageMeta & { readonly samples: number };
 }
 
 function paged<T>(all: readonly T[], query: PageQuery): Page<T> {
@@ -53,6 +64,29 @@ function byUrgency(a: UnmaskedWorkflowTask, b: UnmaskedWorkflowTask): number {
     PRIORITY_RANK[a.priority ?? "normal"] -
     PRIORITY_RANK[b.priority ?? "normal"];
   return byPriority || a.dueAt.localeCompare(b.dueAt);
+}
+
+/**
+ * The page the request asked for, and how many samples match beside it. A
+ * sample is always counted apart, so no screen can take one for work (#703).
+ */
+function pagedBySource<T>(
+  matching: readonly T[],
+  sourceOf: (row: T) => OrderSource,
+  sort: (a: T, b: T) => number,
+  query: PageQuery & { readonly source?: OrderSource | undefined },
+): MixedPage<T> {
+  const shown = matching.filter(
+    (row) => !query.source || sourceOf(row) === query.source,
+  );
+  const page = paged(shown.sort(sort), query);
+  return {
+    items: page.items,
+    meta: {
+      ...page.meta,
+      samples: matching.filter((row) => sourceOf(row) === "sample").length,
+    },
+  };
 }
 
 /**
@@ -82,6 +116,9 @@ export class WorkflowsService {
     @Optional()
     @Inject(PiRecordRepository)
     private readonly pis?: PiRecordRepository,
+    @Optional()
+    @Inject(StockCheckReader)
+    private readonly stockChecks?: StockCheckReader,
   ) {}
 
   /**
@@ -94,15 +131,15 @@ export class WorkflowsService {
     role: InboxRole,
     query: TasksQuery,
     viewer: Role,
-  ): Promise<Page<WorkflowTask>> {
+  ): Promise<MixedPage<WorkflowTask>> {
     const open = await this.openTasks(role);
-    const shown = open.filter(
+    const matching = open.filter(
       (task) =>
         (query.overdue !== "true" || task.overdue) &&
         (!query.kind || task.kind === query.kind) &&
         (!query.priority || task.priority === query.priority),
     );
-    const page = paged(shown.sort(byUrgency), query);
+    const page = pagedBySource(matching, taskSourceOf, byUrgency, query);
     return {
       ...page,
       items: page.items.map((task) => toTaskView(task, viewer)),
@@ -171,17 +208,18 @@ export class WorkflowsService {
 
   async reminders(
     role: InboxRole,
-    query: PageQuery,
-  ): Promise<Page<WorkflowReminder>> {
+    query: RemindersQuery,
+  ): Promise<MixedPage<WorkflowReminder>> {
     const all = await this.model.remindersFor(role);
     // As for the task: nobody should be chased over an SPR that has been dealt with.
     const gone =
       role === "APPROVER"
         ? await this.sprsNoLongerWithApprover(all.map((r) => r.orderNo))
         : new Set<string>();
-    const reminders = all.filter((r) => !gone.has(r.orderNo));
-    return paged(
-      [...reminders].sort((a, b) => a.remindAt.localeCompare(b.remindAt)),
+    return pagedBySource(
+      all.filter((r) => !gone.has(r.orderNo)),
+      (reminder) => orderSourceOf(reminder.orderNo),
+      (a, b) => a.remindAt.localeCompare(b.remindAt),
       query,
     );
   }
@@ -217,7 +255,8 @@ export class WorkflowsService {
           reversals: sent.reversals,
         }
       : null;
-    return runningFlowOf(flow, view, payments, due, pi);
+    const stockCheck = (await this.stockChecks?.of(orderNo)) ?? null;
+    return { ...runningFlowOf(flow, view, payments, due, pi), stockCheck };
   }
 
   /**

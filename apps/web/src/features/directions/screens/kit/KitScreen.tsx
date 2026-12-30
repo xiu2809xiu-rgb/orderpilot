@@ -21,7 +21,14 @@ import { TypeSection } from "./TypeSection";
  * It is the proof that the kits are used.
  */
 export default function KitScreen() {
-  const { t } = useTranslation("directions-kit");
+  // Every word file its parts use (app/pageWords.test.ts): the table's masked
+  // value is the Orders page's own (#291).
+  const { t } = useTranslation([
+    "directions-kit",
+    "directions-kit-items",
+    "directions-parts",
+    "directions-orders",
+  ]);
   return (
     <div className="dx-sheet">
       <PageHeader title={t("title")} intro={t("intro")} />

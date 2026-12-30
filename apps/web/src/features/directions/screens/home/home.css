@@ -1,105 +1,290 @@
-/* Home's first-view motion. Each rule plays once, when Home opens, and every
-   one sits under no-preference, so a person who asked for calm gets the still
-   page. Entrances move only opacity and transform: nothing shifts the layout
-   and every control is usable from the first frame. */
-@media (prefers-reduced-motion: no-preference) {
-  /* A timeline entry: it rises a few pixels into place. The delay comes from
-     the entry's place in the list, about 30 ms apart. */
-  .home-enter {
-    animation: home-enter 220ms var(--ease-out) backwards;
-    animation-delay: calc(var(--home-i, 0) * 30ms);
-  }
-
-  @keyframes home-enter {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-  }
-
-  /* The dot of "Now": a ring that spreads and fades, three times and then
-     still. It stops by itself after under five seconds, so it needs no pause
-     control. */
-  .home-pulse::after {
-    content: "";
-    position: absolute;
-    inset: -2px;
-    border-radius: 9999px;
-    border: 2px solid var(--ring);
-    opacity: 0;
-    animation: home-pulse 1.4s var(--ease-out) 600ms 3;
-  }
-
-  @keyframes home-pulse {
-    0% {
-      opacity: 0.55;
-      transform: scale(1);
-    }
-
-    100% {
-      opacity: 0;
-      transform: scale(2.1);
-    }
-  }
-
-  /* One pass of light across the primary button, once. It sits behind the
-     label (the button isolates its own layers), so the text keeps its
-     contrast. */
-  .home-shine::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: linear-gradient(
-      105deg,
-      transparent 35%,
-      color-mix(in srgb, var(--primary-foreground) 38%, transparent) 50%,
-      transparent 65%
-    );
-    transform: translateX(-120%);
-    animation: home-shine 900ms var(--ease-out) 700ms 1 forwards;
-  }
-
-  @keyframes home-shine {
-    to {
-      transform: translateX(120%);
-    }
-  }
-}
-
-/* The head of Home and the numbers beside it. The box is the container the
-   head asks about; the head inside it is one column until the box is 42 rem
-   wide, then the greeting and buttons take what is left of a 24 rem column of
-   numbers. The header gives up its own bottom margin: the stack of the page
-   spaces this block, and a gap spaces the two inside it. A head with no
-   numbers stays one column. */
-.dx-home-box {
+/* Home: one column on the plain ground, each part named at the page's left
+   edge with what it holds beside the name (ADR 0114). The width of the page
+   decides the shape, not the width of the window: with the side panel open a
+   laptop holds a narrow page. */
+.home-page {
+  --dx-stack: var(--space-6);
+  --dx-head-gap: var(--space-4);
   container-type: inline-size;
+  width: 100%;
 }
-/* The block binds to what is under it at the head gap, as every page's head does. */
-.dx-page > .dx-home-box {
-  margin-bottom: calc(var(--dx-head-gap) - var(--dx-stack));
+/* The greeting is small: the task under it is the first thing to look at. */
+.home-greeting {
+  --dx-title-size: var(--type-20);
 }
-.dx-home-head {
+
+.home-part {
   display: grid;
-  align-items: start;
-  gap: var(--dx-stack);
+  row-gap: var(--space-1);
 }
-.dx-home-head > .dx-page-head {
-  margin-bottom: 0;
+.home-label {
+  font-size: var(--type-14);
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+/* The name of a part stands on the first line of what it holds. */
+@container (min-width: 42rem) {
+  .home-part {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    column-gap: 2.5rem;
+    align-items: baseline;
+  }
+}
+
+/* The one large thing of a part, the facts that go with it, and its button. */
+.home-lead {
+  font-size: var(--type-28);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.home-lead:focus {
+  outline: none;
+}
+.home-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.25rem;
+  margin-top: var(--space-1);
+  font-size: var(--type-14);
+  line-height: 1.5rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+/* A link among words of its own colour: a thin line says that it is one. */
+.home-fact-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+}
+.home-fact-link:hover {
+  color: var(--foreground);
+  text-decoration-color: currentColor;
+}
+
+/* One short line: the thing itself, when, and what tells it apart, in the
+   order of the facts of the large thing above. The whole line is the link's
+   target. */
+.home-line {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1.25rem;
+  padding-block: 0.5rem;
+  font-size: var(--type-14);
+  line-height: 1.5rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.home-line-title {
+  flex: 1 1 100%;
+  min-width: 0;
+  font-size: var(--type-16);
+  font-weight: 500;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.home-line-detail {
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: var(--dx-measure);
+}
+.home-line-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+}
+.home-line-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.home-line-link:focus-visible {
+  outline: none;
+}
+.home-line-link:focus-visible::after {
+  outline: 2px solid var(--ring);
+}
+/* The lines of one list share their columns, so each value stands under the one
+   above it and close to the words it belongs to. The values keep their width
+   and a long name wraps. A page with no room for a long name beside them has
+   them under the name, as a phone does. */
+@container (min-width: 56rem) {
+  .home-lines {
+    display: grid;
+    grid-template-columns:
+      fit-content(34rem) max-content max-content
+      minmax(0, 1fr);
+    column-gap: var(--space-3);
+  }
+  .home-lines > * {
+    grid-column: 1 / -1;
+  }
+  .home-lines > .home-line {
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .home-line-detail {
+    grid-column: 1 / -1;
+  }
+}
+
+/* What is behind the person, and the way to the rest of a list. */
+.home-done,
+.home-more {
+  position: relative;
+  padding-block: 0.25rem;
+  font-size: var(--type-14);
+  line-height: 1.25rem;
+  color: var(--muted-foreground);
+}
+
+/* The timeline: a thin line through its three groups, from the dot of the task
+   in hand to the last dot of today. Each entry draws its own piece, so the line
+   follows entries of any height; the space between two groups is the last
+   entry's own, so the line has no gap there. */
+.home-timeline .home-part {
+  row-gap: 0;
+}
+.home-timeline .home-entry {
+  --home-dot: 1.25rem;
+  position: relative;
+  padding-inline-start: 1.75rem;
+}
+.home-timeline .home-now {
+  --home-dot: 1.05rem;
+}
+.home-timeline .home-done {
+  --home-dot: 0.875rem;
+}
+.home-timeline .home-part:not(:last-child) .home-entry:last-child {
+  padding-block-end: var(--space-4);
+}
+.home-timeline .home-entry::before,
+.home-timeline .home-label::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 5px;
+  width: 1px;
+  background: var(--border-strong);
+}
+.home-timeline .home-now::before {
+  inset-block-start: var(--home-dot);
+}
+.home-timeline .home-part:last-child .home-entry:last-child::before {
+  inset-block-end: auto;
+  height: var(--home-dot);
+}
+.home-timeline .home-part:last-child .home-more::before {
+  display: none;
+}
+/* `:where` keeps this rule weaker than the two after it, which fill a dot. */
+.home-timeline :where(.home-entry:not(.home-more))::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--home-dot) - 5px);
+  inset-inline-start: 0;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--input);
+  border-radius: 9999px;
+  background: var(--background);
+}
+.home-timeline .home-now::after {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+/* A finished task: a day with nothing done yet keeps its empty dot. */
+.home-timeline li.home-done::after {
+  background: var(--input);
+}
+/* On a narrow page the names stand above, so the line runs past them too. */
+.home-timeline .home-label {
+  position: relative;
+  padding-block-end: 0.25rem;
+  padding-inline-start: 1.75rem;
+}
+.home-timeline .home-part:first-of-type .home-label::before {
+  display: none;
 }
 @container (min-width: 42rem) {
-  .dx-home-head:has(> section, > [data-numbers]) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
-    column-gap: calc(var(--dx-stack) * 1.5);
+  /* The dots take the rest of the gap, so the words of every part start at one edge. */
+  .home-timeline .home-part {
+    column-gap: 0.75rem;
+  }
+  .home-timeline .home-label {
+    padding: 0;
+  }
+  .home-timeline .home-label::before {
+    display: none;
   }
 }
-/* On a wide page the numbers take one row beside the greeting (their own grid
-   goes to five columns from 42 rem), so the head is about as tall as the
-   greeting and leaves no empty block under it. */
-@container (min-width: 66rem) {
-  .dx-home-head:has(> section, > [data-numbers]) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 46rem);
+
+/* The nine steps of the sales flow, left to right: a figure and a short name
+   under a thin line. Where orders wait the most, the line and the figure take
+   the accent. A narrow page has them three by three. */
+.home-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-1);
+  margin-top: 0.75rem;
+}
+@container (min-width: 52rem) {
+  .home-steps {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+}
+.home-step-link {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding-block: var(--space-1);
+  border-top: 2px solid var(--border-strong);
+}
+.home-step-count {
+  font-size: var(--type-20);
+  line-height: 1.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.home-step-name {
+  font-size: var(--type-14);
+  line-height: 1.25rem;
+  color: var(--muted-foreground);
+}
+.home-step[data-busiest] .home-step-link {
+  border-top-color: var(--primary);
+}
+.home-step[data-busiest] .home-step-count {
+  color: var(--primary);
+}
+a.home-step-link:hover .home-step-name {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* A finger needs 44 px, whatever the size of the words. */
+@media (pointer: coarse) {
+  .home-fact-link,
+  .home-timeline .home-done {
+    min-height: 2.75rem;
+  }
+  .home-timeline .home-done {
+    padding-block: 0.75rem;
+    --home-dot: 1.375rem;
+  }
+  .home-line {
+    padding-block: 0.625rem;
   }
 }

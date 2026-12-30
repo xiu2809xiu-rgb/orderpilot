@@ -35,6 +35,8 @@ function connector(over: Partial<ConnectorSummary> = {}): ConnectorSummary {
     label: "Mock Business Central (Synthetic demo data)",
     source,
     mock: true,
+    writes:
+      source === "synthetic" ? ("none" as const) : ("after-approval" as const),
     status: "up",
     detail: "Business Central answered",
     checkedAt: new Date(Date.now() - 120_000).toISOString(),
@@ -97,6 +99,34 @@ describe("the connectors page", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Connectors",
     );
+  });
+
+  it("shows that writes need an approval", async () => {
+    server.use(getConnectorsListMockHandler(list(connector())));
+    open();
+    await screen.findByRole("heading", {
+      name: "Mock Business Central (Synthetic demo data)",
+    });
+    expect(screen.getByText("Writes:")).toBeInTheDocument();
+    expect(
+      screen.getByText("only after a preview and an approval"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows writes as not available for the synthetic source", async () => {
+    server.use(
+      getConnectorsListMockHandler(
+        list(connector({ source: "synthetic", key: "offline" })),
+      ),
+    );
+    open();
+    await screen.findByRole("heading", {
+      name: "Mock Business Central (Synthetic demo data)",
+    });
+    expect(screen.getByText("not available")).toBeInTheDocument();
+    expect(
+      screen.queryByText("only after a preview and an approval"),
+    ).not.toBeInTheDocument();
   });
 
   it("shows an Up connector with its times and kinds", async () => {
@@ -250,7 +280,6 @@ describe("the connectors page", () => {
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toBeEnabled();
     expect(button).toHaveFocus();
-    expect(screen.getByText("Checking connections")).toBeInTheDocument();
     await userEvent.click(button);
     expect(posts).toBe(1);
     release();

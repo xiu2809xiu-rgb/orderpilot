@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import type { FieldValues, UseFormReturn } from "react-hook-form";
 import { useFormState } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { useSaveReason, useViewerChanged } from "@/components/form";
+import {
+  useSaveProgress,
+  useSaveReason,
+  useViewerChanged,
+} from "@/components/form";
 import { useSessionStore } from "@/stores/session";
 import {
   KIND_ICONS,
@@ -61,6 +65,7 @@ export function DocumentActionBar<T extends FieldValues, O>({
     ...(saveBlocked ? { blockedReason: saveBlocked } : {}),
     allowClean,
   });
+  const saving = useSaveProgress(form, saveState.isSubmitting);
   const { run, dialog, busy } = useActionRunner();
   const otherViewer = useViewerChanged();
   // The id of the blocked button last pressed. Its reason is read again on
@@ -88,10 +93,17 @@ export function DocumentActionBar<T extends FieldValues, O>({
     return undefined;
   }
 
-  // What the person can do next is emphasised; a blocked Save is not.
+  const progressOf = (kind: DocumentActionKind) =>
+    kind === saving.by ? saving.progress : "idle";
+  // What the person can do next is emphasised; a blocked Save is not, except
+  // while it shows its own work, or it would change its colour with the tick.
   const primary =
     PRIMARY_ORDER.find((kind) =>
-      usable.some((action) => action.kind === kind && !blockedOf(action)),
+      usable.some(
+        (action) =>
+          action.kind === kind &&
+          (progressOf(kind) !== "idle" || !blockedOf(action)),
+      ),
     ) ??
     PRIMARY_ORDER.find((kind) => usable.some((action) => action.kind === kind));
 
@@ -122,6 +134,7 @@ export function DocumentActionBar<T extends FieldValues, O>({
           icon={action.icon ?? KIND_ICONS[action.kind]}
           primary={action.kind === primary}
           blocked={blockedOf(action)}
+          progress={progressOf(action.kind)}
           {...(action.kind === "save" ? { shortcut: "Control+S" } : {})}
           onRun={() => {
             setExplained(null);

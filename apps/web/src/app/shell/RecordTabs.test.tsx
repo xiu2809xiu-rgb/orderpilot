@@ -33,6 +33,7 @@ import {
 } from "@/stores/recordTabs";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
+import { fakeMotion } from "@/test/fakeMotion";
 import { sessionFor } from "@/test/fixtures";
 import { must } from "@/test/must";
 import { Breadcrumbs } from "./Breadcrumbs";
@@ -253,6 +254,25 @@ describe("record tabs", () => {
       expect(strip()).toBeNull();
     });
     await expectHeld(["ITM-002"]);
+  });
+
+  it("lets the mark of the open record glide to the record a person picks", async () => {
+    const { router } = mount();
+    await openByClick("ITM-001");
+    await act(() => router.navigate("/items"));
+    await openByClick("ITM-002");
+    const runs = fakeMotion();
+    const link = within(must(strip())).getByRole("link", { name: /ITM-001/ });
+    await waitFor(() => {
+      expect(link.closest("[data-glides]")).not.toBeNull();
+    });
+    await user.click(link);
+    // The mark is on the whole tab, its Close button included.
+    const tab = link.parentElement;
+    await waitFor(() => {
+      expect(tab).toHaveAttribute("data-glide", "on");
+    });
+    expect(runs.map((run) => run.entry)).toEqual([tab, tab]);
   });
 
   it("opens a record as the active tab and shows its number in the crumbs", async () => {

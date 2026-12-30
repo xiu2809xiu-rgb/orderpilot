@@ -10,6 +10,8 @@ import { maskedFieldSchema } from "./governance/masking.js";
 import { AVAILABLE_STOCK_MAX_ITEMS, navisionNoSchema } from "./master-data.js";
 import { decimalStringSchema } from "./money.js";
 import { orderSourceDocumentSchema } from "./order-seed.js";
+import { orderSourceSchema } from "./order-source.js";
+import { roleSchema } from "./roles.js";
 
 /**
  * How far the entry of an order has got. It is not the order's status: that
@@ -18,10 +20,6 @@ import { orderSourceDocumentSchema } from "./order-seed.js";
 export const ORDER_CAPTURE_STATES = ["draft", "submitted", "void"] as const;
 export const orderCaptureStateSchema = z.enum(ORDER_CAPTURE_STATES);
 export type OrderCaptureState = z.infer<typeof orderCaptureStateSchema>;
-
-export const ORDER_SOURCES = ["sample", "stored"] as const;
-export const orderSourceSchema = z.enum(ORDER_SOURCES);
-export type OrderSource = z.infer<typeof orderSourceSchema>;
 
 export const ORDER_SORT_COLUMNS = [
   "orderNo",
@@ -75,6 +73,13 @@ export const salesOrderRowSchema = z.object({
   shipmentDate: z.string().nullable(),
   /** Area 2's label as text. Null for a stored order the workflow does not hold. */
   workflowStatus: z.string().min(1).nullable(),
+  /**
+   * The team that holds the order in area 2's workflow, read with the label.
+   * Null wherever the label is null, and once the order is cancelled or closed.
+   * The tracker knows only the samples, so this is how the list, the peek and
+   * the page name who holds a stored order.
+   */
+  workflowOwnerRole: roleSchema.nullable(),
   /** Masked with the selling price: a total gives the prices away. */
   amount: maskedFieldSchema,
   currencyCode: z.string().min(1),

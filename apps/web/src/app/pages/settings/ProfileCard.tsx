@@ -1,25 +1,26 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, AlertDescription, AlertTitle } from "@/components/kit/Alert";
-import { Section } from "@/components/parts/Section";
-import {
-  SettingFootnote,
-  SettingList,
-  SettingRow,
-} from "@/components/parts/SettingRow";
+import { SettingList } from "@/components/parts/SettingRow";
+import type { ImageStatus } from "@/components/parts/UserAvatar";
 import { useAvailability } from "@/lib/useAvailability";
 import { useMyPicture } from "@/lib/useMyPicture";
 import { useSessionStore } from "@/stores/session";
 import { AvailabilityRow } from "./AvailabilityRow";
+import { PictureEditor } from "./PictureEditor";
 import { ProfileAvatar } from "./ProfileAvatar";
 
-/** Who is signed in, and what the role is for. The name and email are not editable here. */
+/**
+ * Who is signed in: the name first, and beside it the two things a person sets
+ * about themselves, their picture and their availability. The name and email
+ * are not editable here: the last card of the section says who sets them.
+ */
 export function ProfileCard() {
   const { t } = useTranslation(["settings", "common"]);
   const session = useSessionStore((state) => state.session);
   const { picture } = useMyPicture();
   const availability = useAvailability();
   const [open, setOpen] = useState(false);
+  const [imageStatus, setImageStatus] = useState<ImageStatus>("idle");
   const avatar = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   // Which control opened the menu, so focus goes back to that one (WCAG 2.4.3).
@@ -34,12 +35,17 @@ export function ProfileCard() {
     setOpen(true);
   }
   const { user } = session;
+  const approved = picture?.approved?.id;
   return (
-    <Section title={t("account.profile")}>
-      <div className="flex items-center gap-s3 pb-s4">
+    <section
+      aria-label={t("account.profile")}
+      className="dx-card dx-card-work flex min-w-0 flex-col gap-s3 p-(--dx-card-pad)"
+    >
+      <div className="flex flex-wrap items-center gap-s3">
         <ProfileAvatar
           name={user.displayName}
-          pictureId={picture?.approved?.id}
+          pictureId={approved}
+          onImageStatus={setImageStatus}
           availability={availability}
           open={open}
           rootRef={avatar}
@@ -54,23 +60,22 @@ export function ProfileCard() {
             button.current?.focus();
           }}
         />
-        <div className="min-w-0">
-          <p className="fs-18 font-semibold break-words">{user.displayName}</p>
+        <div className="min-w-0 flex-[1_1_11rem]">
+          <h2 className="fs-20 font-semibold break-words">
+            {user.displayName}
+          </h2>
+          <p className="fs-14">{t(`common:roles.${user.role}`)}</p>
           <p className="fs-14 break-words text-muted-foreground">
             {user.email}
           </p>
         </div>
+        <PictureEditor
+          // The avatar reports nothing when its picture goes, so a failure
+          // outlives the picture it was about unless it is read only while one is shown.
+          imageFailed={approved !== undefined && imageStatus === "error"}
+        />
       </div>
       <SettingList className="border-t border-border pt-s3">
-        <SettingRow
-          label={t("account.role")}
-          // A role that is removed later has no blurb: the row then shows only its name.
-          description={t(`account.roleBlurb.${user.role}`, {
-            defaultValue: "",
-          })}
-          value={t(`common:roles.${user.role}`)}
-          align="start"
-        />
         <AvailabilityRow
           availability={availability}
           open={open}
@@ -79,14 +84,10 @@ export function ProfileCard() {
         />
       </SettingList>
       {session.demo ? (
-        <Alert variant="info" className="mt-s4">
-          <AlertTitle>{t("account.demoTitle")}</AlertTitle>
-          <AlertDescription>{t("account.demoBody")}</AlertDescription>
-        </Alert>
+        <p className="fs-12 max-w-prose text-muted-foreground">
+          {t("account.shared")}
+        </p>
       ) : null}
-      {user.role === "SYSTEM_ADMIN" ? null : (
-        <SettingFootnote>{t("account.managedBy")}</SettingFootnote>
-      )}
-    </Section>
+    </section>
   );
 }

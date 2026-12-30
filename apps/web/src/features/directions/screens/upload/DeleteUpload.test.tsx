@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import {
@@ -15,7 +15,8 @@ import i18n from "@/i18n";
 import { apiClient } from "@/lib/api/instance";
 import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
-import { sessionFor } from "@/test/fixtures";
+import { errorBody, sessionFor } from "@/test/fixtures";
+import { pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
 import { DeleteUpload } from "./DeleteUpload";
 import { ReadingError } from "./ReadingError";
@@ -105,7 +106,7 @@ describe("Delete upload", () => {
     expect(await screen.findByText(/still being read/)).toBeVisible();
   });
 
-  it("deletes on the second press, shows Deleting while it waits, and tells the page", async () => {
+  it("deletes once it is confirmed, shows that it works while it waits, and tells the page", async () => {
     const user = userEvent.setup();
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
@@ -127,14 +128,12 @@ describe("Delete upload", () => {
     const onDeleted = mount();
     await user.click(screen.getByRole("button", { name: "Delete upload" }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(
-      Array.from(dialog.querySelectorAll("button")).find(
-        (button) => button.textContent === "Delete upload",
-      ) as HTMLElement,
-    );
-    expect(
-      await screen.findByRole("button", { name: "Deleting" }),
-    ).toBeDisabled();
+    pressTwice(within(dialog).getByRole("button", { name: "Hold to delete" }));
+    await waitFor(() => {
+      expect(
+        within(dialog).getByRole("button", { name: "Hold to delete" }),
+      ).toHaveAttribute("aria-busy", "true");
+    });
     expect(onDeleted).not.toHaveBeenCalled();
     release();
     await waitFor(() => {
@@ -164,11 +163,7 @@ describe("Delete upload", () => {
     const onDeleted = mount();
     await user.click(screen.getByRole("button", { name: "Delete upload" }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(
-      Array.from(dialog.querySelectorAll("button")).find(
-        (button) => button.textContent === "Delete upload",
-      ) as HTMLElement,
-    );
+    pressTwice(within(dialog).getByRole("button", { name: "Hold to delete" }));
     await waitFor(() => {
       expect(onDeleted).toHaveBeenCalledTimes(1);
     });
@@ -177,8 +172,12 @@ describe("Delete upload", () => {
   it("keeps the dialog on a failure, with the words of the error and its trace id, and tries again", async () => {
     const user = userEvent.setup();
     let calls = 0;
+    let release: () => void = () => undefined;
+    const second = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     server.use(
-      http.delete(`*/api/v1/documents/${ID}`, () => {
+      http.delete(`*/api/v1/documents/${ID}`, async () => {
         calls += 1;
         if (calls === 1) {
           return HttpResponse.json(
@@ -193,6 +192,7 @@ describe("Delete upload", () => {
             { status: 500 },
           );
         }
+        await second;
         return HttpResponse.json({
           data: {
             id: ID,
@@ -206,20 +206,52 @@ describe("Delete upload", () => {
     const onDeleted = mount();
     await user.click(screen.getByRole("button", { name: "Delete upload" }));
     const dialog = await screen.findByRole("dialog");
-    const confirm = () =>
-      Array.from(dialog.querySelectorAll("button")).find(
-        (button) =>
-          button.textContent === "Delete upload" ||
-          button.textContent === "Try again",
-      ) as HTMLElement;
-    await user.click(confirm());
+    pressTwice(within(dialog).getByRole("button", { name: "Hold to delete" }));
     expect(await screen.findByText("trace-500")).toBeVisible();
     expect(onDeleted).not.toHaveBeenCalled();
-    await user.click(confirm());
+    const again = await within(dialog).findByRole("button", {
+      name: "Hold to try again",
+    });
+    pressTwice(again);
+    await waitFor(() => {
+      expect(again).toHaveAttribute("aria-busy", "true");
+    });
+    // The error is gone meanwhile, and the words under the pointer stay.
+    expect(screen.queryByText("trace-500")).toBeNull();
+    expect(again).toHaveAccessibleName("Hold to try again");
+    release();
     await waitFor(() => {
       expect(onDeleted).toHaveBeenCalledTimes(1);
     });
     expect(calls).toBe(2);
+  });
+
+  it("starts afresh when it is opened again after a failure", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.delete(`*/api/v1/documents/${ID}`, () =>
+        HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-500"), {
+          status: 500,
+        }),
+      ),
+    );
+    signIn(["documents.delete"]);
+    mount();
+    const opener = screen.getByRole("button", { name: "Delete upload" });
+    await user.click(opener);
+    const first = within(await screen.findByRole("dialog"));
+    pressTwice(first.getByRole("button", { name: "Hold to delete" }));
+    expect(
+      await first.findByRole("button", { name: "Hold to try again" }),
+    ).toBeVisible();
+    await user.click(first.getByRole("button", { name: "Cancel" }));
+
+    await user.click(opener);
+    const second = within(await screen.findByRole("dialog"));
+    expect(
+      second.getByRole("button", { name: "Hold to delete" }),
+    ).toBeVisible();
+    expect(second.queryByRole("alert")).toBeNull();
   });
 
   it("says to reopen first when the document was confirmed meanwhile (409 document_confirmed)", async () => {
@@ -243,11 +275,7 @@ describe("Delete upload", () => {
     mount();
     await user.click(screen.getByRole("button", { name: "Delete upload" }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(
-      Array.from(dialog.querySelectorAll("button")).find(
-        (button) => button.textContent === "Delete upload",
-      ) as HTMLElement,
-    );
+    pressTwice(within(dialog).getByRole("button", { name: "Hold to delete" }));
     expect(
       await screen.findByText("Reopen this document before deleting it."),
     ).toBeVisible();
@@ -277,6 +305,7 @@ describe("opening an upload that is gone", () => {
     render(
       <ReadingError
         error={new ApiError("NOT_FOUND", "Document was not found.", 404, "t-2")}
+        checking={false}
         onCheck={vi.fn()}
         onAgain={vi.fn()}
       />,
@@ -296,6 +325,7 @@ describe("opening an upload that is gone", () => {
     render(
       <ReadingError
         error={new ApiError("INTERNAL_ERROR", "down", 503, "t-3")}
+        checking={false}
         onCheck={vi.fn()}
         onAgain={vi.fn()}
       />,

@@ -4,9 +4,8 @@ import { describe, expect, it } from "vitest";
 import { must } from "@/test/must";
 import {
   contrast,
+  describeColour,
   flatten,
-  groundAt,
-  parseBlooms,
   parseColor,
   surface,
   worstGround,
@@ -58,23 +57,34 @@ const SURFACES = [
 ];
 
 /**
- * Every text colour with every surface it is drawn on. On the ground itself
- * only the main text colour is promised; the quieter ones sit on a panel.
- * Each surface is measured over the brightest (dark) or darkest (light) part
- * of the aurora, which is the worst a panel can sit on.
+ * Every text colour with every surface it is drawn on. The ground is one plain
+ * colour (ADR 0114), so the quieter text, a link and a status may stand on it
+ * with no card under them, as Home's timeline does.
  */
 function textPairs(): [string, string[]][] {
   const pairs: [string, string[]][] = [];
-  for (const s of ["background", ...SURFACES]) pairs.push(["foreground", [s]]);
-  for (const s of SURFACES) pairs.push(["muted-foreground", [s]]);
-  for (const s of ["card", "panel-strong", "popover", "secondary"]) {
+  for (const s of ["background", ...SURFACES]) {
+    pairs.push(["foreground", [s]]);
+    pairs.push(["muted-foreground", [s]]);
+  }
+  for (const s of [
+    "background",
+    "card",
+    "panel-strong",
+    "popover",
+    "secondary",
+  ]) {
     pairs.push(["faint-foreground", [s]]);
   }
+  for (const s of ["background", "card"]) pairs.push(["ring", [s]]);
   // A table row is drawn selected or hovered over the work panel, and the
   // stage rail's second line and the small print sit on it in the faint tier.
   pairs.push(["faint-foreground", ["accent", "panel-strong"]]);
   pairs.push(["faint-foreground", ["dx-hover-bg", "panel-strong"]]);
+  // A link in a record's table takes this ink on the row under the pointer.
+  pairs.push(["accent-foreground", ["dx-hover-bg", "panel-strong"]]);
   pairs.push(["primary-foreground", ["primary"]]);
+  pairs.push(["avatar-foreground", ["avatar-fill"]]);
   pairs.push(["destructive-foreground", ["destructive"]]);
   pairs.push(["accent-foreground", ["accent", "card"]]);
   pairs.push(["sidebar-foreground", ["panel"]]);
@@ -82,6 +92,7 @@ function textPairs(): [string, string[]][] {
   for (const status of STATUS) {
     pairs.push([status, [`${status}-surface`]]);
     pairs.push([status, ["card"]]);
+    pairs.push([status, ["background"]]);
   }
   // The Checks count on an order's tab strip and the rule lines of a document
   // are drawn in these two on the work panel, which a card does not stand for.
@@ -146,12 +157,10 @@ describe.each(SCHEMES)("%s scheme", (scheme) => {
 
   it("keeps the muted text, and the faint text on the work panel, readable under the pointer light and a hover fill", () => {
     // SpotlightCard lights the card under the pointer with the ring colour at
-    // its intensity (0.1 on a tile, 0.08 on a home section), and a count tile
-    // takes the hover fill over the card. Both lower a text's contrast, which
-    // no still pair above measures. On a card the faint tier drops under 4.5:1
-    // (dark: 3.81 under the tile light), so a tile that is lit or hovered
-    // draws its label in the muted tier. The work panel is opaque enough for
-    // the faint tier to survive the 8% light of a home section.
+    // its intensity (0.1 on a KPI tile), and a row takes the hover fill over the
+    // card. Both lower a text's contrast, which no still pair above measures. A
+    // tile that is lit draws its label in the muted tier; the work panel holds
+    // the faint tier too, under a light of 8%.
     const lit = (strength: number, base: string) =>
       flatten({ ...colour("ring"), a: strength }, surface(t, [base]));
     const cases: [string, string, Rgba][] = [
@@ -181,20 +190,14 @@ describe.each(SCHEMES)("%s scheme", (scheme) => {
     expect(failures).toEqual([]);
   });
 
-  it("keeps the quiet text at 4.5:1 straight on the ground, where a page head sits", () => {
-    // A page's date line, its one-line description, the back link and the
-    // count beside a title have no panel under them. In light the aurora
-    // darkens the ground and a phone puts them over any of it, so the whole
-    // window is the worst case. In dark the head sits right of the panel in the top band: the
-    // brightest bloom is at the bottom, under panels.
-    const ground = worstGround(
-      t,
-      scheme === "light" ? undefined : { x0: 0.18, x1: 0.9, y0: 0.08, y1: 0.3 },
-    );
-    expect(
-      contrast(colour("muted-foreground"), ground),
-      "muted-foreground on the bare ground",
-    ).toBeGreaterThanOrEqual(4.5);
+  it("lights the cell that stays in place in the colour of the rest of its row", () => {
+    const { r, g, b } = surface(t, ["dx-hover-bg", "panel-strong"]);
+    expect(colour("dx-hover-solid")).toEqual({
+      r: Math.round(r),
+      g: Math.round(g),
+      b: Math.round(b),
+      a: 1,
+    });
   });
 
   it("keeps the work panel opaque enough for table text", () => {
@@ -217,11 +220,30 @@ describe.each(SCHEMES)("%s scheme", (scheme) => {
     }
   });
 
-  it("keeps the gradient title at 3:1 against the ground along its whole length", () => {
+  it("draws a person's circle to be seen: a ring at 3:1 and a fill that stands out, on everything it lies on", () => {
+    // #725: the circle was the accent at 6%, a hair off the white card.
+    for (const chain of [
+      ["background"],
+      ["card"],
+      ["popover"],
+      ["panel"],
+      ["dx-hover-bg", "panel"],
+    ]) {
+      const under = surface(t, chain);
+      const where = chain.join(" over ");
+      expect(contrast(colour("avatar-ring"), under), where).toBeGreaterThan(3);
+      expect(contrast(colour("avatar-fill"), under), where).toBeGreaterThan(
+        1.5,
+      );
+    }
+  });
+
+  it("keeps gradient words at 3:1 against the ground along their whole length", () => {
+    // Only large words carry the gradient: the end of the sign-in headline and
+    // GradientText. A page's title is plain ink.
     const from = colour("dx-title-from");
     const to = colour("dx-title-to");
-    // A title sits in the top band of the content, to the right of the panel.
-    const ground = worstGround(t, { x0: 0.18, x1: 0.9, y0: 0.08, y1: 0.3 });
+    const ground = worstGround(t);
     for (let i = 0; i <= 10; i += 1) {
       const k = i / 10;
       const here = {
@@ -237,22 +259,38 @@ describe.each(SCHEMES)("%s scheme", (scheme) => {
     }
   });
 
-  it("gives the ground several blooms that actually change it", () => {
-    const blooms = parseBlooms(must(t["ground-image"]));
-    expect(blooms.length).toBeGreaterThanOrEqual(4);
-    // At the centre of the strongest bloom the ground has moved clearly away
-    // from the plain background colour.
-    const centre = blooms.reduce((a, b) => (b.colour.a > a.colour.a ? b : a));
-    const there = groundAt(t, blooms, centre.cx, centre.cy);
-    expect(contrast(there, colour("background"))).toBeGreaterThan(1.15);
+  it("is calm: a plain ground, opaque cards with a thin edge, no blur, no sheen and no glow", () => {
+    expect(t["ground-image"]).toBe("none");
+    expect(worstGround(t)).toEqual(colour("background"));
+    for (const name of ["background", "card", "panel", "panel-strong"]) {
+      expect(colour(name).a, name).toBe(1);
+    }
+    for (const name of [
+      "panel-filter",
+      "dx-card-filter",
+      "dx-card-sheen",
+      "dx-current-image",
+    ]) {
+      expect(t[name], name).toBe("none");
+    }
+    expect(t["dx-card-border"]).toBe("1px solid var(--border)");
+    // It stands in lists of shadows, where "none" would void the whole list.
+    expect(t.glow).toBe("0 0 0 transparent");
+    expect(t["dx-current-shadow"]).toMatch(/^inset 0 0 0 1px rgb\([^)]*\)$/);
   });
 
-  it("is glass: a blur, a 16 px card corner, a pill for the current entry", () => {
-    expect(must(t["dx-card-filter"])).toContain("blur(");
+  it("keeps the corners of a card, a control and the current entry", () => {
     expect(t["radius-card"]).toBe("16px");
     expect(t["radius-control"]).toBe("12px");
     expect(t["dx-entry-radius"]).toBe("999px");
-    expect(colour("card").a).toBeLessThan(1);
+  });
+
+  it("still tells a card from the ground", () => {
+    const edge = flatten(colour("border"), colour("card"));
+    expect(contrast(edge, colour("background"))).toBeGreaterThan(1.1);
+    expect(contrast(colour("card"), colour("background"))).toBeGreaterThan(
+      1.04,
+    );
   });
 
   it("keeps the motion between 150 and 250 ms", () => {
@@ -264,27 +302,78 @@ describe.each(SCHEMES)("%s scheme", (scheme) => {
   });
 });
 
+/**
+ * The tokens as a production build writes them. It shortens a translucent
+ * colour: `rgb(9 34 57 / 0.1)` leaves the build as `#0922391a`.
+ */
+function asBuilt(t: Tokens): Tokens {
+  const pair = (n: number) => n.toString(16).padStart(2, "0");
+  const shorten = (value: string) =>
+    value.replace(
+      /rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/g,
+      (_match, r: string, g: string, b: string, a: string) =>
+        `#${[r, g, b].map((v) => pair(Number(v))).join("")}${pair(Math.round(Number(a) * 255))}`,
+    );
+  return Object.fromEntries(
+    Object.entries(t).map(([name, value]) => [name, shorten(value)]),
+  );
+}
+
+describe("the tokens in a production build (#695)", () => {
+  it.each(SCHEMES)(
+    "gives every text of the %s scheme the contrast it has in the source",
+    (scheme) => {
+      const source = of(scheme);
+      const built = asBuilt(source);
+      // The kit sheet reads the tokens from the built page. If nothing were
+      // shortened here, the comparison below would prove nothing.
+      expect(built.accent).toMatch(/^#[\da-f]{8}$/);
+      expect(built["dx-hover-bg"]).toMatch(/^#[\da-f]{8}$/);
+      for (const [text, chain] of textPairs()) {
+        const ratio = (t: Tokens) => {
+          const under = surface(t, chain);
+          return contrast(flatten(parseColor(must(t[text])), under), under);
+        };
+        const from = ratio(source);
+        // An alpha is kept in 255 steps, so the last digits may differ.
+        expect(
+          Math.abs(ratio(built) - from) / from,
+          `${text} on ${chain.join(" over ")}`,
+        ).toBeLessThan(0.01);
+      }
+    },
+  );
+
+  it("reads the short forms with their transparency, and still refuses what is no colour", () => {
+    expect(parseColor("#fff3")).toEqual({ r: 255, g: 255, b: 255, a: 0.2 });
+    expect(parseColor("#0E7C8680")).toMatchObject({ r: 14, g: 124, b: 134 });
+    expect(parseColor("#0E7C8680").a).toBeCloseTo(0.5, 2);
+    expect(parseColor("#0e7c86").a).toBe(1);
+    expect(describeColour("#ffffffdb")).toBe("#ffffff at 86%");
+    for (const wrong of ["#ff", "#fffff", "#fffffff", "#fffffffff", "teal"]) {
+      expect(() => parseColor(wrong), wrong).toThrow("Not a colour");
+    }
+  });
+});
+
 describe("the values of the design", () => {
-  it("holds the dark scheme, the hero", () => {
+  it("holds the dark scheme", () => {
     expect(dark.background).toBe("#06162b");
-    expect(dark.panel).toBe("rgb(10 24 40 / 0.72)");
-    expect(dark["panel-filter"]).toBe("blur(18px) saturate(140%)");
+    expect(dark.card).toBe("#0b1e33");
+    expect(dark.panel).toBe("#0b1e33");
     expect(dark.foreground).toBe("#f1fbfb");
     expect(dark["muted-foreground"]).toBe("#b3ccd1");
     expect(dark["faint-foreground"]).toBe("#8faab2");
     expect(dark.primary).toBe("#2ee6d6");
     expect(dark["primary-foreground"]).toBe("#04121c");
-    expect(dark.glow).toBe("0 0 24px rgb(46 230 214 / 0.35)");
-    // Indigo stays at 15% or less of the aurora.
-    expect(dark["ground-image"]).toContain("rgb(91 108 255 / 0.15)");
   });
 
   it("holds the light scheme", () => {
-    expect(light.background).toBe("#f2f9fa");
-    expect(light.panel).toBe("rgb(255 255 255 / 0.82)");
+    expect(light.background).toBe("#f7f9fb");
+    expect(light.card).toBe("#ffffff");
+    expect(light.panel).toBe("#ffffff");
     expect(light.primary).toBe("#0e7c86");
     expect(light["accent-foreground"]).toBe("#0b7480");
-    expect(light.glow).toBe("0 8px 28px rgb(14 124 134 / 0.18)");
     expect(light["motion-base"]).toBe("220ms");
     expect(light["spring-stiffness"]).toBe("260");
     expect(light["spring-damping"]).toBe("28");
@@ -314,10 +403,7 @@ describe("the values of the design", () => {
       }
     }
     expect(wanted.size).toBeGreaterThan(10);
-    // --dx-chrome-h is set at run time by the preview tag, with a fallback.
-    expect(
-      [...wanted].filter((n) => n !== "dx-chrome-h" && light[n] === undefined),
-    ).toEqual([]);
+    expect([...wanted].filter((n) => light[n] === undefined)).toEqual([]);
   });
 
   it("puts every spacing token on the 8-pt grid", () => {

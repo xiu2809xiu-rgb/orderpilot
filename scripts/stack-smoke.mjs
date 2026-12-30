@@ -1,6 +1,11 @@
 // Proves a running compose stack from the outside, as a browser would use it:
 //
-//   node scripts/stack-smoke.mjs [baseUrl]
+//   node scripts/stack-smoke.mjs [baseUrl] [--swagger-off] [--may-be-empty]
+//
+// --swagger-off    the stack keeps Swagger closed, as the live site does, so
+//                  /api/docs must be a 404 of the API and not a page.
+// --may-be-empty   the first release of a new server, whose database is seeded by
+//                  hand afterwards: no demo users is then a note, not a failure.
 //
 // The base URL defaults to http://localhost:STACK_WEB_PORT (8080). Health checks
 // say each container is up; this says the pieces work together: nginx serves the
@@ -48,19 +53,48 @@ export function webPort(env, readRootEnv) {
 
 /**
  * @typedef {(url: string, init?: RequestInit) => Promise<Response>} Get
- * @typedef {{ name: string, problem: string | null }} Result
+ * @typedef {{ name: string, problem: string | null, note: string | null }} Result
+ * @typedef {{ swagger?: "off", mayBeEmpty?: boolean }} Expected
  */
+
+const NO_USERS =
+  "the database has no demo users yet: run the seed (docs/deploy.md, section 8)";
+
+/**
+ * Reads the address and the flags. A flag it does not know is an error: ignored,
+ * a typing slip would run other checks than the ones that were asked for.
+ *
+ * @param {readonly string[]} args
+ * @returns {{ base: string | undefined, expected: Expected }}
+ */
+export function readArgs(args) {
+  /** @type {Expected} */
+  const expected = {};
+  /** @type {string[]} */
+  const addresses = [];
+  for (const arg of args) {
+    if (arg === "--swagger-off") expected.swagger = "off";
+    else if (arg === "--may-be-empty") expected.mayBeEmpty = true;
+    else if (arg.startsWith("-")) throw new Error(`Unknown flag ${arg}`);
+    else addresses.push(arg);
+  }
+  if (addresses.length > 1) throw new Error("Give one address");
+  return { base: addresses[0], expected };
+}
 
 /**
  * The checks, in order. Each returns null or says what is wrong.
  *
  * @param {string} base
  * @param {Get} get
+ * @param {Expected} expected
  * @returns {Promise<Result[]>}
  */
-export async function checkStack(base, get = fetch) {
+export async function checkStack(base, get = fetch, expected = {}) {
   /** @type {Result[]} */
   const results = [];
+  /** What the running check wants to say although nothing is wrong. @type {string | null} */
+  let note = null;
   /**
    * @param {string} name
    * @param {() => Promise<string | null>} run
@@ -72,7 +106,8 @@ export async function checkStack(base, get = fetch) {
     } catch (error) {
       problem = error instanceof Error ? error.message : String(error);
     }
-    results.push({ name, problem });
+    results.push({ name, problem, note });
+    note = null;
   };
   /** @param {string} path */
   const url = (path) => new URL(path, base).href;
@@ -173,11 +208,39 @@ export async function checkStack(base, get = fetch) {
         : "the error envelope has another trace id";
     },
   );
-  await check("Swagger opens through the proxy", async () => {
-    const res = await get(url("/api/docs"));
-    return res.status === 200 ? null : `status ${String(res.status)}`;
-  });
+  if (expected.swagger === "off") {
+    await check("Swagger is closed", async () => {
+      for (const path of ["/api/docs", "/api/docs-json"]) {
+        const res = await get(url(path));
+        if (res.status !== 404) return `${path} answers ${String(res.status)}`;
+        // nginx has a 404 of its own. The API's says that the path reached it.
+        const body = /** @type {{ error?: { code?: unknown } } | null} */ (
+          await res.json()
+        );
+        if (body?.error?.code !== "NOT_FOUND")
+          return `${path}: not the API's 404`;
+      }
+      return null;
+    });
+  } else {
+    await check("Swagger opens through the proxy", async () => {
+      const res = await get(url("/api/docs"));
+      return res.status === 200 ? null : `status ${String(res.status)}`;
+    });
+  }
   await check(`${ROLE} can sign in and the session works`, async () => {
+    // A demo account carries an id only once it is seeded, which tells an empty
+    // database from a sign-in that is broken.
+    const offered =
+      /** @type {{ data?: { demoRoles?: { userId?: unknown }[] } } | null} */ (
+        await (await get(url("/api/v1/auth/options"))).json()
+      );
+    const roles = offered?.data?.demoRoles ?? [];
+    if (roles.length > 0 && roles.every(({ userId }) => userId === undefined)) {
+      if (expected.mayBeEmpty !== true) return NO_USERS;
+      note = NO_USERS;
+      return null;
+    }
     const login = await get(url("/api/v1/auth/demo-login"), {
       method: "POST",
       // As a browser sends it, so the API's origin check is part of the test.
@@ -205,11 +268,19 @@ async function main() {
   const port = webPort(process.env, () =>
     readFileSync(resolve(root, ".env"), "utf8"),
   );
-  const base = process.argv[2] ?? `http://localhost:${port}`;
-  const results = await checkStack(base);
-  for (const { name, problem } of results) {
-    console.log(`${problem === null ? "ok  " : "FAIL"} ${name}`);
+  const args = readArgs(process.argv.slice(2));
+  const base = args.base ?? `http://localhost:${port}`;
+  const results = await checkStack(base, fetch, args.expected);
+  for (const { name, problem, note } of results) {
+    const mark = problem !== null ? "FAIL" : note !== null ? "note" : "ok  ";
+    console.log(`${mark} ${name}`);
     if (problem !== null) console.log(`     ${problem}`);
+    if (note === null) continue;
+    console.log(`     ${note}`);
+    // On GitHub it also stands on the run's page, where a person will see it.
+    if (process.env["GITHUB_ACTIONS"] === "true") {
+      console.log(`::warning title=Smoke test::${note}`);
+    }
   }
   const failed = results.filter(({ problem }) => problem !== null).length;
   console.log(

@@ -34,8 +34,8 @@ updates:
         update-types:
           - version-update:semver-major
       # typescript-eslint supports TypeScript below 6.1. Review when it
-      # widens that range. Rechecked on 2026-12-16: 8.76.0, its latest release,
-      # still asks for TypeScript below 6.1. Review: 2026-12-30.
+      # widens that range. Rechecked on 2026-12-30: 8.79.0, its latest release,
+      # still asks for TypeScript below 6.1. Review: 2027-01-13.
       - dependency-name: typescript
         versions:
           - ">=6.1.0"

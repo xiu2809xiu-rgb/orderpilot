@@ -118,6 +118,7 @@ describe("buildSteps", () => {
       "pnpm db:migrate",
       "pnpm --filter @orderpilot/shared --filter @orderpilot/synthetic-data build",
       "pnpm db:seed",
+      "pnpm documents:refile",
     ]);
   });
 

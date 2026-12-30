@@ -1,10 +1,8 @@
-import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Section } from "@/components/parts/Section";
 import { BlurText } from "@/components/kit/BlurText";
 import { GlassSurface } from "@/components/kit/GlassSurface";
 import { GradientText } from "@/components/kit/GradientText";
-import { HoldButton } from "@/components/kit/HoldButton";
 import { LatticeLoader } from "@/components/kit/LatticeLoader";
 import { SpotlightCard } from "@/components/kit/SpotlightCard";
 import { StatusMark } from "@/components/kit/StatusMark";
@@ -16,8 +14,6 @@ const STATUSES = ["pending", "running", "done", "failed", "cancelled"] as const;
 /** React Bits: figures, type effects, glass and the marks for Spark working. */
 export function ReactBitsSection() {
   const { t } = useTranslation("directions-kit-items");
-  const hint = useId();
-  const [approved, setApproved] = useState(false);
   return (
     <Section
       id="kit-bits"
@@ -83,20 +79,6 @@ export function ReactBitsSection() {
               t("demo.thought.steps.review"),
             ]}
           />
-        </ItemCard>
-        <ItemCard item="holdButton" vendor="bits">
-          <HoldButton
-            describedBy={hint}
-            doneLabel={t("demo.hold.done")}
-            onHold={() => {
-              setApproved(true);
-            }}
-          >
-            {t("demo.hold.label")}
-          </HoldButton>
-          <span id={hint} className="fs-14 text-muted-foreground">
-            {approved ? t("demo.hold.done") : t("demo.hold.hint")}
-          </span>
         </ItemCard>
       </div>
     </Section>

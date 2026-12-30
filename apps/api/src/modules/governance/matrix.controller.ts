@@ -54,12 +54,14 @@ function infoOf(req: Request) {
 
 /**
  * The role-permission matrix over the real RolePermission table. Reading
- * needs roles.read and changing needs roles.manage, both checked on the
- * server. A refusal is the standard envelope with a trace id, and is audited.
+ * needs roles.read. Changing needs roles.manage and a person who signed in
+ * with a password: a demo sign-in never changes it (#730). Both are checked on
+ * the server. A refusal is the standard envelope with a trace id, and is audited.
  */
 @ApiTags("Governance")
 @ApiForbiddenResponse({
-  description: "The role does not hold the permission. Audited.",
+  description:
+    "The role does not hold the permission, or a demo sign-in asks for a change. Audited.",
   schema: openApiSchema(errorEnvelopeSchema),
 })
 @Controller("governance/matrix")

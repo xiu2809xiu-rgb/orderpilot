@@ -1,5 +1,6 @@
 import {
   INBOX_ROLES,
+  orderSourceOf,
   unmaskedOrderFlowSchema,
   sprDetailSchema,
   workflowReminderSchema,
@@ -32,6 +33,9 @@ describe("the mock read model", () => {
         expect(task.assigneeRole).toBe(role);
         expect(task.customerName).toBeTruthy();
         expect(task.priority).toBeTruthy();
+        // What keeps a sample out of the menu's count (#703): it names its order.
+        expect(task.orderNo).not.toBeNull();
+        expect(orderSourceOf(task.orderNo ?? ""), task.id).toBe("sample");
       }
     }
   });

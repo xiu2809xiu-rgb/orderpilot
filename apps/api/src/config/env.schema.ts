@@ -196,12 +196,15 @@ export const envSchema = z
       .min(1)
       .max(3600)
       .default(60),
+    // Counted for each route and client address. One address is often a whole
+    // office, and each of its open pages asks again for what it shows when a
+    // colleague changes that (ADR 0111).
     RATE_LIMIT_MAX_REQUESTS: z.coerce
       .number()
       .int()
       .min(1)
       .max(100_000)
-      .default(300),
+      .default(1200),
 
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
@@ -215,6 +218,10 @@ export const envSchema = z
     DATABASE_URL: z
       .string()
       .regex(/^postgres(ql)?:\/\/\S+$/, "Must start with postgresql://"),
+
+    // Whether the API works through the queues as well (P-15, ADR 0111). The
+    // worker always does. Two at once do no harm: a job goes to one of them.
+    API_RUNS_JOBS: booleanFlag.default(true),
 
     // How often the workflow sweep sends what has come due. 0 switches it off.
     WORKFLOW_SWEEP_SECONDS: z.coerce.number().int().min(0).default(60),
@@ -239,9 +246,9 @@ export const envSchema = z
     DOCUMENT_MAX_XLSX_MB: boundedInt(1, 100, 5),
     DOCUMENT_MAX_CSV_MB: boundedInt(1, 100, 2),
 
-    // Reading a stored PDF (P-18, step 2, ADR 0076). The job runs in the API
-    // process that serves requests, and parses in a child process it kills at
-    // the deadline. A file over a cap is refused, never cut.
+    // Reading a stored PDF (P-18, step 2, ADR 0076). The job parses in a child
+    // process, which it kills at the deadline. A file over a cap is refused,
+    // never cut.
     DOCUMENT_READ_ENABLED: booleanFlag.default(true),
     DOCUMENT_READ_MAX_PAGES: boundedInt(1, 200, 20),
     DOCUMENT_READ_MAX_CHARS: boundedInt(1_000, 5_000_000, 200_000),
@@ -257,6 +264,10 @@ export const envSchema = z
     // The child process's V8 heap limit. Memory outside the heap is bounded by
     // the unpacked caps and the deadline.
     DOCUMENT_READ_HEAP_MB: boundedInt(64, 4_096, 256),
+
+    // Delivering the domain events in the outbox (P-15, ADR 0111). Off, they
+    // are still stored, and wait there.
+    EVENT_DELIVERY_ENABLED: booleanFlag.default(true),
 
     // Pictures read by a vision model (ADR 0085). A picture or a scan over a
     // cap ends with its own reason, and is never cut. The long edge is also
@@ -445,6 +456,9 @@ export const envSchema = z
     // Cards only: stock and bank accounts are never kept. 0 turns the cache off.
     BC_CACHE_SECONDS: boundedInt(0, 300, 30),
     BC_IS_MOCK: booleanFlagWhenSet.transform((value) => value === "true"),
+    // How long a second person's approval of a connector write waits to be
+    // used (P-20 step 3b). After it a new preview is needed.
+    CONNECTOR_WRITE_APPROVAL_MINUTES: boundedInt(5, 1440, 60),
 
     // Outgoing mail (P-87 step 2, ADR 0104). It goes to Mailpit and nowhere
     // else: the host must be one of four names, in every environment, checked

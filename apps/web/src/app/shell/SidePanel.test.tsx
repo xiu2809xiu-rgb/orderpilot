@@ -6,10 +6,10 @@ import { Inbox } from "lucide-react";
 import { HttpResponse, http } from "msw";
 import { MemoryRouter } from "react-router";
 import { beforeAll, describe, expect, it } from "vitest";
-import { CountTile } from "@/features/directions/screens/home/CountTile";
 import i18n from "@/i18n";
 import { allFeatures } from "@/features/registry";
 import { axeViolations } from "@/test/axe";
+import { fakeMotion } from "@/test/fakeMotion";
 import { sessionFor } from "@/test/fixtures";
 import { server } from "@/test/server";
 import { useSessionStore } from "@/stores/session";
@@ -136,6 +136,21 @@ describe("the side panel", () => {
     );
   });
 
+  it("lets the mark of the open page glide to the page a person picks", async () => {
+    serve({ tasks: 0, exceptions: 0 });
+    const runs = fakeMotion();
+    renderIn("SUPPORT");
+    const link = screen.getByRole("link", { name: "Orders" });
+    await waitFor(() => {
+      expect(link.closest("[data-glides]")).not.toBeNull();
+    });
+    await userEvent.click(link);
+    await waitFor(() => {
+      expect(link).toHaveAttribute("data-glide", "on");
+    });
+    expect(runs.map((run) => run.entry)).toEqual([link, link]);
+  });
+
   it("keeps Orders marked on an order", () => {
     serve({ tasks: 0, exceptions: 0 });
     renderIn("SUPPORT", <SidePanel collapsed={false} />, "/orders/SO-0001");
@@ -257,29 +272,28 @@ describe("the side panel", () => {
     expect(calls.exceptions).toBe(0);
   });
 
-  it("shares one request between a home tile and the menu count", async () => {
-    const calls = serve({ tasks: 6, exceptions: 0 });
-    renderIn(
-      "SUPPORT",
-      <>
-        <SidePanel collapsed={false} />
-        <CountTile
-          cue={{
-            id: "myTasks",
-            roles: ["SUPPORT"],
-            to: "/workflows",
-            api: "/workflows/tasks",
-          }}
-        />
-      </>,
+  it("asks for the stored records alone, so a sample is never counted as work (#703)", async () => {
+    const asked: string[] = [];
+    const answer = ({ request }: { request: Request }) => {
+      const url = new URL(request.url);
+      asked.push(`${url.pathname}${url.search}`);
+      return url.searchParams.get("source") === "stored" ? list(2) : list(99);
+    };
+    server.use(
+      http.get("*/api/v1/workflows/tasks", answer),
+      http.get("*/api/v1/exceptions", answer),
     );
+    renderIn("SUPPORT");
     expect(
-      await screen.findByRole("link", { name: /^My tasks\s*6\s*waiting$/ }),
+      await screen.findByRole("link", { name: /^My tasks\s*2\s*waiting$/ }),
     ).toBeVisible();
     expect(
-      await screen.findByRole("link", { name: /^My tasks\s*6$/ }),
+      await screen.findByRole("link", { name: /^Exceptions\s*2\s*waiting$/ }),
     ).toBeVisible();
-    expect(calls.tasks).toBe(1);
+    expect(asked.sort()).toEqual([
+      "/api/v1/exceptions?state=OPEN&source=stored&pageSize=1",
+      "/api/v1/workflows/tasks?source=stored&pageSize=1",
+    ]);
   });
 
   it("keeps the menu up when a count fails", async () => {

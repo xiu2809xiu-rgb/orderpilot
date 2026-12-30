@@ -1,11 +1,9 @@
-import { act, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import type { UseAvailability } from "@/lib/useAvailability";
 import { axeViolations } from "@/test/axe";
-import { useSessionStore } from "@/stores/session";
-import { sessionFor } from "@/test/fixtures";
 import { AvailabilityRow } from "./AvailabilityRow";
 import { loadSettingsWords, renderSettings } from "./settingsTestKit";
 
@@ -64,19 +62,42 @@ const button = () =>
   screen.getByRole("button", { name: "Change availability" });
 
 describe("the Availability row", () => {
-  it("says what the choice changes and what it does not, and when it ends", () => {
-    row();
-    expect(screen.getByText("Availability")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "It changes nothing else: reminders, approvals and deadlines still reach you. It goes back to Available after 12 hours.",
-      ),
-    ).toBeInTheDocument();
+  it("is its name, its value and its button while the person is Available", () => {
+    const { container } = row();
+    expect(container.textContent).toBe(
+      "AvailabilityAvailableChange availability",
+    );
   });
 
+  it.each(["FOCUSING", "DO_NOT_DISTURB"] as const)(
+    "says while %s is on that work still reaches the person",
+    (value) => {
+      row({ value, expiresAt: ENDS });
+      expect(
+        screen.getByText("Reminders, approvals and deadlines still reach you."),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it.each(["loading", "error"] as const)(
+    "does not say so while the value is not known (%s)",
+    (status) => {
+      row({ status, value: "FOCUSING", expiresAt: ENDS });
+      expect(screen.queryByText(/still reach you/)).toBeNull();
+    },
+  );
+
   it("is loading: a skeleton, a spoken line, and the button off", () => {
-    row({ status: "loading" });
-    expect(screen.getByText("Loading your availability")).toBeInTheDocument();
+    const { container } = row({ status: "loading" });
+    // As large as what it says for nearly everybody, so the button beside it
+    // does not move when the answer comes.
+    const block = container.querySelector('[data-slot="skeleton"]');
+    expect(block).toHaveTextContent("Available");
+    expect(block).toHaveClass("fs-14");
+    expect(screen.getByText("Available")).toHaveClass("invisible");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Loading your availability",
+    );
     expect(button()).toBeDisabled();
   });
 
@@ -123,7 +144,7 @@ describe("the Availability row", () => {
   it("is saving: the new value, Saving beside it, and the button busy but not off, so a press does nothing", async () => {
     const onChange = vi.fn();
     row({ value: "FOCUSING", expiresAt: ENDS, saving: true }, { onChange });
-    expect(screen.getByText("Saving")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Saving");
     expect(button()).toHaveAttribute("aria-busy", "true");
     expect(button()).toBeEnabled();
     await userEvent.setup().click(button());
@@ -150,10 +171,9 @@ describe("the Availability row", () => {
 
   it("says once, as a polite status, that it went back to Available after 12 hours", () => {
     row({ fellBack: true });
-    expect(screen.getByRole("status", { name: "" })).toBeDefined();
-    expect(
-      screen.getByText("It went back to Available after 12 hours."),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "It went back to Available after 12 hours.",
+    );
   });
 
   it("says nothing about falling back unless the page watched it", () => {
@@ -161,41 +181,11 @@ describe("the Availability row", () => {
     expect(screen.queryByText(/went back to Available/)).toBeNull();
   });
 
-  it("tells a demo session the account is shared, and that the Demo role menu shows it", () => {
-    row();
-    expect(
-      screen.getByText(
-        /This is a shared demo account\. Everyone who signs in as this role/,
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /In this demo, the Demo role menu in the top bar shows it/,
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("does not say so outside a demo session, and says nothing about colleagues seeing it", () => {
+  it("says nothing about colleagues seeing it", () => {
     row({ value: "FOCUSING", expiresAt: ENDS });
-    act(() => {
-      useSessionStore
-        .getState()
-        .setSession({ ...sessionFor("SUPPORT"), demo: false });
-    });
-    const text = document.body.textContent;
-    expect(text).not.toMatch(/demo/i);
-    expect(text).not.toMatch(
+    expect(document.body.textContent).not.toMatch(
       /colleague|everyone|others|other accounts|people can/i,
     );
-  });
-
-  it("carries the footnote that it is kept on the server and applies at once", () => {
-    row();
-    expect(
-      screen.getByText(
-        "Saved on the server, not on this device. It applies at once.",
-      ),
-    ).toBeInTheDocument();
   });
 
   it("has a button that announces a menu and whether it is open", () => {

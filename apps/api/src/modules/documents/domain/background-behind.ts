@@ -61,7 +61,7 @@ export const MAX_SHAPES_PER_ITEM = 64;
  * item may cost. The cut grows with the square of the shapes, so the shape
  * limit alone does not bound the time: a few dozen hairlines across one word
  * cost thousands of times what a band does. An item over it is not trusted.
- * It runs in the API process, outside the reader's deadline.
+ * It runs in the process that has the job, outside the reader's deadline.
  */
 export const MAX_BACKGROUND_WORK = 30_000;
 

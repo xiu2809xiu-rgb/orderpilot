@@ -96,6 +96,8 @@ export class OfflineConnector implements SystemConnector {
   readonly mock = true;
   // The set leaves a short line out of Qty. on Sales Order while its SPR waits.
   readonly stockBasis = "net-of-held-out" as const;
+  // The default source takes no writes: a twin would be a second implementation to keep in step (ADR 0102).
+  readonly writable = false;
 
   constructor(private readonly source: DatasetSource) {}
 

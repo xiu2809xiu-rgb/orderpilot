@@ -1,5 +1,6 @@
 import type { OrderCaptureState } from "@orderpilot/shared";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import type { DocumentRecordState } from "@/components/document-form";
 import { ApiError } from "@/lib/api/errors";
@@ -7,6 +8,7 @@ import { useOrdersOne } from "@/lib/api/generated/endpoints/orders/orders";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { OrderDocument } from "./OrderDocument";
 import type { ReadOnlyReason } from "./OrderNotices";
+import { ORDER_FORM_WORDS } from "./orderFormWords";
 
 function reasonOf(
   captureState: OrderCaptureState | null,
@@ -23,6 +25,7 @@ function reasonOf(
  * sees the same document with every field locked, and says why.
  */
 export default function DraftOrderPage() {
+  useTranslation(ORDER_FORM_WORDS);
   const { orderNo = "" } = useParams();
   const mayEdit = hasPermission(
     useSessionStore((state) => state.session),

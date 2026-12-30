@@ -151,6 +151,60 @@ describe("one tip whose button gains a line of its own", () => {
   });
 });
 
+describe("the side the tip stands on", () => {
+  /** A window that matches this one query. */
+  const windowOf = (matching: string) => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === matching,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+  };
+
+  // The button of Home has the next tasks right under it.
+  it.each([
+    ["wide", true, "right"],
+    ["narrow", true, "bottom"],
+    ["wide", false, "bottom"],
+  ] as const)(
+    "in a %s window, with `beside` %s, is the %s one",
+    async (size, beside, side) => {
+      windowOf(size === "wide" ? "(min-width: 64rem)" : "none");
+      const user = userEvent.setup();
+      render(
+        <TaskTip hint={LINE} beside={beside}>
+          <button type="button">Mark as packed</button>
+        </TaskTip>,
+      );
+      await user.hover(screen.getByRole("button", { name: "Mark as packed" }));
+      const tip = await screen.findByRole("tooltip");
+      expect(tip.closest('[data-slot="tooltip-content"]')).toHaveAttribute(
+        "data-side",
+        side,
+      );
+    },
+  );
+
+  it("is asked for by the button of the task in hand", async () => {
+    windowOf("(min-width: 64rem)");
+    const user = userEvent.setup();
+    serveHome({ tasks: [PACK] });
+    renderHome("WAREHOUSE");
+    await user.hover(
+      await screen.findByRole("button", { name: "Mark as packed for SO-0801" }),
+    );
+    const tip = await screen.findByRole("tooltip");
+    expect(tip.closest('[data-slot="tooltip-content"]')).toHaveAttribute(
+      "data-side",
+      "right",
+    );
+  });
+});
+
 describe("on a touch screen", () => {
   it("shows no tip: the first tap does the task", async () => {
     vi.stubGlobal(

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { SparkAsk201DataAnswerErrorCode } from './sparkAsk201DataAnswerErrorCode.ts';
+import type { SparkAsk201DataAnswerOpensItem } from './sparkAsk201DataAnswerOpensItem.ts';
 import type { SparkAsk201DataAnswerProvider } from './sparkAsk201DataAnswerProvider.ts';
 import type { SparkAsk201DataAnswerRole } from './sparkAsk201DataAnswerRole.ts';
 import type { SparkAsk201DataAnswerSourcesItem } from './sparkAsk201DataAnswerSourcesItem.ts';
@@ -26,6 +27,8 @@ export type SparkAsk201DataAnswer = {
   status: SparkAsk201DataAnswerStatus;
   text: string;
   sources: SparkAsk201DataAnswerSourcesItem[];
+  /** @maxItems 3 */
+  opens: SparkAsk201DataAnswerOpensItem[];
   steps: SparkAsk201DataAnswerStepsItem[];
   /** @nullable */
   provider: SparkAsk201DataAnswerProvider;

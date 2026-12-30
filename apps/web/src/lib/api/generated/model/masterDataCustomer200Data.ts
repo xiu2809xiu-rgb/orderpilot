@@ -7,8 +7,7 @@
  */
 import type { MasterDataCustomer200DataBalanceLcy } from './masterDataCustomer200DataBalanceLcy.ts';
 import type { MasterDataCustomer200DataCreditLimitLcy } from './masterDataCustomer200DataCreditLimitLcy.ts';
-import type { MasterDataCustomer200DataOpenOrdersItem } from './masterDataCustomer200DataOpenOrdersItem.ts';
-import type { MasterDataCustomer200DataOverdueOrdersItem } from './masterDataCustomer200DataOverdueOrdersItem.ts';
+import type { MasterDataCustomer200DataOrdersItem } from './masterDataCustomer200DataOrdersItem.ts';
 
 export type MasterDataCustomer200Data = {
   /** @minLength 1 */
@@ -33,6 +32,5 @@ export type MasterDataCustomer200Data = {
   taxRegistrationNumber: string;
   creditLimitLcy: MasterDataCustomer200DataCreditLimitLcy;
   balanceLcy: MasterDataCustomer200DataBalanceLcy;
-  openOrders: MasterDataCustomer200DataOpenOrdersItem[];
-  overdueOrders: MasterDataCustomer200DataOverdueOrdersItem[];
+  orders: MasterDataCustomer200DataOrdersItem[];
 };

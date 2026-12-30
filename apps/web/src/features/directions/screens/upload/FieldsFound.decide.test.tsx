@@ -1,7 +1,9 @@
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { anyFormDirty } from "@/lib/dirty-forms";
 import { axeViolations } from "@/test/axe";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
+import { held } from "@/test/held";
 import {
   button,
   fieldList,
@@ -79,6 +81,29 @@ describe("deciding a field", () => {
     expect(within(row).getByText("PO-DEMO-2002")).toBeInTheDocument();
     expect(within(row).getByText("Read as: PO-DEMO-1001")).toBeInTheDocument();
     expect(stand.calls.field).toBe(1);
+  });
+
+  it("counts a correction as unsaved while it is typed, and no longer once it is saved or given up", async () => {
+    const user = userEvent.setup();
+    serveReview();
+    mountReview();
+    await user.click(await button("Edit PO number"));
+    expect(anyFormDirty()).toBe(false);
+    await user.type(
+      screen.getByRole("textbox", { name: "Value of PO number" }),
+      "2",
+    );
+    expect(anyFormDirty()).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(anyFormDirty()).toBe(false);
+
+    await user.click(await button("Edit PO number"));
+    await user.type(
+      screen.getByRole("textbox", { name: "Value of PO number" }),
+      "2{Enter}",
+    );
+    await screen.findByText(/^Corrected by you,/);
+    expect(anyFormDirty()).toBe(false);
   });
 
   it("says Typed by you for a required field the reader did not find, and its reason was not cleared", async () => {
@@ -220,16 +245,20 @@ describe("the edit", () => {
   it("keeps Cancel and Escape out of the way while a save is on its way", async () => {
     const user = userEvent.setup();
     const stand = serveReview();
-    stand.delay = 300;
+    const answer = held();
+    stand.until = answer.promise;
     mountReview();
     await user.click(await button("Edit PO number"));
     await user.type(screen.getByRole("textbox"), "-B{Enter}");
     const cancel = screen.getByRole("button", {
       name: "Cancel the edit of PO number",
     });
-    expect(cancel).toBeDisabled();
+    await waitFor(() => {
+      expect(cancel).toBeDisabled();
+    });
     await user.keyboard("{Escape}");
     expect(screen.getByRole("textbox")).toBeInTheDocument();
+    answer.release();
     await screen.findByText(/^Corrected by you,/);
   });
 
@@ -324,17 +353,46 @@ describe("focus and the live region", () => {
   });
 });
 
+describe("reopening a field that has no Confirm", () => {
+  it.each([
+    ["its words were hidden", "incoterms"],
+    ["nothing was read for it", "unit price, line 1"],
+  ])("puts focus on Edit when %s", async (_, label) => {
+    const user = userEvent.setup();
+    const stand = serveReview();
+    for (const field of stand.fields) {
+      field.review = {
+        ...field.review,
+        status: "CORRECTED",
+        finalValue: "12.50",
+        reviewedAt: "2026-12-16T05:31:00.000Z",
+      };
+    }
+    mountReview();
+    await user.click(await button(`Reopen ${label}`));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: `Edit ${label}` }),
+      ).toHaveFocus();
+    });
+  });
+});
+
 describe("one press, one request, and what a refusal leaves", () => {
   it("sends one request for a double press, and turns every button off while it is on its way", async () => {
     const user = userEvent.setup();
     const stand = serveReview();
-    stand.delay = 150;
+    const answer = held();
+    stand.until = answer.promise;
     mountReview();
     const confirm = await button("Confirm PO number");
     await user.dblClick(confirm);
-    expect(
-      screen.getByRole("button", { name: "Confirm currency" }),
-    ).toBeDisabled();
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Confirm currency" }),
+      ).toBeDisabled();
+    });
+    answer.release();
     await screen.findByText(/^Confirmed by you,/);
     expect(stand.calls.field).toBe(1);
   });

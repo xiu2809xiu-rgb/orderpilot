@@ -8,23 +8,22 @@ import { ChecksTab } from "./ChecksTab";
 import { DocumentsTab } from "./DocumentsTab";
 import { documentsOf, withFlow, withPending } from "./documentsModel";
 import { LinesTab } from "./LinesTab";
+import { MessagesPanel } from "./MessagesPanel";
+import { isTab, tabsFor, type Tab } from "./orderTabList";
 import { showSelectedTab } from "./showSelectedTab";
 import { useOrderFlow } from "./useOrderFlow";
 import { useChecksSummary } from "./useChecksSummary";
 import { VersionsTab } from "./versions/VersionsTab";
-
-const TABS = ["lines", "documents", "checks", "activity", "versions"] as const;
-type Tab = (typeof TABS)[number];
-const isTab = (value: string | null): value is Tab =>
-  TABS.some((tab) => tab === value);
+import { useSessionStore } from "@/stores/session";
 
 /**
- * Lines, Documents, Checks, Activity and Versions, each filled from the real data. The
+ * Lines, Documents, Checks, Messages (for a role that may read them), Activity
+ * and Versions, each filled from the real data. The
  * tab is in the address (`tab=checks`), so a link opens the order on it. The
  * count beside a name is what its panel lists: lines, the documents the order
  * has (not the ones still to come), every check, and events. The Checks count
- * turns amber or red when one of them found a difference. Versions has no count:
- * it would need the list fetched before the tab is opened.
+ * turns amber or red when one of them found a difference. Messages and Versions
+ * have no count: it would need the list fetched before the tab is opened.
  */
 export function OrderTabs({
   orderNo,
@@ -66,15 +65,16 @@ export function OrderTabs({
     amount && !amount.masked && amount.value !== null
       ? null
       : t(`mask.${amount?.reason ?? "price"}`);
+  const tabs = tabsFor(useSessionStore((state) => state.session));
   const asked = params.get("tab");
-  const tab: Tab = isTab(asked) ? asked : "lines";
+  const tab: Tab = isTab(tabs, asked) ? asked : "lines";
   const checksSummary = useChecksSummary(timeline.checks);
   const checksWordsId = useId();
   const tabRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
     showSelectedTab(tabRow.current);
   }, [tab]);
-  const counts: Record<Exclude<Tab, "versions" | "checks">, number> = {
+  const counts: Partial<Record<Tab, number>> = {
     lines: detail?.lines.length ?? 0,
     documents: documents.filter((row) => !row.pending).length,
     activity: timeline.steps.length,
@@ -93,7 +93,7 @@ export function OrderTabs({
         aria-label={t("order.tabs.label")}
         className="od-tabs"
       >
-        {TABS.map((id) => (
+        {tabs.map((id) => (
           <TabsTrigger
             key={id}
             value={id}
@@ -110,7 +110,7 @@ export function OrderTabs({
               >
                 {timeline.checks.length}
               </span>
-            ) : id === "versions" ||
+            ) : counts[id] === undefined ||
               (id === "activity" && !inWorkflow) ? null : (
               <span className="od-view-count numeral">{counts[id]}</span>
             )}
@@ -140,12 +140,18 @@ export function OrderTabs({
       </TabsContent>
       <TabsContent value="checks">
         <ChecksTab
+          orderNo={orderNo}
           checks={timeline.checks}
           priceMask={priceMask}
           typedHere={typedHere}
           currentPoVersionNo={detail?.poVersionNo ?? null}
         />
       </TabsContent>
+      {tabs.includes("messages") ? (
+        <TabsContent value="messages">
+          <MessagesPanel orderNo={orderNo} />
+        </TabsContent>
+      ) : null}
       <TabsContent value="activity">
         <ActivityTab orderNo={orderNo} steps={timeline.steps} />
       </TabsContent>

@@ -1,0 +1,34 @@
+/* The highlight of a strip of tabs or links while it glides from the entry a
+   person leaves to the one they pick (glide.ts). The entry that is picked draws
+   it, under the words of every entry it passes, and has no ground of its own
+   until it is there. The look is the one every current entry has at rest.
+   Two attributes in each rule, because the strips' own sheets may load later. */
+[data-glides] {
+  isolation: isolate;
+  --glide-ground: var(--dx-current-bg);
+  --glide-edge: var(--dx-current-shadow);
+}
+
+/* The words change their colour gently; the ground comes or goes at once. */
+[data-glides] [data-glide="still"] {
+  transition-property: color;
+}
+
+[data-glides] [data-glide="on"] {
+  position: relative;
+  --dx-current-bg: transparent;
+  --dx-current-shadow: none;
+}
+
+[data-glides] [data-glide="on"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--glide-ground);
+  box-shadow: var(--glide-edge);
+}

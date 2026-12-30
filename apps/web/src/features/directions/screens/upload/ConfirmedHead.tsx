@@ -5,11 +5,17 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/kit/Alert";
-import { Button } from "@/components/ui/button";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { formatDayTime } from "@/lib/format";
 import { useSessionStore } from "@/stores/session";
 import { OrderFromDocument } from "./OrderFromDocument";
-import { CONFIRMED_HEADING_ID } from "./reviewState";
+import { WaitingLine } from "./WaitingLine";
+import {
+  CONFIRMED_HEADING_ID,
+  REOPEN_DOCUMENT_ID,
+  whileRunning,
+  type Running,
+} from "./reviewState";
 
 /**
  * The top of a confirmed document: who confirmed it and when, the plain
@@ -17,7 +23,8 @@ import { CONFIRMED_HEADING_ID } from "./reviewState";
  * focus when the person has just confirmed, and the list below is read-only
  * with its final values. Once an order is made from the document Reopen is gone
  * and the order is named. Reopen asks nothing: it takes the document back to
- * review with every decision kept, and the page says so.
+ * review with every decision kept, and the page says so. While the fields are on
+ * their way, who and when are not known yet: the line of the time keeps its place.
  */
 export function ConfirmedHead({
   documentId,
@@ -25,7 +32,8 @@ export function ConfirmedHead({
   isCustomerPo,
   by,
   at,
-  busy,
+  waiting = false,
+  running,
   canReopen,
   refusal,
   onReopen,
@@ -36,7 +44,9 @@ export function ConfirmedHead({
   isCustomerPo: boolean;
   by: string | null;
   at: string | null;
-  busy: boolean;
+  /** The time is on its way, for the first time. Not for a document that has none to tell. */
+  waiting?: boolean;
+  running: Running;
   canReopen: boolean;
   refusal: React.ReactNode;
   onReopen: () => void;
@@ -62,6 +72,8 @@ export function ConfirmedHead({
         <AlertDescription>
           {t("found.confirmedView.when", { time: formatDayTime(at) })}
         </AlertDescription>
+      ) : waiting ? (
+        <WaitingLine width="w-36" />
       ) : null}
       <OrderFromDocument
         documentId={documentId}
@@ -73,16 +85,17 @@ export function ConfirmedHead({
           <p className="fs-14 text-muted-foreground">
             {t("found.confirmedView.reopenNote")}
           </p>
-          <Button
+          <ProgressButton
+            id={REOPEN_DOCUMENT_ID}
             type="button"
             variant="outline"
             size="sm"
-            disabled={busy}
+            {...whileRunning(running, REOPEN_DOCUMENT_ID)}
             onClick={onReopen}
             className="pointer-coarse:h-11"
           >
             {t("found.confirmedView.reopen")}
-          </Button>
+          </ProgressButton>
           {refusal}
         </AlertAction>
       ) : null}

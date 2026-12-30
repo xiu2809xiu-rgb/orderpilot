@@ -32,6 +32,35 @@ describe("SettingRow", () => {
     );
   });
 
+  it("draws a line that asks for something in the warning colour with the sign, and it still describes the control", () => {
+    const row = (tone?: "warning") => (
+      <SettingList>
+        <SettingRow
+          label="Recovery codes"
+          description="Only 2 left."
+          descriptionTone={tone}
+          control={({ descriptionId }) => (
+            <button type="button" aria-describedby={descriptionId}>
+              Make new ones
+            </button>
+          )}
+        />
+      </SettingList>
+    );
+    const { rerender } = render(row());
+    expect(screen.getByText("Only 2 left.")).toHaveClass(
+      "text-faint-foreground",
+    );
+    expect(screen.getByText("Only 2 left.").querySelector("svg")).toBeNull();
+    rerender(row("warning"));
+    const line = screen.getByText("Only 2 left.");
+    expect(line).toHaveClass("text-warning");
+    expect(line.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    expect(screen.getByRole("button")).toHaveAccessibleDescription(
+      "Only 2 left.",
+    );
+  });
+
   it("draws a read-only value where a control would be, and a note under the row", () => {
     render(
       <SettingList>

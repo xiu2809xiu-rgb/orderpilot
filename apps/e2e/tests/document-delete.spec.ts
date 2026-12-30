@@ -6,6 +6,8 @@ import {
   expect,
   expectNoButton,
   expectRefused,
+  holdButton,
+  pressTwice,
   signInAs,
   test,
 } from "../src/index.js";
@@ -54,7 +56,7 @@ test("Support deletes their own upload after reading it, and the page leaves it"
   // Accessible: the question is checked while it is open, before anything is deleted.
   await checkPage(page);
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
-  await dialog.getByRole("button", { name: "Delete upload" }).click();
+  await pressTwice(await holdButton(dialog, "Hold to delete"));
 
   // The page leaves the upload: the add form is back, without the deleted file, and the
   // address holds no document.
@@ -66,10 +68,19 @@ test("Support deletes their own upload after reading it, and the page leaves it"
   await expect(page.getByText("customer order to delete.pdf")).toHaveCount(0);
   // The address of the deleted upload now says it is gone, as a notice: nothing
   // failed that could be checked again.
+  let asked = 0;
+  const id = new URL(address).searchParams.get("document") ?? "";
+  page.on("request", (request) => {
+    if (request.url().endsWith(`/api/v1/documents/${id}`)) asked += 1;
+  });
   await page.goto(address);
   await expect(
     page.getByText(/was removed, or it is not one of yours/),
   ).toBeVisible();
+  // A document that is read is asked about every second, and any page asks
+  // again when some document changes, as those of the tests beside this one do.
+  await page.waitForTimeout(2_500);
+  expect(asked).toBe(1);
   await expect(page.getByRole("button", { name: "Check again" })).toHaveCount(
     0,
   );

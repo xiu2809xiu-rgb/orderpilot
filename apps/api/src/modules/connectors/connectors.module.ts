@@ -11,6 +11,10 @@ import {
   type ConnectorSettings,
 } from "./connector-settings.js";
 import { SYSTEM_CONNECTOR } from "./system-connector.token.js";
+import {
+  CONNECTOR_WRITE_SETTINGS,
+  type ConnectorWriteSettings,
+} from "./writes/connector-write-settings.js";
 
 /** What the Business Central source still reads from the synthetic set, said once at start. */
 export const STILL_SYNTHETIC_WARNING =
@@ -44,7 +48,15 @@ export function connectorSettingsOf(config: AppConfig): ConnectorSettings {
         return new ConnectorFactory().create(settings, { source });
       },
     },
+    {
+      // The composition root hands the write path its setting, since nothing else here may read the config.
+      provide: CONNECTOR_WRITE_SETTINGS,
+      inject: [AppConfig],
+      useFactory: (config: AppConfig): ConnectorWriteSettings => ({
+        approvalMinutes: config.connectors.writeApprovalMinutes,
+      }),
+    },
   ],
-  exports: [SYSTEM_CONNECTOR],
+  exports: [SYSTEM_CONNECTOR, CONNECTOR_WRITE_SETTINGS],
 })
 export class ConnectorsModule {}

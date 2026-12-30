@@ -5,7 +5,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/kit/Alert";
-import { Button } from "@/components/ui/button";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
 import { TraceLine } from "./TraceLine";
 
@@ -61,18 +61,16 @@ export function ReadingFailed({
       ) : null}
       {document.canRetry ? (
         <AlertAction>
-          <Button
+          <ProgressButton
             type="button"
             variant="outline"
             size="sm"
-            disabled={retrying}
+            progress={retrying ? "working" : "idle"}
             onClick={onRetry}
             className="pointer-coarse:h-11"
           >
-            {retrying
-              ? t("readText.failed.retrying")
-              : t("readText.failed.retry")}
-          </Button>
+            {t("readText.failed.retry")}
+          </ProgressButton>
         </AlertAction>
       ) : (
         <AlertDescription>{t("readText.failed.noMore")}</AlertDescription>

@@ -50,6 +50,43 @@ describe("toast", () => {
     expect(assertive()).toBeEmptyDOMElement();
   });
 
+  it("takes room in the corner only while there is a message", () => {
+    render(<Toaster />);
+    const corner = screen.getByRole("region", { name: "Messages" });
+    expect(corner).toHaveClass("size-px");
+    act(() => {
+      toast.done("Saved");
+    });
+    expect(corner).not.toHaveClass("size-px");
+  });
+
+  it("draws a tick for what is done, and none for what failed", () => {
+    render(<Toaster />);
+    act(() => {
+      toast.done("Saved");
+      toast.failed("The change was not saved");
+    });
+    expect(polite().querySelector(".toast-tick")).not.toBeNull();
+    expect(assertive().querySelector("svg")).not.toBeNull();
+    expect(assertive().querySelector(".toast-tick")).toBeNull();
+  });
+
+  it("stands level with its close button, or at its first line when it says more", () => {
+    render(<Toaster />);
+    act(() => {
+      toast.done("Saved");
+    });
+    const card = () => must(must(polite().querySelector("svg")).parentElement);
+    expect(card()).toHaveClass("items-center");
+    expect(card().querySelector("svg")).not.toHaveClass("mt-0.5");
+    act(() => {
+      useToastStore.setState({ items: [] });
+      toast.done("Saved", { description: "The customer is told next" });
+    });
+    expect(card()).toHaveClass("items-start");
+    expect(card().querySelector("svg")).toHaveClass("mt-0.5");
+  });
+
   it("leaves on its own after a few seconds", () => {
     vi.useFakeTimers();
     render(<Toaster />);

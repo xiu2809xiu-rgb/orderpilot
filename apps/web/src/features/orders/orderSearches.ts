@@ -1,10 +1,12 @@
-import type { CustomerRow, ItemRow } from "@orderpilot/shared";
+import type { CustomerRow, ItemRow, VendorRow } from "@orderpilot/shared";
 import type { ItemOption, ItemSearch } from "@/components/lines-grid";
 import type { LookupOption, LookupSearch } from "@/components/form";
 import {
   masterDataCustomers,
   masterDataItems,
+  masterDataVendors,
 } from "@/lib/api/generated/endpoints/master-data/master-data";
+import { onForgetKeptLists } from "@/lib/keptLists";
 import { useSessionStore } from "@/stores/session";
 import { closeNames } from "@orderpilot/shared";
 
@@ -19,18 +21,6 @@ const PAGE = 200;
 const MAX_PAGES = 5;
 /** The guesses are read from a copy of the list kept for a minute. */
 const KEEP_MS = 60_000;
-
-/** Each kept list registers a function that forgets its own copy. */
-const forgetters: (() => void)[] = [];
-
-/**
- * Forgets the lists kept for the possible matches. The kept copy outlives a
- * query-client reset, so a change of role, which resets the client, calls this
- * too, and the next search asks the server as the new role.
- */
-export function forgetKeptLists(): void {
-  for (const forget of forgetters) forget();
-}
 
 /** Who a kept copy was read for: a sign-out and a new sign-in change it. */
 function viewerNow(): string | null {
@@ -69,7 +59,7 @@ function wholeList<Row, Kept>(
   keep: (row: Row) => Kept,
 ): (signal: AbortSignal) => Promise<readonly Kept[]> {
   let kept: Copy<Kept> | null = null;
-  forgetters.push(() => {
+  onForgetKeptLists(() => {
     kept = null;
   });
   return async (signal) => {
@@ -89,6 +79,10 @@ function wholeList<Row, Kept>(
 const everyCustomer = wholeList(
   async (page, signal) => masterDataCustomers({ page, pageSize: PAGE }, signal),
   customerOption,
+);
+const everyVendor = wholeList(
+  async (page, signal) => masterDataVendors({ page, pageSize: PAGE }, signal),
+  vendorOption,
 );
 const everyItem = wholeList(
   async (page, signal) => masterDataItems({ page, pageSize: PAGE }, signal),
@@ -141,6 +135,27 @@ export const searchCustomers: LookupSearch = async (query, signal) => {
   return withPossible(query, data.map(customerOption), () =>
     everyCustomer(signal),
   );
+};
+
+/** A vendor's number and name. Its balance is masked by role, so it is never kept. */
+function vendorOption(vendor: VendorRow): LookupOption {
+  return {
+    number: vendor.no,
+    name: vendor.name,
+    detail: vendor.currencyCode,
+  };
+}
+
+/**
+ * Vendors by number or name, as customers are searched: the number is what is
+ * picked, and a name that is close to the typed one is a possible match.
+ */
+export const searchVendors: LookupSearch = async (query, signal) => {
+  const { data } = await masterDataVendors(
+    { search: query, pageSize: RESULTS },
+    signal,
+  );
+  return withPossible(query, data.map(vendorOption), () => everyVendor(signal));
 };
 
 /**

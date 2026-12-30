@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { PanelEntryRow } from "@/app/shell/PanelEntryRow";
 import i18n from "@/i18n";
 import {
   getWorkflowsInboxTasksMockHandler,
@@ -12,7 +13,10 @@ import {
 } from "@/lib/api/generated/endpoints/workflows/workflows.msw";
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
+import { headBlocks } from "@/test/headBlocks";
+import { holdBack } from "@/test/holdBack";
 import { server } from "@/test/server";
+import workflows from "./index";
 import { renderWorkflowPage } from "./render";
 import WorkflowsPage from "./WorkflowsPage";
 
@@ -40,16 +44,50 @@ const SPR_TASK = {
   overdue: false,
 } as const;
 
-function page(data: unknown[]) {
+/** The tasks of stored orders, and how many samples the server says it left out. */
+function page(data: unknown[], samples = 0, total = data.length) {
   return getWorkflowsMyTasksResponseMock({
+    data: data as never,
+    meta: { page: 1, pageSize: 100, total, samples, mock: false },
+  });
+}
+
+/** Another role's inbox, with no samples beside its tasks. */
+function theirs(data: unknown[]) {
+  return getWorkflowsInboxTasksResponseMock({
     data: data as never,
     meta: {
       page: 1,
-      pageSize: 25,
+      pageSize: 100,
       total: data.length,
-      mock: true,
+      samples: 0,
+      mock: false,
     },
   });
+}
+
+/** Answers as the server does: the stored orders' tasks and the samples' are two lists. */
+function serveBoth(stored: unknown[], samples: unknown[]) {
+  const asked: string[] = [];
+  server.use(
+    getWorkflowsMyTasksMockHandler(({ request }) => {
+      const source = new URL(request.url).searchParams.get("source") ?? "both";
+      asked.push(source);
+      return source === "sample"
+        ? getWorkflowsMyTasksResponseMock({
+            data: samples as never,
+            meta: {
+              page: 1,
+              pageSize: 100,
+              total: samples.length,
+              samples: samples.length,
+              mock: true,
+            },
+          })
+        : page(stored, samples.length);
+    }),
+  );
+  return asked;
 }
 
 function handed(data: unknown[]) {
@@ -59,6 +97,7 @@ function handed(data: unknown[]) {
   });
 }
 
+const HANDED_ID = "00000000-0000-4000-8000-000000000009";
 const HANDED_TASK = {
   ...SPR_TASK,
   handedOver: { reason: "passed-on", fromName: "Rachel Goh", canAct: true },
@@ -82,7 +121,13 @@ const HIDDEN_PRICE = {
 } as const;
 
 function open(
-  role: "APPROVER" | "WAREHOUSE" | "LOGISTICS" | "MANAGEMENT",
+  role:
+    | "APPROVER"
+    | "WAREHOUSE"
+    | "LOGISTICS"
+    | "MANAGEMENT"
+    | "PRODUCT_MANAGER"
+    | "SUPPORT",
   route = "/",
 ) {
   return renderWorkflowPage(<WorkflowsPage />, { role, route, path: "/" });
@@ -90,39 +135,128 @@ function open(
 
 describe("the task inbox", () => {
   beforeAll(async () => {
-    await i18n.loadNamespaces(["workflows", "components"]);
+    await i18n.loadNamespaces(["workflows", "directions-home", "components"]);
   });
 
   beforeEach(() => {
     server.use(getWorkflowsHandedToMeMockHandler(handed([])));
   });
 
-  it("lists the caller's tasks with both record numbers and the mock labels", async () => {
+  it("lists the caller's tasks with both record numbers and the synthetic label", async () => {
     server.use(getWorkflowsMyTasksMockHandler(page([SPR_TASK, TASK])));
     const { container } = open("APPROVER");
+    expect(await screen.findByText("Approve the SPR")).toBeInTheDocument();
+    // Worded as Home words the task, not with the sample data's own title (#290).
     expect(
-      await screen.findByText(
-        "Approve or reject the stock purchase requisition",
-      ),
-    ).toBeInTheDocument();
+      screen.queryByText("Approve or reject the stock purchase requisition"),
+    ).toBeNull();
     expect(screen.getByText("SPR-20261102-0002")).toBeInTheDocument();
     // A compact row: no "none yet" filler while Business Central has no number.
     expect(screen.queryByText(/none yet/)).toBeNull();
-    expect(screen.getByText("Mock")).toBeInTheDocument();
+    // These tasks are real rows on synthetic orders: nothing here is mock.
     expect(screen.getByText("Synthetic demo data")).toBeInTheDocument();
+    expect(screen.queryByText("Mock")).toBeNull();
     expect(screen.getByText("Overdue")).toBeInTheDocument();
-    // One pill holds both labels, and the count is in the title row.
-    expect(
-      screen.getByRole("group", { name: "Mock, Synthetic demo data" }),
-    ).toBeVisible();
+    // The count is in the title row, and there are no samples to name.
     const title = screen.getByRole("heading", { level: 1 }).parentElement;
     if (!title) throw new Error("the heading has no title row");
     expect(within(title).getByText("2 records")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open request/ })).toHaveAttribute(
+    expect(within(title).queryByText(/sample/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Samples" })).toBeNull();
+    expect(screen.getByRole("link", { name: /Review/ })).toHaveAttribute(
       "href",
       "/workflows/sprs/SPR-20261102-0002",
     );
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("keeps the place of its numbers and its label until the tasks are there", async () => {
+    server.use(getWorkflowsMyTasksMockHandler(page([TASK], 3)));
+    const letGo = holdBack("*/api/v1/workflows/*");
+    open("LOGISTICS");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "My tasks" }),
+    ).toBeVisible();
+    // The count, the samples, and the label of a stored order's tasks.
+    expect(headBlocks()).toHaveLength(3);
+    expect(headBlocks().at(-1)?.textContent).toBe("Synthetic demo data");
+    letGo();
+    expect(await screen.findByText("1 record")).toBeInTheDocument();
+    expect(headBlocks()).toEqual([]);
+  });
+
+  it("puts the samples under their own heading, and counts only the stored orders' tasks (#703)", async () => {
+    serveBoth([SPR_TASK], [TASK, { ...TASK, id: HANDED_ID }]);
+    const { container } = open("APPROVER");
+    const samples = await screen.findByRole("region", { name: "Samples" });
+    expect(await within(samples).findAllByRole("listitem")).toHaveLength(2);
+    expect(within(samples).getByText("Mock")).toBeVisible();
+    const work = screen.getByRole("region", { name: "Waiting on you" });
+    expect(within(work).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(work).getByText("Approve the SPR")).toBeVisible();
+    const title = screen.getByRole("heading", { level: 1 }).parentElement;
+    if (!title) throw new Error("the heading has no title row");
+    expect(within(title).getByText("1 record")).toBeInTheDocument();
+    expect(within(title).getByText("2 samples")).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("says nothing waits when every task left is a sample's (#703)", async () => {
+    serveBoth([], [TASK]);
+    open("APPROVER");
+    expect(await screen.findByText("No tasks waiting")).toBeVisible();
+    const samples = await screen.findByRole("region", { name: "Samples" });
+    expect(
+      await within(samples).findByText("Add the shipping documents"),
+    ).toBeVisible();
+    expect(screen.getByText("0 records")).toBeInTheDocument();
+    expect(screen.getByText("1 sample")).toBeVisible();
+  });
+
+  it("asks for no samples when the server says there are none (#703)", async () => {
+    const asked = serveBoth([TASK], []);
+    open("APPROVER");
+    await screen.findByText("Add the shipping documents");
+    expect(asked).toEqual(["stored"]);
+  });
+
+  it("says so when more tasks wait than it lists (#703)", async () => {
+    server.use(getWorkflowsMyTasksMockHandler(page([TASK], 0, 130)));
+    open("APPROVER");
+    expect(
+      await screen.findByText("The first 1 of 130 are listed here."),
+    ).toBeVisible();
+    expect(screen.getByText("130 records")).toBeInTheDocument();
+  });
+
+  it("shows the menu's number, and both follow another person's work without a reload (#703)", async () => {
+    // Only the interval is ours to move: the requests keep their real time.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      let waiting: unknown[] = [TASK];
+      server.use(getWorkflowsMyTasksMockHandler(() => page(waiting, 3)));
+      const entry = workflows.menu.find((each) => each.count);
+      if (!entry) throw new Error("the inbox has no menu entry with a count");
+      renderWorkflowPage(
+        <>
+          <PanelEntryRow entry={entry} current collapsed={false} />
+          <WorkflowsPage />
+        </>,
+        { role: "SUPPORT", route: "/", path: "/" },
+      );
+      expect(
+        await screen.findByRole("link", { name: /^My tasks\s*1\s*waiting$/ }),
+      ).toBeVisible();
+      expect(await screen.findByText("1 record")).toBeInTheDocument();
+      waiting = [TASK, SPR_TASK];
+      vi.advanceTimersByTime(30_000);
+      expect(
+        await screen.findByRole("link", { name: /^My tasks\s*2\s*waiting$/ }),
+      ).toBeVisible();
+      expect(await screen.findByText("2 records")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("leads each row with the customer and amount, quietly, with Business Central's number once it exists", async () => {
@@ -146,7 +280,7 @@ describe("the task inbox", () => {
     expect(screen.getByText("USD 4,867.02")).toBeInTheDocument();
     expect(screen.getByText("SPR-1001")).toBeInTheDocument();
     // No row shouts: the page keeps its one primary action for itself.
-    expect(screen.getByRole("link", { name: /Open request/ })).not.toHaveClass(
+    expect(screen.getByRole("link", { name: /Review/ })).not.toHaveClass(
       "bg-primary",
     );
   });
@@ -230,7 +364,7 @@ describe("the task inbox", () => {
         "Rachel Goh passed this on to you, because it is above their limit.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open request/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Review/ })).toHaveAttribute(
       "href",
       "/workflows/sprs/SPR-20261102-0002",
     );
@@ -252,12 +386,7 @@ describe("the task inbox", () => {
           },
         ]),
       ),
-      getWorkflowsInboxTasksMockHandler(
-        getWorkflowsInboxTasksResponseMock({
-          data: [],
-          meta: { page: 1, pageSize: 25, total: 0, mock: true },
-        }),
-      ),
+      getWorkflowsInboxTasksMockHandler(theirs([])),
     );
     open("MANAGEMENT");
     expect(
@@ -289,14 +418,14 @@ describe("the task inbox", () => {
       await screen.findByText(/Your role cannot open or decide this yet/),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: /Open request/ }),
+      screen.queryByRole("link", { name: /Review/ }),
     ).not.toBeInTheDocument();
   });
 
   it("shows nothing extra when nothing has been handed over", async () => {
     server.use(getWorkflowsMyTasksMockHandler(page([TASK])));
     open("APPROVER");
-    await screen.findByText("Add the air waybill");
+    await screen.findByText("Add the shipping documents");
     expect(screen.queryByText("Waiting for you")).not.toBeInTheDocument();
   });
 
@@ -313,14 +442,63 @@ describe("the task inbox", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "trace-handed-1",
     );
-    expect(await screen.findByText("Add the air waybill")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Add the shipping documents"),
+    ).toBeInTheDocument();
   });
+
+  it("opens an order's own page, as Home does, and a payment's form on the steps page (#290)", async () => {
+    const PAY = {
+      ...TASK,
+      id: "00000000-0000-4000-8000-000000000003",
+      kind: "CONFIRM_PAYMENT",
+      title: "Confirm the prepayment",
+      assigneeRole: "FINANCE",
+      orderNo: "SO-0009",
+    } as const;
+    server.use(getWorkflowsMyTasksMockHandler(page([TASK, PAY])));
+    open("APPROVER");
+    expect(
+      await screen.findByRole("link", { name: /Open order/ }),
+    ).toHaveAttribute("href", "/orders/SO-0008");
+    expect(
+      screen.getByRole("link", { name: /Enter payment details/ }),
+    ).toHaveAttribute("href", "/workflows/orders/SO-0009");
+  });
+
+  it.each([
+    ["PRODUCT_MANAGER", "CHECK_STOCK", "Check the stock"],
+    ["SUPPORT", "REQUEST_PO_REVISION", "Ask the customer to revise the PO"],
+  ] as const)(
+    "opens the order's steps page from %s's %s task",
+    async (role, kind, title) => {
+      server.use(
+        getWorkflowsMyTasksMockHandler(
+          page([
+            {
+              ...TASK,
+              id: "00000000-0000-4000-8000-000000000031",
+              kind,
+              title,
+              assigneeRole: role,
+              orderNo: "SO-20261215-0003",
+            },
+          ]),
+        ),
+      );
+      open(role);
+      expect(
+        await screen.findByRole("link", { name: /Open order/ }),
+      ).toHaveAttribute("href", "/workflows/orders/SO-20261215-0003");
+    },
+  );
 
   it("gives the warehouse big touch targets", async () => {
     server.use(getWorkflowsMyTasksMockHandler(page([TASK])));
     open("WAREHOUSE");
     const action = await screen.findByRole("link", { name: /Open order/ });
-    expect(action.className).toContain("min-h-14");
+    // 44 px, and full width on a narrow tablet so it is easy to hit.
+    expect(action.className).toContain("min-h-11");
     expect(action.className).toContain("w-full");
     // Bigger, not louder: the page keeps its one primary action for itself.
     expect(action).not.toHaveClass("bg-primary");
@@ -335,11 +513,13 @@ describe("the task inbox", () => {
       ),
     );
     open("APPROVER");
-    await screen.findByText("Add the air waybill");
+    await screen.findByText("Add the shipping documents");
     fireEvent.click(screen.getByRole("switch", { name: "Overdue only" }));
     expect(await screen.findByText("No tasks waiting")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show all tasks" }));
-    expect(await screen.findByText("Add the air waybill")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Add the shipping documents"),
+    ).toBeInTheDocument();
   });
 
   it("shows the error with its trace id and retries", async () => {
@@ -357,7 +537,9 @@ describe("the task inbox", () => {
     open("APPROVER");
     expect(await screen.findByRole("alert")).toHaveTextContent("trace-inbox-1");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Add the air waybill")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Add the shipping documents"),
+    ).toBeInTheDocument();
   });
 
   it("shows permission denied when the server refuses", async () => {
@@ -377,19 +559,11 @@ describe("the task inbox", () => {
     server.use(
       getWorkflowsInboxTasksMockHandler(({ params }) => {
         asked.push(params.role);
-        return getWorkflowsInboxTasksResponseMock({
-          data: [TASK] as never,
-          meta: {
-            page: 1,
-            pageSize: 25,
-            total: 1,
-            mock: true,
-          },
-        });
+        return theirs([TASK]);
       }),
     );
     open("MANAGEMENT", "/?role=LOGISTICS");
-    await screen.findByText("Add the air waybill");
+    await screen.findByText("Add the shipping documents");
     const group = screen.getByRole("group", { name: "Show the inbox of" });
     fireEvent.click(within(group).getByRole("button", { name: "Warehouse" }));
     await screen.findByText("Tasks for Warehouse");
@@ -405,10 +579,7 @@ describe("the task inbox", () => {
       getWorkflowsMyTasksMockHandler(page([SPR_TASK])),
       getWorkflowsInboxTasksMockHandler(({ params }) => {
         asked.push(params.role);
-        return getWorkflowsInboxTasksResponseMock({
-          data: [TASK] as never,
-          meta: { page: 1, pageSize: 25, total: 1, mock: true },
-        });
+        return theirs([TASK]);
       }),
     );
     renderWorkflowPage(<WorkflowsPage />, {
@@ -417,11 +588,7 @@ describe("the task inbox", () => {
       path: "/",
       extraPermissions: ["workflows.inboxes.any"],
     });
-    expect(
-      await screen.findByText(
-        "Approve or reject the stock purchase requisition",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Approve the SPR")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "My tasks" }),
     ).toBeInTheDocument();
@@ -431,7 +598,9 @@ describe("the task inbox", () => {
       within(group).getByRole("button", { name: "Management approver" }),
     ).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(within(group).getByRole("button", { name: "Logistics" }));
-    expect(await screen.findByText("Add the air waybill")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Add the shipping documents"),
+    ).toBeInTheDocument();
     expect(asked).toEqual(["LOGISTICS"]);
   });
 });

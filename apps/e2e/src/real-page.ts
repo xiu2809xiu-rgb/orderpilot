@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { untilQuiet } from "./quiet.js";
 import { takeProblems } from "./watch.js";
 
 /** The headings of the pages that mean "you did not get what you asked for". */
@@ -23,7 +24,7 @@ export async function expectRealPage(page: Page, path?: string): Promise<void> {
     const expected = new URL(path, "http://orderpilot.test").pathname;
     await expect(page).toHaveURL((url) => url.pathname === expected);
   }
-  await page.waitForLoadState("networkidle");
+  await untilQuiet(page);
   const main = page.locator("main");
   await expect(main).toBeVisible();
   await expect

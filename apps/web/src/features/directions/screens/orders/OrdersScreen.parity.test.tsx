@@ -14,12 +14,16 @@ import {
 import { useGlobalShortcuts } from "@/app/shell/shortcuts";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
+import { choose } from "@/test/choose";
 import { sessionFor } from "@/test/fixtures";
 import OrdersScreen from "./OrdersScreen";
 import {
   loadNamespaces,
   nth,
+  openFilters,
+  pressFold,
   renderAt,
+  showOrders,
   SPECS,
   stubApi,
   type OrderSpec,
@@ -149,8 +153,10 @@ describe("the Orders workspace keeps what the old list gave", () => {
     const user = userEvent.setup();
     open();
     await bodyRows();
-    await user.click(screen.getByRole("button", { name: "Columns" }));
+    await openFilters(user);
+    await pressFold(user, "Columns");
     await user.click(screen.getByRole("checkbox", { name: "Stock" }));
+    await showOrders(user);
     expect(await screen.findByText("Short 6")).toBeVisible();
     // On the screen itself, not only in a tooltip a keyboard cannot reach.
     expect(screen.getByText("I-0190 and 2 more")).toBeVisible();
@@ -198,8 +204,10 @@ describe("the Orders workspace keeps what the old list gave", () => {
     await waitFor(() => {
       expect(here()).toContain("dir=desc");
     });
-    await user.click(screen.getByRole("button", { name: "Columns" }));
+    await openFilters(user);
+    await pressFold(user, "Columns");
     await user.click(screen.getByRole("checkbox", { name: "Entry" }));
+    await showOrders(user);
     await user.click(sortButton("Entry"));
     await waitFor(() => {
       expect(here()).toContain("sort=entry&dir=asc");
@@ -212,7 +220,7 @@ describe("the Orders workspace keeps what the old list gave", () => {
     ]);
   });
 
-  it("sorts by the ship date from the Sort menu: it folds under the order number at every width, so it never draws a header of its own to click", async () => {
+  it("sorts by the ship date from the Filters panel: it folds under the order number at every width, so it never draws a header of its own to click", async () => {
     stubApi();
     const user = userEvent.setup();
     open();
@@ -220,8 +228,9 @@ describe("the Orders workspace keeps what the old list gave", () => {
     expect(
       screen.queryByRole("columnheader", { name: "Ship date" }),
     ).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Sort" }));
-    await user.click(screen.getByRole("menuitem", { name: "Ship date" }));
+    await openFilters(user);
+    await user.click(screen.getByRole("combobox", { name: "Sort by" }));
+    await user.click(await screen.findByRole("option", { name: "Ship date" }));
     await waitFor(() => {
       expect(here()).toContain("sort=shipmentDate&dir=asc");
     });
@@ -237,7 +246,7 @@ describe("the Orders workspace keeps what the old list gave", () => {
     expect(await screen.findByText("Showing 26 to 30 of 30")).toBeVisible();
     expect(here()).toContain("page=2");
     expect(await bodyRows()).toHaveLength(5);
-    await user.selectOptions(screen.getByLabelText("Rows per page"), "10");
+    await choose(user, screen.getByLabelText("Rows per page"), "10");
     await waitFor(() => {
       expect(here()).toContain("size=10");
     });
@@ -306,7 +315,7 @@ describe("the Orders workspace keeps what the old list gave", () => {
     expect(screen.getByText("I-0190 and 2 more")).toBeVisible();
   });
 
-  it("shows the entry state and what is short in the side peek of an order entered here", async () => {
+  it("shows the entry state and what is short in the side panel of an order entered here", async () => {
     stubApi({ specs: [nth(SPECS, 0), draft] });
     const user = userEvent.setup();
     open();
@@ -315,9 +324,10 @@ describe("the Orders workspace keeps what the old list gave", () => {
     if (!row) throw new Error("no row");
     await user.click(within(row).getByText("Alpha Traders"));
     const peek = await screen.findByRole("dialog");
-    expect(within(peek).getByText("Draft")).toBeVisible();
-    expect(within(peek).getByText("Short 6")).toBeVisible();
-    expect(within(peek).getByText("I-0190 and 2 more")).toBeVisible();
+    expect(peek).toHaveAccessibleDescription("Draft, not submitted yet");
+    expect(
+      within(peek).getByText("Short by 6 of I-0190 and 2 more items"),
+    ).toBeVisible();
   });
 
   it("filters by customer, picked by number from the orders' own customers", async () => {
@@ -325,10 +335,12 @@ describe("the Orders workspace keeps what the old list gave", () => {
     const user = userEvent.setup();
     open();
     await bodyRows();
+    await openFilters(user);
     await user.click(screen.getByRole("combobox", { name: "Customer" }));
     await user.click(
       await screen.findByRole("option", { name: /Beta Stores/ }),
     );
+    await showOrders(user);
     expect(orderNos(await bodyRows())).toEqual(["SO-0002"]);
     expect(here()).toContain("customer=C-0002");
   });
@@ -346,15 +358,18 @@ describe("the Orders workspace keeps what the old list gave", () => {
     expect(orderNos(await bodyRows())).toEqual(["SO-0003"]);
   });
 
-  it("offers More (Export and Print), Saved views and Columns, beside the table", async () => {
+  it("offers More (Export and Print) beside the table, and Saved views and Columns in the Filters panel", async () => {
     stubApi();
+    const user = userEvent.setup();
     open();
     await bodyRows();
-    for (const name of ["More", "Saved views", "Columns"]) {
-      expect(screen.getByRole("button", { name })).toBeVisible();
-    }
+    expect(screen.getByRole("button", { name: "More" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
+    const panel = await openFilters(user);
+    for (const line of ["Columns", "Saved views"]) {
+      expect(within(panel).getByText(line)).toBeVisible();
+    }
   });
 
   it("keeps More open to the keyboard but its items blocked, with the reason, until the orders have arrived", async () => {
@@ -383,6 +398,8 @@ describe("the Orders workspace keeps what the old list gave", () => {
         "aria-disabled",
       );
     }
+    // They take every order the filters show, on whichever page it stands.
+    expect(screen.queryByText(/rows on this page/)).toBeNull();
   });
 
   it("hides More while a row is ticked, because the floating bar takes Export and Print over", async () => {
@@ -408,7 +425,7 @@ describe("the Orders workspace keeps what the old list gave", () => {
     const user = userEvent.setup();
     open("/orders?source=stored");
     expect(await screen.findByText("No results match")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(await bodyRows()).toHaveLength(SPECS.length);
   });
 

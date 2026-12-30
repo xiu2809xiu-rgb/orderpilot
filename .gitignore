@@ -22,6 +22,9 @@ blob-report/
 coverage/
 playwright-report/
 test-results/
+# The pictures of one run (apps/e2e, ADR 0107). The ones a pull request shows are
+# copied to docs/design/screenshots/.
+pictures-out/
 # Each role's signed-in session for one end-to-end run (apps/e2e). Real
 # session cookies, even if short-lived and synthetic.
 .auth/

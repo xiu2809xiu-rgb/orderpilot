@@ -17,8 +17,8 @@ const TABS = [
 /**
  * Area 4's monitoring base: real AI usage, and labelled mock observability
  * and clickstream. The tab lives in the address bar, as on the governance
- * page, so a refresh or a shared link opens the same tab, and the AI use tile
- * can open the one it means (?tab=aiUsage).
+ * page, so a refresh or a shared link opens the same tab, and the AI use
+ * action of Ctrl+K can open the one it means (?tab=aiUsage).
  */
 export default function MonitoringPage() {
   const { t } = useTranslation("monitoring");

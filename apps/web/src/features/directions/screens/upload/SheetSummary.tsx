@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
+import { BlockLines } from "@/components/common/BlockLines";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useDocumentsPages } from "@/lib/api/generated/endpoints/documents/documents";
 
 /**
@@ -8,14 +8,18 @@ import { useDocumentsPages } from "@/lib/api/generated/endpoints/documents/docum
  * sheet has no page to show. Each sheet is its size in rows and columns and
  * how many cells hold text; the pages route says where each cell is and never
  * what it holds, as it does for a PDF. For a sheet the page's width is its
- * columns and its height its rows (ADR 0082).
+ * columns and its height its rows (ADR 0082). How many sheets there are is
+ * known before that, so each has its line from the start.
  */
 export function SheetSummary({
   documentId,
   name,
+  sheets,
 }: {
   documentId: string;
   name: string;
+  /** How many there are, from the document's own counts. */
+  sheets: number;
 }) {
   const { t } = useTranslation("directions-intake");
   const pages = useDocumentsPages(documentId);
@@ -39,11 +43,11 @@ export function SheetSummary({
   }
   if (!pages.data) {
     return (
-      <Skeleton
-        role="status"
-        aria-label={t("sheetView.loading")}
-        className="h-16 w-full"
-      />
+      <div role="status" aria-label={t("sheetView.loading")}>
+        <BlockLines
+          lines={Array.from({ length: sheets }, () => "h-5 w-72 max-w-full")}
+        />
+      </div>
     );
   }
   return (

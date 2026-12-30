@@ -12,8 +12,8 @@ import { CopyButton } from "@/components/common/CopyButton";
 import { Button } from "@/components/ui/button";
 import { traceIdOf } from "@/lib/api/errors";
 import { reportWebError } from "@/lib/monitoring/sentry";
-import { Brand } from "../shell/Brand";
 import { useInShell } from "../shell/inShell";
+import { BarePage } from "./BarePage";
 import { StatusPage } from "./StatusPage";
 
 /**
@@ -67,19 +67,7 @@ export function CrashView({ error }: { error: unknown }) {
       </p>
     </StatusPage>
   );
-  if (inShell) return page;
-  return (
-    <main
-      id="main"
-      tabIndex={-1}
-      className="mx-auto max-w-3xl p-6 outline-none"
-    >
-      <div className="mb-8">
-        <Brand collapsed={false} />
-      </div>
-      {page}
-    </main>
-  );
+  return inShell ? page : <BarePage>{page}</BarePage>;
 }
 
 /** The router's errorElement. */

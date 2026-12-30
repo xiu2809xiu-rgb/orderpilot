@@ -10,6 +10,10 @@ const home: SmokePage = { path: "/", name: "Home" };
 const workflows: SmokePage = { path: "/workflows", name: "Workflows" };
 const orders: SmokePage = { path: "/orders", name: "Orders" };
 const newOrder: SmokePage = { path: "/orders/new", name: "New order" };
+const reminders: SmokePage = {
+  path: "/workflows/reminders",
+  name: "Reminders",
+};
 
 /**
  * Each role's home page and its main pages, in the order the smoke test
@@ -38,6 +42,12 @@ export const SMOKE_PAGES: Readonly<Record<Role, readonly SmokePage[]>> = {
     orders,
   ],
   LOGISTICS: [home, workflows, orders],
-  MANAGEMENT: [home, { path: "/insights", name: "Insights" }, orders],
+  // Reminders is opened as Management, which may choose an inbox: its page has every part.
+  MANAGEMENT: [
+    home,
+    { path: "/insights", name: "Insights" },
+    orders,
+    reminders,
+  ],
   AUDITOR: [home, { path: "/audit", name: "Audit" }, orders],
 };

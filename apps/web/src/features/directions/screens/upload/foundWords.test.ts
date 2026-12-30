@@ -4,8 +4,6 @@ import {
   DOCUMENT_FAILED_REASONS,
   DOCUMENT_FIELD_REASONS,
   DOCUMENT_REFUSED_REASONS,
-  DOCUMENT_STEP_KEYS,
-  DOCUMENT_STEP_STATES,
   DOCUMENT_UNSUPPORTED_REASONS,
   DOCUMENT_FIELD_KEYS,
 } from "@orderpilot/shared";
@@ -13,6 +11,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { nameKey, lowering } from "./foundFields";
 import { foundField } from "./fieldsHarness";
+import type { DocumentWait } from "./readingWait";
 
 beforeAll(async () => {
   await i18n.loadNamespaces(["directions-intake"]);
@@ -57,12 +56,17 @@ describe("every thing the page names has a word", () => {
     expect(word(`readText.refused.${code}`)).not.toBe("");
   });
 
-  it.each(DOCUMENT_STEP_KEYS)("the step %s", (key) => {
-    expect(word(`readText.steps.${key}`)).not.toBe("");
-  });
-
-  it.each(DOCUMENT_STEP_STATES)("the step state %s", (state) => {
-    expect(word(`readText.states.${state}`)).not.toBe("");
+  it.each([
+    "send",
+    "store",
+    "turn",
+    "text",
+    "picture",
+    "pages",
+    "type",
+    "fields",
+  ] satisfies DocumentWait["doing"][])("the wait %s", (doing) => {
+    expect(word(`wait.now.${doing}`)).not.toBe("");
   });
 
   it("gives each field key its own word, so that two fields are never named alike", () => {

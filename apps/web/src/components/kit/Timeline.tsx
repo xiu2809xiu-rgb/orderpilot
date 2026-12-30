@@ -8,9 +8,8 @@ const ItemContext = createContext(false);
 /**
  * A vertical record of things that happened, newest or oldest first as the
  * caller orders them. `value` is how many entries are done (filled): the
- * rest are still to come. It is My timeline's skeleton and an order's
- * activity. The parts are ReUI's: item, indicator, separator, header, title,
- * date and content.
+ * rest are still to come. An order's activity is drawn with it. The parts are
+ * ReUI's: item, indicator, separator, header, title, date and content.
  */
 export function Timeline({
   value = 0,

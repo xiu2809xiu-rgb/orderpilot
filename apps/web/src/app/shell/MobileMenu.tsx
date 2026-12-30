@@ -34,7 +34,7 @@ export function MobileMenu() {
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="w-72 gap-0 border-[var(--panel-border)] bg-popover p-0 text-popover-foreground"
+        className="w-80 max-w-[85vw] gap-0 border-[var(--panel-border)] bg-popover p-0 text-popover-foreground"
       >
         <SheetHeader className="sr-only">
           <SheetTitle>{t("shell.mobileNavTitle")}</SheetTitle>

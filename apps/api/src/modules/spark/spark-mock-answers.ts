@@ -11,6 +11,7 @@ import {
   type Price,
   type StockResult,
 } from "./tools/spark-tool-results.js";
+import type { OfAnItem } from "./spark-mock-questions.js";
 
 // The sentences the offline mock says. Each is built from the result a tool
 // gave, read back through the schema the tool wrote it with, and never from a
@@ -19,10 +20,13 @@ import {
 // tool returned and says plainly when there is nothing to state.
 
 export const SPARK_CANNOT_REPLY =
-  "I can look up the stock of an item, find orders, and read one order. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
+  "I can look up the stock of an item, find orders, read one order, and say how something is done here. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
 /** The same, for a person who is also offered the two tools that read their own uploads (ADR 0092). */
 export const SPARK_CANNOT_REPLY_WITH_UPLOADS =
-  "I can look up the stock of an item, find orders, read one order, and read your own uploads. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
+  "I can look up the stock of an item, find orders, read one order, read your own uploads, and say how something is done here. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
+/** What it can do is what it was offered: a role that may not upload is not told of uploads. */
+export const cannotReply = (uploads: boolean): string =>
+  uploads ? SPARK_CANNOT_REPLY_WITH_UPLOADS : SPARK_CANNOT_REPLY;
 export const SPARK_REFUSED_REPLY =
   "I could not look that up for you, so I have no answer to give. I do not guess.";
 export const SPARK_UNREADABLE_REPLY =
@@ -36,10 +40,15 @@ function plain(value: string): string {
     : value;
 }
 
+/** "5,000 USD" and "7,960.80 USD": an amount has two digits of cents or none. */
 function moneyOf(price: Price): string {
-  return "hidden" in price
-    ? "hidden for your role"
-    : `${plain(price.value)} ${price.currency}`;
+  if ("hidden" in price) return "hidden for your role";
+  const cents = Number.isInteger(Number(price.value)) ? 0 : 2;
+  const amount = Number(price.value).toLocaleString("en-US", {
+    minimumFractionDigits: cents,
+    maximumFractionDigits: cents,
+  });
+  return `${amount} ${price.currency}`;
 }
 
 /**
@@ -60,15 +69,15 @@ export function unfenced(output: string): unknown {
   }
 }
 
+type FoundItem = Extract<StockResult, { found: true }>["items"][number];
+
 /**
  * One item as a few lines of the markdown the web draws (ADR 0091). Its
  * "on hand" stays in one run of text with its figure beside it, so a person
  * and a test read the same words. The item number is written as the tool
  * returned it, so the web can link it to the item.
  */
-function itemSentence(
-  item: Extract<StockResult, { found: true }>["items"][number],
-): string {
+function itemSentence(item: FoundItem): string {
   return [
     `${item.description} (${item.itemNo}, part ${item.partNumber}):`,
     `- **${plain(item.onHand)}** on hand`,
@@ -77,7 +86,21 @@ function itemSentence(
   ].join("\n");
 }
 
-export function stockSentenceOf(data: unknown): string {
+/** Asked what an item costs, its price is the answer, and how many there are is not. */
+const priceSentence = ({ description, itemNo, unitPrice }: FoundItem): string =>
+  `${description} (${itemNo}): the unit price is **${moneyOf(unitPrice)}**.`;
+
+const SENTENCE_OF: Readonly<Record<OfAnItem, (item: FoundItem) => string>> = {
+  stock: itemSentence,
+  price: priceSentence,
+  both: (item) =>
+    `${itemSentence(item)}\n- The unit price is **${moneyOf(item.unitPrice)}**.`,
+};
+
+export function stockSentenceOf(
+  data: unknown,
+  asked: OfAnItem = "stock",
+): string {
   const parsed = stockResultSchema.safeParse(data);
   if (!parsed.success) return SPARK_UNREADABLE_REPLY;
   const result: StockResult = parsed.data;
@@ -86,7 +109,8 @@ export function stockSentenceOf(data: unknown): string {
     result.items.length === 1
       ? "One item matches. "
       : `${String(result.matched)} items match${result.matched > result.items.length ? `; these are the first ${String(result.items.length)}` : ""}. `;
-  return `${head.trim()}\n\n${result.items.map(itemSentence).join("\n\n")}`;
+  const sentences = result.items.map(SENTENCE_OF[asked]);
+  return `${head.trim()}\n\n${sentences.join("\n\n")}`;
 }
 
 function orderRowSentence(

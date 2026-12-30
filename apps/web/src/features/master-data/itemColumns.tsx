@@ -5,7 +5,7 @@ import { formatQuantity } from "@/lib/format";
 import type { MaskReason } from "@/components/common";
 import { RecordLink } from "@/components/common";
 import { MaskedColumnHeader } from "./MaskedColumnHeader";
-import { AvailabilityBadge, MaskedMoney, QuietDash } from "./pieces";
+import { amountOf, AvailabilityBadge, MaskedMoney, QuietDash } from "./pieces";
 import { StockRule } from "./StockRule";
 
 export const ITEM_SORTABLE = [
@@ -62,7 +62,7 @@ export function itemColumns(
       // Capped so that the list fits a laptop screen; the full text is
       // on the item's page and in the export.
       cell: (row) => (
-        <span className="block max-w-40 truncate" title={row.description}>
+        <span className="block max-w-64 truncate" title={row.description}>
           {row.description}
         </span>
       ),
@@ -70,10 +70,66 @@ export function itemColumns(
       sortable: true,
     },
     {
+      // Third, so that a phone shows it in the row's first cell.
+      id: "availability",
+      header: t("items.columns.availability"),
+      // Where the mark is, so is the rule that gives it.
+      headerContent: (
+        <span className="inline-flex items-center gap-1">
+          {t("items.columns.availability")}
+          <StockRule />
+        </span>
+      ),
+      cell: (row) => <AvailabilityBadge availability={row.availability} />,
+      exportValue: (row) => t(`availability.${row.availability}`),
+    },
+    {
+      id: "availableStock",
+      header: t("items.columns.availableStock"),
+      cell: (row) => formatQuantity(row.availableStock),
+      exportValue: (row) => Number(row.availableStock),
+      kind: "number",
+      sortable: true,
+    },
+    quantity("inventory", t("items.columns.inventory")),
+    {
       id: "partNumber",
       header: t("items.columns.partNumber"),
       cell: (row) => <span className="font-mono">{row.partNumber}</span>,
       exportValue: (row) => row.partNumber,
+    },
+    {
+      id: "unitPrice",
+      header: t("items.columns.unitPrice"),
+      headerContent: priceReason ? (
+        <MaskedColumnHeader
+          label={t("items.columns.unitPrice")}
+          reason={priceReason}
+        />
+      ) : undefined,
+      cell: (row) =>
+        priceReason ? <QuietDash /> : <MaskedMoney field={row.unitPrice} />,
+      // With its currency, as on screen: no column says it.
+      exportValue: (row) => amountOf(row.unitPrice) ?? t("table.hidden"),
+      kind: "money",
+      sortable: !priceHidden,
+    },
+    {
+      id: "vendor",
+      header: t("items.columns.vendor"),
+      cell: (row) => (
+        <RecordLink
+          to={`/master-data/vendors/${row.vendorNo}`}
+          className="block max-w-32 truncate underline-offset-4 hover:underline"
+          title={row.vendorName}
+        >
+          {row.vendorName}
+        </RecordLink>
+      ),
+      exportValue: (row) => `${row.vendorNo} ${row.vendorName}`,
+      // The vendor filter and the item's page say it, and without it the
+      // descriptions have room.
+      defaultHidden: true,
     },
     {
       id: "brand",
@@ -92,9 +148,7 @@ export function itemColumns(
       // The category filter already says it; Columns brings it back.
       defaultHidden: true,
     },
-    quantity("inventory", t("items.columns.inventory")),
-    // Shown on request: Available already nets them, and hiding them lets the
-    // vendor column fit a laptop screen.
+    // Shown on request: Available already nets them.
     {
       ...quantity("qtyOnSalesOrder", t("items.columns.qtyOnSalesOrder")),
       defaultHidden: true,
@@ -102,56 +156,6 @@ export function itemColumns(
     {
       ...quantity("qtyOnPurchOrder", t("items.columns.qtyOnPurchOrder")),
       defaultHidden: true,
-    },
-    {
-      id: "availableStock",
-      header: t("items.columns.availableStock"),
-      cell: (row) => formatQuantity(row.availableStock),
-      exportValue: (row) => Number(row.availableStock),
-      kind: "number",
-      sortable: true,
-    },
-    {
-      id: "availability",
-      header: t("items.columns.availability"),
-      // Where the mark is, so is the rule that gives it.
-      headerContent: (
-        <span className="inline-flex items-center gap-1">
-          {t("items.columns.availability")}
-          <StockRule />
-        </span>
-      ),
-      cell: (row) => <AvailabilityBadge availability={row.availability} />,
-      exportValue: (row) => t(`availability.${row.availability}`),
-    },
-    {
-      id: "unitPrice",
-      header: t("items.columns.unitPrice"),
-      headerContent: priceReason ? (
-        <MaskedColumnHeader
-          label={t("items.columns.unitPrice")}
-          reason={priceReason}
-        />
-      ) : undefined,
-      cell: (row) =>
-        priceReason ? <QuietDash /> : <MaskedMoney field={row.unitPrice} />,
-      exportValue: (row) => row.unitPrice.value ?? t("table.hidden"),
-      kind: "money",
-      sortable: !priceHidden,
-    },
-    {
-      id: "vendor",
-      header: t("items.columns.vendor"),
-      cell: (row) => (
-        <RecordLink
-          to={`/master-data/vendors/${row.vendorNo}`}
-          className="block max-w-32 truncate underline-offset-4 hover:underline"
-          title={row.vendorName}
-        >
-          {row.vendorName}
-        </RecordLink>
-      ),
-      exportValue: (row) => `${row.vendorNo} ${row.vendorName}`,
     },
   ];
 }

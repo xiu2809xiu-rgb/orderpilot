@@ -1,8 +1,8 @@
 /* Lists of the app, drawn as the Orders workspace draws its own: labelled
    fields, toggle chips, a work card with a sticky head and 40 px rows, quiet
    record links. Plain rules with no layer, so they sit above Tailwind's
-   utilities on the same elements. Repeats .od-field, .od-control, .od-chip,
-   .od-clear, .od-table and .od-foot of orders.css; the toggle chip is in
+   utilities on the same elements. Repeats .od-control, .od-chip, .od-clear,
+   .od-table and .od-foot of orders.css; the toggle chip is in
    components/common/chip.css. */
 
 /* ---- Fields: the label above the control ---- */
@@ -19,63 +19,17 @@
   font-weight: 500;
 }
 
-/* One look for every control of a filter row: a text box, a date, a select. */
-.dt-control,
-.dt-select > select {
+/* One size for every control of a filter row: a text box, a date, a menu. The
+   look is the skin that every field of the app has (ui/controlSkin.ts). */
+.dt-control {
   height: 2.25rem;
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--input);
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--foreground);
   font-size: var(--type-14);
 }
 
-.dt-select {
-  position: relative;
-  display: inline-flex;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.dt-select > select {
-  appearance: none;
-  padding: 0 2rem 0 0.75rem;
-  text-overflow: ellipsis;
-}
-
-.dt-select > select option {
-  background: var(--popover);
-  color: var(--popover-foreground);
-}
-
-.dt-select-mark {
-  position: absolute;
-  top: 50%;
-  right: 0.625rem;
-  width: 1rem;
-  height: 1rem;
-  translate: 0 -50%;
-  color: var(--muted-foreground);
-  pointer-events: none;
-}
-
-.dt-control:focus-visible,
-.dt-select > select:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
-
-/* The page-size select of the foot is a size smaller. */
-.dt-select[data-size="page"] > select {
-  height: 2rem;
-}
-
 @media (pointer: coarse) {
-  .dt-control,
-  .dt-select > select,
-  .dt-select[data-size="page"] > select {
+  .dt-control {
     height: 2.75rem;
   }
 }
@@ -424,10 +378,14 @@
 
   .dt-search,
   .lp-select,
-  .lp-lookup,
-  .dt-panel .dt-select {
+  .lp-lookup {
     width: 100%;
     max-width: none;
+  }
+
+  /* A list without filters has no button beside its search, and the empty column would still cost its gap. */
+  .dt-filters > :first-child:has(+ .dt-tools) {
+    grid-column: 1 / -1;
   }
 
   .dt-panel-toggle {
@@ -450,19 +408,27 @@
     grid-column: 1 / -1;
   }
 
-  /* Four buttons do not fit one row of a 358 px column: two by two reads as one block. */
-  /* Doubled, so the rule wins whichever stylesheet loads last. */
-  .dt-tools.dt-tools,
-  .lp-tools.lp-tools,
-  .lp-bar.lp-bar {
+  /* The actions of a list, two by two: four do not fit one row of a 358 px
+     column. Doubled, so the rule wins whichever stylesheet loads last. */
+  .lp-bar.lp-bar:not(.lp-bar-flat) {
     display: grid;
     width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* The tools share a row: two with a word, and More as its three dots, so that
+     the list starts one row higher. */
+  .dt-tools.dt-tools,
+  .lp-tools.lp-tools {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
   .dt-tools > *,
   .lp-tools > * {
     min-width: 0;
+    flex: 1 1 8.5rem;
   }
 
   .dt-tools button,
@@ -471,61 +437,42 @@
     justify-content: center;
   }
 
+  .dt-tools [data-tool="more"],
+  .lp-tools [data-tool="more"] {
+    position: relative;
+    width: 2.25rem;
+    flex: none;
+    padding: 0;
+  }
+
+  /* Its word is still its name: only the eye loses it. */
+  .dt-tools [data-tool="more"] > span,
+  .lp-tools [data-tool="more"] > span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .lp-filters-end,
   .lp-tools-end {
     grid-column: 1 / -1;
     margin-left: 0;
   }
+}
 
-  /* More alone at the start of a row fills it; a failed export or a print's
-     progress reads across the whole row. */
-  .dt-tools > [data-tool="more"]:nth-child(odd),
-  .lp-tools > [data-tool="more"]:nth-child(odd),
-  .dt-tools > .lp-tool-note,
-  .lp-tools > .lp-tool-note {
-    grid-column: 1 / -1;
+@media (max-width: 47.99rem) and (pointer: coarse) {
+  .dt-tools [data-tool="more"],
+  .lp-tools [data-tool="more"] {
+    width: 2.75rem;
   }
 }
 
 @media (max-width: 47.99rem) {
   .lp-bar > .lp-tools {
     grid-column: 1 / -1;
-  }
-}
-
-/* A page can put its own fields in `filterSlot` (the audit log does, with
-   native selects and its own labels). They take the look of the shared
-   fields without the page changing: the label above, muted and small; the
-   select in the same box as every control of the row. */
-.dt-panel label:not(.dt-field-label) {
-  color: var(--muted-foreground);
-  font-size: var(--type-12);
-  font-weight: 500;
-}
-
-.dt-panel select:not(.dt-select > select) {
-  height: 2.25rem;
-  border: 1px solid var(--input);
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--foreground);
-  font-size: var(--type-14);
-  padding: 0 0.5rem 0 0.75rem;
-}
-
-.dt-panel select:not(.dt-select > select) option {
-  background: var(--popover);
-  color: var(--popover-foreground);
-}
-
-.dt-panel select:not(.dt-select > select):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-@media (pointer: coarse) {
-  .dt-panel select:not(.dt-select > select) {
-    min-height: 2.75rem;
   }
 }
 

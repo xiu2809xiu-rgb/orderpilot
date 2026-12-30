@@ -83,7 +83,7 @@ export const DEFAULT_QUERY: OrdersQuery = {
   pageSize: 25,
 };
 
-/** Every filter off: what Clear all sets. The search, the view and the sort stay as they are unless a caller says. */
+/** Every filter off: what Clear filters sets. The search, the view and the sort stay as they are unless a caller says. */
 export const NO_FILTERS: Partial<OrdersQuery> = {
   customer: null,
   stage: "all",
@@ -378,6 +378,12 @@ export function filterOrders(
   return rows.filter(
     (row) => passes(row, query) && inView(row, query.view, who),
   );
+}
+
+/** How many rows are stored orders, and how many are samples: a count of work never adds the two. */
+export function countSources(rows: readonly OrderRow[]) {
+  const stored = rows.filter((row) => row.source === "stored").length;
+  return { stored, samples: rows.length - stored };
 }
 
 export interface ViewCounts {

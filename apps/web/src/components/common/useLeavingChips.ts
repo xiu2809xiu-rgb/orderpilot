@@ -23,10 +23,12 @@ const GHOST_LIMIT_MS = 400;
  * never changes height while it fades. Under reduced motion there is no ghost
  * and a cleared pill is gone at once.
  */
-export function useLeavingChips<T extends { id: string }>(
+export function useLeavingChips<T extends { id: string; label: string }>(
   chips: readonly T[],
 ): { rows: PillRow<T>[]; done: (id: string) => void } {
-  const key = chips.map((chip) => chip.id).join("|");
+  // The words count too: a pill can be reworded before it goes, and its ghost
+  // must fade with the words it had last.
+  const key = chips.map((chip) => `${chip.id}=${chip.label}`).join("|");
   const [seen, setSeen] = useState({ key, list: chips });
   const [ghosts, setGhosts] = useState<Gone<T>[]>([]);
   if (seen.key !== key) {

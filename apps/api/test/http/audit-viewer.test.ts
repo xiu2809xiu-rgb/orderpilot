@@ -1,6 +1,7 @@
 import {
   auditChainCheckSchema,
   auditEventViewSchema,
+  documentPath,
   errorEnvelopeSchema,
   ROLES,
   type AuditEventView,
@@ -195,6 +196,21 @@ describe("audit viewer: reading the trail over HTTP", () => {
       expect(res.body.data.every((e) => e.refusal)).toBe(true);
       const all = await list("AUDITOR", "?refusalsOnly=false&pageSize=200");
       expect(all.body.data.some((e) => !e.refusal)).toBe(true);
+    });
+
+    it("finds what was refused on a document among the refusals, and marks it (#756)", async () => {
+      const noSuch = "0198f2c8-0000-7000-8000-000000000000";
+      const res = await call(t, as("SUPPORT"), "delete", documentPath(noSuch), {
+        csrf: true,
+      });
+      expect(res.status).toBe(404);
+      const refusals = await list("AUDITOR", "?refusalsOnly=true&pageSize=5");
+      expect(refusals.body.data[0]).toMatchObject({
+        action: "document.delete-refused",
+        actorRole: "SUPPORT",
+        entityId: noSuch,
+        refusal: true,
+      });
     });
 
     it("filters by actor, role, action, entity, and words in the summary", async () => {

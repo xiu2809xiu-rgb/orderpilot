@@ -83,4 +83,10 @@ describe("the current step on the full rail", () => {
       "Since 10 Nov 2026, 2 days. Usually 3 days.",
     );
   });
+
+  it("keeps its words when the step has run past its usual time: the days say it", () => {
+    expect(journeyDetails(t, journeyOn("2026-11-16"))[5]).toBe(
+      "Since 10 Nov 2026, 6 days. Usually 3 days.",
+    );
+  });
 });

@@ -4,7 +4,7 @@ import { request, type Page } from "@playwright/test";
 import { authRoutes, HEADERS, twoStepRoutes } from "@orderpilot/shared";
 import { checkPage, expect, test } from "../src/index.js";
 import { apiUrl, BASE_URL, ORIGIN, SESSION_DIR } from "../src/env.js";
-import { csrfToken, demoSignIn } from "../src/session.js";
+import { csrfToken, DEMO_PASSWORD, demoSignIn } from "../src/session.js";
 import { codeAt, nextStep, stepOf } from "../src/totp.js";
 
 // Two-step sign-in, from the Settings card to the sign-in page and back (ADR
@@ -22,9 +22,6 @@ import { codeAt, nextStep, stepOf } from "../src/totp.js";
 test.describe.configure({ mode: "serial", retries: 0 });
 
 const EMAIL = "management@example.test";
-// The compose default, which is what CI runs with. A stack with another
-// password passes it in DEMO_PASSWORD, as the stack itself reads it.
-const PASSWORD = process.env.DEMO_PASSWORD ?? "orderpilot-demo-password";
 const STATE_FILE = path.join(SESSION_DIR, "two-step-state.json");
 const FIX_NOTE =
   "Two-step is on for MANAGEMENT and this run holds no codes for it: reset the database, or reset it as the System admin (POST /api/v1/users/:id/two-step/reset).";
@@ -125,7 +122,7 @@ async function startClean(): Promise<void> {
   const api = await request.newContext({ baseURL: BASE_URL });
   try {
     const res = await api.post(apiUrl(authRoutes.login.path), {
-      data: { email: EMAIL, password: PASSWORD },
+      data: { email: EMAIL, password: DEMO_PASSWORD },
       headers: { Origin: ORIGIN },
     });
     if (res.status() === 401) {
@@ -141,7 +138,7 @@ async function signInByPassword(page: Page): Promise<void> {
   await page.goto("/login");
   await page.getByRole("button", { name: "Sign in with email" }).click();
   await page.getByLabel("Email", { exact: true }).fill(EMAIL);
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(DEMO_PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
@@ -165,14 +162,14 @@ test("turns two-step on, signs in with the second step, and turns it off with a 
       await expect(page).toHaveURL((url) => url.pathname !== "/login");
     });
 
-    const card = page.getByRole("region", { name: "Two-step verification" });
+    const card = page.getByRole("region", { name: "Sign-in" });
     const dialog = page.getByRole("dialog");
 
     await test.step("turns two-step on from Settings, Account", async () => {
       await page.goto("/settings?section=account");
       await expect(card.getByText("Off", { exact: true })).toBeVisible();
       await card.getByRole("button", { name: "Turn on" }).click();
-      await dialog.getByLabel("Password", { exact: true }).fill(PASSWORD);
+      await dialog.getByLabel("Password", { exact: true }).fill(DEMO_PASSWORD);
       await dialog.getByRole("button", { name: "Continue" }).click();
       // The key is always shown as text, so the test needs no camera.
       const key = (await page.getByTestId("setup-key").innerText()).replace(
@@ -235,7 +232,7 @@ test("turns two-step on, signs in with the second step, and turns it off with a 
     await test.step("turns two-step off with a recovery code", async () => {
       await page.goto("/settings?section=account");
       await card.getByRole("button", { name: "Turn off" }).click();
-      await dialog.getByLabel("Password", { exact: true }).fill(PASSWORD);
+      await dialog.getByLabel("Password", { exact: true }).fill(DEMO_PASSWORD);
       await dialog
         .getByRole("button", { name: "Use a recovery code instead" })
         .click();

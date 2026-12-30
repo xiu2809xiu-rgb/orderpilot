@@ -3,7 +3,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { clampPage, pageCount } from "@/lib/paging";
-import { NativeSelect } from "./Field";
+import { SelectMenu } from "../SelectMenu";
 
 interface PaginationProps {
   page: number;
@@ -14,6 +14,11 @@ interface PaginationProps {
   onPageSize: (pageSize: number) => void;
   /** Says nothing about the count: the rows have not arrived, or could not. */
   quiet?: boolean;
+  /**
+   * The first rows are on their way, so nobody knows how long the list above
+   * is: the foot keeps its room and comes with them (`.dx-late`, motion.css).
+   */
+  held?: boolean;
 }
 
 /** Page buttons, the page size, and a spoken "Showing 1 to 10 of 42". */
@@ -25,6 +30,7 @@ export function Pagination({
   onPage,
   onPageSize,
   quiet = false,
+  held = false,
 }: PaginationProps) {
   const { t } = useTranslation("components");
   const sizeId = useId();
@@ -37,7 +43,7 @@ export function Pagination({
   const to = Math.min(total, shown * pageSize);
 
   return (
-    <div className="dt-foot">
+    <div className="dt-foot dx-late" data-held={held ? "yes" : "no"}>
       <p role="status" className="text-muted-foreground" data-numeric>
         {quiet
           ? ""
@@ -50,20 +56,19 @@ export function Pagination({
           <label htmlFor={sizeId} className="text-muted-foreground">
             {t("table.pageSize")}
           </label>
-          <NativeSelect
-            compact
+          <SelectMenu
             id={sizeId}
-            value={pageSize}
-            onChange={(event) => {
-              onPageSize(Number(event.target.value));
+            size="sm"
+            className="w-auto"
+            value={String(pageSize)}
+            options={pageSizes.map((size) => ({
+              value: String(size),
+              label: String(size),
+            }))}
+            onChange={(size) => {
+              onPageSize(Number(size));
             }}
-          >
-            {pageSizes.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </NativeSelect>
+          />
         </div>
         <div className="flex items-center gap-2">
           <Button

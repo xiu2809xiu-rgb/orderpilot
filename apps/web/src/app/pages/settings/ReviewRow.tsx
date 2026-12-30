@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { profilePictureImagePath, type ReviewItem } from "@orderpilot/shared";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { formatRelative } from "@/components/common/RelativeTime";
 import { UserAvatar } from "@/components/parts/UserAvatar";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,8 @@ interface ReviewRowProps {
   item: ReviewItem;
   /** A decision on this picture is being sent. */
   busy: boolean;
+  /** That decision is to approve it: the others have a dialog of their own. */
+  approving: boolean;
   onApprove: (item: ReviewItem) => void;
   onReject: (item: ReviewItem) => void;
   onTakeDown: (item: ReviewItem) => void;
@@ -26,6 +29,7 @@ interface ReviewRowProps {
 export function ReviewRow({
   item,
   busy,
+  approving,
   onApprove,
   onReject,
   onTakeDown,
@@ -72,22 +76,18 @@ export function ReviewRow({
           </p>
         </div>
         <div className="flex items-center gap-s2 text-muted-foreground">
-          <UserAvatar
-            name={owner.displayName}
-            pictureId={item.id}
-            className="size-8"
-            textClassName="fs-12"
-          />
+          <UserAvatar name={owner.displayName} pictureId={item.id} />
           <span className="fs-14">{t("pictures.row.asAvatar")}</span>
         </div>
         <ReviewAiLine ai={item.ai} />
         <div className="flex flex-wrap gap-s2">
           {item.status === "PENDING" ? (
             <>
-              <Button
+              <ProgressButton
                 type="button"
                 variant="secondary"
-                disabled={busy}
+                progress={approving ? "working" : "idle"}
+                disabled={busy && !approving}
                 aria-label={t("pictures.approveFor", {
                   name: owner.displayName,
                 })}
@@ -97,7 +97,7 @@ export function ReviewRow({
               >
                 <Check aria-hidden="true" />
                 {t("pictures.approve")}
-              </Button>
+              </ProgressButton>
               <Button
                 type="button"
                 variant="outline"

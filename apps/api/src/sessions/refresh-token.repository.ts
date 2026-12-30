@@ -71,6 +71,16 @@ export class RefreshTokenRepository {
     return live !== null;
   }
 
+  /** Those of these sign-ins that nobody has signed out or revoked. */
+  async liveAmong(familyIds: readonly string[]): Promise<ReadonlySet<string>> {
+    const live = await this.database.client.refreshToken.findMany({
+      where: { familyId: { in: [...new Set(familyIds)] }, revokedAt: null },
+      select: { familyId: true },
+      distinct: ["familyId"],
+    });
+    return new Set(live.map((token) => token.familyId));
+  }
+
   async markUsed(id: string, successorId: string, at: Date): Promise<void> {
     await this.database.client.refreshToken.update({
       where: { id },

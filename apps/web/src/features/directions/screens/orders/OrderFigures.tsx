@@ -82,7 +82,9 @@ export function StockCell({ row }: { row: OrderRow }) {
  * answer of nothing is said in quiet words, not a green pill: a pill of its
  * own colour would read as a result, and there is none yet to report. The
  * muted text also keeps the actionable pills (an exception, a document to
- * confirm) the only colour on the column.
+ * confirm) the only colour on the column. An order that is late or short on
+ * stock says so under its stage, so here it says nothing: "No issues" would
+ * deny it.
  */
 export function DocsCell({
   row,
@@ -105,6 +107,7 @@ export function DocsCell({
     );
   }
   if (!row.toConfirm && row.openExceptions === 0) {
+    if (row.overdue?.overdue || row.shortage) return null;
     return (
       <span className="font-medium text-muted-foreground">
         {t("cells.noIssues")}

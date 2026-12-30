@@ -117,7 +117,7 @@ describe("prompt injection against the real gateway", () => {
   beforeAll(async () => {
     await resetTestData();
     const moduleRef = await Test.createTestingModule({
-      imports: [AppModule.register(testConfig())],
+      imports: [AppModule.register(testConfig(), "script")],
     }).compile();
     app = await moduleRef.init();
     gateway = app.get(LlmGateway, { strict: false });

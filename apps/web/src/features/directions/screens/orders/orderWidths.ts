@@ -18,15 +18,15 @@ import { foldedAt, type Fit } from "./orderFit";
  * customer column is wide enough to hold a full company name without
  * cutting it mid-word: a name longer than that wraps onto a second line
  * instead, and its customer number sits under it; the full name is still
- * its tooltip. These widths are the default columns' own, measured in a
- * real browser, not jsdom: at 1366 and 1440 they add up to 1048 and 1122 px,
- * the room each leaves beside the panel, once `orderFit` folds held at and
- * the ship date under the number there too (`dots` and `full`); at 1100
- * (`mid`) and 820 (`small`, touch or not) orderFit folds more besides, and
- * MID_WIDTH below trims the customer column a little further, so none of
- * the five needs a sideways scroll either (orderWidths.test.ts adds up
- * `tableWidth`'s own figure at each fit; a real browser's own measurement,
- * at the same four widths, is in the pull request's evidence). The
+ * its tooltip. The default columns fit the room each window leaves beside
+ * the panel once the page's scroll bar has taken its 15 px, which a mouse's
+ * always does (#724): 1030 of the 1033 px at 1366, once `orderFit` folds
+ * held at and the ship date under the number there too (`dots` and
+ * `full`); at 1100 (`mid`) and 820 (`small`, touch or not) orderFit folds
+ * more besides, and MID_WIDTH below trims the customer column a little
+ * further, so none of the five needs a sideways scroll either
+ * (orderWidths.test.ts adds up both sides at each fit, and
+ * scroll-edges.spec.ts measures 1366 px in a real browser). The
  * checkboxes and the row menu stay pinned to their edges while the table
  * scrolls sideways regardless (orders.css); only the order column, between
  * them, gives that up (its own comment there says why).
@@ -35,7 +35,7 @@ export const WIDTH: Readonly<Record<string, number>> = {
   select: 32,
   orderNo: 108,
   externalDocumentNo: 106,
-  customerName: 196,
+  customerName: 188,
   step: 250,
   heldAt: 172,
   age: 92,
@@ -55,33 +55,32 @@ export const ORDER_WITH_FACTS = 132;
 /**
  * On a touch screen the checkbox and the row menu are 44 px buttons, and
  * orders.css drops their cells' padding to match. Their columns must be
- * that wide too, or the cells clip the buttons. The customer column gives
- * up the difference, so the default columns still fit every width a touch
- * screen uses them at, the same as a mouse does.
+ * that wide too, or the cells clip the buttons. The default columns still fit
+ * every width a touch screen uses them at: its scroll bar lies over the page
+ * and takes no room.
  */
 export const TOUCH = "(pointer: coarse)";
 export const TOUCH_WIDTH: Readonly<Record<string, number>> = {
   select: 44,
-  customerName: 188,
   actions: 45,
 };
 
 /**
- * At 1100 px (`mid`) the customer column gives up a little more, 20 px: the
+ * At 1100 px (`mid`) the customer column gives up a little more, 22 px: the
  * one width the folded columns above do not close the gap for. The name
  * still has its tooltip when it is cut, as it does at every other width.
  */
 export const MID_WIDTH: Readonly<Record<string, number>> = {
-  customerName: 176,
+  customerName: 166,
 };
 
 /**
  * One column's width, at this fit and this pointer: the order column widens
  * for the facts folded under its number (`ORDER_WITH_FACTS`, whenever this
  * fit folds anything at all); failing that, the customer column's own
- * narrower width at `mid` (`MID_WIDTH`) or on a touch screen (`TOUCH_WIDTH`);
- * failing that, the column's entry in `WIDTH`; and 120 px for one this
- * table has never measured.
+ * narrower width at `mid` (`MID_WIDTH`), or a button column's wider one on a
+ * touch screen (`TOUCH_WIDTH`); failing that, the column's entry in `WIDTH`;
+ * and 120 px for one this table has never measured.
  */
 export function widthOf(id: string, fit: Fit, touch: boolean): number {
   return id === "orderNo" && foldedAt(fit).length > 0

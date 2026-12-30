@@ -12,6 +12,7 @@ import {
 import { useToastStore } from "@/components/common/toast";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
+import { watchProgress } from "@/test/watchProgress";
 import { loadNamespaces, stubApi, taskOn } from "../orders/ordersTestKit";
 import { OrderPage } from "./OrderPage";
 import { renderWithToasts } from "./orderPageTestKit";
@@ -176,7 +177,9 @@ describe("the sample review for a role that may not upload", () => {
 describe("the same words as Home for the same task", () => {
   const NOTHING = "Records that this is done. OrderPilot sends nothing.";
   const CASES = [
+    ["REQUEST_PO_REVISION", "Mark as asked", NOTHING],
     ["SEND_PI", "Mark PI as sent", NOTHING],
+    ["PLACE_VENDOR_PO", "Mark as placed", NOTHING],
     ["PACK_ORDER", "Mark as packed", NOTHING],
     ["RECOUNT_CARTONS", "Mark as counted", NOTHING],
     ["ADD_SHIPPING_DOCUMENTS", "Mark documents as added", NOTHING],
@@ -212,6 +215,17 @@ describe("the same words as Home for the same task", () => {
       "Opens the form for the amount, the bank reference and the date.",
     );
     expect(screen.queryByRole("link", { name: "Confirm" })).toBeNull();
+  });
+
+  it("opens the steps page for the stock check, where the product manager answers it", async () => {
+    useSessionStore.setState({
+      status: "active",
+      session: sessionFor("PRODUCT_MANAGER"),
+    });
+    stubApi({ tasks: [taskOn(ORDER, "CHECK_STOCK")] });
+    open();
+    const link = await screen.findByRole("link", { name: "Check stock" });
+    expect(link).toHaveAttribute("href", STEPS);
   });
 
   it("sends no request to confirm a payment from the page's button", async () => {
@@ -252,12 +266,14 @@ describe("the toast after an act made on the order's own page", () => {
     useToastStore.setState({ items: [] });
     stubWithCompletion("SEND_PI");
     open();
-    await user.click(
-      await screen.findByRole("button", { name: "Mark PI as sent" }),
-    );
+    const mark = await screen.findByRole("button", { name: "Mark PI as sent" });
+    const states = watchProgress(mark);
+    await user.click(mark);
     await waitFor(() => {
       expect(useToastStore.getState().items).toHaveLength(1);
     });
+    expect(states.slice(0, 2)).toEqual(["at rest", "working"]);
+    expect(states).not.toContain("done");
     const toast = useToastStore.getState().items[0];
     expect(toast?.message).toBe("Marked the PI for SO-0001 as sent");
     expect(toast?.undo).toBeTypeOf("function");

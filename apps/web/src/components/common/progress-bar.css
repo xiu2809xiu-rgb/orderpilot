@@ -1,0 +1,55 @@
+/* A bar of real progress (ProgressBar): one part for each step of the work. No
+   layer, so these rules win over the utilities of the page it stands on. */
+.pb-bar {
+  display: flex;
+  width: 100%;
+  gap: 4px;
+}
+.pb-part {
+  position: relative;
+  height: 6px;
+  min-width: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+}
+.pb-fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-radius: inherit;
+  background: var(--ring);
+  transition: width var(--motion-slow) var(--ease-out);
+}
+
+/* The part under way is tinted, and a light runs through what is left of it: how
+   long it takes nobody knows, but it has not stopped. */
+.pb-part[data-running] {
+  background: color-mix(in srgb, var(--ring) 28%, transparent);
+}
+.pb-part[data-running]::before {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 50%;
+  background: linear-gradient(90deg, transparent, var(--ring), transparent);
+  content: "";
+  animation: pb-run 1.4s ease-in-out infinite;
+}
+@keyframes pb-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb-fill {
+    transition: none;
+  }
+  .pb-part[data-running]::before {
+    content: none;
+  }
+}

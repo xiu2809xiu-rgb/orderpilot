@@ -3,6 +3,8 @@ import {
   AI_PROVIDERS,
   DEFAULT_ROLE_PERMISSIONS,
   ROLES,
+  type AiDestinationRule,
+  type Classification,
 } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { DomainError } from "../../../common/domain-error.js";
@@ -404,6 +406,29 @@ describe("data sent to AI providers", () => {
         allowed: false,
         rule: "synthetic-data-only",
       });
+    }
+  });
+
+  it("keeps real restricted data from every provider, whatever its rule is widened to (#633)", () => {
+    for (const provider of AI_PROVIDERS) {
+      const widened: AiDestinationRule[] = [
+        {
+          provider,
+          origins: ["synthetic", "real"],
+          classifications: [...CLASSIFICATIONS],
+        },
+      ];
+      const decisionOn = (classification: Classification) =>
+        decideAiDestination(
+          { provider, classification, origin: "real" },
+          widened,
+        );
+      expect(decisionOn("restricted")).toMatchObject({
+        allowed: false,
+        rule: "real-restricted-data",
+      });
+      // The rule does open the rest, so it is not the default that refused.
+      expect(decisionOn("confidential").allowed).toBe(true);
     }
   });
 

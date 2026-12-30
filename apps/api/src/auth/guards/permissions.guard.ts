@@ -52,6 +52,7 @@ export class PermissionsGuard implements CanActivate {
       const decision = await this.policy.decide({
         user: auth.user,
         permission,
+        demo: auth.demo,
         method: req.method,
         path: req.path,
         params: req.params as Record<string, string | undefined>,

@@ -25,6 +25,10 @@ export const orderStatusSchema = z.enum(ORDER_STATUSES);
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 
 /** What put an order on hold: area 3's checks, or area 4's payment hold. */
-export const HOLD_SOURCES = ["check", "payment"] as const;
+/**
+ * Why an order is held. `stock`: the stock does not cover it, so the customer
+ * is asked to revise the PO to what is available (#251, point 4).
+ */
+export const HOLD_SOURCES = ["check", "payment", "stock"] as const;
 export const holdSourceSchema = z.enum(HOLD_SOURCES);
 export type HoldSource = z.infer<typeof holdSourceSchema>;

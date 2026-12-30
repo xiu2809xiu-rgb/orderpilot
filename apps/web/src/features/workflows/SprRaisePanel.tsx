@@ -1,8 +1,7 @@
 import type { SprDetail } from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ErrorPanel, toast } from "@/components/common";
-import { Button } from "@/components/ui/button";
+import { ErrorPanel, ProgressButton, toast } from "@/components/common";
 import {
   workflowsCompleteTask,
   workflowsUndoTask,
@@ -53,19 +52,17 @@ export function SprRaisePanel({
         {t(again ? "spr.raise.introAgain" : "spr.raise.intro")}
       </p>
       {raise.isError ? <ErrorPanel error={raise.error} /> : null}
-      <Button
+      <ProgressButton
         type="button"
         size="lg"
         className="min-h-11"
-        disabled={raise.isPending}
+        progress={raise.isPending ? "working" : "idle"}
         onClick={() => {
           raise.mutate();
         }}
       >
-        {raise.isPending
-          ? t("spr.raise.sending")
-          : t(again ? "spr.raise.buttonAgain" : "spr.raise.button")}
-      </Button>
+        {t(again ? "spr.raise.buttonAgain" : "spr.raise.button")}
+      </ProgressButton>
     </div>
   );
 }

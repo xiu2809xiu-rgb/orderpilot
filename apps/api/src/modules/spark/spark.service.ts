@@ -8,6 +8,7 @@ import type {
   SparkConversation,
   SparkConversationDetail,
   SparkCreateConversation,
+  SparkPlace,
   SparkSource,
   SparkStep,
 } from "@orderpilot/shared";
@@ -85,6 +86,8 @@ type Attempt = "read" | "archive" | "ask";
 /** What a question's tools did, as it is stored beside the answer. */
 interface Trail {
   readonly sources: readonly SparkSource[];
+  /** Empty for a failed answer: there is nothing to open under an error. */
+  readonly opens: readonly SparkPlace[];
   readonly steps: readonly SparkStep[];
 }
 
@@ -428,14 +431,13 @@ export class SparkService {
         HISTORY_MESSAGE_LIMIT,
       );
       let final: Extract<AiStreamEvent, { type: "final" }> | null = null;
-      for await (const event of this.gateway.streamText(
-        this.contextOf(caller, traceId),
-        {
-          instructions: SPARK_INSTRUCTIONS,
-          messages: [...historyOf(earlier), { role: "user", text: question }],
-          tools: await this.toolset.forRun(run, caller.actor, traceId),
-        },
-      )) {
+      // The tools audit a refusal of their own under the same labels as the call.
+      const call = this.contextOf(caller, traceId);
+      for await (const event of this.gateway.streamText(call, {
+        instructions: SPARK_INSTRUCTIONS,
+        messages: [...historyOf(earlier), { role: "user", text: question }],
+        tools: await this.toolset.forRun(run, caller.actor, call),
+      })) {
         if (event.type === "tool-activity") {
           run.noteStep({ tool: event.name, status: event.status });
         } else if (event.type === "final") {
@@ -443,9 +445,13 @@ export class SparkService {
         }
       }
       if (final === null) throw new Error("The gateway ended with no answer.");
-      const trail = { sources: run.sources, steps: run.steps };
+      const trail = {
+        sources: run.sources,
+        opens: run.opens,
+        steps: run.steps,
+      };
       if (run.hasUnresolvedRefusal(SPARK_TOOL_NAMES)) {
-        return { kind: "failed", failure: REFUSED_TOOL, ...trail };
+        return { kind: "failed", failure: REFUSED_TOOL, ...trail, opens: [] };
       }
       return {
         kind: "ok",
@@ -463,6 +469,7 @@ export class SparkService {
         kind: "failed",
         failure: failureOf(error),
         sources: run.sources,
+        opens: [],
         steps: run.steps,
       };
     }
@@ -470,8 +477,10 @@ export class SparkService {
 
   /**
    * What the destination check is told. Nothing here is guessed: the origin
-   * comes from one function that fails closed, and the classification is the
-   * highest any of Spark's data can carry.
+   * comes from one function that fails closed. Confidential is the highest any
+   * of Spark's data carries, but for one text: a page of a person's own upload
+   * may print a bank account. It comes from synthetic uploads only, because
+   * `DocumentSparkReadService` refuses every other one (ADR 0092, ADR 0113).
    */
   private contextOf(caller: SparkCaller, traceId: string): AiCallContext {
     return {
@@ -506,6 +515,7 @@ export class SparkService {
         actorRole: caller.role,
         traceId,
         sources: outcome.sources,
+        opens: outcome.opens,
         steps: outcome.steps,
         ...(outcome.kind === "ok"
           ? {

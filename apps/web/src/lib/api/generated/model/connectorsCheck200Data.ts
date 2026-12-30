@@ -8,6 +8,7 @@
 import type { ConnectorsCheck200DataKindsItem } from './connectorsCheck200DataKindsItem.ts';
 import type { ConnectorsCheck200DataSource } from './connectorsCheck200DataSource.ts';
 import type { ConnectorsCheck200DataStatus } from './connectorsCheck200DataStatus.ts';
+import type { ConnectorsCheck200DataWrites } from './connectorsCheck200DataWrites.ts';
 
 export type ConnectorsCheck200Data = {
   /** @minLength 1 */
@@ -16,6 +17,7 @@ export type ConnectorsCheck200Data = {
   label: string;
   source: ConnectorsCheck200DataSource;
   mock: boolean;
+  writes: ConnectorsCheck200DataWrites;
   status: ConnectorsCheck200DataStatus;
   /** @nullable */
   detail: string | null;

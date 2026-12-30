@@ -33,6 +33,8 @@ export class AiUsageTodayService {
       callLimit: ai.dailyCallLimit,
       costLimitUsd: twoPlaces(ai.dailyCostLimitUsd),
       costEstimated: pricesAreSet(ai),
+      priceInputUsdPerMtok: ai.priceInputUsdPerMtok,
+      priceOutputUsdPerMtok: ai.priceOutputUsdPerMtok,
     };
     if (this.provider.mock) {
       return { ...base, readable: true, calls: 0, costUsd: "0.0000" };

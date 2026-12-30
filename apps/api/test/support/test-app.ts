@@ -7,7 +7,13 @@ import { AppModule } from "../../src/app.module.js";
 import { nestOptions } from "../../src/bootstrap/nest-options.js";
 import { configureApp } from "../../src/bootstrap/configure-app.js";
 import { AppConfig } from "../../src/config/app-config.js";
+import type { ProcessKind } from "../../src/config/running-process.js";
 import { testInfrastructureEnv } from "./infrastructure.js";
+import {
+  checkLiveReads,
+  watchLiveReads,
+  type LiveReads,
+} from "./live-reads.js";
 import { testConfig } from "./reset.js";
 
 /**
@@ -37,6 +43,9 @@ export interface TestApp {
   readonly config: AppConfig;
   /** Every log line written so far, parsed. */
   readonly logLines: () => Record<string, unknown>[];
+  /** Which tables the live routes have read so far. */
+  readonly liveReads: LiveReads;
+  /** Closes the app, and fails when a live route read a table its page would not hear of. */
   readonly close: () => Promise<void>;
 }
 
@@ -55,13 +64,14 @@ export async function createTestApp(
   const chunks: string[] = [];
   const moduleRef = await override(
     Test.createTestingModule({
-      imports: [AppModule.register(config)],
+      imports: [AppModule.register(config, "api")],
       controllers,
     }),
   ).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>(
     nestOptions({ logger: false }),
   );
+  const liveReads = watchLiveReads(app);
   await configureApp(app, config, {
     logStream: {
       write: (line: string) => {
@@ -78,7 +88,11 @@ export async function createTestApp(
         .split("\n")
         .filter((line) => line.length > 0)
         .map((line) => JSON.parse(line) as Record<string, unknown>),
-    close: () => app.close(),
+    liveReads,
+    close: async () => {
+      await app.close();
+      checkLiveReads(liveReads);
+    },
   };
 }
 
@@ -87,15 +101,29 @@ export interface TestContext {
   readonly close: () => Promise<void>;
 }
 
+async function bootContext(
+  config: AppConfig,
+  kind: ProcessKind,
+): Promise<TestContext> {
+  const app = await NestFactory.createApplicationContext(
+    AppModule.register(config, kind),
+    nestOptions({ logger: false }),
+  );
+  return { app, close: () => app.close() };
+}
+
 /**
  * The whole module graph without an HTTP server, for tests of services,
  * repositories, the queue and the storage. Connected to the test database,
  * Redis database and bucket.
  */
-export async function createTestContext(): Promise<TestContext> {
-  const app = await NestFactory.createApplicationContext(
-    AppModule.register(testConfig()),
-    nestOptions({ logger: false }),
-  );
-  return { app, close: () => app.close() };
+export function createTestContext(): Promise<TestContext> {
+  return bootContext(testConfig(), "script");
+}
+
+/** The worker, as worker.ts boots it: beside a test app it is the second process of one system. */
+export function createTestWorker(
+  env: NodeJS.ProcessEnv = {},
+): Promise<TestContext> {
+  return bootContext(AppConfig.fromEnv(testEnv(env)), "worker");
 }

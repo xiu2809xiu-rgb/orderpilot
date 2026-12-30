@@ -12,7 +12,7 @@ beforeAll(loadSettingsWords);
 
 const HOUR_LATER = new Date("2026-11-24T05:00:00.000Z");
 
-function draw(item: ReviewItem, busy = false) {
+function draw(item: ReviewItem, busy = false, approving = false) {
   stubImage("load");
   const handlers = {
     onApprove: vi.fn(),
@@ -21,7 +21,13 @@ function draw(item: ReviewItem, busy = false) {
   };
   const view = render(
     <ul>
-      <ReviewRow item={item} busy={busy} now={HOUR_LATER} {...handlers} />
+      <ReviewRow
+        item={item}
+        busy={busy}
+        approving={approving}
+        now={HOUR_LATER}
+        {...handlers}
+      />
     </ul>,
   );
   return { ...view, ...handlers };
@@ -78,7 +84,21 @@ describe("a picture waiting for review", () => {
     expect(onTakeDown).not.toHaveBeenCalled();
   });
 
-  it("disables both buttons and says it is busy while a decision is on its way", () => {
+  it("shows the ring on Approve while an approval is on its way, and Reject is off", async () => {
+    const { onApprove } = draw(pictureItem(4), true, true);
+    expect(screen.getByRole("listitem")).toHaveAttribute("aria-busy", "true");
+    const approve = screen.getByRole("button", { name: /^Approve picture/ });
+    expect(approve).toHaveAttribute("data-progress", "working");
+    // Not switched off, so the keyboard stays on it.
+    expect(approve).toBeEnabled();
+    await userEvent.setup().click(approve);
+    expect(onApprove).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: /^Reject picture/ }),
+    ).toBeDisabled();
+  });
+
+  it("disables both buttons and says it is busy while another decision is on its way", () => {
     draw(pictureItem(4), true);
     expect(screen.getByRole("listitem")).toHaveAttribute("aria-busy", "true");
     for (const button of screen.getAllByRole("button")) {

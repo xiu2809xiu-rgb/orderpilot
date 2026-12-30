@@ -1,0 +1,19 @@
+# The Orders list with one Filters button, and an order's side panel (#726)
+
+Taken on 28 Dec 2026 by the pictures workflow from Docker builds of `feat/area1-orders-panel`, with the seeded synthetic data and the Mock AI, signed in as Support. "Before" is d8a3e576, which adds only the picture set to what was there ([run 52135381676](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52135381676)). "After" is a3b7ef14 ([run 52159759278](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52159759278)). One later commit changes the app: for a person who asked for less movement a panel has no way in at all. No picture shows that.
+
+| Picture                                       | Window      | Before                                                                             | After                                                                            |
+| --------------------------------------------- | ----------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| The list                                      | 1440 by 900 | [light](before-list-1440-light.png), [dark](before-list-1440-dark.png)             | [light](after-list-1440-light.png), [dark](after-list-1440-dark.png)             |
+| The list on a phone                           | 390 by 844  | [light](before-list-390-light.png)                                                 | [light](after-list-390-light.png), [dark](after-list-390-dark.png)               |
+| The list with two filters on                  | 1440 by 900 |                                                                                    | [light](after-list-filtered-1440-light.png)                                      |
+| The filters                                   | 1440 by 900 | [light](before-filters-1440-light.png)                                             | [light](after-filters-1440-light.png), [dark](after-filters-1440-dark.png)       |
+| The filters on a phone                        | 390 by 844  | [light](before-filters-390-light.png)                                              | [light](after-filters-390-light.png), [dark](after-filters-390-dark.png)         |
+| The filters with every part of the panel open | 480 by 2084 |                                                                                    | [light](after-filters-open-1440-light.png)                                       |
+| An order that is ten days late                | 1440 by 900 | [light](before-panel-late-1440-light.png), [dark](before-panel-late-1440-dark.png) | [light](after-panel-late-1440-light.png), [dark](after-panel-late-1440-dark.png) |
+| The same order on a phone                     | 390 by 844  | [light](before-panel-late-390-light.png)                                           | [light](after-panel-late-390-light.png), [dark](after-panel-late-390-dark.png)   |
+| One of its steps pressed                      | 1440 by 900 |                                                                                    | [light](after-panel-step-1440-light.png)                                         |
+| An order that is short on stock               | 1440 by 900 |                                                                                    | [light](after-panel-short-1440-light.png)                                        |
+| An order entered here                         | 1440 by 900 |                                                                                    | [light](after-panel-entered-1440-light.png)                                      |
+
+The light pictures were taken before the dark ones on the same stack, and each round stores two orders, so the counts in the dark ones are higher by two.

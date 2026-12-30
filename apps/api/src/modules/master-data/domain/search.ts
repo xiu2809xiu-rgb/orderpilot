@@ -24,17 +24,86 @@ export interface SearchFields {
   readonly codes?: readonly string[];
 }
 
-/** Whether the search is part of the text or is one of the codes, ignoring case. */
-export function matches(
+/**
+ * The rows that a search finds, in the order they came in. What was typed is
+ * looked for in one piece first. Only when no row has that are its words looked
+ * for one by one, so that "monitor HP" and "HP monitors" find an HP Monitor,
+ * while a search that finds something finds no more than that. Because of that
+ * step it comes after the list's filters, and never before them.
+ */
+export function found<Row>(
+  rows: readonly Row[],
   search: string | undefined,
-  fields: SearchFields,
+  fieldsOf: (row: Row) => SearchFields,
+): readonly Row[] {
+  const wanted = search?.trim().toLowerCase() ?? "";
+  if (wanted === "") return rows;
+  const whole = rows.filter((row) => hasInOnePiece(fieldsOf(row), wanted));
+  const words = wordsTyped(wanted);
+  // With no word in it, such as "--", a search would be found in every row.
+  if (whole.length > 0 || words.length === 0) return whole;
+  return rows.filter((row) => hasEveryWord(fieldsOf(row), words));
+}
+
+const isCode = (codes: readonly string[], wanted: string): boolean =>
+  codes.some((code) => code.toLowerCase() === wanted);
+
+const hasInOnePiece = (
+  { text, codes = [] }: SearchFields,
+  wanted: string,
+): boolean =>
+  text.join(" ").toLowerCase().includes(wanted) || isCode(codes, wanted);
+
+/**
+ * Whether each word stands where one of the row's own begins. In the middle of
+ * one it does not count: a 24-inch monitor has "24", and the item I-0244 has not.
+ */
+function hasEveryWord(
+  { text, codes = [] }: SearchFields,
+  words: readonly string[],
 ): boolean {
-  const wanted = search?.trim().toLowerCase();
-  if (!wanted) return true;
-  return (
-    fields.text.join(" ").toLowerCase().includes(wanted) ||
-    (fields.codes ?? []).some((code) => code.toLowerCase() === wanted)
+  const own = fromEachWord(text.join(" ").toLowerCase());
+  return words.every(
+    (word) =>
+      isCode(codes, word) ||
+      own.some(
+        (one) => one.startsWith(word) || one.startsWith(singularOf(word)),
+      ),
   );
+}
+
+/** The words without the marks around them. A number such as I-0025 stays in one piece. */
+const wordsTyped = (typed: string): readonly string[] =>
+  typed
+    .split(/\s+/)
+    .map((word) =>
+      word.replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, ""),
+    )
+    .filter((word) => word !== "");
+
+/** The text from each of its words on: "24-inch pro", "inch pro" and "pro". */
+const fromEachWord = (text: string): readonly string[] =>
+  [...text.matchAll(/(?<![\p{L}\p{M}\p{N}])[\p{L}\p{N}]/gu)].map((start) =>
+    text.slice(start.index),
+  );
+
+/** Everyday plurals of this trade that the rules below leave alone. */
+const KNOWN_PLURALS: ReadonlyMap<string, string> = new Map([
+  ["mice", "mouse"],
+  ["pcs", "pc"],
+]);
+
+/** A shorter word that ends in "s", such as "GPS" or "UPS", is seldom a plural. */
+const SHORTEST_PLURAL = 4;
+
+/** "monitors" is a monitor, "switches" a switch and "batteries" a battery. */
+function singularOf(word: string): string {
+  const known = KNOWN_PLURALS.get(word);
+  if (known !== undefined) return known;
+  if (word.length < SHORTEST_PLURAL) return word;
+  if (word.endsWith("ies")) return `${word.slice(0, -3)}y`;
+  if (/(?:ch|sh|s|x|z)es$/.test(word)) return word.slice(0, -2);
+  return /[^s]s$/.test(word) ? word.slice(0, -1) : word;
 }
 
 /**
