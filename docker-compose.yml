@@ -341,7 +341,7 @@ services:
   # laptop only, the port is bound to this machine).
   otel-lgtm:
     profiles: ["observability"]
-    image: grafana/otel-lgtm:0.43.0
+    image: grafana/otel-lgtm:0.44.0
     restart: unless-stopped
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-3300}:3000"
