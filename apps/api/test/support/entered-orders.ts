@@ -19,10 +19,11 @@ export interface EnteredOrders {
   readonly customerNo: string;
   readonly itemNo: string;
   readonly get: (role: Role, path: string) => Promise<unknown>;
-  /** Support enters and submits an order, with nothing to pay before it ships. Gives its number. */
+  /** Support enters and submits an order, by default with nothing to pay before it ships. Gives its number. */
   readonly submit: (
     externalDocumentNo: string,
     quantity: string,
+    terms?: { prepaymentPercent?: string; shipmentDate?: string },
   ) => Promise<string>;
   readonly checkStock: (
     orderNo: string,
@@ -35,6 +36,8 @@ export interface EnteredOrders {
     orderNo: string,
   ) => Promise<string>;
   readonly undoTask: (role: Role, taskId: string) => Promise<void>;
+  /** Finance confirms a prepayment in USD. */
+  readonly pay: (orderNo: string, amount: string) => Promise<void>;
   /** Support cancels an order that is held for short stock. */
   readonly cancel: (orderNo: string) => Promise<void>;
 }
@@ -73,7 +76,7 @@ export async function enteredOrders(t: TestApp): Promise<EnteredOrders> {
     customerNo: customer.no,
     itemNo: item.no,
     get,
-    async submit(externalDocumentNo, quantity) {
+    async submit(externalDocumentNo, quantity, terms) {
       const { orderNo, version } = salesOrderResponseSchema.parse(
         await send(
           "SUPPORT",
@@ -82,8 +85,8 @@ export async function enteredOrders(t: TestApp): Promise<EnteredOrders> {
             customerNo: customer.no,
             externalDocumentNo,
             orderDate: "2026-11-10",
-            shipmentDate: null,
-            prepaymentPercent: "0",
+            shipmentDate: terms?.shipmentDate ?? null,
+            prepaymentPercent: terms?.prepaymentPercent ?? "0",
             lines: [{ itemNo: item.no, quantity, unitPrice: "12.50" }],
           },
           201,
@@ -112,6 +115,15 @@ export async function enteredOrders(t: TestApp): Promise<EnteredOrders> {
     },
     async undoTask(role, taskId) {
       await send(role, `${W}/tasks/${taskId}/undo`, {});
+    },
+    async pay(orderNo, amount) {
+      await send("FINANCE", `${W}/orders/${orderNo}/payments`, {
+        paymentType: "prepayment",
+        amount,
+        currencyCode: "USD",
+        reference: `TT-${orderNo}`,
+        paidOn: "2026-11-11",
+      });
     },
     async cancel(orderNo) {
       await send("SUPPORT", `${W}/orders/${orderNo}/cancel`, {

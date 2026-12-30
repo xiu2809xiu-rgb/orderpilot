@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatQuantity,
   isDecimalString,
   isLineAmountTooLarge,
   lineAmount,
@@ -7,6 +8,25 @@ import {
   subtractDecimal,
   sumDecimal,
 } from "./money.js";
+
+describe("a quantity as people read it", () => {
+  it.each([
+    ["12", "12"],
+    ["100.00", "100"],
+    ["293.00", "293"],
+    ["1234.00", "1,234"],
+    ["2.50", "2.5"],
+    ["0.0500", "0.05"],
+    ["1234567.25", "1,234,567.25"],
+    ["-125.00", "-125"],
+    ["-1250.00", "-1,250"],
+    // More digits than a float keeps.
+    ["900719925474099.1", "900,719,925,474,099.1"],
+    ["n/a", "n/a"],
+  ])("writes %s as %s", (value, written) => {
+    expect(formatQuantity(value)).toBe(written);
+  });
+});
 
 describe("the decimal helpers a lines grid uses", () => {
   it("multiplies 3 by 19.99 exactly", () => {

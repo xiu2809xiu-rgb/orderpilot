@@ -54,14 +54,6 @@ function linesOf(
 }
 
 function updateOf(facts: DraftFacts): { subject: string; body: string } {
-  const ship =
-    facts.shipmentDate === null
-      ? "The ship date is not confirmed yet; we will tell you as soon as it is."
-      : `The expected ship date is ${facts.shipmentDate}.`;
-  const status =
-    facts.status === null
-      ? "Your order is being handled."
-      : `The status of your order is: ${facts.status}.`;
   return {
     subject: `Update on your order ${facts.customerPoReference}`,
     body: [
@@ -69,8 +61,9 @@ function updateOf(facts: DraftFacts): { subject: string; body: string } {
       "",
       `This is an update on your order ${facts.customerPoReference} (our reference ${facts.orderNo}).`,
       "",
-      status,
-      ship,
+      [facts.status ?? "Your order is being handled.", facts.shipping]
+        .filter((sentence) => sentence !== null)
+        .join(" "),
       "",
       "Items on the order:",
       ...linesOf(facts),

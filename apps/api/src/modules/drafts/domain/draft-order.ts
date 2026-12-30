@@ -1,4 +1,4 @@
-import type { Role } from "@orderpilot/shared";
+import type { CustomerWords } from "./customer-words.js";
 
 /**
  * What a draft may know of an order. This is the whole of it: no unit price,
@@ -12,11 +12,8 @@ export interface DraftSourceOrder {
   readonly customerName: string | null;
   readonly customerPoReference: string;
   readonly orderDate: string;
-  readonly shipmentDate: string | null;
-  /** Area 2's label in words, or null. */
-  readonly status: string | null;
-  /** The role that holds the order's current task. */
-  readonly heldBy: Role | null;
+  /** Where the order stands and when it ships, in words for the customer. */
+  readonly told: CustomerWords;
   readonly lines: readonly {
     readonly itemNo: string;
     readonly description: string;
