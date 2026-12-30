@@ -124,6 +124,22 @@ describe("the page of an order typed in here that a team holds", () => {
     ).toBeVisible();
   });
 
+  it.each<[string, Partial<OrderSpec>, string]>([
+    ["an order a team holds", {}, "Covered"],
+    [
+      "a cancelled one, which needs none",
+      { workflowLabel: "Cancelled", workflowOwner: undefined },
+      "Not needed",
+    ],
+  ])("says of stock on the lines of %s: %s", async (_, patch, words) => {
+    const spec = { ...HELD, ...patch };
+    stubApi({ specs: [spec] });
+    open(spec);
+    const lines = await screen.findByRole("region", { name: "Order lines" });
+    const line = within(lines).getByRole("row", { name: /I-0001/ });
+    expect(within(line).getByText(words)).toBeVisible();
+  });
+
   it("passes the accessibility check", async () => {
     stubApi({ specs: [HELD] });
     const { container } = open();

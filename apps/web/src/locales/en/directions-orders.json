@@ -161,6 +161,7 @@
     "notEntered": "Not entered here",
     "hidden": "Hidden",
     "covered": "Covered",
+    "notNeeded": "Not needed",
     "short": "Short {{quantity}}",
     "shortLine": "Short by {{quantity}} of {{itemNo}}",
     "shortLineMore_one": "Short by {{quantity}} of {{itemNo}} and {{count}} more item",

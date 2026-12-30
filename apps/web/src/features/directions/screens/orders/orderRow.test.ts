@@ -4,10 +4,12 @@ import type {
   TrackerOrder,
 } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
+import { must } from "@/test/must";
 import {
   ageInDays,
   isHeldUp,
   isOpen,
+  isOverHere,
   isTypedHere,
   isUntracked,
   joinOrders,
@@ -218,6 +220,21 @@ describe("who holds an order the tracker does not know (prompt 020)", () => {
     ]);
     expect(held && isOpen(held)).toBe(true);
     expect(cancelled && isOpen(cancelled)).toBe(false);
+  });
+
+  it("says that an order entered here is over once it is void, cancelled or closed", () => {
+    const isOver = (patch: Partial<SalesOrderRow>) => {
+      const [row] = join([stored({ workflowOwnerRole: null, ...patch })]);
+      return isOverHere(must(row));
+    };
+    // Cancelled or closed: it keeps its label, and no team holds it.
+    expect(isOver({})).toBe(true);
+    expect(isOver({ captureState: "void", workflowStatus: null })).toBe(true);
+
+    expect(isOver({ workflowOwnerRole: "WAREHOUSE" })).toBe(false);
+    expect(isOver({ workflowStatus: null })).toBe(false);
+    expect(isOver({ captureState: "draft", workflowStatus: null })).toBe(false);
+    expect(isOver({ source: "sample", captureState: null })).toBe(false);
   });
 
   it("names nobody for an order no team holds", () => {
