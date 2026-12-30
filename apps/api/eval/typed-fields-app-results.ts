@@ -23,12 +23,12 @@ import { TYPED_WORDS, typedLists } from "./typed-fields-report.js";
 import { TypedFieldsScorer } from "./typed-fields-scorer.js";
 
 // What `pnpm eval:app --fields-by-type` hands over: for each of the six demo
-// documents that are not POs, the fields the app stored after a person decided
-// the type, or why there are none. The truth is the catalogue's, never the
-// app's, and the type and set of each case come from the catalogue too, so a
-// results file cannot move a case to a set with a lower bar. The gate is the
-// typed gate with the Chromium rule off: the run uploads no hold-out and no
-// Chromium page, so it asks for none.
+// documents of customer orders that are not POs, the fields the app stored after
+// a person decided the type, or why there are none. The truth is the
+// catalogue's, never the app's, and the type and set of each case come from the
+// catalogue too, so a results file cannot move a case to a set with a lower bar.
+// The gate is the typed gate with the Chromium rule off: the run uploads no
+// hold-out and no Chromium page, so it asks for none.
 
 const typedAppSchema = z.object({
   asked: z.array(z.string()),

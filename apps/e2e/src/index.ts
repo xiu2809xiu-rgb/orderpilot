@@ -1,6 +1,13 @@
 // Everything a spec needs, from one place. Import `test` and `expect` from
 // here, never from "@playwright/test", so every page is watched.
 export { callAs } from "./api.js";
+export {
+  closeHoldsOf,
+  keepTheRecord,
+  openHoldsOf,
+  vendorDenies,
+  type BankHold,
+} from "./bank-holds.js";
 export { axeFaults, expectNoAxeFaults } from "./axe.js";
 export { checkPage, SIZES } from "./check-page.js";
 export { wordsAreCut } from "./cut-words.js";
@@ -56,6 +63,7 @@ export { SMOKE_PAGES, type SmokePage } from "./roles.js";
 export { signInAs, type SignInOptions } from "./session.js";
 export { cameAgain, cardsMoved, wordsMoved } from "./sights.js";
 export {
+  storeDemoInvoice,
   storeOrder,
   storeOrderToStart,
   storePackingList,

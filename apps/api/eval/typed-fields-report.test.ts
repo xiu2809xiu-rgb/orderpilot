@@ -69,7 +69,7 @@ describe.each(TYPED_FIELD_TYPES)("the section of $type", ({ type }) => {
     const total = casesOfType(fixture, type).length;
     // A regex written out, never built from a string (Semgrep refuses a built one).
     const first =
-      /^\d+ of \d+ fields right \(100\.0%\) in (\d+) documents: \d of the 6 demo documents that are not POs, which the PO section leaves out and this section scores, 5 hold-out and 1 Chromium-printed\.$/.exec(
+      /^\d+ of \d+ fields right \(100\.0%\) in (\d+) documents: \d of the 6 demo documents of customer orders that are not POs, which the PO section leaves out and this section scores, 5 hold-out and 1 Chromium-printed\.$/.exec(
         lines[2] ?? "",
       );
     expect(first?.[1]).toBe(String(total));

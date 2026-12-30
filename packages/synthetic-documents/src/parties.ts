@@ -16,6 +16,8 @@ export interface BankDetails {
   bankName: string;
   accountNo: string;
   swiftCode: string;
+  /** Null where the account has none. */
+  iban: string | null;
 }
 
 /**
@@ -37,6 +39,7 @@ export const SELLER_BANK: BankDetails = {
   bankName: "Demo Bank (not a real bank)",
   accountNo: "0000 0000 0000",
   swiftCode: "DEMOZZ00",
+  iban: null,
 };
 
 /** Where goods for a country are shipped to, for the incoterm. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   printDate,
+  printGroups,
   printMoney,
   printQuantity,
   toCents,
@@ -27,6 +28,14 @@ describe("printing", () => {
     expect(trimDecimal("17.00")).toBe("17");
     expect(trimDecimal("17")).toBe("17");
     expect(trimDecimal("16.50")).toBe("16.5");
+  });
+
+  it("breaks an account number or an IBAN into groups of four", () => {
+    expect(printGroups("000000007702")).toBe("0000 0000 7702");
+    expect(printGroups("ZZ00DEMO0000000007702")).toBe(
+      "ZZ00 DEMO 0000 0000 0770 2",
+    );
+    expect(printGroups("0000 0000 7702")).toBe("0000 0000 7702");
   });
 
   it("rounds an amount to the cent, half up", () => {

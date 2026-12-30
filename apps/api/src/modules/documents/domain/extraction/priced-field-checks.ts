@@ -33,9 +33,15 @@ export interface FieldDraft {
  * can only add a cap or a confirmation, and none changes a value (ADR 0078,
  * decision 9). A PO, a proforma invoice and an invoice price their lines and
  * add up their totals alike, so all three use it (A-2, ADR 0096).
+ *
+ * `billsUs` is for a paper that is made out to Spectra, a vendor's: there the
+ * customer is Spectra, and saying so is no mistake (#633, ADR 0113).
  */
 export class PricedFieldChecks {
-  constructor(private readonly checks: PoCrossChecks) {}
+  constructor(
+    private readonly checks: PoCrossChecks,
+    private readonly billsUs = false,
+  ) {}
 
   /** Adds caps and confirmations to the drafts. True when the lines do not add up to what is printed. */
   apply(drafts: readonly FieldDraft[], lineCount: number): boolean {
@@ -44,7 +50,7 @@ export class PricedFieldChecks {
     for (let line = 0; line < lineCount; line++) this.checkLine(drafts, line);
     sameTextInTwoLines(drafts);
     const customer = at("customerName", null);
-    if (this.checks.namesSupplier(customer?.value ?? null)) {
+    if (!this.billsUs && this.checks.namesSupplier(customer?.value ?? null)) {
       customer?.caps.push("customer_is_supplier");
     }
     return this.checkTotals(drafts, lineCount);

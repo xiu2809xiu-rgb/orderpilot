@@ -23,6 +23,7 @@ import { PdfReaderProcess } from "../../reader/pdf-reader-process.js";
 import { GridIndexer } from "../grid-layer.js";
 import type { ReadPage } from "../extraction/segment-index.js";
 import { TextLayerIndexer } from "../text-layer-indexer.js";
+import { PayeeRules } from "./payee-rules.js";
 import { PaymentBoxReader } from "./payment-box-reader.js";
 
 // The payment box of a paper, found by rule (#633, ADR 0113): on the demo PIs,
@@ -46,9 +47,15 @@ const fromPicture = (pages: ReadPage[], ids: readonly string[]): ReadPage[] =>
   }));
 
 describe("the payment box of the demo PIs", () => {
-  it.each(["pi-so-0051", "pi-so-0063", "pi-so-0075"])(
-    "reads %s: our own name, the account and the SWIFT code as printed",
-    async (name) => {
+  it.each([
+    ["pi-so-0051", "OWN"],
+    ["pi-so-0063", "OWN"],
+    ["pi-so-0075", "OWN"],
+    ["vendor-pi-po-0061", "VENDOR"],
+    ["vendor-pi-po-0061-other-account", "VENDOR"],
+  ] as const)(
+    "reads %s: whose paper it is, who is paid, and every bank detail as printed",
+    async (name, issuer) => {
       const read = await new PdfReaderProcess({
         maxPages: 20,
         maxChars: 200_000,
@@ -74,13 +81,19 @@ describe("the payment box of the demo PIs", () => {
 
       expect(box.parties).toEqual({
         payeeName: printed("bankBeneficiary"),
-        payeeIsUs: true,
-        madeOutToUs: false,
+        payeeIsUs: issuer === "OWN",
+        madeOutToUs: issuer === "VENDOR",
         payeeFromPicture: false,
       });
-      expect(box.printedValue("bankAccountNo")).toBe(printed("bankAccountNo"));
-      expect(box.printedValue("swiftCode")).toBe(printed("swiftCode"));
-      expect(box.details.find(({ key }) => key === "iban")?.found).toBe("none");
+      expect(new PayeeRules().suggested(box.parties)).toBe(issuer);
+      // The truth of our own papers holds no IBAN, because they print none.
+      for (const { key, found } of box.details) {
+        const value = printed(key);
+        expect(found, key).toBe(value === undefined ? "none" : "read");
+        expect(box.printedValue(key)?.replaceAll(" ", ""), key).toBe(
+          value?.replaceAll(" ", ""),
+        );
+      }
     },
     60_000,
   );

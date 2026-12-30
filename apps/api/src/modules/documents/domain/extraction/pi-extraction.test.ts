@@ -28,7 +28,14 @@ const SETTINGS: ReaderSettings = {
   heapMb: 256,
 };
 
-const DEMOS = ["pi-so-0051", "pi-so-0063", "pi-so-0075"] as const;
+/** The proforma invoices among the demo files, and whose paper each is. */
+const DEMOS = [
+  ["pi-so-0051", "OWN"],
+  ["pi-so-0063", "OWN"],
+  ["pi-so-0075", "OWN"],
+  ["vendor-pi-po-0061", "VENDOR"],
+  ["vendor-pi-po-0061-other-account", "VENDOR"],
+] as const;
 
 /** Printed on the demo documents and in the ground truth, and never a field (ADR 0096 decision 10). */
 const NOT_READ_BY_DESIGN: readonly string[] = [
@@ -36,6 +43,7 @@ const NOT_READ_BY_DESIGN: readonly string[] = [
   "bankName",
   "bankAccountNo",
   "swiftCode",
+  "iban",
 ];
 
 const KEPT_REASONS = [
@@ -61,12 +69,13 @@ async function pagesOf(name: string): Promise<IndexedPage[]> {
 describe("the proforma invoice's rules on the demo documents", () => {
   it.each(DEMOS)(
     "reads %s with a perfect reader's answer: every field of the set exact at 0.95, and no bank detail",
-    async (name) => {
+    async (name, issuer) => {
       const pages = await pagesOf(name);
       const truth = readTruth(
         readFileSync(resolve(DEMO_DIRECTORY, `${name}.json`), "utf8"),
       );
-      const outcome = assembler.assemble(piOracleAnswer(truth, pages), pages);
+      const answer = piOracleAnswer(truth, pages);
+      const outcome = assembler.assemble(answer, pages, issuer);
       if (!outcome.ok) throw new Error(outcome.reason);
       expect(outcome.warnings).toEqual([]);
       const expectedFields = truth.fields.filter(
@@ -87,12 +96,7 @@ describe("the proforma invoice's rules on the demo documents", () => {
           where,
         ).toEqual([]);
       }
-      for (const key of [
-        "bankBeneficiary",
-        "bankName",
-        "bankAccountNo",
-        "swiftCode",
-      ]) {
+      for (const key of NOT_READ_BY_DESIGN) {
         expect(byId.has(key), key).toBe(false);
       }
       expect(byId.get("total")?.reasons).toContain("total_adds_up");

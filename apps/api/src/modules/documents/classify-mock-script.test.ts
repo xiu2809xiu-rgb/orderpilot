@@ -198,6 +198,8 @@ describe("the Mock AI's type on real files, through the reader process", () => {
     "po-letter-so-0119",
     "po-table-so-0041",
     "po-table-so-0115",
+    "vendor-pi-po-0061",
+    "vendor-pi-po-0061-other-account",
   ] as const;
 
   it.each(DEMOS)(

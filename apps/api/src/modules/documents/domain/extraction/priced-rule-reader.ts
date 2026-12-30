@@ -6,7 +6,7 @@ import type { PiModelAnswer } from "./pi-wire-schema.js";
 import type { ModelCell } from "./po-model-schema.js";
 import type { PromptPage } from "./po-prompt-parser.js";
 import { oneOf, ValueFinder, type Candidate } from "./po-rule-finder.js";
-import { LabelMatcher, RuleBoard } from "./po-rule-pieces.js";
+import { LabelMatcher, RuleBoard, type RulePiece } from "./po-rule-pieces.js";
 import {
   PoRuleTable,
   type TableCell,
@@ -53,9 +53,17 @@ interface Parts {
   readonly warnings: Warning[];
 }
 
-/** Whether a first line is a company's name rather than a street: no digit, and not Spectra itself. */
+/** Whether a first line is a name rather than a street: letters, and no digit. */
 const looksLikeName = (text: string): boolean =>
-  !/\d/.test(text) && !namesSpectra(text) && /\p{L}{3}/u.test(text);
+  !/\d/.test(text) && /\p{L}{3}/u.test(text);
+
+/** Our papers name Spectra in their head, so further down it is the seller again and never the customer. */
+const isOursAbove = (board: RuleBoard, { page, row }: RulePiece): boolean =>
+  board.pieces.some(
+    (piece) =>
+      namesSpectra(piece.text) &&
+      (piece.page < page || (piece.page === page && piece.row < row)),
+  );
 
 export class PricedRuleReader {
   private readonly parties = new PartyRules();
@@ -66,19 +74,27 @@ export class PricedRuleReader {
    * are the address. A name that ends like a company is clear, any other is
    * only probable. The block's first line is never taken when it holds a digit,
    * because then it is a street and the block has no name.
+   *
+   * A vendor bills Spectra itself. That is never more than probable, because
+   * the line beside a "Bill to" of ours can be the seller's.
    */
-  private billTo(finder: ValueFinder): {
-    name: ModelCell | null;
+  private billTo(
+    finder: ValueFinder,
+    board: RuleBoard,
+  ): {
+    name: ModelCell;
     address: ModelCell;
   } {
     const block = oneOf(finder.address("billTo"));
     const lines = block?.text.split("\n") ?? [];
     const [first, ...rest] = lines;
+    const isUs = first !== undefined && namesSpectra(first);
     if (
       block === null ||
       first === undefined ||
-      rest.length === 0 ||
+      (rest.length === 0 && !isUs) ||
       !looksLikeName(first) ||
+      (isUs && isOursAbove(board, block.at)) ||
       block.ids.length !== lines.length
     ) {
       return { name: null, address: cellOf(block) };
@@ -87,14 +103,33 @@ export class PricedRuleReader {
       name: {
         text: first,
         at: block.ids.slice(0, 1),
-        certainty: endsLikeCompany(first) ? block.certainty : "probable",
+        certainty:
+          endsLikeCompany(first) && !isUs ? block.certainty : "probable",
       },
-      address: {
-        text: rest.join("\n"),
-        at: block.ids.slice(1),
-        certainty: block.certainty,
-      },
+      address:
+        rest.length === 0
+          ? cellOf(block)
+          : {
+              text: rest.join("\n"),
+              at: block.ids.slice(1),
+              certainty: block.certainty,
+            },
     };
+  }
+
+  /** The customer a vendor's paper names with a label: Spectra itself. */
+  private labelledUs(finder: ValueFinder, board: RuleBoard): ModelCell {
+    for (const block of finder.address("customerName")) {
+      const [name = ""] = block.text.split("\n");
+      if (namesSpectra(name) && !isOursAbove(board, block.at)) {
+        return {
+          text: name,
+          at: block.ids.slice(0, 1),
+          certainty: "probable",
+        };
+      }
+    }
+    return null;
   }
 
   readPi(pages: readonly PromptPage[]): PiModelAnswer {
@@ -173,7 +208,7 @@ export class PricedRuleReader {
     const warnings: Warning[] = [];
     if (currency.distinct > 1) warnings.push("more_than_one_currency");
     if (table.tooMany) warnings.push("too_many_lines");
-    const billTo = this.billTo(finder);
+    const billTo = this.billTo(finder, board);
     const labelled = oneOf(
       finder
         .scalar("customerName", "text")
@@ -189,6 +224,7 @@ export class PricedRuleReader {
         labelled !== null
           ? cellOf(labelled)
           : (billTo.name ??
+            this.labelledUs(finder, board) ??
             cellOf(this.parties.customerOf(finder, board, labels, table))),
       currency: cellOf(currency.found),
       lines: table.lines.map(lineOf),

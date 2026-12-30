@@ -6,20 +6,22 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 
 ## 1. Test levels
 
-| Level           | What it covers                                                             | Tool                        | Where the tests live                        | Status                                 |
-| --------------- | -------------------------------------------------------------------------- | --------------------------- | ------------------------------------------- | -------------------------------------- |
-| Repository      | The guards, the Git hooks and the shared ESLint config                     | `node --test`               | `scripts/**/*.test.mjs`, `packages/*/test/` | Today (P-5)                            |
-| Unit            | Domain classes and rules, at 80% or more coverage of domain logic          | Vitest                      | Next to the code, as `*.test.ts`            | Today (P-8)                            |
-| API integration | Every endpoint, with 401, 403 and validation cases, and the audit entry    | Vitest                      | `apps/api/test/`                            | Today (P-9, P-10)                      |
-| Component       | Each component in each of its states                                       | Vitest with Testing Library | Next to the component                       | Today (P-11)                           |
-| Mock service    | A mock service: resources, paging, `$filter`, writes, refusals             | Vitest                      | `services/mock-business-central/src`        | Today (P-19)                           |
-| Contract        | Each connector against the mock of Microsoft Dynamics 365 Business Central | Vitest                      | Next to the connector                       | Today (P-20 steps 2, 3a): reads only   |
-| End-to-end      | The smoke test, then E2E #1 to #4, with WCAG 2.2 AA checked by axe         | Playwright with axe         | `apps/e2e/tests/`, on a running stack       | Today (P-14), with E2E #3 only in part |
-| Load            | The extraction queue and the order endpoints, as a smoke load              | k6                          | To be decided by its story                  | Planned, not yet in a story            |
-| Manual requests | Each endpoint by hand, for reviews and demos                               | `.http` files               | `apps/api/requests/`                        | Today (P-8)                            |
-| Security        | Code, secrets, dependencies, then images and the live URL                  | See security testing        | `.github/workflows/`                        | Today (P-6, P-13, P-24)                |
+| Level           | What it covers                                                             | Tool                        | Where the tests live                        | Status                                   |
+| --------------- | -------------------------------------------------------------------------- | --------------------------- | ------------------------------------------- | ---------------------------------------- |
+| Repository      | The guards, the Git hooks and the shared ESLint config                     | `node --test`               | `scripts/**/*.test.mjs`, `packages/*/test/` | Today (P-5)                              |
+| Unit            | Domain classes and rules, at 80% or more coverage of domain logic          | Vitest                      | Next to the code, as `*.test.ts`            | Today (P-8)                              |
+| API integration | Every endpoint, with 401, 403 and validation cases, and the audit entry    | Vitest                      | `apps/api/test/`                            | Today (P-9, P-10)                        |
+| Component       | Each component in each of its states                                       | Vitest with Testing Library | Next to the component                       | Today (P-11)                             |
+| Mock service    | A mock service: resources, paging, `$filter`, writes, refusals             | Vitest                      | `services/mock-business-central/src`        | Today (P-19)                             |
+| Contract        | Each connector against the mock of Microsoft Dynamics 365 Business Central | Vitest                      | Next to the connector                       | Today (P-20 steps 2, 3a): reads only     |
+| End-to-end      | The smoke test, then E2E #1 to #4, with WCAG 2.2 AA checked by axe         | Playwright with axe         | `apps/e2e/tests/`, on a running stack       | Today (P-14), E2E #3 and #4 only in part |
+| Load            | The extraction queue and the order endpoints, as a smoke load              | k6                          | To be decided by its story                  | Planned, not yet in a story              |
+| Manual requests | Each endpoint by hand, for reviews and demos                               | `.http` files               | `apps/api/requests/`                        | Today (P-8)                              |
+| Security        | Code, secrets, dependencies, then images and the live URL                  | See security testing        | `.github/workflows/`                        | Today (P-6, P-13, P-24)                  |
 
 `pnpm test` at the root runs every level that exists, and the verify job in CI runs it on every pull request. [Security testing](../security/security-testing.md) covers the security scans.
+
+In a test of the web app, the testing library's `findBy` and `waitFor` let React take one more turn before they go on. So the effects of what they found have run, and the next line may check where the focus went (`apps/web/src/test/setup.ts`, #778). What those effects load or draw next still needs a wait of its own, and `vi.waitFor` has no such turn.
 
 ## 2. Environments
 
@@ -37,7 +39,7 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 ## 3. Test data
 
 - **Synthetic only,** labelled "Synthetic demo data": made-up customers in the eleven countries of the briefing, vendors, items from 22 real brands with made-up part numbers, opening stock, 120 live orders in different states, the planted cases, and 24 months of history kept apart from the live orders (`packages/synthetic-data`, Today (P-9, P-31, P-86), grown by P-19).
-- **Documents with planted mistakes** and their ground truth, for the extraction accuracy target and the mismatch checks (`packages/synthetic-documents`: the first twelve files are there today (P-52), the full set is planned: P-21).
+- **Documents with planted mistakes** and their ground truth, for the extraction accuracy target and the mismatch checks (`packages/synthetic-documents`: fourteen files are there today (P-52, #633), the full set is planned: P-21).
 - **Obviously fake bank details,** no national ID numbers, and prices in USD.
 - **Fixed seeds,** so a failing test fails the same way twice.
 - **No Spectra document** in a test, a fixture or a prompt. Its logo sheet is the one exception: a test compares it with the mark the app shows (ADR 0083, decision 7). A client sample is tried only in `samples/`, which Git ignores, on one machine.
@@ -297,8 +299,8 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A368 | A PI whose own text says that Spectra gets paid                                                            | No question, and Confirm does not wait; a person can still say that it is a vendor's                           | Integration, component | Today (#633)                                    |
 | A369 | A PI made out to Spectra, or one that names nobody                                                         | Confirm is refused with payee_left and writes nothing until a person has decided                               | Integration, component | Today (#633)                                    |
 | A370 | "Spectra's own" for a paper made out to Spectra that asks for somebody else to be paid                     | Refused with made_out_to_us and audited; a stored one stops counting when the customer is corrected to Spectra | Unit, integration      | Today (#633)                                    |
-| A371 | A vendor's PI with the account on record                                                                   | The same bank details, no hold                                                                                 | Integration            | Today (#633)                                    |
-| A372 | A vendor's PI with another account, SWIFT code or IBAN                                                     | Said before the confirm; the confirm opens one hold in its own transaction, and nobody may pay that vendor     | Integration            | Today (#633); in a browser it is E2E #4, step 2 |
+| A371 | A vendor's PI with the account on record                                                                   | The same bank details, no hold                                                                                 | Integration, E2E       | Today (#633)                                    |
+| A372 | A vendor's PI with another account, SWIFT code or IBAN                                                     | Said before the confirm; the confirm opens one hold in its own transaction, and nobody may pay that vendor     | Integration, E2E       | Today (#633); in a browser it is E2E #4, step 2 |
 | A373 | A detail read from a picture, printed with two values, or with an end that can be read in two ways         | It cannot be taken as printed: a person types it                                                               | Unit, component        | Today (#633)                                    |
 | A374 | "Not on this paper" for a detail that the page prints, or a typed one of a wrong shape                     | Every problem is answered at once, at its field, and no answer repeats a number                                | Unit, integration      | Today (#633)                                    |
 | A375 | A detail typed over the printed one                                                                        | Allowed, compared as typed, and audited as TYPED_OVER                                                          | Unit, integration      | Today (#633)                                    |
@@ -318,6 +320,10 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A389 | An account that only a sentence names, beside the one in the payment box: "Our account has changed to ..." | Several, so a person types the right one; the number of an order, a telephone, a date or an amount asks nobody | Unit                   | Today (#633: `payment-box-sentences.test.ts`)   |
 | A390 | An account that the paper itself calls old, closed or no longer in use                                     | It is not the one to pay: the other one is read, and alone it is unclear                                       | Unit                   | Today (#633: `payment-box-misreadings.test.ts`) |
 | A391 | A page made to keep the server busy: one row of twenty thousand pieces, or five thousand labelled accounts | The first is left to a person at once, the second is read in the time of a few pages                           | Unit                   | Today (#633: `payment-box-reader.test.ts`)      |
+| A491 | A vendor's PI that bills Spectra, or names it behind "Customer" or "Purchaser"                             | The Mock AI reads Spectra as the customer, for a person to confirm, and no note calls that a mistake           | Unit, E2E              | Today (#633)                                    |
+| A492 | Spectra's name as the customer on its own PI, on an invoice, or behind "Company name" alone                | The note stays: it names the supplier, not a customer                                                          | Unit                   | Today (#633)                                    |
+| A493 | Support, Finance or the approver takes a step on a hold that is not theirs, or the approver goes first     | Refused with 403. The hold ends when Finance has asked the vendor and the approver keeps what is on record     | Integration, E2E       | Today (#633)                                    |
+| A494 | The two demo papers of a vendor, with the data made for four different days                                | For the same purchase order on each day, and alike but for the account number and the IBAN                     | Unit                   | Today (#633)                                    |
 
 ### An order from a confirmed PO (area 1, #150)
 
@@ -564,7 +570,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | F4  | A state-changing request has no CSRF token                                   | Refused                                                                          | API integration   | Today (P-10)          |
 | F5  | Too many sign-in attempts                                                    | Rate limited with 429                                                            | API integration   | Today (P-8, P-10)     |
 | F6  | A role without the right views bank details or prices                        | Masked, with the reason shown                                                    | Unit, component   | Today (F-1)           |
-| F7  | A vendor PI's bank details differ from the vendor's record (E2E #4)          | The payment is held until a second approver clears it                            | Unit, end-to-end  | Partly: E2E #4 (P-14) |
+| F7  | A vendor PI's bank details differ from the vendor's record (E2E #4)          | The payment is held until a second approver clears it                            | Unit, end-to-end  | Today (F-5, and #633) |
 | F8  | Someone updates or deletes an audit event, directly in the database          | The trigger refuses it                                                           | Integration       | Today (P-9)           |
 | F9  | An audit event is altered outside the app                                    | Verifying the hash chain shows exactly where it breaks                           | Unit, integration | Today (P-9), F-2      |
 | F10 | Segregation of duties: one person in two conflicting steps of one order      | Refused, and audited                                                             | Unit              | Today (F-1)           |

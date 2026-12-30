@@ -5,6 +5,7 @@ import { scanPages } from "./scan.js";
 import { stampOps, STAMP_BASELINE } from "./stamp.js";
 import { generated, scanStem, type Generated } from "./testing/generated.js";
 import { pageImage, textOrigins } from "./testing/pdf-reader.js";
+import { VENDOR_PAPERS } from "./vendor-papers.js";
 
 let run: Generated;
 beforeAll(async () => {
@@ -18,12 +19,13 @@ const bytesOf = (stem: string): Uint8Array => {
 };
 
 describe("the synthetic label on every demo file", () => {
-  const readable = DEMO_FILES.filter((f) => !f.scanned);
+  const readable = [...DEMO_FILES.filter((f) => !f.scanned), ...VENDOR_PAPERS];
 
   it.each(readable.map((f) => f.stem))(
     "is on every page of %s",
     async (stem) => {
-      const pages = run.truth.get(stem)?.pageCount ?? 0;
+      const truth = run.truth.get(stem) ?? run.papers.get(stem);
+      const pages = truth?.pageCount ?? 0;
       const labels = (await textOrigins(bytesOf(stem))).filter(
         (t) => Math.abs(t.y - STAMP_BASELINE) < 0.01 && t.x === 36,
       );
