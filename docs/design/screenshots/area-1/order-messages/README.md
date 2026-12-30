@@ -1,6 +1,6 @@
 # Messages to the customer on the order page (#225)
 
-Taken on 31 Dec 2026 with the picture set `drafts` ([run 52838365596](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52838365596)) from a Docker build of `fix/area1-customer-words-710` at c2ca6ec0, with the words for the customer that #710 brought, with the seeded synthetic data and the Mock AI, as Support. The window is taller than a screen, to show more of each message.
+Taken on 31 Dec 2026 with the picture set `drafts` ([run 52838365596](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52838365596)) from a Docker build of `fix/area1-customer-words-710` at c2ca6ec0, with the seeded synthetic data and the Mock AI, as Support. The window is taller than a screen, to show more of each message.
 
 | Picture                                                                      | Window       | Light                                     | Dark                                    |
 | ---------------------------------------------------------------------------- | ------------ | ----------------------------------------- | --------------------------------------- |
