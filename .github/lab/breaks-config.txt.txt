@@ -1,0 +1,11 @@
+// The browser suite's own settings for its tests on made-up pages, which ask no site.
+import base from "./playwright.config";
+const { globalSetup: _none, ...rest } = base;
+export default {
+  ...rest,
+  testDir: "./zz-axe-breaks/tests",
+  outputDir: "../../lab-out/results",
+  reporter: [["list"]],
+  workers: 2,
+  retries: 0,
+};

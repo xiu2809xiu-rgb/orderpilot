@@ -1,0 +1,113 @@
+// Breaks one step of the browser suite's axe helper at a time, in an untracked copy, and says which of its
+// tests on made-up pages notice. From sparkopen/apps/e2e, through heavy.sh:
+//   node C:/Users/xiuer/op-wt/_tools/keep/axe/breaks.mjs [id ...]
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+
+const E2E = `${process.cwd().split("\\").join("/")}/apps/e2e`;
+const COPY = `${E2E}/zz-axe-breaks`;
+const AXE = "src/axe.ts";
+const VIEW = "src/clear-view.ts";
+const WORDS = "src/judged-words.ts";
+const BREAKS = [
+  ["clean", AXE, "", ""],
+  ["one-character", AXE, "ignoreLength: true", "ignoreLength: false"],
+  ["a-sign", AXE, "ignoreUnicode: false", "ignoreUnicode: true"],
+  ["unsure-passes", AXE, `      ...open.map((rule) => told("cannot judge", rule)),\n`, ""],
+  ["silence-passes", AXE, "...(silent.length > 0", "...(silent.length < 0"],
+  ["pointer-elsewhere", AXE, "    await underThePointer?.hover();\n", ""],
+  ["pointer-too-early", AXE, `  const putBack = await clearTheView(page);
+  try {
+    // Not before: a page that goes back to its start moves under the pointer.
+    await underThePointer?.hover();
+`, `  await underThePointer?.hover();
+  const putBack = await clearTheView(page);
+  await page.waitForTimeout(100);
+  try {
+`],
+  ["gone-passes", AXE, "  await expect(page.locator(inside).first()).toBeVisible({ timeout: 2_000 });\n", ""],
+  ["hidden-counts", AXE, " || el.closest(keptAway)", ""],
+  ["outside-counts", AXE, "!el.closest(part) || ", ""],
+  ["not-put-back", AXE, "      back();\n", "      void back;\n"],
+  ["any-gradient-passes", AXE, `  return tag.includes("kit-gradient-text") && expectedContrastRatio === "3:1";`, "  return true;"],
+  ["small-gradient-passes", AXE, ` && expectedContrastRatio === "3:1"`, ""],
+  ["no-gradient-passes", AXE, `  return tag.includes("kit-gradient-text") && expectedContrastRatio === "3:1";`, "  return false;"],
+  ["silent-outside-counts", WORDS, "      el.closest(part) &&\n", ""],
+  ["silent-away-counts", WORDS, "${keptAway}, [inert]", "[inert]"],
+  ["inert-counts", WORDS, "[inert], ", ""],
+  ["disabled-counts", WORDS, "[inert], ${off}", "[inert]"],
+  ["message-under-a-sheet-counts", WORDS, `,
+  :root:has([data-aria-hidden="true"]) [aria-live]:not([role="dialog"] *)`, ""],
+  ["message-in-a-dialog-passes", WORDS, `:not([role="dialog"] *)`, ""],
+  ["message-always-passes", WORDS, `:root:has([data-aria-hidden="true"]) [aria-live]`, "[aria-live]"],
+  ["name-of-what-is-off-counts", WORDS, "      !namesWhatIsOff(el) &&\n", ""],
+  ["name-of-one-that-is-off-passes", WORDS, "named.every(", "named.some("],
+  ["name-of-nothing-passes", WORDS, "named.length > 0 && ", ""],
+  ["name-only-itself", WORDS, "for (let at: Element | null = el; at; at = at.parentElement) {\n          if (!at.id)", "for (let at: Element | null = el; at; at = null) {\n          if (!at.id)"],
+  ["any-small-mark-passes", AXE, `return tag.includes("dx-box");`, "return true;"],
+  ["no-small-mark-passes", AXE, `return tag.includes("dx-box");`, "return false;"],
+  ["any-long-list-passes", AXE, "return menuOpen;", "return true;"],
+  ["no-long-list-passes", AXE, "return menuOpen;", "return false;"],
+  ["label-counts", WORDS, `      !el.closest("label")?.control?.matches(off) &&\n`, ""],
+  ["not-drawn-counts", WORDS, "      el.checkVisibility(drawn) &&\n", "      drawn &&\n"],
+  ["for-a-screen-reader-counts", WORDS, "      !isForScreenReaders(el);", "      isForScreenReaders !== null;"],
+  ["a-star-counts", WORDS, "/[\\p{L}\\p{N}]/u", "/\\S/u"],
+  ["gone-meanwhile-counts", WORDS, "      .filter((el) => el.checkVisibility({ opacityProperty: true }))\n", ""],
+  ["box-without-ground", VIEW, `        if (ground !== null) set(box, "background-color", ground);\n`, "        void ground;\n"],
+  ["box-over-a-picture", VIEW, `          if (css.backgroundImage !== "none") return null;\n`, ""],
+  ["box-one-way", VIEW, `        setOverflow(box, "auto");\n`, ""],
+  ["box-still-pushed", VIEW, `        el.scrollTo({ left: 0, top: 0, behavior: "instant" });\n`, ""],
+  ["box-place-lost", VIEW, `          el.scrollTo({ left, top, behavior: "instant" });\n`, "          void [left, top];\n"],
+  ["around-hides", VIEW, `          setOverflow(el, "clip");\n`, ""],
+  ["around-grows", VIEW, `            if (css.getPropertyValue(side) === "auto") set(el, side, "0");\n`, "            void side;\n"],
+  ["window-ends-below", VIEW, `["innerWidth", "innerHeight"] as const`, `["innerWidth"] as const`],
+  ["window-ends-aside", VIEW, `["innerWidth", "innerHeight"] as const`, `["innerHeight"] as const`],
+  ["window-stays", VIEW, "          Object.defineProperty(window, side, real);\n", "          void real;\n"],
+  ["styles-stay", VIEW, `          el.style.setProperty(name, before, priority);\n`, "          void [before, priority];\n"],
+  ["sheet-stays", VIEW, "        sheet.remove();\n", ""],
+  ["marks-stay", VIEW, `  ".sr-edges",\n`, ""],
+  ["bar-without-ground", VIEW, `const GROUNDS = [".df-bar"];`, `const GROUNDS = [".nothing"];`],
+  ["in-place-stays", VIEW, `if (position === "sticky") {`, `if (position === "none") {`],
+  ["broken-outside-passes", AXE, `      ...violations.map((rule) => told("finds", rule)),\n`, `      ...(await leftOpen(page, violations, { inside, menuOpen })).map((rule) => told("finds", rule)),\n`],
+  ["menu-rule-always-off", AXE, `.disableRules(menuOpen ? ["aria-hidden-focus"] : [])`, `.disableRules(["aria-hidden-focus"])`],
+  ["menu-rule-always-on", AXE, `.disableRules(menuOpen ? ["aria-hidden-focus"] : [])`, `.disableRules([])`],
+  ["no-wcag-22", AXE, `, "wcag22aa"]`, "]"],
+];
+// A share of them: node lab-breaks.mjs 1/4. Each share starts with the helper as it is.
+const [share, shares] = process.argv[2].split("/").map(Number);
+const list = [BREAKS[0], ...BREAKS.slice(1).filter((_, at) => at % shares === share - 1)];
+const unseen = [];
+const clear = () => {
+  if (existsSync(`${E2E}/zz-axe-breaks`)) rmSync(`${E2E}/zz-axe-breaks`, { recursive: true });
+};
+for (const [id, file, from, to] of list) {
+  clear();
+  mkdirSync(`${COPY}/tests`, { recursive: true });
+  cpSync(`${E2E}/src`, `${COPY}/src`, { recursive: true });
+  cpSync(`${E2E}/tests/axe-faults.spec.ts`, `${COPY}/tests/axe-faults.spec.ts`);
+  const env = `${COPY}/src/env.ts`;
+  writeFileSync(env, readFileSync(env, "utf8").split("../../../scripts/").join("../../../../scripts/"));
+  if (from) {
+    const text = readFileSync(`${COPY}/${file}`, "utf8");
+    if (text.split(from).length !== 2) {
+      console.log(`${id}: the text to break stands ${text.split(from).length - 1} times`);
+      unseen.push(id);
+      continue;
+    }
+    writeFileSync(`${COPY}/${file}`, text.split(from).join(to));
+  }
+  let out = "";
+  try {
+    out = execFileSync(process.execPath, [`${E2E}/node_modules/@playwright/test/cli.js`, "test", "--config", `${E2E}/playwright.breaks.config.ts`, "-g", "On a page made up"], { cwd: E2E, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, CI: "", GITHUB_ACTIONS: "", E2E_BASE_URL: "http://localhost:9" } });
+  } catch (error) {
+    out = `${error.stdout}${error.stderr}`;
+  }
+  const failed = [...out.matchAll(/^\s+[x✘]\s+\d+ .*› (.+?) \(\d/gm)].map(([, name]) => name);
+  const passed = /(\d+) passed/.exec(out)?.[1] ?? "0";
+  console.log(`${id}: ${failed.length} failed, ${passed} passed${failed.length > 0 ? `\n    ${failed.join("\n    ")}` : ""}`);
+  if (failed.length === 0 && passed === "0") console.log(out.slice(0, 800));
+  if (id === "clean" ? failed.length > 0 || passed === "0" : failed.length === 0) unseen.push(id);
+}
+clear();
+console.log(`SHARE ${share}/${shares}: ${list.length - 1} steps taken out, ${unseen.length} not noticed: ${unseen.join(", ") || "none"}`);
+process.exit(unseen.length > 0 ? 1 : 0);
