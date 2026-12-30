@@ -1,9 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { holdTimers } from "./holdTimers";
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const own = { start: globalThis.setTimeout, stop: globalThis.clearTimeout };
+
 describe("holdTimers", () => {
+  afterAll(() => {
+    expect(globalThis.setTimeout).toBe(own.start);
+    expect(globalThis.clearTimeout).toBe(own.stop);
+  });
+
   it("keeps back what waits that long until it is let go, and nothing else", async () => {
     const letGo = holdTimers(30);
     const seen: string[] = [];
@@ -38,6 +45,23 @@ describe("holdTimers", () => {
     letGo();
     await pause(0);
     expect(seen).toEqual([]);
+  });
+
+  it("holds two times at once, each until its own is let go", async () => {
+    const letShortGo = holdTimers(20);
+    const letLongGo = holdTimers(30);
+    const seen: string[] = [];
+    setTimeout(() => seen.push("short"), 20);
+    setTimeout(() => seen.push("long"), 30);
+    clearTimeout(setTimeout(() => seen.push("called off"), 20));
+    await pause(60);
+    expect(seen).toEqual([]);
+    letLongGo();
+    await pause(0);
+    expect(seen).toEqual(["long"]);
+    letShortGo();
+    await pause(0);
+    expect(seen).toEqual(["long", "short"]);
   });
 
   it.fails("fails a test in which nothing waited that long", () => {

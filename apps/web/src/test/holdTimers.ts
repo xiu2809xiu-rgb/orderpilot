@@ -1,12 +1,13 @@
-import { onTestFinished, vi } from "vitest";
+import { onTestFinished } from "vitest";
 import { held } from "./held";
 
 /**
  * Keeps back what the app does after exactly this many milliseconds, until the
  * function it gives is called. It is for a state that ends by itself, such as
  * the picture of a pill that fades: on a busy machine it could be over before
- * the test has looked. Every other timer runs as it always does. A test in
- * which nothing waited that long fails, because the app has another time now.
+ * the test has looked. Every other timer runs as it always does, and a second
+ * call can hold another time as well. A test in which nothing waited that long
+ * fails, because the app has another time now.
  */
 export function holdTimers(ms: number): () => void {
   const start = globalThis.setTimeout;
@@ -15,7 +16,7 @@ export function holdTimers(ms: number): () => void {
   const dropped = new Set<unknown>();
   let kept = 0;
 
-  const starting = vi.spyOn(globalThis, "setTimeout").mockImplementation(((
+  globalThis.setTimeout = ((
     run: (...given: unknown[]) => void,
     after?: number,
     ...given: unknown[]
@@ -28,17 +29,15 @@ export function holdTimers(ms: number): () => void {
       });
     }, ms);
     return id;
-  }) as typeof setTimeout);
-  const stopping = vi
-    .spyOn(globalThis, "clearTimeout")
-    .mockImplementation((id) => {
-      dropped.add(id);
-      stop(id);
-    });
+  }) as typeof setTimeout;
+  globalThis.clearTimeout = (id) => {
+    dropped.add(id);
+    stop(id);
+  };
 
   onTestFinished(() => {
-    starting.mockRestore();
-    stopping.mockRestore();
+    globalThis.setTimeout = start;
+    globalThis.clearTimeout = stop;
     if (kept === 0) throw new Error(`Nothing waited ${String(ms)} ms`);
   });
   return release;

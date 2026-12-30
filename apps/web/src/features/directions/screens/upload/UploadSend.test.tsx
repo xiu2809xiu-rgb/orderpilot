@@ -100,6 +100,8 @@ function serveSlowly(name: string, refusal?: number) {
 const SLOW_ID = "0192b2b0-0000-7000-8000-000000000a02";
 /** The form makes way for the card once sending has taken this long: held until a test lets it. */
 const holdCard = () => holdTimers(400);
+/** The demo's own reading ends this long after its last step, with less motion: held as well. */
+const holdDemo = () => holdTimers(50);
 
 function refuse(
   status: number,
@@ -545,6 +547,7 @@ describe("sending a file to be stored", () => {
   it("does not disturb the demo that was started while the file was on its way", async () => {
     stubDemo();
     const showCard = holdCard();
+    const openReview = holdDemo();
     const store = serveSlowly("slow.pdf");
     const { user, router } = await addPdfs(pdf("slow.pdf"));
     await answer(user, "synthetic");
@@ -560,6 +563,7 @@ describe("sending a file to be stored", () => {
     });
     expect(router.state.location.search).toBe("");
     expect(screen.queryByRole("heading", { name: "slow.pdf" })).toBeNull();
+    openReview();
     // Out of the demo, the file that was stored meanwhile is shown.
     await user.click(
       await screen.findByRole("button", { name: "Start again" }),
