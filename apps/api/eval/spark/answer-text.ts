@@ -67,23 +67,26 @@ const TENS = [
   ...["eighty", "ninety"],
 ];
 
-/** A count below a hundred, as a person writes it out: 22 is "twenty two". */
+/** A count below a hundred, as a person writes it out: 22 is "twenty-two". */
 function inWords(count: number): string | null {
   if (!Number.isInteger(count) || count < 0 || count > 99) return null;
   const small = ONES[count];
   if (small !== undefined) return small;
   const tens = TENS[Math.floor(count / 10)] ?? "";
   const ones = ONES[count % 10] ?? "";
-  return count % 10 === 0 ? tens : `${tens} ${ones}`;
+  return count % 10 === 0 ? tens : `${tens}-${ones}`;
 }
+
+/** Between two words of one count: neither the twenty nor the two of "twenty two" counts anything. */
+const INSIDE_A_COUNT =
+  /(?<=\b(?:twen|thir|for|fif|six|seven|eigh|nine)ty) (?=(?:one|two|three|four|five|six|seven|eight|nine)\b)/g;
 
 /** Whether the text states this figure, in digits or written out. */
 export function statesFigure(text: string, figure: number): boolean {
   if (figuresIn(text).some((one) => sameFigure(one, figure))) return true;
   const words = inWords(figure);
-  return (
-    words !== null && ` ${wordListOf(text).join(" ")} `.includes(` ${words} `)
-  );
+  const said = wordListOf(text).join(" ").replaceAll(INSIDE_A_COUNT, "-");
+  return words !== null && ` ${said} `.includes(` ${words} `);
 }
 
 /** An amount of money, by its currency: a figure alone may be a count. */

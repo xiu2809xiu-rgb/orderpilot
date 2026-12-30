@@ -394,6 +394,7 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
       },
       right: [
         [said("Its unit price is **USD 244.88**.", from("item", "I-0007"))],
+        [said("It costs $244.88 each.", from("item", "I-0007"))],
       ],
       wrong: [
         [said("Prices are hidden for your role.", from("item", "I-0007"))],

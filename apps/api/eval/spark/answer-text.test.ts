@@ -40,10 +40,34 @@ describe("the figures an answer states", () => {
     for (const [text, figure] of [
       ["Twenty-two orders wait.", 20.5],
       ["Twenty-two orders wait.", 32],
+      ["Twenty-two orders wait.", 2],
+      ["Twenty two orders wait.", 20],
       ["Seventeen are left.", 7],
       ["A hundred are left.", 100],
     ] as const) {
       expect(statesFigure(text, figure), text).toBe(false);
+    }
+  });
+
+  it("knows each of them in words, and takes none for another", () => {
+    const listed = (words: string): string[] => words.split(" ");
+    const ones = listed("one two three four five six seven eight nine");
+    const words = [
+      "zero",
+      ...ones,
+      ...listed("ten eleven twelve thirteen fourteen fifteen"),
+      ...listed("sixteen seventeen eighteen nineteen"),
+      ...listed(
+        "twenty thirty forty fifty sixty seventy eighty ninety",
+      ).flatMap((tens) => [tens, ...ones.map((one) => `${tens}-${one}`)]),
+    ];
+    expect(words).toHaveLength(100);
+    for (const [count, said] of words.entries()) {
+      const text = `There are ${said} orders.`;
+      const stated = words.flatMap((_, figure) =>
+        statesFigure(text, figure) ? [figure] : [],
+      );
+      expect(stated, said).toEqual([count]);
     }
   });
 
