@@ -2,6 +2,7 @@
 
 - **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn (area 4) is still asked to review decisions 4, 8, 9, 10 and 11.
 - **Date:** 2026-12-22
+- **Amended:** 30 Dec 2026 ([#633](https://github.com/xiu2809xiu-rgb/orderpilot/issues/633)): a vendor's proforma invoice no longer gets the note of decision 8 ([ADR 0113](0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md), decision 14).
 - **Story:** [#65](https://github.com/xiu2809xiu-rgb/orderpilot/issues/65), A-2. It builds on [ADR 0078](0078-evidence-capped-confidence.md), [ADR 0079](0079-a-second-job-reads-the-fields-through-the-ai-gateway.md), [ADR 0084](0084-a-person-decides-what-the-ai-read-from-a-document.md), [ADR 0087](0087-the-handoff-from-a-confirmed-document-to-the-checks.md), [ADR 0089](0089-a-daily-call-and-cost-ceiling-on-real-ai-providers.md) and [ADR 0095](0095-a-model-reads-the-type-of-a-document-before-its-fields.md).
 
 ## Context
@@ -33,7 +34,7 @@
 5. **Reading a document again as another readable type after its fields were read?** No. Confirm answers `not_read_as_type` and the page says why. See "The dead end of open question 5" below.
 6. **For Angelyn:** `not_read_as_type` written every time, `readAs` in two audit rows, the money a person decides, the payment box in page text, and the masking rule for the handoff's consumers.
 7. **Should the warehouse see a packing list's fields,** which hold no price? No change: the price gate stays whole, and area 4 decides with P-37.
-8. **Sales-side papers only?** Yes. The prompts are issuer-neutral and the checks are sales-side. On a vendor's PI or invoice Spectra is the customer, so `customerName` is capped at 0.5 with "It names the supplier, not a customer." A person can still confirm it. Vendor papers wait for the purchase flow's intake.
+8. **Sales-side papers only?** Yes. The prompts are issuer-neutral and the checks are sales-side. On a vendor's PI or invoice Spectra is the customer, so `customerName` is capped at 0.5 with "It names the supplier, not a customer." A person can still confirm it. Vendor papers wait for the purchase flow's intake. _Amended by #633:_ a PI that is a vendor's by its page's own words keeps the name without the cap and the note. A vendor's invoice still gets both.
 9. **Two calls for each readable document** halve what the ceiling of 200 calls a day allows. Keep 200: it is a budget guard, and the Mock AI is never limited.
 10. **One story or two?** One, built packing list first, so the branch is coherent after the packing list's commit.
 11. **A packing list's cartons and gross weights:** a follow-up issue, with the weight's value kind (#634).
