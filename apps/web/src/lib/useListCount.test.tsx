@@ -63,6 +63,16 @@ describe("the count of a list", () => {
     expect(asked).toEqual(["?state=OPEN&source=stored&pageSize=1"]);
   });
 
+  it("is an answer of its own for each list", () => {
+    const { queryKey } = listCountQuery("/workflows/tasks?source=stored");
+    expect(queryKey).not.toEqual(listCountQuery(API).queryKey);
+  });
+
+  it("asks for nothing when the role may not read the list", () => {
+    const { result } = renderHook(() => useListCount(API, false), { wrapper });
+    expect(result.current.fetchStatus).toBe("idle");
+  });
+
   it("knows of no samples where the list says nothing about them", async () => {
     serve();
     const { result } = renderHook(() => useQuery(listCountQuery(API)), {

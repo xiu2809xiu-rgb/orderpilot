@@ -2,12 +2,13 @@ import {
   hashKey,
   QueryClient,
   QueryClientProvider,
+  useQuery,
 } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { broughtBy } from "@/lib/live/live-queries";
+import { broughtBy, isLive, whenChanged } from "@/lib/live/live-queries";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
 import { useCountInStep } from "./useCountInStep";
@@ -127,10 +128,38 @@ describe("a page and the count that leads to it", () => {
     expect(known()).toEqual(shown);
   });
 
+  it("does so once that answer did not come", async () => {
+    const shown = { total: 4, samples: 3 };
+    menuSays(shown, EARLIER);
+    const { result, rerender } = renderHook(
+      ({ isFetching }: { isFetching: boolean }) => {
+        useCountInStep(
+          API,
+          { queryKey: LIST, dataUpdatedAt: EARLIER, isFetching },
+          shown,
+        );
+        // The number in the menu, beside the page.
+        return useQuery({ ...listCountQuery(API), enabled: false }).data;
+      },
+      { wrapper, initialProps: { isFetching: true } },
+    );
+    act(() => {
+      menuSays({ total: 5, samples: 3 }, LATER);
+    });
+    await waitFor(() => {
+      expect(result.current).toEqual({ total: 5, samples: 3 });
+    });
+    rerender({ isFetching: false });
+    expect(known()).toEqual(shown);
+  });
+
   it("tells the live updates that the count comes with the page, while it does", () => {
     const { rerender, unmount } = openPage({
       count: { total: 4, samples: 3 },
     });
+    // It is live as before, whichever of the two was drawn last.
+    expect(isLive(theCount())).toBe(true);
+    expect(whenChanged(theCount())).toBe("at once");
     expect(broughtBy(theCount())).toBe(hashKey(LIST));
     // Other filters, whose answer is not there yet.
     rerender({ count: undefined });

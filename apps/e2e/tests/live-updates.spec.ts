@@ -137,7 +137,7 @@ test.describe("What a colleague does", () => {
     }) => {
       await page.clock.install();
       if (!isTold) {
-        // As when too many of a person's pages listen already.
+        // As when too many requests came from one address.
         await page.route("**/api/v1/live", (route) =>
           route.fulfill({
             status: 429,

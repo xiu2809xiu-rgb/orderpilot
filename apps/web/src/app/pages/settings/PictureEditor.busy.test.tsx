@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
+import type { ReactNode } from "react";
 import {
   afterEach,
   beforeAll,
@@ -11,8 +12,10 @@ import {
   it,
   vi,
 } from "vitest";
+import { useLiveUpdates } from "@/lib/live/useLiveUpdates";
 import type * as PrepareModule from "@/lib/pictures/prepare-picture";
 import { stubImage } from "@/test/fakeImage";
+import { lineAnswer, openLine } from "@/test/liveLine";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
 import { PictureEditor } from "./PictureEditor";
@@ -201,16 +204,38 @@ describe("while a picture is on its way", () => {
   });
 });
 
+/** The live updates beside the section, as the shell has them. */
+function Listening({ children }: { children: ReactNode }) {
+  useLiveUpdates();
+  return children;
+}
+
 describe("a page that stays open", () => {
   it("learns by itself that the picture was approved", async () => {
     stubImage("load");
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    const line = openLine();
+    server.use(http.get("*/api/v1/live", () => lineAnswer(line)));
     answerMine(pendingPicture());
-    renderSettings(<PictureEditor imageFailed={false} />);
+    renderSettings(
+      <Listening>
+        <PictureEditor imageFailed={false} />
+      </Listening>,
+    );
     await screen.findByText("Waiting for review");
+    // It asks once more when the line opens, and from then on only when it is told.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
     answerMine(approvedPicture());
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(30_000);
+      await vi.advanceTimersByTimeAsync(40_000);
+    });
+    expect(screen.getByText("Waiting for review")).toBeInTheDocument();
+
+    line.tell("profile-pictures");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
     });
     await waitFor(() => {
       expect(screen.queryByText("Waiting for review")).toBeNull();

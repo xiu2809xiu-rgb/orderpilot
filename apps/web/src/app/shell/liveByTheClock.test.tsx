@@ -24,6 +24,11 @@ const LOOKS = (MINUTES * 60_000) / LOOK_MS;
 
 /** The number on the bell, which is on every page. */
 const BELL = "/workflows/reminders/for-me?";
+/** The numbers in Support's menu, each beside the start of the list it counts. */
+const IN_THE_MENU = [
+  ["/workflows/tasks?", "/workflows/tasks?source=stored&pageSize=1"],
+  ["/exceptions?", "/exceptions?state=OPEN&source=stored&pageSize=1"],
+] as const;
 
 const answers: Record<string, unknown> = {
   "GET /profile-pictures/mine": {
@@ -134,5 +139,9 @@ describe.each([
     );
     expect(times.get(listAt(times, own) ?? "")).toBe(LOOKS);
     expect(times.get(listAt(times, BELL) ?? "")).toBe(LOOKS);
+    for (const [list, number] of IN_THE_MENU) {
+      // The number of the page's own list comes with the page.
+      expect(times.get(number) ?? 0).toBe(own.startsWith(list) ? 0 : LOOKS);
+    }
   });
 });

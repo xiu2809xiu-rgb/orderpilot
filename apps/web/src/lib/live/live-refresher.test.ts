@@ -36,7 +36,7 @@ const catchUp = vi.fn<() => Promise<boolean>>();
 function page(
   queryKey: readonly unknown[],
   first: unknown,
-  options: { meta?: LiveMeta } = {},
+  options: { meta?: LiveMeta; refetchInterval?: number } = {},
 ) {
   const says = (answer: unknown) => () =>
     answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
@@ -509,6 +509,30 @@ describe("the count of a list whose page is open", () => {
     working = false;
     await lookAgain();
     expect(list.shows()).toEqual(["a", "b"]);
+    expect(count.ask).not.toHaveBeenCalled();
+  });
+
+  it("does not make the page ask a second time while its answer is on its way", async () => {
+    const { list, count } = openPage(["a"]);
+    await settle();
+    list.now("asked again");
+    let answer: (rows: string[]) => void = () => undefined;
+    list.ask.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    count.now(2);
+    refresher.told(["orders"]);
+    await firstRound();
+    // Other news starts a round, which finds the count still waiting.
+    refresher.told(["documents"]);
+    await firstRound();
+    answer(["a", "b"]);
+    await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS * 2);
+    expect(list.shows()).toEqual(["a", "b"]);
+    expect(list.ask).toHaveBeenCalledOnce();
     expect(count.ask).not.toHaveBeenCalled();
   });
 
@@ -1049,7 +1073,10 @@ describe("a look, while nobody tells of a change", () => {
     const list = page(LIST, ["a"]);
     const count = page(COUNT, 1, { meta: COUNT_META });
     const order = page(RECORD, { step: 1 });
-    const other = page(["auth", "options"], "same");
+    // Not live, so it has a clock of its own.
+    const other = page(["auth", "options"], "same", {
+      refetchInterval: NEXT_ROUND_MS,
+    });
     await settle();
     list.now(["b"]);
     count.now(2);
