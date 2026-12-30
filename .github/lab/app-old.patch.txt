@@ -1,0 +1,294 @@
+diff --git b/apps/api/src/modules/documents/document-fields-reader.ts a/apps/api/src/modules/documents/document-fields-reader.ts
+index 068a09cb8..fa1683047 100644
+--- b/apps/api/src/modules/documents/document-fields-reader.ts
++++ a/apps/api/src/modules/documents/document-fields-reader.ts
+@@ -1,7 +1,6 @@
+ import { Inject, Injectable } from "@nestjs/common";
+ import type {
+   DocumentExtractionWarning,
+-  PayeeIssuer,
+   ReadableDocumentType,
+ } from "@orderpilot/shared";
+ import { AppConfig } from "../../config/app-config.js";
+@@ -42,8 +41,6 @@ import {
+ } from "./domain/extraction/po-prompt.js";
+ import { poAnswerFromWire } from "./domain/extraction/po-wire-schema.js";
+ import type { ReadPage } from "./domain/extraction/segment-index.js";
+-import { PayeeRules } from "./domain/payee/payee-rules.js";
+-import { PaymentBoxReader } from "./domain/payee/payment-box-reader.js";
+ 
+ /** What the field call came to: the assembled fields, and who answered. */
+ export type FieldsRead =
+@@ -87,8 +84,6 @@ export class DocumentFieldsReader {
+   private readonly packingList = new PackingListExtractionAssembler();
+   private readonly pi = new PiExtractionAssembler();
+   private readonly invoice = new InvoiceExtractionAssembler();
+-  private readonly paymentBox = new PaymentBoxReader();
+-  private readonly payees = new PayeeRules();
+   private readonly readers: Readonly<
+     Partial<Record<ReadableDocumentType, TypeReader>>
+   > = {
+@@ -216,24 +211,10 @@ export class DocumentFieldsReader {
+       "PROFORMA_INVOICE",
+       EXTRACT_PI_PROMPT_VERSION,
+       answer,
+-      this.pi.assemble(
+-        piAnswerFromWire(answer.object),
+-        pages,
+-        this.issuerOf(pages),
+-      ),
++      this.pi.assemble(piAnswerFromWire(answer.object), pages),
+     );
+   }
+ 
+-  /**
+-   * Whose paper a proforma invoice is, by the rule that suggests it to the
+-   * person who decides (ADR 0113), so that the note on the customer never says
+-   * the opposite of the question about the payee.
+-   */
+-  private issuerOf(pages: readonly ReadPage[]): PayeeIssuer {
+-    const { parties } = this.paymentBox.read(pages);
+-    return this.payees.suggested(parties) ?? "OWN";
+-  }
+-
+   private async readInvoice(
+     document: DocumentRecord,
+     renderedText: string,
+diff --git b/apps/api/src/modules/documents/domain/extraction/due-checks.ts a/apps/api/src/modules/documents/domain/extraction/due-checks.ts
+index fd7610816..4bb45b78d 100644
+--- b/apps/api/src/modules/documents/domain/extraction/due-checks.ts
++++ a/apps/api/src/modules/documents/domain/extraction/due-checks.ts
+@@ -1,4 +1,3 @@
+-import type { PayeeIssuer } from "@orderpilot/shared";
+ import type { SetChecks } from "./fields-assembler.js";
+ import type { PoCrossChecks } from "./cross-checks.js";
+ import type { FieldDraft } from "./priced-field-checks.js";
+@@ -47,13 +46,13 @@ export class DueChecks {
+   }
+ }
+ 
+-/** A proforma invoice's checks: those of any priced document, then the due split. Whose paper it is decides whether Spectra may be the customer. */
++/** A proforma invoice's checks: those of any priced document, then the due split. */
+ export class PiFieldChecks implements SetChecks {
+   private readonly priced: PricedFieldChecks;
+   private readonly due: DueChecks;
+ 
+-  constructor(checks: PoCrossChecks, issuer: PayeeIssuer) {
+-    this.priced = new PricedFieldChecks(checks, issuer === "VENDOR");
++  constructor(checks: PoCrossChecks) {
++    this.priced = new PricedFieldChecks(checks);
+     this.due = new DueChecks(checks);
+   }
+ 
+diff --git b/apps/api/src/modules/documents/domain/extraction/pi-extraction.ts a/apps/api/src/modules/documents/domain/extraction/pi-extraction.ts
+index 64ca7684a..c8eeaea25 100644
+--- b/apps/api/src/modules/documents/domain/extraction/pi-extraction.ts
++++ a/apps/api/src/modules/documents/domain/extraction/pi-extraction.ts
+@@ -1,4 +1,4 @@
+-import { DOCUMENT_FIELD_SETS, type PayeeIssuer } from "@orderpilot/shared";
++import { DOCUMENT_FIELD_SETS } from "@orderpilot/shared";
+ import { PoCrossChecks } from "./cross-checks.js";
+ import { PiFieldChecks } from "./due-checks.js";
+ import {
+@@ -14,25 +14,17 @@ import type { ReadPage } from "./segment-index.js";
+ // checks, as po-extraction.ts binds the PO's.
+ 
+ export class PiExtractionAssembler {
+-  private readonly byIssuer: Readonly<Record<PayeeIssuer, FieldsAssembler>>;
++  private readonly assembler: FieldsAssembler;
+ 
+   constructor(parts: AssemblerParts = {}) {
+-    const checks = parts.checks ?? new PoCrossChecks();
+-    const forPapersOf = (issuer: PayeeIssuer) =>
+-      new FieldsAssembler(
+-        DOCUMENT_FIELD_SETS.PROFORMA_INVOICE,
+-        new PiFieldChecks(checks, issuer),
+-        parts,
+-      );
+-    this.byIssuer = { OWN: forPapersOf("OWN"), VENDOR: forPapersOf("VENDOR") };
++    this.assembler = new FieldsAssembler(
++      DOCUMENT_FIELD_SETS.PROFORMA_INVOICE,
++      new PiFieldChecks(parts.checks ?? new PoCrossChecks()),
++      parts,
++    );
+   }
+ 
+-  /** `issuer` is whose paper it is by the page's own words, never by the reader's. */
+-  assemble(
+-    answer: PiModelAnswer,
+-    pages: readonly ReadPage[],
+-    issuer: PayeeIssuer = "OWN",
+-  ): FieldsOutcome {
+-    return this.byIssuer[issuer].assemble(answer, pages);
++  assemble(answer: PiModelAnswer, pages: readonly ReadPage[]): FieldsOutcome {
++    return this.assembler.assemble(answer, pages);
+   }
+ }
+diff --git b/apps/api/src/modules/documents/domain/extraction/po-rule-finder.ts a/apps/api/src/modules/documents/domain/extraction/po-rule-finder.ts
+index ed5a09101..5ffbd430a 100644
+--- b/apps/api/src/modules/documents/domain/extraction/po-rule-finder.ts
++++ a/apps/api/src/modules/documents/domain/extraction/po-rule-finder.ts
+@@ -253,8 +253,8 @@ export class ValueFinder {
+     }
+   }
+ 
+-  /** The candidates of an address, or of a customer's name with one below: each label's first line and the lines that stand under it. */
+-  address(target: "billTo" | "shipTo" | "customerName"): Candidate[] {
++  /** The candidates of an address: each label's first line and the lines that stand under it. */
++  address(target: "billTo" | "shipTo"): Candidate[] {
+     return this.hitsOf(target).flatMap(({ piece, label }) => {
+       const lines = this.blockOf(piece, label);
+       const [first] = lines;
+diff --git b/apps/api/src/modules/documents/domain/extraction/priced-field-checks.ts a/apps/api/src/modules/documents/domain/extraction/priced-field-checks.ts
+index c494f5f10..970a789ce 100644
+--- b/apps/api/src/modules/documents/domain/extraction/priced-field-checks.ts
++++ a/apps/api/src/modules/documents/domain/extraction/priced-field-checks.ts
+@@ -33,15 +33,9 @@ export interface FieldDraft {
+  * can only add a cap or a confirmation, and none changes a value (ADR 0078,
+  * decision 9). A PO, a proforma invoice and an invoice price their lines and
+  * add up their totals alike, so all three use it (A-2, ADR 0096).
+- *
+- * `billsUs` is for a paper that is made out to Spectra, a vendor's: there the
+- * customer is Spectra, and saying so is no mistake (#633, ADR 0113).
+  */
+ export class PricedFieldChecks {
+-  constructor(
+-    private readonly checks: PoCrossChecks,
+-    private readonly billsUs = false,
+-  ) {}
++  constructor(private readonly checks: PoCrossChecks) {}
+ 
+   /** Adds caps and confirmations to the drafts. True when the lines do not add up to what is printed. */
+   apply(drafts: readonly FieldDraft[], lineCount: number): boolean {
+@@ -50,7 +44,7 @@ export class PricedFieldChecks {
+     for (let line = 0; line < lineCount; line++) this.checkLine(drafts, line);
+     sameTextInTwoLines(drafts);
+     const customer = at("customerName", null);
+-    if (!this.billsUs && this.checks.namesSupplier(customer?.value ?? null)) {
++    if (this.checks.namesSupplier(customer?.value ?? null)) {
+       customer?.caps.push("customer_is_supplier");
+     }
+     return this.checkTotals(drafts, lineCount);
+diff --git b/apps/api/src/modules/documents/domain/extraction/priced-rule-reader.ts a/apps/api/src/modules/documents/domain/extraction/priced-rule-reader.ts
+index aff25e1d5..8cdbcae18 100644
+--- b/apps/api/src/modules/documents/domain/extraction/priced-rule-reader.ts
++++ a/apps/api/src/modules/documents/domain/extraction/priced-rule-reader.ts
+@@ -6,7 +6,7 @@ import type { PiModelAnswer } from "./pi-wire-schema.js";
+ import type { ModelCell } from "./po-model-schema.js";
+ import type { PromptPage } from "./po-prompt-parser.js";
+ import { oneOf, ValueFinder, type Candidate } from "./po-rule-finder.js";
+-import { LabelMatcher, RuleBoard, type RulePiece } from "./po-rule-pieces.js";
++import { LabelMatcher, RuleBoard } from "./po-rule-pieces.js";
+ import {
+   PoRuleTable,
+   type TableCell,
+@@ -53,17 +53,9 @@ interface Parts {
+   readonly warnings: Warning[];
+ }
+ 
+-/** Whether a first line is a name rather than a street: letters, and no digit. */
++/** Whether a first line is a company's name rather than a street: no digit, and not Spectra itself. */
+ const looksLikeName = (text: string): boolean =>
+-  !/\d/.test(text) && /\p{L}{3}/u.test(text);
+-
+-/** Our papers name Spectra in their head, so further down it is the seller again and never the customer. */
+-const isOursAbove = (board: RuleBoard, { page, row }: RulePiece): boolean =>
+-  board.pieces.some(
+-    (piece) =>
+-      namesSpectra(piece.text) &&
+-      (piece.page < page || (piece.page === page && piece.row < row)),
+-  );
++  !/\d/.test(text) && !namesSpectra(text) && /\p{L}{3}/u.test(text);
+ 
+ export class PricedRuleReader {
+   private readonly parties = new PartyRules();
+@@ -74,27 +66,19 @@ export class PricedRuleReader {
+    * are the address. A name that ends like a company is clear, any other is
+    * only probable. The block's first line is never taken when it holds a digit,
+    * because then it is a street and the block has no name.
+-   *
+-   * A vendor bills Spectra itself. That is never more than probable, because
+-   * the line beside a "Bill to" of ours can be the seller's.
+    */
+-  private billTo(
+-    finder: ValueFinder,
+-    board: RuleBoard,
+-  ): {
+-    name: ModelCell;
++  private billTo(finder: ValueFinder): {
++    name: ModelCell | null;
+     address: ModelCell;
+   } {
+     const block = oneOf(finder.address("billTo"));
+     const lines = block?.text.split("\n") ?? [];
+     const [first, ...rest] = lines;
+-    const isUs = first !== undefined && namesSpectra(first);
+     if (
+       block === null ||
+       first === undefined ||
+-      (rest.length === 0 && !isUs) ||
++      rest.length === 0 ||
+       !looksLikeName(first) ||
+-      (isUs && isOursAbove(board, block.at)) ||
+       block.ids.length !== lines.length
+     ) {
+       return { name: null, address: cellOf(block) };
+@@ -103,35 +87,16 @@ export class PricedRuleReader {
+       name: {
+         text: first,
+         at: block.ids.slice(0, 1),
+-        certainty:
+-          endsLikeCompany(first) && !isUs ? block.certainty : "probable",
++        certainty: endsLikeCompany(first) ? block.certainty : "probable",
++      },
++      address: {
++        text: rest.join("\n"),
++        at: block.ids.slice(1),
++        certainty: block.certainty,
+       },
+-      address:
+-        rest.length === 0
+-          ? cellOf(block)
+-          : {
+-              text: rest.join("\n"),
+-              at: block.ids.slice(1),
+-              certainty: block.certainty,
+-            },
+     };
+   }
+ 
+-  /** The customer a vendor's paper names with a label: Spectra itself. */
+-  private labelledUs(finder: ValueFinder, board: RuleBoard): ModelCell {
+-    for (const block of finder.address("customerName")) {
+-      const [name = ""] = block.text.split("\n");
+-      if (namesSpectra(name) && !isOursAbove(board, block.at)) {
+-        return {
+-          text: name,
+-          at: block.ids.slice(0, 1),
+-          certainty: "probable",
+-        };
+-      }
+-    }
+-    return null;
+-  }
+-
+   readPi(pages: readonly PromptPage[]): PiModelAnswer {
+     const p = this.parts(pages, PI_VOCABULARY);
+     return {
+@@ -208,7 +173,7 @@ export class PricedRuleReader {
+     const warnings: Warning[] = [];
+     if (currency.distinct > 1) warnings.push("more_than_one_currency");
+     if (table.tooMany) warnings.push("too_many_lines");
+-    const billTo = this.billTo(finder, board);
++    const billTo = this.billTo(finder);
+     const labelled = oneOf(
+       finder
+         .scalar("customerName", "text")
+@@ -224,7 +189,6 @@ export class PricedRuleReader {
+         labelled !== null
+           ? cellOf(labelled)
+           : (billTo.name ??
+-            this.labelledUs(finder, board) ??
+             cellOf(this.parties.customerOf(finder, board, labels, table))),
+       currency: cellOf(currency.found),
+       lines: table.lines.map(lineOf),

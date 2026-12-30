@@ -1,0 +1,78 @@
+# A throwaway branch's own workflow. It is never on main.
+name: Lab
+
+on:
+  push:
+    branches: ["chore/area1-lab-**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: checks (${{ matrix.variant }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ["old-api", "faults-1", "faults-2", "faults-3"]
+    env:
+      VARIANT: ${{ matrix.variant }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Put the lab's own files in place
+        run: |
+          cp .github/lab/app-old.patch.txt app-old.patch
+          cp .github/lab/mutants-run.mjs.txt mutants-run.mjs
+          cp .github/lab/list.json.txt list.json
+      - name: Prepare the variant
+        run: node .github/lab/prepare.mjs "$VARIANT"
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build MinIO from the cache
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          source: .
+          files: docker-compose.yml
+          targets: minio
+          load: true
+          set: |
+            minio.cache-from=type=gha,scope=minio
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Start the stores in the background
+        run: |
+          cp .env.example .env
+          nohup sh -c 'docker compose up -d --wait postgres redis minio mailpit > "$RUNNER_TEMP/stack.log" 2>&1; echo $? > "$RUNNER_TEMP/stack.exit"' > /dev/null 2>&1 &
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Wait for the stores
+        run: |
+          for _ in $(seq 1 100); do [ -f "$RUNNER_TEMP/stack.exit" ] && break; sleep 3; done
+          cat "$RUNNER_TEMP/stack.log"; [ "$(cat "$RUNNER_TEMP/stack.exit")" = "0" ]
+      - name: Run
+        run: bash .github/lab/checks.sh "$VARIANT"
+      - name: Keep what it wrote
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks-${{ matrix.variant }}
+          path: |
+            lab-out/
+          retention-days: 3
+          if-no-files-found: ignore
