@@ -36,34 +36,39 @@ export function PaletteRecordRow({
   const kindName = t(`kinds.${kind}`, { ns: "record-tabs" });
   const poText = po ? t("palette.po", { po }) : undefined;
   // One name for a screen reader that carries every word the row shows, so it
-  // reads the same as the row looks (WCAG 2.5.3).
-  const label = [
-    t("palette.rowName", { kind: kindName, no }),
-    voided ? t("palette.void") : undefined,
-    name,
-    poText,
-    stage,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  // reads the same as the row looks (WCAG 2.5.3). A row with no name of its own
+  // shows what kind of record it is, so its words are its name.
+  const label = name
+    ? [
+        t("palette.rowName", { kind: kindName, no }),
+        voided ? t("palette.void") : undefined,
+        name,
+        poText,
+        stage,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : undefined;
 
+  // The spaces between the parts are not drawn. Without them the words run
+  // together for whatever reads the row, and are not those of its name.
   return (
     <CommandItem value={value} aria-label={label} onSelect={onSelect}>
       <Icon aria-hidden="true" />
-      <span className="shrink-0 font-medium tabular-nums">{no}</span>
+      <span className="shrink-0 font-medium tabular-nums">{no}</span>{" "}
       {voided ? (
         <span className="shrink-0 text-xs font-medium text-muted-foreground">
           {t("palette.void")}
         </span>
-      ) : null}
+      ) : null}{" "}
       <span className="min-w-0 flex-1 truncate text-muted-foreground">
         {name ?? kindName}
-      </span>
+      </span>{" "}
       {poText ? (
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
           {poText}
         </span>
-      ) : null}
+      ) : null}{" "}
       {stage ? (
         <span className="max-w-[10rem] shrink-0 truncate text-xs text-muted-foreground">
           {stage}
