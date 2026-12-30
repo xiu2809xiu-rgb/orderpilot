@@ -10,6 +10,8 @@ import {
   expect,
   expectNoButton,
   expectRefused,
+  packOrder,
+  shortOrderToPack,
   signInAs,
   test,
 } from "../src/index.js";
@@ -89,6 +91,38 @@ test.describe("The Orders workspace", () => {
     await expect(page.getByText(/^Short [\d,.]+$/).first()).toBeVisible();
     // The Stock column says Covered for an order that is not short of anything.
     await expect(page.getByText("Covered")).toHaveCount(0);
+  });
+
+  test("an order entered here is short of stock until the warehouse has packed it", async ({
+    page,
+  }) => {
+    const orderNo = await shortOrderToPack();
+    const short = /^Short [\d,]+$/;
+    await signInAs(page, "SUPPORT");
+
+    /** How often its row, its side panel and its page say that it is short. */
+    const saysShort = async () => {
+      await page.goto(`/orders?search=${orderNo}`);
+      const row = page.getByRole("row").filter({ hasText: orderNo });
+      await expect(row).toBeVisible();
+      const inRow = await row.getByText(short).count();
+      await page
+        .getByRole("button", { name: `Actions for ${orderNo}` })
+        .click();
+      await page.getByRole("menuitem", { name: "Quick look" }).click();
+      const panel = page.getByRole("dialog");
+      await expect(panel.getByText(orderNo)).toBeVisible();
+      const inPanel = await panel
+        .getByText(/Short by [\d,]+ of I-0001/)
+        .count();
+      await page.goto(`/orders/${orderNo}`);
+      const lines = page.getByRole("region", { name: "Order lines" });
+      await expect(lines).toBeVisible();
+      return { inRow, inPanel, onPage: await lines.getByText(short).count() };
+    };
+    expect(await saysShort()).toEqual({ inRow: 1, inPanel: 1, onPage: 1 });
+    await packOrder(orderNo);
+    expect(await saysShort()).toEqual({ inRow: 0, inPanel: 0, onPage: 0 });
   });
 
   test("an address the old Orders list made still opens the same list", async ({

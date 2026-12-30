@@ -9,6 +9,7 @@ import {
   type SalesOrderDetail,
   type StockCheckInput,
   type SubmitSalesOrderBody,
+  type TaskKind,
 } from "@orderpilot/shared";
 import { callAs } from "./api.js";
 import type { Method } from "./refusals.js";
@@ -36,8 +37,8 @@ async function write(
 }
 
 /** The one line of the orders these helpers make. */
-const lineOf = (quantity: string) => [
-  { itemNo: "I-0001", quantity, unitPrice: "857.00" },
+const lineOf = (quantity: string, unitPrice = "857.00") => [
+  { itemNo: "I-0001", quantity, unitPrice },
 ];
 
 /** A PO as Support enters it. Its number is new on every run, so a stack that is kept never refuses it. */
@@ -109,8 +110,11 @@ export async function reviseNewOrder(): Promise<string> {
 }
 
 /** The Product manager says whether the stock covers a new order. Gives its number. */
-async function submitAndCheckStock(stockCoversOrder: boolean): Promise<string> {
-  const orderNo = await submitNewOrder();
+async function submitAndCheckStock(
+  stockCoversOrder: boolean,
+  po?: CreateSalesOrderBody,
+): Promise<string> {
+  const orderNo = await submitNewOrder(po);
   const answer = { stockCoversOrder } satisfies StockCheckInput;
   await ask(
     "PRODUCT_MANAGER",
@@ -128,19 +132,45 @@ export const holdNewOrderForStock = (): Promise<string> =>
 /** A new order that the stock covers, so Support has its proforma invoice to send. */
 export const coverNewOrder = (): Promise<string> => submitAndCheckStock(true);
 
-/** A new order whose proforma invoice Support has sent, so it may be reissued. */
-export async function sendPiOfNewOrder(): Promise<string> {
-  const orderNo = await coverNewOrder();
+/** The person whose turn it is marks their task on an order as done. */
+async function finishTask(
+  role: Role,
+  kind: TaskKind,
+  orderNo: string,
+): Promise<void> {
   const list = await ask(
-    "SUPPORT",
+    role,
     "GET",
-    "/workflows/tasks?kind=SEND_PI&source=stored&pageSize=200",
+    `/workflows/tasks?kind=${kind}&source=stored&pageSize=200`,
   );
   const task = workflowTaskSchema
     .array()
     .parse((list as { data: unknown }).data)
     .find((one) => one.orderNo === orderNo);
-  if (!task) throw new Error(`Support has no PI to send for ${orderNo}`);
-  await ask("SUPPORT", "POST", `/workflows/tasks/${task.id}/complete`);
+  if (!task) throw new Error(`${role} has no ${kind} for ${orderNo}`);
+  await ask(role, "POST", `/workflows/tasks/${task.id}/complete`);
+}
+
+/** A new order whose proforma invoice Support has sent, so it may be reissued. */
+export async function sendPiOfNewOrder(
+  po?: CreateSalesOrderBody,
+): Promise<string> {
+  const orderNo = await submitAndCheckStock(true, po);
+  await finishTask("SUPPORT", "SEND_PI", orderNo);
   return orderNo;
 }
+
+/**
+ * A new order for more than any item holds, with nothing to pay first, so the
+ * warehouse has it to pack. Gives its number.
+ */
+export const shortOrderToPack = (): Promise<string> =>
+  sendPiOfNewOrder({
+    ...newPo(),
+    prepaymentPercent: "0",
+    lines: lineOf("99999", "1.00"),
+  });
+
+/** The warehouse marks an order as packed. */
+export const packOrder = (orderNo: string): Promise<void> =>
+  finishTask("WAREHOUSE", "PACK_ORDER", orderNo);

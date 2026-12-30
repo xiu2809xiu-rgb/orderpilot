@@ -8,7 +8,9 @@ export { BASE_URL, apiUrl } from "./env.js";
 export {
   changeDraft,
   holdNewOrderForStock,
+  packOrder,
   sendPiOfNewOrder,
+  shortOrderToPack,
   storeNewDraft,
   submitNewOrder,
 } from "./orders.js";
