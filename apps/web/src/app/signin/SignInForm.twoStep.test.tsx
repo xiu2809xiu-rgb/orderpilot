@@ -4,12 +4,14 @@ import userEvent from "@testing-library/user-event";
 import type { ErrorCode, Session } from "@orderpilot/shared";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { useToastStore } from "@/components/common/toast";
+import { codeFieldMotion } from "@/components/kit/code-field/codeFieldMotion";
 import i18n from "@/i18n";
 import { apiClient } from "@/lib/api/instance";
 import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
 import { errorBody, mockApi, sessionFor } from "@/test/fixtures";
+import { holdTimers } from "@/test/holdTimers";
 import { SessionEndedDialog } from "../SessionEndedDialog";
 import { SignInForm } from "../SignInForm";
 
@@ -422,6 +424,8 @@ describe("the recovery-code mode of the second step", () => {
     const user = userEvent.setup();
     renderForm();
     await reachRecovery(user);
+    // It says so for this long at least, however quick the answer is.
+    const goOn = holdTimers(codeFieldMotion.verifyingMinMs);
     await user.type(recoveryInput(), "ABCDE-FGHJK-LMNPQ{Enter}");
 
     const status = await screen.findByText("Verifying recovery code");
@@ -432,6 +436,7 @@ describe("the recovery-code mode of the second step", () => {
     expect(recoveryInput()).not.toBeDisabled();
     expect(recoveryInput()).toHaveFocus();
 
+    goOn();
     await screen.findByRole("alert");
     await waitFor(() => {
       expect(recoveryInput()).not.toHaveAttribute("readonly");

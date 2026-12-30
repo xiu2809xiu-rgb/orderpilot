@@ -1,11 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPoVersionsListQueryKey } from "@/lib/api/generated/endpoints/orders/orders";
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
 import { choose, rowsOf } from "@/test/choose";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
 import { markConfirmedFocus } from "./confirmedFocus";
 import {
@@ -466,13 +467,12 @@ describe("the Versions tab", () => {
       versions: TWO,
       diff: differences(),
     });
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise, release } = held();
+    const asked = vi.fn();
     server.use(
       http.get("*/api/v1/orders/:orderNo/po-versions", async () => {
-        await gate;
+        asked();
+        await promise;
         return HttpResponse.json({
           data: { orderNo: ORDER, currentPoVersionNo: 2, versions: TWO },
         });
@@ -492,7 +492,12 @@ describe("the Versions tab", () => {
         },
       });
     });
-    expect(await screen.findByText("Loading PO versions")).toBeVisible();
+    // The tab waits for the order first, under the same words. Once it has the
+    // order it knows that the list is behind, and asks for a new one.
+    await waitFor(() => {
+      expect(asked).toHaveBeenCalledOnce();
+    });
+    expect(screen.getByText("Loading PO versions")).toBeVisible();
     expect(screen.queryByText("Only PO version 1 exists.")).toBeNull();
     expect(screen.queryByText(/Nobody was told about PO version 1/)).toBeNull();
     release();

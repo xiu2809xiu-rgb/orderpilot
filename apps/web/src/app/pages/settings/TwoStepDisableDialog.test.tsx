@@ -2,7 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
 import { useToastStore } from "@/components/common/toast";
+import { codeFieldMotion } from "@/components/kit/code-field/codeFieldMotion";
 import { held } from "@/test/held";
+import { holdTimers } from "@/test/holdTimers";
 import { watchProgress } from "@/test/watchProgress";
 import {
   json,
@@ -205,6 +207,8 @@ describe("the turn-off dialog, recovery-code mode and a short code", () => {
     const user = userEvent.setup();
     await openRecovery(user);
     record("/disable", () => refusal("TWO_STEP_CODE_INVALID", 422));
+    // It says so for this long at least, however quick the answer is.
+    const goOn = holdTimers(codeFieldMotion.verifyingMinMs);
     await user.type(recoveryInput(), "TESTA-TESTB-TSTC1{Enter}");
 
     const status = await within_().findByText("Verifying recovery code");
@@ -214,6 +218,7 @@ describe("the turn-off dialog, recovery-code mode and a short code", () => {
     expect(recoveryInput()).not.toBeDisabled();
     expect(recoveryInput()).toHaveFocus();
 
+    goOn();
     const alert = await within_().findByRole("alert");
     expect(alert).toHaveTextContent(
       "That recovery code did not work. Check it and try again.",

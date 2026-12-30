@@ -1,4 +1,4 @@
-import { waitFor, within } from "@testing-library/react";
+import { act, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse } from "msw";
 import {
@@ -33,6 +33,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -395,7 +396,13 @@ describe("an answer", () => {
   });
 
   it("writes an answer in word by word with its structure, and never a bare mark", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // The words come by an interval, and only when the test says so.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const nextWords = () => {
+      act(() => {
+        vi.advanceTimersByTime(38);
+      });
+    };
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: false,
       media: query,
@@ -413,24 +420,24 @@ describe("an answer", () => {
           { status: 201 },
         ),
     });
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const user = userEvent.setup();
     panel();
     const dialog = await openPanel();
     await ask(user, dialog, "Write");
-    const strong = await thread(dialog).findByText("One two");
-    expect(strong.tagName).toBe("STRONG");
-    const answer = must(strong.closest("[data-spark-answer]"));
+    const writer = await thread(dialog).findByText("Mock AI");
+    const answer = must(writer.closest<HTMLElement>("[data-spark-answer]"));
     // Mid-way: the bold part is there, the list is not, and no mark shows.
+    nextWords();
+    expect(within(answer).getByText("One two").tagName).toBe("STRONG");
     expect(answer.textContent).not.toMatch(/\*|^-/mu);
     expect(answer.querySelector("li")).toBeNull();
-    await vi.advanceTimersByTimeAsync(38 * 10);
-    await waitFor(() => {
-      expect(
-        within(answer as HTMLElement).getAllByRole("listitem"),
-      ).toHaveLength(2);
-    });
-    expect(answer.textContent).not.toMatch(/\*/u);
-    vi.useRealTimers();
+    for (const words of ["four", "four five", "four five"]) {
+      nextWords();
+      expect(must(answer.querySelector("li"))).toHaveTextContent(words);
+      expect(answer.textContent).not.toMatch(/\*|^-/mu);
+    }
+    expect(within(answer).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(answer).getByText("six seven")).toBeVisible();
   });
 
   it("does not let the page's own paragraph styles reach a draft reply: its text is never passed through the renderer", async () => {

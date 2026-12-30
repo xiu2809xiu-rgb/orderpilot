@@ -16,6 +16,7 @@ import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
 import { fakePdf } from "@/test/fakePdfjs";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
+import { holdBack } from "@/test/holdBack";
 import { FieldsFound } from "./FieldsFound";
 import {
   fieldsView,
@@ -401,10 +402,13 @@ describe("the other states of the fields", () => {
   it("says it is loading, with the page already on its way", async () => {
     serveFields();
     servePages(TWO_PAGES);
+    const come = holdBack("*/api/v1/documents/:id/fields");
     mount();
     expect(
       await screen.findByRole("status", { name: "Loading the fields" }),
     ).toBeVisible();
+    await drawnPage(1);
+    come();
     expect(await list()).toBeVisible();
     expect(
       screen.queryByRole("status", { name: "Loading the fields" }),
