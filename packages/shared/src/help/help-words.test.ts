@@ -126,8 +126,11 @@ describe("helpWords", () => {
     expect(helpWords("What can it do?")).toEqual([]);
   });
 
-  it("does not take the number of a record for something that is asked", () => {
-    for (const number of ["SO-0006", "SO-20261108-0001", "c-0012", "V-0003"]) {
+  it("takes the number of a record for its kind, and an order's for nothing that is asked", () => {
+    expect(words("Pay V-0003")).toEqual(words("pay a vendor"));
+    expect(words("the credit of c-0012")).toEqual(words("customer credit"));
+    expect(words("delete item I-0007")).toEqual(words("delete an item"));
+    for (const number of ["SO-0006", "SO-20261108-0001"]) {
       expect(words(`Cancel ${number}`), number).toEqual(words("cancel"));
     }
     // The number of a document of the customer's still says what kind it is.
