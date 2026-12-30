@@ -440,6 +440,8 @@ describe("reviewing profile pictures", () => {
 
   it("leaves a rejected picture's object for the sweep when its delete fails, and the next review commit deletes it and audits the sweep", async () => {
     const storage = t.app.get(ObjectStorage);
+    // Sent first: an upload sweeps too, and this is about the next decision.
+    const next = await sent(await as("FINANCE"), 224);
     const owner = await as("APPROVER");
     const failed = await sent(owner, 216);
     const spy = vi
@@ -459,8 +461,7 @@ describe("reviewing profile pictures", () => {
       ),
     ).toHaveLength(0);
 
-    // Another person's decision runs the sweep: no restart and no upload by the owner.
-    const next = await sent(await as("FINANCE"), 224);
+    // Another person's decision runs the sweep: no restart and no upload.
     expect((await act(reviewer, next.id, "approve")).status).toBe(200);
     expect(
       (await pictureRows(t)).find((r) => r.id === failed.id)?.objectDeletedAt,

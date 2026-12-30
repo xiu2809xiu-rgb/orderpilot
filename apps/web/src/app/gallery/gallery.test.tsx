@@ -136,7 +136,10 @@ describe("the component gallery route", () => {
       name: "Orders, scrollable table",
     });
     await user.click(within(region).getByRole("button", { name: "Try again" }));
-    expect(screen.getByRole("table", { name: "Orders" })).toBeVisible();
+    expect(screen.queryByText("trace-demo-0001")).toBeNull();
+    expect(
+      within(screen.getByRole("table", { name: "Orders" })).getAllByRole("row"),
+    ).toHaveLength(11);
   });
 
   it("saves the lines form with every item lookup holding a record", async () => {
