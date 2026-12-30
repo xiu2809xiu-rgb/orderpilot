@@ -83,7 +83,7 @@ export function LinesTable({ detail }: { detail: SalesOrderDetail }) {
                     })}
                   </StatusChip>
                 ) : (
-                  <span className="text-muted-foreground">
+                  <span className="whitespace-nowrap text-muted-foreground">
                     {t(isOver ? "cells.notNeeded" : "cells.covered")}
                   </span>
                 )}
