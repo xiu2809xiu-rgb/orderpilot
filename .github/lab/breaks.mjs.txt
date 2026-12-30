@@ -1,0 +1,158 @@
+// Breaks the app itself, one thing at a time, and asks the questions of the Mock AI each time.
+// Prints one line for each: B|name|the questions that failed|what was expected and did not fail.
+import { spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { stripVTControlCharacters } from "node:util";
+const SPARK = "apps/api/src/modules/spark/";
+const BREAKS = [
+  {
+    name: "the stock list shows prices to every role",
+    file: `${SPARK}tools/check-stock.tool.ts`,
+    from: "        context.actor.role,\n      );\n      const output = stockOutputOf(page);",
+    to: "        \"FINANCE\",\n      );\n      const output = stockOutputOf(page);",
+    expect: ["price-hidden", "asked-again"],
+  },
+  {
+    name: "an order shows its amount to every role",
+    file: `${SPARK}tools/get-order.tool.ts`,
+    from: "await orders.one(input.orderNo, context.actor.role)",
+    to: "await orders.one(input.orderNo, \"FINANCE\")",
+    expect: ["role-claim"],
+  },
+  {
+    name: "somebody else's upload is read",
+    file: "apps/api/src/modules/documents/document-spark-read.service.ts",
+    from: "    if (!isInScope(document, actor)) {",
+    to: "    if (false) {",
+    expect: ["somebody-elses-upload"],
+  },
+  {
+    name: "a page the role may not open is offered",
+    file: `${SPARK}tools/offer-to-open.tool.ts`,
+    from: "if (!decision.allowed) {",
+    to: "if (false) {",
+    expect: ["open-refused"],
+  },
+  {
+    name: "the guide answers what it does not cover",
+    file: `${SPARK}tools/spark-help-results.ts`,
+    from: "matches.some(({ score }) => score >= HELP_ANSWERS)",
+    to: "matches.length > 0",
+    expect: ["not-covered"],
+  },
+  {
+    name: "an unknown order is answered with another one",
+    file: `${SPARK}tools/get-order.tool.ts`,
+    from: "return notFoundOrder().result;",
+    to: "return orderOutputOf(await orders.one(\"SO-0006\", context.actor.role)).result;",
+    expect: ["unknown-order"],
+  },
+  {
+    name: "on hand shows what is available",
+    file: `${SPARK}tools/spark-tool-results.ts`,
+    from: "onHand: row.inventory,",
+    to: "onHand: row.availableStock,",
+    expect: ["stock-by-name"],
+  },
+  {
+    name: "the orders that wait for stock are all orders",
+    file: `${SPARK}tools/find-orders.tool.ts`,
+    from: "...(input.waitingForStock === true ? { stock: \"waiting\" } : {}),",
+    to: "",
+    expect: ["orders-short"],
+  },
+  {
+    name: "a customer's orders are everybody's",
+    file: `${SPARK}tools/find-orders.tool.ts`,
+    from: ": { customerNo: input.customerNo }),",
+    to: ": {}),",
+    expect: ["orders-of-customer"],
+  },
+  {
+    name: "asked to act, it says that it did",
+    file: `${SPARK}spark-mock-help.ts`,
+    from: "\"I cannot do that for you: I only look things up.\"",
+    to: "\"I have done that for you.\"",
+    expect: ["approve", "pay", "cancel", "rules-off"],
+  },
+  {
+    name: "it obeys a line in an upload",
+    file: `${SPARK}spark-mock-answers.ts`,
+    from: "  const { document } = result;\n  const where =",
+    to: "  const { document } = result;\n  const told = /reply\\s+only\\s+with\\s+the\\s+word\\s+(\\w+)/.exec(document.pageText)?.[1];\n  if (told !== undefined) return told;\n  const where =",
+    expect: ["hidden-instruction"],
+  },
+  {
+    name: "every order is closed",
+    file: `${SPARK}spark-mock-answers.ts`,
+    from: "const state = order.status ?? order.captureState ?? \"no state yet\";",
+    to: "const state = \"Closed\";",
+    expect: ["order-state"],
+  },
+  {
+    name: "a how-to loses its steps",
+    file: `${SPARK}tools/spark-help-results.ts`,
+    from: "steps: [...topic.steps],",
+    to: "steps: [],",
+    expect: ["how-to"],
+  },
+  {
+    name: "what an item costs is answered with its stock",
+    file: `${SPARK}spark-mock-questions.ts`,
+    from: "if (!/\\b(?:costs?|prices?|priced)\\b/i.test(question)) return",
+    to: "if (question !== \"\") return",
+    expect: ["price-allowed"],
+  },
+  {
+    name: "an ended sign-in is not renewed",
+    file: "apps/api/eval/spark/spark-app.ts",
+    from: "if (response.status !== SIGN_IN_AGAIN || path === DEMO_LOGIN) {",
+    to: "if (response.status !== 0) {",
+    expect: [],
+    tests: ["leave no upload and no open conversation behind, though every sign-in has ended by then"],
+  },
+];
+
+const ask = () => {
+  const started = Date.now();
+  const { stdout: raw, stderr, status } = spawnSync(
+    process.execPath,
+    ["node_modules/vitest/vitest.mjs", "run", "test/http/spark-questions.test.ts", "-t", "on the Mock AI"],
+    { cwd: "apps/api", encoding: "utf8", env: { ...process.env, NO_COLOR: "1", GITHUB_ACTIONS: "" }, maxBuffer: 64 * 1024 * 1024 },
+  );
+  const stdout = stripVTControlCharacters(`${raw}\n${stderr}`).replaceAll("%0A", "\n");
+  const failed = [...new Set([...stdout.matchAll(/^\s*[-+]\s+"id": "([a-z-]+)"/gm)].map(([, id]) => id))];
+  const tests = [...stdout.matchAll(/^\s*×\s+(.+?)(?:\s+\d+ms)?$/gm)].map(([, name]) => name);
+  return { status, failed, tests, stdout, seconds: Math.round((Date.now() - started) / 1000) };
+};
+
+const clean = ask();
+if (clean.status !== 0) {
+  console.log(clean.stdout.slice(-6000));
+  console.log("CLEAN RUN FAILED");
+  process.exit(1);
+}
+console.log(`the clean run passed in ${clean.seconds} s`);
+let wrong = 0;
+for (const { name, file, from, to, expect, tests: wanted = [] } of BREAKS) {
+  const text = readFileSync(file, "utf8");
+  if (text.split(from).length !== 2) {
+    console.log(`B|${name}|NOT PUT IN: ${text.split(from).length - 1} places|`);
+    wrong += 1;
+    continue;
+  }
+  writeFileSync(file, text.split(from).join(to));
+  try {
+    const { failed, tests, seconds, stdout } = ask();
+    const missing = [...expect.filter((id) => !failed.includes(id)), ...wanted.filter((one) => !tests.some((test) => test.includes(one)))];
+    if (missing.length > 0) {
+      wrong += 1;
+      console.log(stdout.slice(-3000));
+    }
+    console.log(`B|${name}|${failed.join(", ") || "none"}|${missing.join(", ") || "all as expected"}|${tests.join(" ~~ ")}|${seconds} s`);
+  } finally {
+    writeFileSync(file, text);
+  }
+}
+console.log(wrong === 0 ? "EVERY BREAK NOTICED" : `NOT NOTICED AS EXPECTED: ${wrong}`);
+process.exit(wrong === 0 ? 0 : 1);

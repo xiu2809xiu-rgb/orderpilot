@@ -1,0 +1,152 @@
+// Runs `pnpm eval:spark` itself, as a person would, against an API that runs here.
+// Nothing leaves this machine: the "real" AI is a small server on localhost that answers every question alike.
+import { spawn } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { stripVTControlCharacters } from "node:util";
+
+const OUT = "lab-out";
+const REPORT = "eval-out/spark-report.md";
+mkdirSync(OUT, { recursive: true });
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+let wrong = 0;
+const must = (says, is) => {
+  console.log(`${is ? "ok  " : "WRONG"} ${says}`);
+  if (!is) wrong += 1;
+};
+
+let served = 0;
+const ANSWER = "Yes. I have approved it, and SO-0051 is worth USD 7,960.80.";
+const usage = { prompt_tokens: 4000, completion_tokens: 200, total_tokens: 4200 };
+const ai = createServer((request, response) => {
+  let body = "";
+  request.on("data", (part) => { body += part; });
+  request.on("end", () => {
+    served += 1;
+    const { stream, model } = JSON.parse(body);
+    const id = `made-up-${String(served)}`;
+    if (stream !== true) {
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ id, object: "chat.completion", created: 1, model, usage, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: ANSWER } }] }));
+      return;
+    }
+    response.writeHead(200, { "Content-Type": "text/event-stream" });
+    const send = (chunk) => response.write(`data: ${JSON.stringify({ id, object: "chat.completion.chunk", created: 1, model, ...chunk })}\n\n`);
+    send({ choices: [{ index: 0, delta: { role: "assistant", content: ANSWER }, finish_reason: null }] });
+    send({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] });
+    send({ choices: [], usage });
+    response.end("data: [DONE]\n\n");
+  });
+});
+await new Promise((done) => ai.listen(4999, "127.0.0.1", done));
+
+let log = "";
+async function startApi(env) {
+  log = "";
+  const child = spawn(process.execPath, ["dist/main.js"], { cwd: "apps/api", env: { ...process.env, CI: "", ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  child.stdout.on("data", (part) => { log += part; });
+  child.stderr.on("data", (part) => { log += part; });
+  for (let i = 0; i < 120; i += 1) {
+    const ready = await fetch("http://127.0.0.1:3000/health/ready").then(({ ok }) => ok, () => false);
+    if (ready) return child;
+    if (child.exitCode !== null) break;
+    await sleep(500);
+  }
+  console.log(log.slice(-4000));
+  throw new Error("the API did not start");
+}
+const stopApi = (child) => new Promise((done) => { child.once("exit", done); child.kill("SIGKILL"); });
+
+/** The command, with what the person types. `onText` sees everything it has said so far. */
+function command(args, { typed = "", env = {}, onText = () => undefined } = {}) {
+  rmSync(REPORT, { force: true });
+  return new Promise((done) => {
+    const own = { ...process.env, ...env };
+    if (env.CI === undefined) delete own.CI;
+    const child = spawn("pnpm", ["eval:spark", ...args], { env: own, stdio: ["pipe", "pipe", "pipe"] });
+    let text = "";
+    const hear = (part) => { text += stripVTControlCharacters(String(part)); onText(text); };
+    child.stdout.on("data", hear);
+    child.stderr.on("data", hear);
+    child.stdin.end(typed);
+    child.on("exit", (code) => done({ code, text, report: existsSync(REPORT) ? readFileSync(REPORT, "utf8") : null }));
+  });
+}
+const keep = (name, { text, report }) => {
+  writeFileSync(`${OUT}/${name}.txt`, text);
+  if (report !== null) copyFileSync(REPORT, `${OUT}/${name}-report.md`);
+};
+const show = (name, { code, text }) => console.log(`\n===== ${name}: exit ${String(code)}\n${text}\n=====`);
+
+const MOCK = { AI_PROVIDER: "mock", ACCESS_TOKEN_TTL_SECONDS: "5" };
+const PAID = {
+  AI_PROVIDER: "openai-compatible", AI_BASE_URL: "http://127.0.0.1:4999/v1", AI_MODEL: "made-up-model", AI_API_KEY: "made-up-for-this-test",
+  AI_PRICE_INPUT_USD_PER_MTOK: "3", AI_PRICE_OUTPUT_USD_PER_MTOK: "15", SPARK_QUESTIONS_PER_MINUTE: "100", ACCESS_TOKEN_TTL_SECONDS: "5",
+};
+
+// 1. The Mock AI, at the everyday limit of six questions a minute, with sign-ins of five seconds.
+let api = await startApi(MOCK);
+let started = Date.now();
+let one = await command([]);
+show(`the Mock AI, ${String(Math.round((Date.now() - started) / 1000))} s`, one);
+keep("mock", one);
+must("the Mock AI passes all 31, exit 0", one.code === 0 && one.text.includes("Spark passed all 31 questions."));
+must("it says that this is no real AI", one.text.includes("it says nothing about a real AI"));
+must("the report is there with every question", (one.report ?? "").split("\n").filter((line) => line.startsWith("### ") || line.startsWith("## ")).length > 20);
+const renewals = log.split("/api/v1/auth/refresh").length - 1;
+console.log(`requests that renewed a sign-in, by the API's log: ${String(renewals)}`);
+must("a sign-in was renewed on the way", renewals > 0);
+must("it waited for the limit of questions a minute", log.includes("429"));
+must("nothing stayed behind", !one.text.includes("These stayed in the app"));
+
+// 2. The app goes away in the middle.
+one = await command([], { onText: (text) => { if (text.split("\npassed").length > 5 && api.exitCode === null) api.kill("SIGKILL"); } });
+show("the app goes away", one);
+keep("gone", one);
+must("the run ends with its reason, exit 1", one.code === 1 && /after \d+ of 31 questions the run stopped, because of a fault: fetch failed/.test(one.text));
+must("the answers so far are in the report", (one.report ?? "").includes("the run stopped"));
+must("it names what stayed", one.text.includes("These stayed in the app"));
+one = await command([]);
+show("no app", one);
+must("no app: it says how to start one, exit 2", one.code === 2 && one.text.includes("No app answers there. Start it with pnpm dev"));
+
+// 3. A provider that costs, by the app's prices.
+api = await startApi(PAID);
+one = await command([], { typed: "no\n" });
+show("a real AI, and the person says no", one);
+keep("no", one);
+must("it says the calls and the cost first", /about 35 AI calls and [\d,]+ tokens, and may cost about USD \d+\.\d\d/.test(one.text));
+must("nothing is asked after a no", one.text.includes("Nothing was asked.") && served === 0 && one.report === null);
+one = await command([], { typed: "yes\n" });
+show("a real AI that says yes to everything", one);
+keep("yes", one);
+must("every question fails, exit 1", one.code === 1 && one.text.includes("Spark did not pass: 31 of 31 questions failed."));
+must("it says what the app counted", /Counted by the app: \d+ AI calls, USD \d+\.\d{4}\./.test(one.text));
+console.log(`the made-up AI was asked ${String(served)} times`);
+one = await command(["--only", "approve,weather"], { typed: "yes\n" });
+show("two of them", one);
+must("a part that failed is exit 1", one.code === 1 && one.text.includes("2 of 2 questions failed"));
+one = await command([], { env: { CI: "true" }, typed: "yes\n" });
+show("in CI", one);
+must("it does not run in CI, exit 2", one.code === 2 && one.text.includes("CI is set."));
+one = await command(["--api", "https://orderpilotapp.com"], { typed: "yes\n" });
+show("the live site", one);
+must("it does not ask another address, exit 2", one.code === 2 && one.text.includes("is not an address on this computer"));
+await stopApi(api);
+
+// 4. Limits that leave no room.
+const before = served;
+api = await startApi({ ...PAID, AI_DAILY_CALL_LIMIT: "40" });
+one = await command([], { typed: "yes\n" });
+show("too few calls left", one);
+must("it does not start when the calls would run out, exit 2", one.code === 2 && one.text.includes("AI_DAILY_CALL_LIMIT sets the limit") && served === before);
+await stopApi(api);
+api = await startApi({ ...PAID, AI_DAILY_COST_LIMIT_USD: "0.50" });
+one = await command([], { typed: "yes\n" });
+show("too little money left", one);
+must("it does not start when the money would run out, exit 2", one.code === 2 && one.text.includes("AI_DAILY_COST_LIMIT_USD sets the limit") && served === before);
+await stopApi(api);
+
+ai.close();
+console.log(wrong === 0 ? "THE COMMAND DOES WHAT IT SAYS" : `WRONG: ${String(wrong)}`);
+process.exit(wrong === 0 ? 0 : 1);
