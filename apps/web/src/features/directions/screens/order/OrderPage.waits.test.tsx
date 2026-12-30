@@ -11,7 +11,7 @@ import {
 } from "vitest";
 import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
-import { errorBody, sessionFor } from "@/test/fixtures";
+import { errorBody, sessionFor, sessionWithout } from "@/test/fixtures";
 import { held } from "@/test/held";
 import {
   loadNamespaces,
@@ -161,9 +161,10 @@ describe("the order page's one wait", () => {
   );
 
   it("is over for a role that holds no tasks and is asked for none", async () => {
-    const session = sessionFor("MANAGEMENT");
-    expect(session.permissions).not.toContain("tasks.complete");
-    useSessionStore.setState({ status: "active", session });
+    useSessionStore.setState({
+      status: "active",
+      session: sessionWithout("SUPPORT", "tasks.complete"),
+    });
     const calls = stubApi();
     stubFlow(() => flowOf(ORDER));
     const client = open();

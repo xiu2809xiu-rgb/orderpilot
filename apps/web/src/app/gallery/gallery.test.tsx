@@ -16,7 +16,7 @@ describe("the component gallery route", () => {
   // the first lookup waits longer than the others do.
   it("shows every component to a demo session", async () => {
     const { container } = renderApp("/gallery", {
-      session: sessionFor("AUDITOR"),
+      session: sessionFor("WAREHOUSE"),
     });
     expect(
       await screen.findByRole(
@@ -47,7 +47,7 @@ describe("the component gallery route", () => {
   }, 60_000);
 
   it("shows the document form with the actions this role may use", async () => {
-    renderApp("/gallery", { session: sessionFor("AUDITOR") });
+    renderApp("/gallery", { session: sessionFor("WAREHOUSE") });
     const title = await screen.findByRole("heading", {
       level: 2,
       name: "Sales order SO-20261106-0001",
@@ -58,7 +58,7 @@ describe("the component gallery route", () => {
     expect(
       within(form).getByRole("button", { name: "Submit for approval" }),
     ).toBeVisible();
-    // The auditor may read orders but not decide: Approve is not drawn at all.
+    // Warehouse may read orders but not decide: Approve is not drawn at all.
     expect(within(form).queryByRole("button", { name: "Approve" })).toBeNull();
     // The status is in the head, beside the title, not in the form.
     expect(within(form).queryByText("Draft")).toBeNull();
@@ -126,7 +126,7 @@ describe("the component gallery route", () => {
 
   it("lets the table be forced into its states", async () => {
     const user = userEvent.setup();
-    renderApp("/gallery", { session: sessionFor("AUDITOR") });
+    renderApp("/gallery", { session: sessionFor("WAREHOUSE") });
     await screen.findByRole("heading", { level: 1, name: "Component gallery" });
     const table = screen.getByRole("table", { name: "Orders" });
     expect(within(table).getAllByRole("row")).toHaveLength(11);
@@ -151,7 +151,7 @@ describe("the component gallery route", () => {
 
   it("runs its one primary action from the N key", async () => {
     const user = userEvent.setup();
-    renderApp("/gallery", { session: sessionFor("AUDITOR") });
+    renderApp("/gallery", { session: sessionFor("WAREHOUSE") });
     await screen.findByRole("heading", { level: 1, name: "Component gallery" });
     await user.keyboard("n");
     expect(await screen.findByText(/The primary action ran/)).toBeVisible();
@@ -160,7 +160,7 @@ describe("the component gallery route", () => {
   it("does not exist for a real session in a production build", async () => {
     vi.stubEnv("DEV", false);
     renderApp("/gallery", {
-      session: { ...sessionFor("AUDITOR"), demo: false },
+      session: { ...sessionFor("WAREHOUSE"), demo: false },
     });
     expect(
       await screen.findByRole("heading", { name: "Page not found" }),

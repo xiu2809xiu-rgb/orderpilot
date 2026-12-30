@@ -262,7 +262,7 @@ describe("what is typed in the Spark panel", () => {
     ).toHaveValue("half a quest");
     // A role change starts an empty conversation, and an empty draft with it.
     act(() => {
-      useSessionStore.setState({ session: sessionFor("MANAGEMENT") });
+      useSessionStore.setState({ session: sessionFor("FINANCE") });
     });
     dialog = await panel();
     await waitFor(() => {

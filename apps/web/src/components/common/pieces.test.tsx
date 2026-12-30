@@ -134,7 +134,7 @@ describe("AuditLink", () => {
   }
 
   it("links to the audit trail for people who may read it", () => {
-    useSessionStore.getState().setSession(sessionFor("AUDITOR"));
+    useSessionStore.getState().setSession(sessionFor("SYSTEM_ADMIN"));
     renderLink();
     const link = screen.getByRole("link", {
       name: "View audit trail for order SO-1",
@@ -364,7 +364,7 @@ describe("page layout and states", () => {
   });
 
   it("has no accessibility violations across the pieces", async () => {
-    useSessionStore.getState().setSession(sessionFor("AUDITOR"));
+    useSessionStore.getState().setSession(sessionFor("SYSTEM_ADMIN"));
     const { container } = render(
       <MemoryRouter>
         <PageHeader title="Orders" meta={<DemoBadge kind="mock" />} />

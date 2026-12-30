@@ -135,7 +135,7 @@ describe("the menu of a narrow window", () => {
 
   it("has no Upload for a role that may not upload, and still the theme", async () => {
     const user = userEvent.setup();
-    await open("MANAGEMENT");
+    await open("FINANCE");
     await user.click(
       screen.getByRole("button", { name: "Open navigation menu" }),
     );

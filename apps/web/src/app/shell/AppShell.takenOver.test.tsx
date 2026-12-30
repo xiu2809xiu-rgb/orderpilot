@@ -130,10 +130,10 @@ describe("a tab that is left open, when somebody else signs in at another", () =
       name: "Void this draft?",
     });
     await user.type(within(question).getByRole("textbox"), "Entered twice");
-    signInElsewhere("MANAGEMENT");
+    signInElsewhere("LOGISTICS");
     await act(() => apiClient.catchUp());
 
-    await saysWhose("You are now Sophia Chen, Management");
+    await saysWhose("You are now Arjun Mehta, Logistics");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(changes()).toEqual([]);
   });
