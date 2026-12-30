@@ -200,8 +200,10 @@
   font-size: var(--type-14);
 }
 
+/* Its cells alone are lit, as in the shared lists (data-table.css). */
 .rec-table tbody tr {
   border-bottom: 1px solid var(--border);
+  background: none;
 }
 
 .rec-table tbody tr:last-child {

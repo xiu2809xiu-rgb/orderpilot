@@ -32,6 +32,26 @@ const LISTS = "components/common/data-table/data-table.css";
 const ORDERS = "features/directions/screens/orders/orders.css";
 const RECORDS = "features/master-data/record.css";
 
+/** What the rule with these selectors says. */
+function saysOf(file: string, selectors: string): string {
+  const rule = rulesOf(path.join(src, file)).find(
+    (one) => one.selectors === selectors,
+  );
+  return must(rule).body;
+}
+
+// The accent twice under the words of a chosen row left the quiet ones with
+// 3.57 to 1 in the dark theme. A plain rule wins over any utility on the row.
+describe("a row of a list", () => {
+  it.each([
+    [LISTS, ".dt-table tbody tr"],
+    [ORDERS, ".od-table tbody tr"],
+    [RECORDS, ".rec-table tbody tr"],
+  ])("in %s, %s leaves its light to its cells", (file, selectors) => {
+    expect(saysOf(file, selectors)).toContain("background: none;");
+  });
+});
+
 describe("a cell that stays in place", () => {
   it.each([
     [LISTS, ".dt-table th.sticky, .dt-table td.sticky", "--dx-card-work-bg"],
@@ -59,13 +79,10 @@ describe("a cell that stays in place", () => {
     [RECORDS, ".rec-table td.sticky", "--dx-card-work-bg"],
     [RECORDS, ".rec-table tbody tr:hover > td.sticky", "--dx-hover-solid"],
   ])("in %s, %s has one colour: %s", (file, selectors, token) => {
-    const rule = rulesOf(path.join(src, file)).find(
-      (one) => one.selectors === selectors,
-    );
     expect([
       `background: var(${token});`,
       `background-color: var(${token});`,
-    ]).toContain(must(rule).body);
+    ]).toContain(saysOf(file, selectors));
   });
 
   it("is given no picture by any style sheet", () => {

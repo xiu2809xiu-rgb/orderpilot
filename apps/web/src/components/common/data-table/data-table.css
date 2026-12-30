@@ -221,8 +221,12 @@
   height: 2.5rem;
 }
 
+/* The light of the pointer and the accent of a chosen row are on the cells
+   alone. On the row as well they would lie twice under the words, and in the
+   dark theme the quiet ones could no longer be read (#737). */
 .dt-table tbody tr {
   border-bottom: 1px solid var(--border);
+  background: none;
 }
 
 .dt-table tbody tr:last-child {
