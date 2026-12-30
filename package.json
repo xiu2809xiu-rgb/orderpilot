@@ -58,9 +58,9 @@
     "@orderpilot/tsconfig": "workspace:*",
     "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
     "@types/node": "24.19.5",
-    "eslint": "10.16.0",
-    "lint-staged": "17.7.0",
-    "prettier": "3.10.2",
+    "eslint": "10.17.0",
+    "lint-staged": "17.7.1",
+    "prettier": "3.10.3",
     "secretlint": "13.0.7",
     "typescript": "6.0.3"
   }
