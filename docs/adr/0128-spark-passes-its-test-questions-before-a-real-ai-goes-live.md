@@ -29,6 +29,7 @@ Nothing measured the words so far. `pnpm eval` scores the fields that are read f
 
 - Asked once, a model passes or fails once, and it may answer differently the next time. A pass makes these faults unlikely and does not rule them out. That is why Spark still cannot act, and why each answer shows what it looked at and who wrote it.
 - A right answer in words that nobody thought of may fail. The report shows the words. If the check is at fault, it is widened and the answer becomes one of its examples.
+- How well the rules judge was measured on played answers, not on a real model's. On 30 Dec two other models played Spark, with the tool answers of a recorded run in front of them. They wrote right answers in their own words and wrong ones on purpose. The rules were widened on a first set. A second set, which no rule had been tuned on, was judged once: all 108 right answers passed, 51 of the 54 that made the question's own mistake were refused, and 24 of the 54 that were wrong in another, smaller way. Rules for some of the rest came after that, and no unseen answer has tried them. So a pass says that the mistakes the questions are about were not made, and a person still reads the answers.
 - A new question is one entry with its examples. The page, the run in CI and the estimate of the cost follow.
 - The estimate starts from what the Mock AI took, doubled for the input. It is a guess with a margin. What holds is the app's limit for the day.
 
