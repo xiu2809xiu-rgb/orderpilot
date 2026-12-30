@@ -581,7 +581,7 @@ The tracker list (`GET /tracker/orders`) sent every role each order's value in p
 
 ## An SPR's cost and amount (#382)
 
-An SPR's page sent its unit cost and amount in plain form to every role that reads SPRs, and an SPR task carried the same amount under the selling price's rule, so Support and the Auditor read what the Items page hides from them. Both now follow the item cost's rule, for the person asking. [ADR 0106](../adr/0106-an-sprs-cost-follows-the-item-costs-rule.md) records why.
+An SPR's page sent its unit cost and amount in plain form to every role that reads SPRs, and an SPR task carried the same amount under the selling price's rule, so Support and the Auditor read what the Items page hides from them. Both now follow the item cost's rule, for the person asking. [ADR 0129](../adr/0129-an-sprs-cost-follows-the-item-costs-rule.md) records why.
 
 - **One function per rule:** `maskCost(role, value)` sits beside `maskAmount` in `masking.ts`, with the rule of `item.unitCost`: the product manager, the approvers, Finance and Management see it. The Items page masks an item's cost with the same rule.
 - **The SPR page:** `toSprView` in area 2's `workflows/domain/spr-view.ts` masks the unit cost and the amount with the role of the person asking, never the requester's, and a missing or unknown role is masked. `WorkflowsService.spr` masks last, and the route sends `Cache-Control: no-store`.
@@ -590,7 +590,7 @@ An SPR's page sent its unit cost and amount in plain form to every role that rea
 - **Decisions** are still judged on the stored amount, in plain form.
 - **The contract:** `sprDetailSchema.unitCost` and `amount` are masked fields, and `unmaskedSprDetailSchema` keeps the plain figures for the server (`packages/shared/src/workflows/spr.ts`).
 - **On screen:** the SPR page draws each through `SprMoney`: the currency and the figure, or the lock with its reason.
-- **Not done here:** the policy's refusal rows in the audit trail keep an SPR's amount in `changes.amount`, which is [#480](https://github.com/xiu2809xiu-rgb/orderpilot/issues/480)'s, with the confirmed payment's. When P-60 brings the SPR list, it must mask before it sorts or searches (ADR 0106, decision 7).
+- **Not done here:** the policy's refusal rows in the audit trail keep an SPR's amount in `changes.amount`, which is [#480](https://github.com/xiu2809xiu-rgb/orderpilot/issues/480)'s, with the confirmed payment's. When P-60 brings the SPR list, it must mask before it sorts or searches (ADR 0129, decision 7).
 - **Tests:** `test/http/governance-spr-costs.test.ts` (eight cases: all 46 synthetic SPRs for each role that reads them, no figure anywhere in a masked answer, Finance, Warehouse, Logistics and a System admin given `spr.read`, the person asking decides, `no-store`, the Auditor's inboxes, and a decision on the stored amount with limits on), `spr-view.test.ts`, `task-view.test.ts`, the service's case in `mock-workflow-read-model.test.ts`, the rule's cases in `governance-domain.test.ts`, the contract's cases in `packages/shared` and `SprApprovalPage.test.tsx`. Each rule was broken on purpose and its test seen failing.
 
 ## Options to consider, not built

@@ -1,6 +1,6 @@
 # Prompt area4-020: an SPR's cost and amount, masked
 
-Angelyn's prompts for issue [#382](https://github.com/xiu2809xiu-rgb/orderpilot/issues/382), as written. The result is in the [area 4 guide](../../team/area-4-controls-security-and-monitoring.md#an-sprs-cost-and-amount-382) and [ADR 0106](../../adr/0106-an-sprs-cost-follows-the-item-costs-rule.md).
+Angelyn's prompts for issue [#382](https://github.com/xiu2809xiu-rgb/orderpilot/issues/382), as written. The result is in the [area 4 guide](../../team/area-4-controls-security-and-monitoring.md#an-sprs-cost-and-amount-382) and [ADR 0129](../../adr/0129-an-sprs-cost-follows-the-item-costs-rule.md).
 
 ## 1. The check and the plan asked for (25 Dec)
 

@@ -832,7 +832,7 @@ The decision is recorded in [ADR 0105](../adr/0105-money-leaves-the-tracker-and-
 
 ## An SPR's cost, masked for the person asking (#382)
 
-The decision is recorded in [ADR 0106](../adr/0106-an-sprs-cost-follows-the-item-costs-rule.md). The code is under `apps/api/src/modules/workflows/`, `apps/api/src/modules/governance/domain/masking.ts`, `packages/shared/src/workflows/spr.ts` and `apps/web/src/features/workflows/`.
+The decision is recorded in [ADR 0129](../adr/0129-an-sprs-cost-follows-the-item-costs-rule.md). The code is under `apps/api/src/modules/workflows/`, `apps/api/src/modules/governance/domain/masking.ts`, `packages/shared/src/workflows/spr.ts` and `apps/web/src/features/workflows/`.
 
 | Pattern                     | Where                                                                                 | Why                                                                                                                                                                |
 | --------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
