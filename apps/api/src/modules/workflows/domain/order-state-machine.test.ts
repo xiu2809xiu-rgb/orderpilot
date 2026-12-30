@@ -1221,11 +1221,13 @@ describe("what is left to do with an order's goods (#738, #773)", () => {
     },
   );
 
-  it.each<[OrderStatus, GoodsLeft]>([
+  it.each<[OrderStatus | null, GoodsLeft]>([
     ["StockChecked", "to-pack"],
     ["Paid", "to-pack"],
     ["Packing", "to-ship"],
     ["Released", "none"],
+    // One that does not say where it was held keeps its claim on the stock.
+    [null, "to-pack"],
   ])("on hold, it is where it was held: at %s", (resumeTo, left) => {
     expect(goodsLeftOf(snapshot("OnHold", { resumeTo }))).toBe(left);
   });

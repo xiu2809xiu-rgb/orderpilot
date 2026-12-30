@@ -1,11 +1,11 @@
 import type { OrderStanding } from "../../workflows/workflow-order-status-reader.js";
 import type { OrderFacts } from "./order-facts.js";
 
-/** Only an order that was entered here and submitted can have a workflow. */
+/** Only a submitted order can have a workflow. A sample has no capture state, so it is never one. */
 export function mayHaveWorkflow(
-  facts: Pick<OrderFacts, "source" | "captureState">,
+  facts: Pick<OrderFacts, "captureState">,
 ): boolean {
-  return facts.source === "stored" && facts.captureState === "submitted";
+  return facts.captureState === "submitted";
 }
 
 /**

@@ -95,20 +95,18 @@ describe("an order entered here, on the pages of its customer and its item (#773
     const before = await counted();
     const orderNo = await orders.submit("PO-NOT-TO-SHIP", "2");
     await orders.checkStock(orderNo, false);
-    expect(await pagesOf(orderNo)).toEqual({
-      customer: "On hold",
-      item: "On hold",
-      toShip: [2],
-    });
+    const held = await pagesOf(orderNo);
+    expect(held.toShip).toEqual([2]);
     expect(await counted()).toBe(before + 1);
 
     await orders.cancel(orderNo);
     expect(await stateInTheList(orderNo)).toBe("Cancelled");
+    expect(await counted()).toBe(before);
     expect(await pagesOf(orderNo)).toEqual({
       customer: null,
       item: null,
       toShip: [0],
     });
-    expect(await counted()).toBe(before);
+    expect(held).toMatchObject({ customer: "On hold", item: "On hold" });
   });
 });
