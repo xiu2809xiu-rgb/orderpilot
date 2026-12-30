@@ -806,6 +806,7 @@ The decisions are in [ADR 0111](../adr/0111-domain-events-leave-through-an-outbo
 | Publish and subscribe       | `live/live-channel.ts`                                                            | Every process with open pages hears of a change that another one stored. Nothing is kept: a page that opens asks for everything |
 | Invalidate, do not push     | `live/live-streams.ts`, `packages/shared/src/live.ts`                             | The stream names lists and never a value, so the routes stay the one place that checks the role and masks                       |
 | Hold and tell               | `lib/live/live-refresher.ts`, `lib/live/held-changes.ts`                          | A page about one record never takes a new version unseen, so the server can still refuse a decision about an old one            |
+| One way in                  | `lib/live/live-refresher.ts`, `lib/live/regular-look.ts`                          | Nothing else asks for a live list in the background, so the rule that a list waits for the person has one place to be kept in   |
 | One rule by address         | `lib/live/live-queries.ts` (`whenChanged`)                                        | What a page does with a change follows from the address it reads, and a query can say otherwise in its `meta`                   |
 | Token bucket                | `lib/live/live-refresher.ts` (`ROUNDS_AT_ONCE`)                                   | A few changes show at once, and a stream of them no more often than every ten seconds                                           |
 
