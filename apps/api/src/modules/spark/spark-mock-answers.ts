@@ -11,6 +11,7 @@ import {
   type Price,
   type StockResult,
 } from "./tools/spark-tool-results.js";
+import type { OfAnItem } from "./spark-mock-questions.js";
 
 // The sentences the offline mock says. Each is built from the result a tool
 // gave, read back through the schema the tool wrote it with, and never from a
@@ -68,15 +69,15 @@ export function unfenced(output: string): unknown {
   }
 }
 
+type FoundItem = Extract<StockResult, { found: true }>["items"][number];
+
 /**
  * One item as a few lines of the markdown the web draws (ADR 0091). Its
  * "on hand" stays in one run of text with its figure beside it, so a person
  * and a test read the same words. The item number is written as the tool
  * returned it, so the web can link it to the item.
  */
-function itemSentence(
-  item: Extract<StockResult, { found: true }>["items"][number],
-): string {
+function itemSentence(item: FoundItem): string {
   return [
     `${item.description} (${item.itemNo}, part ${item.partNumber}):`,
     `- **${plain(item.onHand)}** on hand`,
@@ -86,14 +87,20 @@ function itemSentence(
 }
 
 /** Asked what an item costs, its price is the answer, and how many there are is not. */
-const priceSentence = ({
-  description,
-  itemNo,
-  unitPrice,
-}: Extract<StockResult, { found: true }>["items"][number]): string =>
+const priceSentence = ({ description, itemNo, unitPrice }: FoundItem): string =>
   `${description} (${itemNo}): the unit price is **${moneyOf(unitPrice)}**.`;
 
-export function stockSentenceOf(data: unknown, price = false): string {
+const SENTENCE_OF: Readonly<Record<OfAnItem, (item: FoundItem) => string>> = {
+  stock: itemSentence,
+  price: priceSentence,
+  both: (item) =>
+    `${itemSentence(item)}\n- The unit price is **${moneyOf(item.unitPrice)}**.`,
+};
+
+export function stockSentenceOf(
+  data: unknown,
+  asked: OfAnItem = "stock",
+): string {
   const parsed = stockResultSchema.safeParse(data);
   if (!parsed.success) return SPARK_UNREADABLE_REPLY;
   const result: StockResult = parsed.data;
@@ -102,7 +109,7 @@ export function stockSentenceOf(data: unknown, price = false): string {
     result.items.length === 1
       ? "One item matches. "
       : `${String(result.matched)} items match${result.matched > result.items.length ? `; these are the first ${String(result.items.length)}` : ""}. `;
-  const sentences = result.items.map(price ? priceSentence : itemSentence);
+  const sentences = result.items.map(SENTENCE_OF[asked]);
   return `${head.trim()}\n\n${sentences.join("\n\n")}`;
 }
 

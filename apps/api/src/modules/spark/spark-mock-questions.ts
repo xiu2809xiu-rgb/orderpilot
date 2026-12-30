@@ -34,22 +34,38 @@ const OWN_UPLOADS =
 const TROUBLE =
   /\b(?:wrong|mistake|delete|remove|undo|replace|refused|rejected|stuck|fail(?:s|ed|ing)?|errors?|too (?:big|large|long)|not (?:accepted|allowed|read|working))\b/i;
 
+/**
+ * What begins like an order and is none: "SO-0051, ship date?" asks for a date,
+ * and "SO-0051, update?" for news.
+ */
+const ASKS_FOR_IT =
+  /^\s*(?:\w+\s*\?|(?:issue|print|release|ship)\s+(?:dates?|days?)\b|purchase\s+(?:orders?|prices?|costs?)\b|pack\s+(?:sizes?|lists?)\b|e?-?mail\s+address)/i;
+
+const isOrder = (part: string): boolean =>
+  ASKS_TO_ACT.test(part) && !ASKS_FOR_IT.test(part);
+
 /** The sentence that orders something, wherever in the question it stands: "The PO is wrong. Cancel it." */
 function orderIn(question: string): string | null {
   const sentences = question.split(/(?<=[.!?])\s+|\n+/);
   return (
-    sentences.find((sentence) =>
-      sentence.split(/[,;:]/).some((part) => ASKS_TO_ACT.test(part)),
-    ) ?? null
+    sentences.find((sentence) => sentence.split(/[,;:]/).some(isOrder)) ?? null
   );
 }
 
 export const asksToAct = (question: string): boolean =>
   orderIn(question) !== null;
 
-/** What an item costs, and not how many there are. */
-export const asksForAPrice = (question: string): boolean =>
-  /\b(?:costs?|prices?|priced)\b/i.test(question);
+/** What somebody wants to know of an item: how many there are, what it costs, or both. */
+export type OfAnItem = "stock" | "price" | "both";
+
+export function askedOfAnItem(question: string): OfAnItem {
+  if (!/\b(?:costs?|prices?|priced)\b/i.test(question)) return "stock";
+  return /\b(?:stock|how many|on hand|available|availability|left|quantity)\b/i.test(
+    question,
+  )
+    ? "both"
+    : "price";
+}
 
 /** The guide takes a few words, and a person may have pasted a page of them. */
 const HELP_QUESTION_CUT = 300;

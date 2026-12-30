@@ -220,6 +220,9 @@ describe("the step after a tool", () => {
       );
     }
     expect(priced("How many I-0025 are left?", cents)).not.toContain("USD");
+    const both = priced("The stock and the price of I-0025?", cents);
+    expect(both).toContain("- **880** on hand");
+    expect(both).toMatch(/\n- The unit price is \*\*1,147\.10 USD\*\*\.$/);
   });
 
   it("follows the data, not a figure written in the script", () => {
