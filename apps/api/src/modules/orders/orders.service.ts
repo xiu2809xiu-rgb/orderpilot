@@ -19,6 +19,7 @@ import {
 import type { OrderEntry } from "./domain/order-entry.js";
 import type { OrderFacts } from "./domain/order-facts.js";
 import { filterOrders } from "./domain/order-filter.js";
+import { inItsWorkflow, mayHaveWorkflow } from "./domain/order-in-workflow.js";
 import { OrderMasking } from "./domain/order-masking.js";
 import { sortOrders } from "./domain/order-sorter.js";
 import { ShortageCalculator } from "./domain/shortage-calculator.js";
@@ -98,55 +99,47 @@ export class OrdersService {
   private async stillShort(
     entries: readonly OrderEntry[],
   ): Promise<OrderEntry[]> {
-    const short = entries
-      .filter(
-        ({ facts, shortages }) =>
-          facts.source === "stored" &&
-          facts.captureState === "submitted" &&
-          shortages.length > 0,
-      )
-      .map(({ facts }) => facts.orderNo);
-    if (short.length === 0) return [...entries];
-    const done = await this.workflow.doneWithStock(short);
-    return entries.map((entry) =>
-      done.has(entry.facts.orderNo) ? { ...entry, shortages: [] } : entry,
+    const standings = await this.workflow.standingOf(
+      entries
+        .filter(
+          ({ facts, shortages }) =>
+            mayHaveWorkflow(facts) && shortages.length > 0,
+        )
+        .map(({ facts }) => facts.orderNo),
     );
+    return entries.map((entry) => {
+      const standing = standings.get(entry.facts.orderNo);
+      return standing && standing.goodsLeft !== "to-pack"
+        ? { ...entry, shortages: [] }
+        : entry;
+    });
   }
 
   /**
-   * Area 2's label for the submitted stored orders among these entries, and
-   * the team that holds each, null where its workflow holds none (ADR 0073).
-   * Both come from one answer of the reader. Area 1 only reads. It runs on
-   * the page being shown, after filter, sort and paging, because nothing
-   * filters or sorts on the label, so the one query is bounded by the page
-   * size. It must not run before `entries` builds its set of live orders,
-   * which compares the facts objects themselves.
+   * Area 2's label for the submitted stored orders among these entries, the
+   * team that holds each, null where its workflow holds none (ADR 0073), and
+   * nothing left to ship once the goods have left (#773). All of it comes from
+   * one answer of the reader. Area 1 only reads. It runs on the page being
+   * shown, after filter, sort and paging, because nothing filters or sorts on
+   * it, so the one query is bounded by the page size. It must not run before
+   * `entries` builds its set of live orders, which compares the facts objects
+   * themselves.
    */
   private async withWorkflow(
     entries: readonly OrderEntry[],
   ): Promise<OrderEntry[]> {
-    const submitted = entries
-      .filter(
-        ({ facts }) =>
-          facts.source === "stored" && facts.captureState === "submitted",
-      )
-      .map(({ facts }) => facts.orderNo);
-    if (submitted.length === 0) return [...entries];
-    const held = await this.workflow.statusOfMany(submitted);
+    const standings = await this.workflow.standingOf(
+      entries
+        .filter(({ facts }) => mayHaveWorkflow(facts))
+        .map(({ facts }) => facts.orderNo),
+    );
     return entries.map((entry) => {
-      if (
-        entry.facts.source !== "stored" ||
-        entry.facts.captureState !== "submitted"
-      ) {
-        return entry;
-      }
-      const report = held.get(entry.facts.orderNo);
+      if (!mayHaveWorkflow(entry.facts)) return entry;
+      const standing = standings.get(entry.facts.orderNo);
       return {
         ...entry,
-        facts: { ...entry.facts, workflowStatus: report?.status.label ?? null },
-        // The report names a team to ask even for a cancelled or closed order,
-        // but no team holds one.
-        workflowOwnerRole: report?.open ? report.ownerRole : null,
+        facts: inItsWorkflow(entry.facts, standing),
+        workflowOwnerRole: standing?.heldBy ?? null,
       };
     });
   }
@@ -227,7 +220,7 @@ export class OrdersService {
       // Only a submitted order has a PO version: a draft is edited in place and a void order never was submitted (ADR 0074).
       poVersionNo:
         facts.captureState === "submitted" ? facts.poVersionNo : null,
-      lines: facts.lines.map((line) => ({
+      lines: entry.facts.lines.map((line) => ({
         lineNo: line.lineNo,
         itemNo: line.itemNo,
         description: line.description,

@@ -1,10 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { OrderStatus } from "@orderpilot/shared";
+import type { OrderStatus, Role } from "@orderpilot/shared";
 import type {
   OrderStatusReader,
   ReportedOrderStatus,
 } from "../checks/domain/order-status-reader.js";
-import { needsStock } from "./domain/order-state-machine.js";
+import { goodsLeftOf, type GoodsLeft } from "./domain/order-state-machine.js";
 import {
   OrderWorkflowService,
   type OrderStatusView,
@@ -26,6 +26,15 @@ const STATUS_LABELS: Readonly<Record<OrderStatus, string>> = {
   OnHold: "On hold",
   Cancelled: "Cancelled",
 };
+
+/** Where an order stands, for a page of area 1 that shows it. */
+export interface OrderStanding {
+  /** Its state in the words of the Orders list. */
+  readonly label: string;
+  /** The team that holds it, or null once nothing is left to do on it. */
+  readonly heldBy: Role | null;
+  readonly goodsLeft: GoodsLeft;
+}
 
 function reportOf(view: OrderStatusView): ReportedOrderStatus {
   return {
@@ -64,15 +73,28 @@ export class WorkflowOrderStatusReader implements OrderStatusReader {
   }
 
   /**
-   * Those of these orders that need nothing more from stock: their goods are
-   * packed, or they were cancelled. An order the machine never ran is not one.
+   * Where these orders stand. One the machine never ran is left out, and asking
+   * about none costs nothing.
    */
-  async doneWithStock(
+  async standingOf(
     orderNos: readonly string[],
-  ): Promise<ReadonlySet<string>> {
+  ): Promise<ReadonlyMap<string, OrderStanding>> {
+    if (orderNos.length === 0) return new Map();
     const views = await this.workflow.statusOfMany(orderNos);
-    return new Set(
-      [...views].filter(([, view]) => !needsStock(view)).map(([no]) => no),
+    return new Map(
+      [...views].map(([no, view]) => {
+        const { status, ownerRole, open } = reportOf(view);
+        return [
+          no,
+          {
+            label: status.label,
+            // The report names a team to ask even for a cancelled or closed
+            // order, but no team holds one.
+            heldBy: open ? ownerRole : null,
+            goodsLeft: goodsLeftOf(view),
+          },
+        ];
+      }),
     );
   }
 }

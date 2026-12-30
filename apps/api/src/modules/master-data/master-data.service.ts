@@ -26,6 +26,11 @@ import {
   ORDER_DIRECTORY,
   type OrderDirectory,
 } from "../orders/domain/order-directory.js";
+import {
+  inItsWorkflow,
+  mayHaveWorkflow,
+} from "../orders/domain/order-in-workflow.js";
+import { WorkflowOrderStatusReader } from "../workflows/workflow-order-status-reader.js";
 import { SAMPLE_RULES, mask } from "../governance/domain/masking.js";
 import {
   byExpected,
@@ -209,6 +214,8 @@ export class MasterDataService {
     @Inject(MASTER_DATA_READER) private readonly reader: MasterDataReader,
     @Inject(ORDER_DIRECTORY) private readonly directory: OrderDirectory,
     @Inject(Clock) private readonly clock: Clock,
+    @Inject(WorkflowOrderStatusReader)
+    private readonly workflow: WorkflowOrderStatusReader,
   ) {}
 
   /** The day it is in Singapore, which is when a delivery turns late. */
@@ -220,11 +227,22 @@ export class MasterDataService {
    * Every order master data lists, sample or stored, through the one directory.
    * `MasterDataReader.salesOrders()` stays on the port for P-20, but nothing
    * here asks it, or a stored order would be missing from items and customers.
+   * Only area 2's workflow knows whether a stored one still has to ship (#773).
+   * When it cannot be asked the page fails, because a count that includes
+   * cancelled orders would look right.
    */
   private async salesOrders(): Promise<readonly MasterDataSalesOrder[]> {
-    return (await this.directory.list())
-      .filter(listedInMasterData)
-      .map(toMasterDataSalesOrder);
+    const listed = (await this.directory.list()).filter(listedInMasterData);
+    const standings = await this.workflow.standingOf(
+      listed.filter(mayHaveWorkflow).map((facts) => facts.orderNo),
+    );
+    return listed.map((facts) =>
+      toMasterDataSalesOrder(
+        mayHaveWorkflow(facts)
+          ? inItsWorkflow(facts, standings.get(facts.orderNo))
+          : facts,
+      ),
+    );
   }
 
   private field(role: Role, field: string, value: string): MaskedField {
