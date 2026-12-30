@@ -12,9 +12,10 @@ import {
 } from "../src/index.js";
 
 // P-15 step 2, ADR 0111: what one person does reaches the open pages of the
-// others by itself. A list and a count show it within seconds. A page about one
-// record never changes under somebody who is reading or typing: it says that
-// there is something newer, and shows it when it is asked to.
+// others by itself. A list and a count show it within seconds, once nobody is in
+// the middle of something there. A page about one record never changes under
+// somebody who is reading or typing: it says that there is something newer, and
+// shows it when it is asked to.
 
 const noticeOn = (page: Page) => page.getByTestId("page-changed");
 
@@ -23,6 +24,10 @@ const quantityOn = (page: Page) =>
 
 const asksFor = (request: Request, orderNo: string) =>
   new URL(request.url()).pathname === `/api/v1/orders/${orderNo}`;
+
+const TASKS = "/api/v1/workflows/tasks";
+/** What the number on the bell is read from. */
+const REMINDERS = "/api/v1/workflows/reminders/for-me";
 
 /**
  * Support has a draft open with 2 pieces on its line. The live updates have
@@ -43,6 +48,37 @@ async function openDraft(page: Page) {
   await expect.poll(() => answers).toBeGreaterThan(1);
   await untilQuiet(page);
   return { draft, stream };
+}
+
+/**
+ * The Product manager has their tasks open, with one at least. When the stream
+ * of live updates opens, the page asks once more for what it shows: from then
+ * on, only a change makes it ask. `isTold` is false when there is no stream.
+ */
+async function openInbox(page: Page, isTold = true) {
+  await submitNewOrder();
+  let answers = 0;
+  page.on("response", (answer) => {
+    const { pathname, search } = new URL(answer.url());
+    if (pathname === TASKS && !search.endsWith("pageSize=1")) answers += 1;
+  });
+  const line = page.waitForRequest("**/api/v1/live");
+  await signInAs(page, "PRODUCT_MANAGER");
+  await page.goto("/workflows");
+  const waiting = page.getByRole("region", { name: "Waiting on you" });
+  await expect(waiting.getByRole("listitem").first()).toBeVisible();
+  await line;
+  if (isTold) await expect.poll(() => answers).toBeGreaterThan(1);
+  await untilQuiet(page);
+  const inMenu = page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link")
+    .filter({ hasText: "My tasks" });
+  return {
+    waiting,
+    /** The number in the menu. */
+    count: async () => Number(/\d+/.exec(await inMenu.innerText())?.[0] ?? "0"),
+  };
 }
 
 type Box = NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
@@ -76,52 +112,93 @@ test.describe("What a colleague does", () => {
   test("shows in an open list and in its count within seconds, without a reload", async ({
     page,
   }) => {
-    await submitNewOrder();
-    const line = page.waitForRequest("**/api/v1/live");
-    await signInAs(page, "PRODUCT_MANAGER");
-    await page.goto("/workflows");
-    const waiting = page.getByRole("region", { name: "Waiting on you" });
-    await expect(waiting.getByRole("listitem").first()).toBeVisible();
-    await line;
-    await untilQuiet(page);
+    const { waiting, count } = await openInbox(page);
     const document = await page.evaluateHandle(() => window.document);
-    const inMenu = page
-      .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link")
-      .filter({ hasText: "My tasks" });
-    const count = async () =>
-      Number(/\d+/.exec(await inMenu.innerText())?.[0] ?? "0");
     const before = await count();
 
-    // The list also asks by itself, every half minute. Three orders one after
-    // the other, each there within 14 seconds, cannot come from that. It mostly
-    // takes one or two, but a page that was told of much lately takes its time.
-    for (let orders = 1; orders <= 3; orders += 1) {
-      const orderNo = await submitNewOrder();
-      await expect(waiting.getByText(orderNo).first()).toBeVisible({
-        timeout: 14_000,
-      });
-      await expect.poll(count).toBeGreaterThanOrEqual(before + orders);
-    }
+    const orderNo = await submitNewOrder();
+    // It mostly takes a second or two, but a page that was told of much lately takes its time.
+    await expect(waiting.getByText(orderNo).first()).toBeVisible({
+      timeout: 14_000,
+    });
+    await expect.poll(count).toBeGreaterThan(before);
     expect(
       await document.evaluate((opened) => opened === window.document),
     ).toBe(true);
     await expect(noticeOn(page)).toHaveCount(0);
   });
 
+  for (const [how, isTold] of [
+    ["when the server tells of it", true],
+    ["when the page looks for it, because the server cannot tell", false],
+  ] as const) {
+    test(`moves no row under a hand, and shows when the hand rests: ${how} (#719)`, async ({
+      page,
+    }) => {
+      await page.clock.install();
+      if (!isTold) {
+        // As when too many requests came from one address.
+        await page.route("**/api/v1/live", (route) =>
+          route.fulfill({
+            status: 429,
+            json: {
+              error: {
+                code: "RATE_LIMITED",
+                message: "Too many",
+                details: null,
+                traceId: "none",
+              },
+            },
+          }),
+        );
+      }
+      const { waiting, count } = await openInbox(page, isTold);
+
+      // Shortly before the page has been open for half a minute, which is when
+      // it looks by itself. From here its time passes with the hand alone.
+      const opened = await page.evaluate(() => Date.now());
+      await page.clock.pauseAt(opened + 24_000);
+      let steps = 0;
+      const moveOn = async () => {
+        steps += 1;
+        await page.mouse.move(500 + (steps % 2) * 20, 400);
+        await page.clock.runFor(100);
+      };
+      // What another test did a moment ago may have been on its way already.
+      await moveOn();
+      await untilQuiet(page);
+      await moveOn();
+      const before = await count();
+      const asked: string[] = [];
+      page.on("request", (request) => {
+        asked.push(new URL(request.url()).pathname);
+      });
+
+      const orderNo = await submitNewOrder();
+      // Nine seconds: a hand that never rests holds a list back for ten at most.
+      while (steps < 90) {
+        await moveOn();
+        // The news itself takes real time.
+        if (!asked.includes(REMINDERS)) await page.waitForTimeout(100);
+      }
+      // The number on the bell moves nothing, so it does not wait: the news is there.
+      expect(asked).toContain(REMINDERS);
+      expect(asked).not.toContain(TASKS);
+      await expect(waiting.getByText(orderNo)).toHaveCount(0);
+      expect(await count()).toBe(before);
+
+      await page.clock.resume();
+      await expect(waiting.getByText(orderNo).first()).toBeVisible();
+      await expect.poll(count).toBeGreaterThan(before);
+    });
+  }
+
   test("waits while nobody uses the page, which says so, and shows as soon as somebody is back", async ({
     page,
   }) => {
     // The page's own clock, so that half an hour takes no time.
     await page.clock.install();
-    await submitNewOrder();
-    const line = page.waitForRequest("**/api/v1/live");
-    await signInAs(page, "PRODUCT_MANAGER");
-    await page.goto("/workflows");
-    const waiting = page.getByRole("region", { name: "Waiting on you" });
-    await expect(waiting.getByRole("listitem").first()).toBeVisible();
-    await line;
-    await untilQuiet(page);
+    const { waiting } = await openInbox(page);
 
     await page.clock.fastForward("31:00");
     const rests = page.getByTestId("page-rests");

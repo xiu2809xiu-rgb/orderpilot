@@ -128,4 +128,16 @@ describe("the tasks the hook gives", () => {
     rerender();
     expect(waiting).toHaveLength(0);
   });
+
+  it("are not asked for when the person may not do tasks, and nothing waits for them", () => {
+    serveHome({ tasks: FROM_API });
+    const client = new QueryClient();
+    const { result } = renderHook(() => useHomeTasks(false), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    expect(client.isFetching()).toBe(0);
+    expect(result.current.list.isPending).toBe(false);
+  });
 });

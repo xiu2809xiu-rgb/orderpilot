@@ -78,32 +78,7 @@ describe("useMyPicture", () => {
     expect(myPictureKey("a")).not.toEqual(myPictureKey("b"));
   });
 
-  it("asks again every 30 seconds while a picture waits and the card is watching", async () => {
-    let asked = 0;
-    server.use(
-      http.get(MINE, () => {
-        asked += 1;
-        return HttpResponse.json({ data: waiting });
-      }),
-    );
-    // Fake from the start: the timer is made when the first answer arrives.
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const { result } = renderHook(() => useMyPicture({ watch: true }), {
-      wrapper: wrapperFor(newClient()),
-    });
-    await waitFor(() => {
-      expect(result.current.picture?.pending?.id).toBe(PENDING_ID);
-    });
-    expect(asked).toBe(1);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(30_500);
-    });
-    await waitFor(() => {
-      expect(asked).toBe(2);
-    });
-  });
-
-  it("does not ask again on a timer when nobody watches", async () => {
+  it("does not ask by the clock while a picture waits: the live updates tell of the decision", async () => {
     let asked = 0;
     server.use(
       http.get(MINE, () => {

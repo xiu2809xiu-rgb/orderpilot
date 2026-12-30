@@ -13,7 +13,7 @@ import { useLocation } from "react-router";
 import { Toaster } from "@/components/common/Toaster";
 import { melt } from "@/components/ui/placeholderRef";
 import { featureNamespaces } from "@/features/nav";
-import { prefetch, whenIdle } from "@/lib/deferred";
+import { prefetch, untilItArrives, whenIdle } from "@/lib/deferred";
 import { loadRecordTabs } from "@/lib/loadRecordTabs";
 import { DemoMark } from "./DemoMark";
 import type { LiveUpdatesProps } from "./LiveUpdates";
@@ -52,13 +52,11 @@ const RecordTabs = lazy(async () => ({
 
 // Live updates (P-15): the stream from the server, what it brings up to date and the
 // notice of a changed page. A chunk of its own, asked for once the browser is idle. The
-// site works without it, so a chunk that does not arrive leaves nothing behind.
-const LiveUpdates = lazy<ComponentType<LiveUpdatesProps>>(() =>
-  import("./LiveUpdates").then(
-    (module) => ({ default: module.LiveUpdates }),
-    () => ({ default: () => null }),
-  ),
-);
+// site works without it, so a chunk that does not arrive leaves nothing behind. No list
+// follows what others do without it, though, so it is asked for again.
+const LiveUpdates = lazy<ComponentType<LiveUpdatesProps>>(async () => ({
+  default: (await untilItArrives(() => import("./LiveUpdates"))).LiveUpdates,
+}));
 
 // Usage analytics (G-1): the consent banner and the page-view recorder. A separate
 // chunk, so the entry bundle does not grow.

@@ -4,7 +4,6 @@ import {
   useWorkflowsMyTasks,
 } from "@/lib/api/generated/endpoints/workflows/workflows";
 import { useCountInStep } from "@/lib/useCountInStep";
-import { KEEP_FRESH } from "@/lib/useListCount";
 import { storedTasksApi } from "./storedTasks";
 
 /** The most tasks one list of the page draws. A longer one says so under its last row. */
@@ -27,10 +26,10 @@ function useTasksOf(view: InboxView, source: OrderSource, enabled: boolean) {
     pageSize: SHOWN,
   };
   const mine = useWorkflowsMyTasks(params, {
-    query: { ...KEEP_FRESH, enabled: enabled && !other && role !== undefined },
+    query: { enabled: enabled && !other && role !== undefined },
   });
   const theirs = useWorkflowsInboxTasks(role ?? "SUPPORT", params, {
-    query: { ...KEEP_FRESH, enabled: enabled && other },
+    query: { enabled: enabled && other },
   });
   return other ? theirs : mine;
 }
@@ -51,11 +50,8 @@ export function useTaskLists(view: InboxView) {
   const { role, other, overdue, kind } = view;
   useCountInStep(
     storedTasksApi({ ...(other ? { role } : {}), overdue, kind }),
-    {
-      count: stored.data?.meta,
-      updatedAt: stored.dataUpdatedAt,
-      refetch: stored.refetch,
-    },
+    stored,
+    stored.data?.meta,
   );
   return { stored, samples };
 }

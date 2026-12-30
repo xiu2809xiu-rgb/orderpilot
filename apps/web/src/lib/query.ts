@@ -5,7 +5,7 @@ import {
   QueryClient,
 } from "@tanstack/react-query";
 import { ApiError } from "./api/errors";
-import { waitsToBeAsked } from "./live/live-queries";
+import { isLive } from "./live/live-queries";
 import { isHere, onPresence } from "./presence";
 
 // What asks again and again stops while nobody is at the tab, and not only
@@ -22,10 +22,11 @@ export function createQueryClient(): QueryClient {
       queries: {
         staleTime: 30_000,
         refetchOnWindowFocus: false,
-        // Back on the network the live updates ask for what changed meanwhile. A
-        // page about one record says so then, and does not change unseen. One
-        // that nobody is at asks for nothing until they are back.
-        refetchOnReconnect: (query) => isHere() && !waitsToBeAsked(query),
+        // Back on the network the live updates ask for what they look after. A
+        // list waits then until nobody is in the middle of something, and a page
+        // about one record says that it has changed. Only the rest is asked for
+        // here, and only while somebody is there.
+        refetchOnReconnect: (query) => isHere() && !isLive(query),
         // A 4xx answer will not change by asking again.
         retry: (failures, error) =>
           failures < 2 && !(error instanceof ApiError && error.status < 500),

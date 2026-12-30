@@ -12,7 +12,6 @@ import {
   useWorkflowsInboxReminders,
   useWorkflowsMyReminders,
 } from "@/lib/api/generated/endpoints/workflows/workflows";
-import { KEEP_FRESH } from "@/lib/useListCount";
 import { useOrderLinks } from "@/features/directions/screens/home/homeLinks";
 import { formatDate } from "./format";
 import { InboxSection } from "./InboxSection";
@@ -106,10 +105,10 @@ const SHOWN = 100;
 function useSampleReminders({ role, other }: InboxChoice) {
   const params = { source: "sample", pageSize: SHOWN } as const;
   const mine = useWorkflowsMyReminders(params, {
-    query: { ...KEEP_FRESH, enabled: !other && role !== undefined },
+    query: { enabled: !other && role !== undefined },
   });
   const theirs = useWorkflowsInboxReminders(role ?? "SUPPORT", params, {
-    query: { ...KEEP_FRESH, enabled: other },
+    query: { enabled: other },
   });
   return other ? theirs : mine;
 }

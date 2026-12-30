@@ -1,5 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { deferredModule, prefetch, whenIdle } from "./deferred";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  ASK_AGAIN_MS,
+  deferredModule,
+  prefetch,
+  untilItArrives,
+  whenIdle,
+} from "./deferred";
+import { REST_AFTER_MS } from "./presence";
 
 describe("deferredModule", () => {
   it("fetches once however often it is asked", async () => {
@@ -31,6 +38,50 @@ describe("deferredModule", () => {
     await expect(module.load()).rejects.toThrow("offline");
     await expect(module.load()).resolves.toBe(2);
     expect(importer).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("untilItArrives", () => {
+  const use = () => {
+    window.dispatchEvent(new Event("pointermove"));
+  };
+  const gone = () => Promise.reject(new Error("Failed to fetch"));
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    use();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("asks again every half minute until the module is there", async () => {
+    const importer = vi.fn<() => Promise<string>>(gone);
+    const arrived = vi.fn();
+    void untilItArrives(importer).then(arrived);
+    await vi.advanceTimersByTimeAsync(ASK_AGAIN_MS * 2);
+    expect(importer).toHaveBeenCalledTimes(3);
+    expect(arrived).not.toHaveBeenCalled();
+
+    importer.mockResolvedValue("the module");
+    await vi.advanceTimersByTimeAsync(ASK_AGAIN_MS);
+    expect(arrived).toHaveBeenCalledExactlyOnceWith("the module");
+    await vi.advanceTimersByTimeAsync(ASK_AGAIN_MS * 2);
+    expect(importer).toHaveBeenCalledTimes(4);
+  });
+
+  it("asks for nothing while nobody is there, and at once when they are back", async () => {
+    const importer = vi.fn<() => Promise<string>>(gone);
+    void untilItArrives(importer);
+    await vi.advanceTimersByTimeAsync(REST_AFTER_MS + ASK_AGAIN_MS);
+    importer.mockClear();
+    await vi.advanceTimersByTimeAsync(REST_AFTER_MS);
+    expect(importer).not.toHaveBeenCalled();
+
+    importer.mockResolvedValue("the module");
+    use();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(importer).toHaveBeenCalledOnce();
   });
 });
 

@@ -41,7 +41,7 @@ type Decided = "approved" | "rejected" | "takenDown";
  * Approve, reject and take down. Each one names the picture the reviewer
  * saw, so a decision can never land on a picture they did not. After every
  * answer that came from the server the waiting count and the list are asked
- * again, because the count would otherwise lag by the default 30 seconds.
+ * again at once, and do not wait for the live updates to tell of it.
  */
 export function useReviewActions() {
   const { t } = useTranslation("settings");

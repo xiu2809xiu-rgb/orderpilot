@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { whenHere } from "./presence";
 
 /**
  * A module that stays out of the entry chunk and is fetched once, when a
@@ -55,6 +56,29 @@ export function useDeferredModule<M>(module: DeferredModule<M>): M | undefined {
  */
 export function prefetch(module: DeferredModule<unknown>): void {
   module.load().catch(() => undefined);
+}
+
+/** How long to wait before a module that did not arrive is asked for again. */
+export const ASK_AGAIN_MS = 30_000;
+
+/**
+ * Fetches a module that the page is worse off without, and asks again until it
+ * arrives, for as long as somebody is there. Nothing is shown of it meanwhile.
+ */
+export async function untilItArrives<M>(
+  importer: () => Promise<M>,
+): Promise<M> {
+  for (;;) {
+    try {
+      return await importer();
+    } catch {
+      await new Promise<void>((resolve) => {
+        setTimeout(() => {
+          whenHere(resolve);
+        }, ASK_AGAIN_MS);
+      });
+    }
+  }
 }
 
 /**
