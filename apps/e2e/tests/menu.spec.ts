@@ -82,6 +82,40 @@ for (const role of ROLES) {
   });
 }
 
+const WINDOWS = [
+  { where: "on a laptop", use: { viewport: { width: 1440, height: 900 } } },
+  {
+    where: "on a phone",
+    use: {
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    },
+  },
+];
+
+for (const { where, use } of WINDOWS) {
+  test.describe(`the search window ${where}`, () => {
+    test.use(use);
+
+    test("its close button stands beside the field, and level with it", async ({
+      page,
+    }) => {
+      await signInAs(page, "SUPPORT");
+      await openPalette(page);
+      const search = page.getByRole("dialog", { name: "Command palette" });
+      const close = await search
+        .getByRole("button", { name: "Close" })
+        .boundingBox();
+      const field = await search.getByRole("combobox").boundingBox();
+      if (!close || !field) throw new Error("the window is not drawn");
+      expect(field.x + field.width).toBeLessThanOrEqual(close.x);
+      const apart = close.y + close.height / 2 - (field.y + field.height / 2);
+      expect(Math.abs(apart)).toBeLessThanOrEqual(1);
+    });
+  });
+}
+
 // A page that is not built has no address: it is the same not-found page as
 // any unknown one, never a placeholder.
 for (const path of ["/mapping", "/constellation"]) {

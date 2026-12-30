@@ -24,8 +24,8 @@ function Words({
   className?: string;
 }) {
   return (
-    <Skeleton className={cn("w-fit text-transparent select-none", className)}>
-      {children}
+    <Skeleton className={cn("w-fit", className)}>
+      <span className="invisible">{children}</span>
     </Skeleton>
   );
 }

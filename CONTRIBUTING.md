@@ -630,6 +630,7 @@ Import everything from `../src/index.js`, never from `@playwright/test`: its `te
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `signInAs(page, role)`                      | A real session as that role's demo persona, signed in once per run and reused. `{ fresh: true }` signs in anew, for a test that signs out                                        |
 | `checkPage(page)`                           | Fails on console errors, CSP violations, 5xx answers, a 403 from the API, "Planned" and other developer text, sideways scroll at 1440 and 390 wide, and axe WCAG 2.2 AA problems |
+| `expectNoAxeFaults(page, inside)`           | Runs axe on the open page, and every word in `inside` has to be judged. A third value rests the pointer on something, and `{ menuOpen: true }` is for an open menu or dropdown   |
 | `expectNoButton(page, name)`                | No button with that accessible name, once the page has loaded                                                                                                                    |
 | `expectRefused(role, method, route, body?)` | Calls the API directly as that role, with its CSRF token, and expects a 403 `FORBIDDEN` envelope whose trace id is the request's                                                 |
 
@@ -664,6 +665,8 @@ test("the warehouse sees no New order button and is refused", async ({
 - Send `expectRefused` a body the route would accept, so the 403 cannot be a validation error.
 - Show in the same spec that the allowed role does see the button, or a misspelt name passes `expectNoButton` for the wrong reason.
 - Give each record a value of its own (a PO number with the test's name in it, say), because the tests run in parallel against one database and are run again.
+- axe "cannot judge" words, or "says nothing of the colour" of them: then nobody knows whether they can be read. Give them one plain colour to stand on. When a layer has to lie there, name it in `apps/e2e/src/clear-view.ts`, with the test that measures what it does to the words ([ADR 0034](docs/adr/0034-playwright-end-to-end-tests.md), decision 9).
+- axe finds `label-content-name-mismatch`: a name that you gave a control (`aria-label`) does not hold the words that it shows. Somebody who speaks to the computer says what they see, so the words have to stand in the name, in the same order. Put a space between the parts of a row, or they run together. Only a browser test finds this.
 - A new page that every role should open goes in `SMOKE_PAGES` (`apps/e2e/src/roles.ts`) and is then in the smoke test too.
 
 ## The help guide

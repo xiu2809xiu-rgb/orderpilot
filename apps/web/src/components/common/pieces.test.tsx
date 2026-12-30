@@ -66,11 +66,13 @@ describe("badges", () => {
     );
   });
 
-  it("names the classification level for assistive technology", () => {
+  it("says the classification level in words, for a screen reader with what it is about", () => {
     render(<ClassificationBadge level="restricted" />);
-    expect(
-      screen.getByLabelText("Classification: Restricted"),
-    ).toBeInTheDocument();
+    const badge = screen.getByText("Restricted");
+    expect(badge).toHaveTextContent(/^Classification: Restricted$/);
+    // An element with no role may not carry a label: some readers skip it.
+    expect(badge).not.toHaveAttribute("aria-label");
+    expect(screen.getByText("Classification:")).toHaveClass("sr-only");
   });
 });
 
@@ -261,6 +263,8 @@ describe("page layout and states", () => {
     expect(link).toHaveAttribute("href", "/orders/new");
     expect(link).toHaveAttribute("aria-keyshortcuts", "N");
     expect(link).toHaveTextContent(/N$/);
+    // The hint is as clear as the name: at 80% it was under 4.5:1 (#737).
+    expect(within(link).getByText("N").className).not.toContain("opacity");
     expect(link.dataset.variant).toBe("default");
     const actions = link.parentElement;
     expect(actions?.lastElementChild).toBe(link);

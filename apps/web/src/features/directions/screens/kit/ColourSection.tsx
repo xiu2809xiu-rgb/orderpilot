@@ -51,14 +51,10 @@ const NAMES = [
   ]),
 ];
 
-/** "accent over card" as one background: translucent layers first, the base colour last. */
-function layered(chain: string[]): string {
-  const layers = chain.map((name) => `var(--${name})`);
-  const base = layers.pop() ?? "transparent";
-  return [
-    ...layers.map((layer) => `linear-gradient(${layer}, ${layer})`),
-    base,
-  ].join(", ");
+/** "accent over card" as the one colour a person sees there. */
+function groundOf(tokens: Tokens, chain: string[]): string {
+  const { r, g, b } = surface(tokens, chain);
+  return `rgb(${[r, g, b].map((v) => String(Math.round(v))).join(" ")})`;
 }
 
 function ratioOf(tokens: Tokens, text: string, chain: string[]): number {
@@ -109,7 +105,7 @@ export function ColourSection() {
                   className="fs-14 w-12 shrink-0 py-1 text-center font-semibold"
                   style={{
                     color: `var(--${text})`,
-                    background: layered(chain),
+                    background: groundOf(tokens, chain),
                     borderRadius: "var(--radius-control)",
                   }}
                 >

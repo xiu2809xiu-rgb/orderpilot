@@ -107,10 +107,7 @@ export function RecordTable<Row>({
         </TableHeader>
         <TableBody>
           {rows.map((row) => (
-            <TableRow
-              key={rowKey(row)}
-              className="group/row hover:bg-transparent"
-            >
+            <TableRow key={rowKey(row)}>
               {shown.map((column, position) => (
                 <TableCell
                   key={column.id}

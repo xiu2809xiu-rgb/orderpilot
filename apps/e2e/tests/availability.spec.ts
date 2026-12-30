@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { type Browser, type Locator, type Page } from "@playwright/test";
 import {
   DEMO_PERSONAS,
@@ -10,9 +9,9 @@ import {
   callAs,
   checkPage,
   expect,
+  expectNoAxeFaults,
   test,
   untilQuiet,
-  WCAG_TAGS,
 } from "../src/index.js";
 import { sessionFor, type StoredSession } from "../src/session.js";
 
@@ -782,17 +781,7 @@ test("the pages pass the accessibility check, and so does the open menu in light
     await page.goto("/");
     await dot(page).click();
     await expect(pill(page)).toBeVisible();
-    // Radix hides the page behind any open menu with aria-hidden while its
-    // buttons stay focusable, and axe flags that for the account menu too:
-    // it is the menu library's way of holding focus, not this story's.
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(WCAG_TAGS)
-      .disableRules(["aria-hidden-focus"])
-      .analyze();
-    expect(
-      violations.map((v) => `${v.id}: ${v.help}`),
-      `axe with the menu open in ${scheme}`,
-    ).toEqual([]);
+    await expectNoAxeFaults(page, "[role=menu]", undefined, { menuOpen: true });
     await page.keyboard.press("Escape");
   }
 });

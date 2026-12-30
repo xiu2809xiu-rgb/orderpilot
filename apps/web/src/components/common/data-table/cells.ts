@@ -34,10 +34,7 @@ export function cellClass(column: Shape, first: Sticky | boolean): string {
     alignsEnd(column) && "text-right tabular-nums",
     column.wrap ? "min-w-[26rem] whitespace-normal" : "whitespace-nowrap",
     sticky !== "none" &&
-      cn(
-        "sticky z-[1] bg-card group-hover/row:bg-muted group-data-[selected]/row:bg-accent max-md:border-r",
-        STICKY_LEFT[sticky],
-      ),
+      cn("sticky z-[1] bg-card max-md:border-r", STICKY_LEFT[sticky]),
   );
 }
 
@@ -64,8 +61,8 @@ export function absorbedOnPhone(position: number): boolean {
 
 /** The row checkbox column: 44 px wide, pinned to the left edge. */
 export const SELECT_CELL =
-  "sticky left-0 z-[1] w-11 min-w-11 bg-card px-0 py-0 text-center group-hover/row:bg-muted group-data-[selected]/row:bg-accent";
+  "sticky left-0 z-[1] w-11 min-w-11 bg-card px-0 py-0 text-center";
 
 /** The row menu column: pinned to the right edge, so it is never scrolled away. */
 export const ACTIONS_CELL =
-  "sticky right-0 z-[1] w-px bg-card px-1 py-0 text-right group-hover/row:bg-muted group-data-[selected]/row:bg-accent border-l";
+  "sticky right-0 z-[1] w-px bg-card px-1 py-0 text-right border-l";

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { CheckResult } from "@orderpilot/shared";
 import {
@@ -10,6 +10,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ScrollRegion } from "@/components/common";
 import {
   Table,
   TableBody,
@@ -69,6 +70,34 @@ function PairTitle({ pair }: { pair: NonNullable<CheckResult["pair"]> }) {
         ) : null}
       </span>
     </span>
+  );
+}
+
+/**
+ * The box a check's table scrolls in on a narrow screen, so that a person with
+ * a keyboard reaches its last column too. It is named after what is compared.
+ */
+function TableBox({
+  check,
+  children,
+}: {
+  check: CheckResult;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation("directions-orders");
+  return (
+    <ScrollRegion
+      label={
+        check.pair
+          ? t("detail.checks.table", {
+              from: check.pair.from.label,
+              to: check.pair.to.label,
+            })
+          : check.ruleLabel
+      }
+    >
+      {children}
+    </ScrollRegion>
   );
 }
 
@@ -196,7 +225,7 @@ function LineTable({
   const fromShort = pair?.from.shortLabel ?? "";
   const toShort = pair?.to.shortLabel ?? "";
   return (
-    <div className="od-check-table-scroll">
+    <TableBox check={check}>
       <Table className="od-table od-check-table">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -242,7 +271,7 @@ function LineTable({
           ))}
         </TableBody>
       </Table>
-    </div>
+    </TableBox>
   );
 }
 
@@ -284,7 +313,7 @@ function FieldTable({
       doc: pair?.to.number ?? pair?.to.label ?? "",
     });
   return (
-    <div className="od-check-table-scroll">
+    <TableBox check={check}>
       <Table className="od-table od-check-table">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -337,7 +366,7 @@ function FieldTable({
           ))}
         </TableBody>
       </Table>
-    </div>
+    </TableBox>
   );
 }
 
@@ -359,24 +388,26 @@ function LegacyTable({
     );
   return (
     <>
-      <table className="od-check-legacy-table fs-14">
-        <thead>
-          <tr>
-            <th scope="col">{t("detail.checks.expected")}</th>
-            <th scope="col">{t("detail.checks.found")}</th>
-            <th scope="col">{t("detail.checks.tolerance")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>{figure(check.expected)}</td>
-            <td>{figure(check.actual)}</td>
-            <td>
-              {check.tolerance.label}: {figure(check.tolerance.value)}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <TableBox check={check}>
+        <table className="od-check-legacy-table fs-14">
+          <thead>
+            <tr>
+              <th scope="col">{t("detail.checks.expected")}</th>
+              <th scope="col">{t("detail.checks.found")}</th>
+              <th scope="col">{t("detail.checks.tolerance")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{figure(check.expected)}</td>
+              <td>{figure(check.actual)}</td>
+              <td>
+                {check.tolerance.label}: {figure(check.tolerance.value)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </TableBox>
       {check.evidence.length > 0 ? (
         // Only the document and the place are listed, never the value read there.
         <p className="fs-14 text-muted-foreground">

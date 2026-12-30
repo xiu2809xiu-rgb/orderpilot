@@ -1,13 +1,12 @@
-import AxeBuilder from "@axe-core/playwright";
 import { chromium, type Locator, type Page } from "@playwright/test";
 import {
   BASE_URL,
   expect,
+  expectNoAxeFaults,
   expectNoButton,
   expectRefused,
   signInAs,
   test,
-  WCAG_TAGS,
 } from "../src/index.js";
 
 // Spark's answers, then the orb. The answers run on the mock provider, CI's
@@ -148,11 +147,7 @@ test.describe("Spark answers through the API", () => {
     await expect(thread.locator("ul li").first()).toBeVisible();
     await expect(thread).not.toContainText("**");
     // A list answer in the open panel passes axe.
-    const { violations } = await new AxeBuilder({ page })
-      .include('[role="dialog"]')
-      .withTags(WCAG_TAGS)
-      .analyze();
-    expect(violations.map(({ id }) => id)).toEqual([]);
+    await expectNoAxeFaults(page, "[data-spark-panel]");
 
     // After a reload the conversation is in the list, and opens with its answer.
     await page.reload();
@@ -360,14 +355,6 @@ test.describe("Spark offers to open a place", () => {
     return dialog;
   }
 
-  async function axeOfPanel(page: Page): Promise<string[]> {
-    const { violations } = await new AxeBuilder({ page })
-      .include('[role="dialog"]')
-      .withTags(WCAG_TAGS)
-      .analyze();
-    return violations.map(({ id }) => id);
-  }
-
   test("Support asks for an order's checks, and the page moves only when the button is pressed", async ({
     page,
   }) => {
@@ -390,7 +377,7 @@ test.describe("Spark offers to open a place", () => {
       dialog.getByRole("textbox", { name: "Ask Spark" }),
     ).toBeFocused();
     expect(page.url()).toBe(home);
-    expect(await axeOfPanel(page)).toEqual([]);
+    await expectNoAxeFaults(page, "[data-spark-panel]");
 
     await button.focus();
     await page.keyboard.press("Enter");
@@ -427,7 +414,7 @@ test.describe("Spark offers to open a place", () => {
       thread.getByText("Spark looked at no record for this answer."),
     ).toBeVisible();
     await expect(thread.getByRole("link", { name: /^Open / })).toHaveCount(0);
-    expect(await axeOfPanel(page)).toEqual([]);
+    await expectNoAxeFaults(page, "[data-spark-panel]");
   });
 
   test.describe("on a phone", () => {
