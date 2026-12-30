@@ -3,11 +3,10 @@ import { describe, expect, it } from "vitest";
 import { NotFoundError } from "../../common/domain-error.js";
 import type { CustomerLookup } from "../master-data/customer-lookup.js";
 import type { StockLookup } from "../master-data/stock-lookup.js";
-import type {
-  OrderStatusView,
-  OrderWorkflowService,
-} from "../workflows/order-workflow.service.js";
-import { WorkflowOrderStatusReader } from "../workflows/workflow-order-status-reader.js";
+import {
+  toldStatusReader,
+  type At,
+} from "../workflows/testing/told-status-reader.contract.js";
 import type { OrderDirectory } from "./domain/order-directory.js";
 import type { OrderFacts } from "./domain/order-facts.js";
 import { OrderMasking } from "./domain/order-masking.js";
@@ -22,9 +21,6 @@ const line = (itemNo: string, quantity: string) => ({
   unitPrice: "10.00",
   qtyToShip: quantity,
 });
-
-/** Where area 2's workflow has an order, and where a held one was held. */
-type At = Partial<OrderStatusView> & Pick<OrderStatusView, "status">;
 
 function service(
   orders: OrderFacts[],
@@ -55,48 +51,19 @@ function service(
       return Promise.resolve(new Map(Object.entries(names)));
     },
   } as unknown as CustomerLookup;
-  const workflowAsks: string[][] = [];
-  const viewOf = (orderRef: string, at: At): OrderStatusView => {
-    const open = at.status !== "Cancelled" && at.status !== "Closed";
-    return {
-      orderRef,
-      navisionStatus: null,
-      holds: [],
-      resumeTo: null,
-      currentStep: null,
-      ownerRole: open ? "PRODUCT_MANAGER" : null,
-      since: new Date("2026-11-08T02:00:00Z"),
-      open,
-      ...at,
-    };
-  };
-  // Area 2's own reader answers, on a workflow that is only told where each order is.
-  const workflow = new WorkflowOrderStatusReader({
-    statusOfMany: (nos: readonly string[]) => {
-      workflowAsks.push([...nos]);
-      if (readerFails) return Promise.reject(readerFails);
-      return Promise.resolve(
-        new Map(
-          nos.flatMap((no) => {
-            const at = held[no];
-            return at ? [[no, viewOf(no, at)] as const] : [];
-          }),
-        ),
-      );
-    },
-  } as unknown as OrderWorkflowService);
+  const workflow = toldStatusReader(held, readerFails);
   return {
     svc: new OrdersService(
       directory,
       lookup,
       customers,
       new OrderMasking(),
-      workflow,
+      workflow.reader,
     ),
     asked,
     listed,
     nameAsks,
-    workflowAsks,
+    workflowAsks: workflow.asked,
   };
 }
 
@@ -366,6 +333,65 @@ describe("the orders service", () => {
       // An empty page asks for no label, so this is the one question.
       await svc.list({ page: 9, pageSize: 25, stock: "waiting" }, "SUPPORT");
       expect(workflowAsks).toEqual([[orderNo]]);
+    });
+  });
+
+  describe("what is left to ship, by where the workflow has the order (#773)", () => {
+    const orderNo = "SO-20261108-0010";
+    const lines = [line("I-1", "8.000"), line("I-2", "3.000")];
+    const toShip = async (order: OrderFacts, at?: At) => {
+      const { svc } = service(
+        [order],
+        {},
+        {},
+        at ? { [order.orderNo]: at } : {},
+      );
+      const one = await svc.one(order.orderNo, "SUPPORT");
+      // What was ordered stays, whatever became of it.
+      expect(one.lines.map((l) => l.quantity)).toEqual(["8.000", "3.000"]);
+      return one.lines.map((l) => l.qtyToShip);
+    };
+    const ALL = ["8.000", "3.000"];
+    const NOTHING = ["0", "0"];
+    const GONE: readonly OrderStatus[] = [
+      "Released",
+      "AwaitingShippingDocuments",
+      "Closed",
+      "Cancelled",
+    ];
+
+    it.each(ORDER_STATUSES.filter((status) => status !== "OnHold"))(
+      "at %s",
+      async (status) => {
+        expect(await toShip(submitted(orderNo, { lines }), { status })).toEqual(
+          GONE.includes(status) ? NOTHING : ALL,
+        );
+      },
+    );
+
+    it("on hold, as it was where it was held", async () => {
+      const held = submitted(orderNo, { lines });
+      expect(
+        await toShip(held, { status: "OnHold", resumeTo: "Packing" }),
+      ).toEqual(ALL);
+      expect(
+        await toShip(held, { status: "OnHold", resumeTo: "Released" }),
+      ).toEqual(NOTHING);
+    });
+
+    it("is the order's own figure while no workflow runs it, and on a sample", async () => {
+      expect(await toShip(submitted(orderNo, { lines }))).toEqual(ALL);
+      const shipped = lines.map((l) => ({ ...l, qtyToShip: "0" }));
+      expect(
+        await toShip(
+          facts({
+            orderNo: "SO-0001",
+            source: "sample",
+            captureState: null,
+            lines: shipped,
+          }),
+        ),
+      ).toEqual(NOTHING);
     });
   });
 

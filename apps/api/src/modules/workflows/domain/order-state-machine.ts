@@ -480,34 +480,40 @@ export function navisionStatusOf(state: OrderSnapshot): NavisionStatus | null {
   }
 }
 
-/** Whether an order still has goods to take from stock, by its status. */
-const NEEDS_STOCK: Readonly<Record<OrderStatus, boolean>> = {
-  Received: true,
-  Confirmed: true,
-  StockChecked: true,
-  AwaitingSpr: true,
-  SprApproved: true,
-  AwaitingPayment: true,
-  Paid: true,
-  OnHold: true,
-  // The warehouse has packed the goods, so today's stock no longer matters.
-  Packing: false,
-  Invoiced: false,
-  Released: false,
-  AwaitingShippingDocuments: false,
-  Closed: false,
-  Cancelled: false,
+/**
+ * What is still to be done with an order's goods: take them from stock, ship
+ * what is packed, or nothing.
+ */
+export type GoodsLeft = "to-pack" | "to-ship" | "none";
+
+const GOODS_LEFT: Readonly<Record<OrderStatus, GoodsLeft>> = {
+  Received: "to-pack",
+  Confirmed: "to-pack",
+  StockChecked: "to-pack",
+  AwaitingSpr: "to-pack",
+  SprApproved: "to-pack",
+  AwaitingPayment: "to-pack",
+  Paid: "to-pack",
+  OnHold: "to-pack",
+  // The warehouse has packed them, so today's stock no longer matters.
+  Packing: "to-ship",
+  Invoiced: "to-ship",
+  // The forwarder has them, or the order is over.
+  Released: "none",
+  AwaitingShippingDocuments: "none",
+  Closed: "none",
+  Cancelled: "none",
 };
 
 /**
- * Whether the order still needs goods from stock, so that it can be short of
- * them. A held order is where it was held.
+ * An order can be short of stock only while its goods are to pack, and it is
+ * still to ship until none are left. A held order is where it was held.
  */
-export function needsStock(
+export function goodsLeftOf(
   state: Pick<OrderSnapshot, "status" | "resumeTo">,
-): boolean {
+): GoodsLeft {
   const status = state.status === "OnHold" ? state.resumeTo : state.status;
-  return NEEDS_STOCK[status ?? "OnHold"];
+  return GOODS_LEFT[status ?? "OnHold"];
 }
 
 /**

@@ -7,6 +7,7 @@ import { MockChecksRepository } from "../checks/mock-checks.repository.js";
 import { MockOrderStatusReader } from "../checks/mock-order-status-reader.js";
 import { TrackerService } from "../checks/tracker.service.js";
 import { FakeClock } from "../connectors/testing/fake-runtime.contract.js";
+import { toldStatusReader } from "../workflows/testing/told-status-reader.contract.js";
 import { deliveryDaysOverdue } from "./domain/lateness.js";
 import type { MasterDataSalesOrder } from "./domain/master-data-reader.js";
 import { StockPosition, isOpenOrder } from "./domain/stock-position.js";
@@ -17,10 +18,12 @@ const dataset = createSyntheticDataset();
 const reader = new MockBusinessCentralMasterData(() => dataset);
 const samples = new SampleOrderSource(() => dataset);
 const at = (moment: string) => new FakeClock(Date.parse(moment));
+const { reader: noWorkflow } = toldStatusReader();
 const service = new MasterDataService(
   reader,
   samples,
   at(`${dataset.asOf}T04:00:00.000Z`),
+  noWorkflow,
 );
 const tracker = new TrackerService(
   new MockChecksRepository(() => dataset),
@@ -571,6 +574,7 @@ describe("vendors over the mock", () => {
       backwards,
       samples,
       at(`${dataset.asOf}T04:00:00.000Z`),
+      noWorkflow,
     );
     expect((await again.vendor(row.no, "FINANCE")).items).toEqual(items);
     // 23:59 in Singapore on the day it was expected, and one minute later.
@@ -579,6 +583,7 @@ describe("vendors over the mock", () => {
         reader,
         samples,
         at(moment),
+        noWorkflow,
       ).vendor(row.no, "FINANCE");
       return day.openPurchaseOrders.find((po) => po.no === first.no)
         ?.daysOverdue;
