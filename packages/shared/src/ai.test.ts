@@ -135,12 +135,24 @@ describe("today's AI use", () => {
     costUsd: "0.4100",
     costLimitUsd: "5.00",
     costEstimated: true,
+    priceInputUsdPerMtok: "0.15",
+    priceOutputUsdPerMtok: "0.6",
   };
 
   it("carries the day, the figures and their limits", () => {
     expect(aiUsageTodayResponseSchema.safeParse({ data: today }).success).toBe(
       true,
     );
+  });
+
+  it("refuses a price that is no plain number", () => {
+    for (const price of ["", "-1", "0,15", "cheap", "1e3"]) {
+      expect(
+        aiUsageTodaySchema.safeParse({ ...today, priceInputUsdPerMtok: price })
+          .success,
+        price,
+      ).toBe(false);
+    }
   });
 
   it("refuses a negative count and a cost that is not dollars", () => {

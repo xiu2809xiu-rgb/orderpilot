@@ -188,6 +188,43 @@ describe("the step after a tool", () => {
     expect(text).toContain("**1,020** are available");
   });
 
+  it("answers with the price when that is what was asked, or says that it is hidden", () => {
+    const priced = (question: string, unitPrice: unknown): string =>
+      textOf(
+        sparkMockScript(
+          contextOf(
+            [user(question)],
+            [
+              resultOf("check_stock", {
+                ...stockHit,
+                items: [{ ...stockHit.items[0], unitPrice }],
+              }),
+            ],
+          ),
+        ),
+      );
+    const cents = { value: "1147.10", currency: "USD" };
+    for (const question of [
+      "What is the unit price of I-0025?",
+      "Roughly what does one I-0025 cost?",
+      "prices of the HP monitors",
+    ]) {
+      expect(priced(question, cents), question).toBe(
+        "One item matches.\n\nHP Monitor 24-inch (I-0025): the unit price is **1,147.10 USD**.",
+      );
+      expect(
+        priced(question, { hidden: true, reason: "price" }),
+        question,
+      ).toBe(
+        "One item matches.\n\nHP Monitor 24-inch (I-0025): the unit price is **hidden for your role**.",
+      );
+    }
+    expect(priced("How many I-0025 are left?", cents)).not.toContain("USD");
+    const both = priced("The stock and the price of I-0025?", cents);
+    expect(both).toContain("- **880** on hand");
+    expect(both).toMatch(/\n- The unit price is \*\*1,147\.10 USD\*\*\.$/);
+  });
+
   it("follows the data, not a figure written in the script", () => {
     const changed = {
       ...stockHit,
@@ -272,6 +309,15 @@ describe("the step after a tool", () => {
       "**SO-0001** for Acme Trading, dated 2026-11-02, Awaiting payment",
     );
     expect(shown).toContain("amount 5,000 USD");
+    const withCents = textOf(
+      sparkMockScript(
+        contextOf(
+          [user("SO-0001?")],
+          [resultOf("get_order", order({ value: "7960.80", currency: "USD" }))],
+        ),
+      ),
+    );
+    expect(withCents).toContain("amount 7,960.80 USD");
     expect(shown).toContain("2 lines");
     const masked = textOf(
       sparkMockScript(

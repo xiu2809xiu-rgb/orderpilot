@@ -26,6 +26,8 @@ const TODAY = {
   costUsd: "0.4100",
   costLimitUsd: "5.00",
   costEstimated: true,
+  priceInputUsdPerMtok: "0.15",
+  priceOutputUsdPerMtok: "0.6",
 };
 
 function usage(data: object) {

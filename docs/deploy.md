@@ -110,6 +110,8 @@ For the AI, `AI_PROVIDER=mock` is the default. It needs no key and costs nothing
 | `AI_VISION_PRICE_INPUT_USD_PER_MTOK`, `AI_VISION_PRICE_OUTPUT_USD_PER_MTOK` | Only when `AI_VISION_MODEL` is another model with other prices. Set both or neither: with one of them the API does not start                                        |
 | `AI_DAILY_CALL_LIMIT`, `AI_DAILY_COST_LIMIT_USD`                            | Only to change the daily ceiling, which is 200 calls and 5.00 US dollars ([ADR 0089](adr/0089-a-daily-call-and-cost-ceiling-on-real-ai-providers.md)). 0 stops them |
 
+**Before these lines go in, Spark passes its test questions with that same provider and model.** `pnpm eval:spark` asks them on your own computer and says what it may cost before it starts ([how](ai/eval-runbook.md#sparks-test-questions), [ADR 0128](adr/0128-spark-passes-its-test-questions-before-a-real-ai-goes-live.md)). Read the answers in its report. Do it again for another model, and before a change to Spark's instructions is merged, because every merge goes live. Until then leave `AI_PROVIDER=mock`.
+
 The new values count once the `api` and the `worker` have been made again: with the next deploy, or with `docker compose --env-file .env -f docker-compose.prod.yml up -d api worker`. The live demo holds synthetic data only, whichever provider answers.
 
 ### 7. GitHub

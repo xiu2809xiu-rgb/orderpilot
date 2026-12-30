@@ -19593,6 +19593,14 @@
                         },
                         "costEstimated": {
                           "type": "boolean"
+                        },
+                        "priceInputUsdPerMtok": {
+                          "type": "string",
+                          "pattern": "^\\d+(?:\\.\\d+)?$"
+                        },
+                        "priceOutputUsdPerMtok": {
+                          "type": "string",
+                          "pattern": "^\\d+(?:\\.\\d+)?$"
                         }
                       },
                       "required": [
@@ -19603,7 +19611,9 @@
                         "callLimit",
                         "costUsd",
                         "costLimitUsd",
-                        "costEstimated"
+                        "costEstimated",
+                        "priceInputUsdPerMtok",
+                        "priceOutputUsdPerMtok"
                       ],
                       "additionalProperties": false
                     }

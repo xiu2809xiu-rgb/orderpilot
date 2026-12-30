@@ -192,10 +192,16 @@ const ASKS_WHO_DID_IT =
 const WHO_DID_IT = "whodidit";
 
 /**
- * A record's number says which one is meant, and not what is asked about it:
- * "Cancel order SO-0006" is about cancelling an order.
+ * A record's number says which one is meant, and what kind it is: "Pay V-0001"
+ * asks how a vendor is paid. An order's number says no more than that something
+ * is asked of Spark, for most questions here are about orders.
  */
-const RECORD_NUMBER = /\b(?:so|[civ])-\d[\d-]*/g;
+const RECORD_NUMBER = /\b(so|[civ])-\d[\d-]*/g;
+const KIND_OF_RECORD: ReadonlyMap<string, string> = new Map([
+  ["c", " customer "],
+  ["i", " item "],
+  ["v", " vendor "],
+]);
 const LONG_NUMBER = /^\d{3,}$/;
 
 /** From this length on, a word that is one slip away from one of ours is read as ours. */
@@ -244,7 +250,10 @@ function saysHow(word: string): boolean {
 export function helpWords(text: string): readonly string[] {
   const words = text
     .toLowerCase()
-    .replace(RECORD_NUMBER, " ")
+    .replace(
+      RECORD_NUMBER,
+      (_, kind: string) => KIND_OF_RECORD.get(kind) ?? " ",
+    )
     .replace(/\bwhat['\u2019]s\b/g, "what is")
     .replace(/['\u2019](?:[dmst]|ll|re|ve)\b/g, " ")
     .split(/[^\p{L}\p{N}]+/u)

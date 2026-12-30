@@ -26,4 +26,8 @@ export type AiGetUsageToday200Data = {
   /** @pattern ^\d+\.\d{2}$ */
   costLimitUsd: string;
   costEstimated: boolean;
+  /** @pattern ^\d+(?:\.\d+)?$ */
+  priceInputUsdPerMtok: string;
+  /** @pattern ^\d+(?:\.\d+)?$ */
+  priceOutputUsdPerMtok: string;
 };
