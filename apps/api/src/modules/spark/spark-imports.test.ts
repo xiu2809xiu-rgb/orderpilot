@@ -8,6 +8,8 @@ import { MasterDataService } from "../master-data/master-data.service.js";
 import { OrdersModule } from "../orders/orders.module.js";
 import { OrdersService } from "../orders/orders.service.js";
 import { OrdersWriteService } from "../orders/orders-write.service.js";
+import { OrderStatusModule } from "../workflows/order-status.module.js";
+import { OrderWorkflowService } from "../workflows/order-workflow.service.js";
 
 // Nothing in the Spark module may import a service that writes, approves, pays,
 // posts or sends: what a model says can only ever reach the code listed here.
@@ -183,6 +185,9 @@ describe("what the Spark module imports", () => {
       MasterDataModule,
     ) as unknown[];
     expect(masterExports).toContain(MasterDataService);
+    // It asks area 2's workflow where an order stands, and hands that on to nobody.
+    expect(masterExports).not.toContain(OrderStatusModule);
+    expect(masterExports).not.toContain(OrderWorkflowService);
   });
 
   describe("the check itself", () => {

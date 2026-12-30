@@ -8,6 +8,7 @@ import {
   callAs,
   checkPage,
   expect,
+  expectNoAxeFaults,
   expectNoButton,
   expectRefused,
   packOrder,
@@ -390,5 +391,59 @@ test.describe("The Orders workspace on a touch screen", () => {
       order.right,
       "the pinned order cell ends where the customer cell starts",
     ).toBeLessThanOrEqual(customer.left + 0.5);
+  });
+});
+
+/** How far down the middle of a part stands. */
+const middleOf = (box: { y: number; height: number } | null) =>
+  box ? box.y + box.height / 2 : NaN;
+
+test.describe("An order's page on a phone", () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+  });
+
+  test("a document's words have room, and the keyboard reaches every column of a check", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/orders/SO-0006?tab=documents");
+    const documents = page.locator(".od-doc");
+    await expect(documents.first()).toBeVisible();
+    // Beside the document's state they once had 14 px, one word under the other.
+    const shares = await documents.evaluateAll((lines) =>
+      lines.map((line) => {
+        const words = line.querySelector(".od-doc-main");
+        const room = words ? words.getBoundingClientRect().width : 0;
+        return room / line.getBoundingClientRect().width;
+      }),
+    );
+    expect(Math.min(...shares)).toBeGreaterThan(0.75);
+    await expectNoAxeFaults(page, "main");
+
+    await page.goto("/orders/SO-0006?tab=checks");
+    const check = page.locator(".od-check").first();
+    // A check that passed is folded until somebody asks for it.
+    const details = check.getByRole("button", { name: "Details", exact: true });
+    await details.click();
+    const table = check.getByRole("region", { name: /, side by side$/ });
+    await expect(table).toBeVisible();
+    // Its result begins where the title over it does, on one line with the button.
+    const title = await check.getByRole("heading").boundingBox();
+    const result = await check
+      .locator(".od-check-actions > *")
+      .first()
+      .boundingBox();
+    const button = await details.boundingBox();
+    expect(result?.x).toBeCloseTo(title?.x ?? 0, 0);
+    expect(middleOf(result)).toBeCloseTo(middleOf(button), 0);
+    await expectNoAxeFaults(page, "main");
+    await table.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect
+      .poll(() => table.evaluate((box) => box.scrollLeft))
+      .toBeGreaterThan(0);
   });
 });

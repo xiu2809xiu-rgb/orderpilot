@@ -207,7 +207,7 @@ describe("a voided order in the palette", () => {
     const voided = await screen.findByRole("option", {
       name: /SO-20261120-0005/,
     });
-    expect(voided).toHaveTextContent("SO-20261120-0005Void");
+    expect(voided).toHaveTextContent("SO-20261120-0005 Void");
     expect(voided).toHaveAccessibleName(/Void/);
     const plain = screen.getByRole("option", { name: /SO-0082/ });
     expect(plain).not.toHaveTextContent("Void");

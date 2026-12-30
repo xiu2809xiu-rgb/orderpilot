@@ -16,6 +16,7 @@ import { stockOracleOf } from "../connectors/testing/stock-oracle.contract.js";
 import { ShortageCalculator } from "../orders/domain/shortage-calculator.js";
 import { SampleOrderSource } from "../orders/directory/sample-order-source.js";
 import { stockOutputOf } from "../spark/tools/spark-tool-results.js";
+import { toldStatusReader } from "../workflows/testing/told-status-reader.contract.js";
 import { ConnectorMasterDataReader } from "./connector-master-data-reader.js";
 import { MasterDataService } from "./master-data.service.js";
 import { MockBusinessCentralMasterData } from "./mock-business-central-master-data.js";
@@ -47,6 +48,7 @@ function stack(
       reader,
       new SampleOrderSource(() => mock.dataset),
       new FakeClock(Date.parse(`${mock.dataset.asOf}T04:00:00.000Z`)),
+      toldStatusReader().reader,
     ),
     stock: new StockLookup(reader),
   };

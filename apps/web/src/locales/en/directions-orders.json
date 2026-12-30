@@ -517,7 +517,7 @@
     },
     "file": {
       "open": "Open file",
-      "openLabel": "Open the file of {{document}}, in a new tab",
+      "openLabel": "Open file of {{document}}, in a new tab",
       "none": "No file in the demo set"
     },
     "noChecks": "No check has read this document yet.",
@@ -571,6 +571,7 @@
       "overdue": "Overdue",
       "evidence": "Evidence",
       "details": "Details",
+      "table": "{{from}} and {{to}}, side by side",
       "item": "{{doc}} Item",
       "qty": "{{doc}} Qty",
       "price": "{{doc}} Price",

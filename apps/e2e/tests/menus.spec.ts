@@ -474,16 +474,24 @@ test.describe("on a phone", () => {
 });
 
 test.describe("the accessibility rules", () => {
-  // As tall as the page: a list closes when its window changes size.
-  test.use({ viewport: { width: 1366, height: 2400 } });
+  test.use(LAPTOP);
 
   for (const scheme of ["light", "dark"] as const) {
     test(`hold for an open list with the pointer on a row, in ${scheme}`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      // Two lists that fit: axe judges no words that a list has out of sight.
       await openItems(page);
+      // More brands than fit: the last is out of sight until End brings it.
+      await open(page, "Brand");
+      await expect(rowsOf(page).last()).not.toBeInViewport();
+      await expectNoAxeFaults(page, "[role=listbox]", rowsOf(page).nth(2), {
+        menuOpen: true,
+      });
+      await page.keyboard.press("End");
+      await expect(rowsOf(page).last()).toBeInViewport();
+      await page.keyboard.press("Escape");
+
       await open(page, "Availability");
       await expectNoAxeFaults(page, "[role=listbox]", rowsOf(page).nth(2), {
         menuOpen: true,

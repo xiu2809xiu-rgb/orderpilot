@@ -271,6 +271,19 @@ describe("SectionHeader", () => {
 });
 
 describe("EmptyState", () => {
+  it("draws its dots behind its words", () => {
+    const { container } = render(
+      <EmptyState
+        icon={Inbox}
+        title="No documents yet"
+        description="Upload a PO to start."
+      />,
+    );
+    const dots = container.querySelector("svg:has(pattern)");
+    expect(dots).toHaveClass("absolute", "-z-10");
+    expect(dots?.parentElement).toHaveClass("isolate");
+  });
+
   it("says what is empty and offers the next step", () => {
     render(
       <EmptyState

@@ -16,6 +16,11 @@
   border-radius: var(--radius-card);
 }
 
+/* The dots are placed, so without this they would be painted over the words. */
+.st-panel > svg {
+  z-index: -1;
+}
+
 .st-panel[data-variant="page"] {
   max-width: 28rem;
   margin-inline: auto;

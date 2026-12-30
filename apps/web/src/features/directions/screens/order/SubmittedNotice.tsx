@@ -20,8 +20,7 @@ import { peekSubmittedFocus, takeSubmittedFocus } from "./submittedFocus";
  * that role could have made one. It names no price, so a masked role reads the
  * same words.
  *
- * Its links take the notice's own info colour: the teal link colour is 4.06:1
- * on this tinted ground in the light theme, under the 4.5:1 that WCAG needs.
+ * Its links take the notice's own info colour, as its other words do.
  *
  * It is a labelled region and not a live region: the toast that ended the
  * submit already announced it, and a focused, labelled region is read once.

@@ -20,19 +20,19 @@ const LEVELS = {
   },
 } as const;
 
-/** How sensitive a record is. The data-to-AI policy keys off the same four levels. */
+/**
+ * How sensitive a record is. The data-to-AI policy keys off the same four
+ * levels. A screen reader hears what the word is about first, as words: an
+ * element with no role may not carry a label of its own.
+ */
 export function ClassificationBadge({ level }: { level: Classification }) {
   const { t } = useTranslation("components");
   const { icon: Icon, style } = LEVELS[level];
-  const name = t(`badges.classification.${level}`);
   return (
-    <Badge
-      className={style}
-      data-level={level}
-      aria-label={`${t("badges.classification.label")}: ${name}`}
-    >
+    <Badge className={style} data-level={level}>
       <Icon aria-hidden="true" />
-      {name}
+      <span className="sr-only">{t("badges.classification.label")}: </span>
+      {t(`badges.classification.${level}`)}
     </Badge>
   );
 }

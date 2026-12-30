@@ -8,7 +8,8 @@ import {
  * The tooltip under a button of the top bar, or beside a button that has lines
  * under it. Loaded by `HintTip`, which decides when it is open. Its anchor is
  * an empty box over the button, so the button itself is not given to the
- * tooltip.
+ * tooltip. It is there for its place only, so it is not visible: a check of
+ * contrast says nothing about words that something visible lies over (#737).
  */
 export default function HintTipBody({
   hint,
@@ -32,7 +33,7 @@ export default function HintTipBody({
         <span
           aria-hidden="true"
           tabIndex={-1}
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none invisible absolute inset-0"
         />
       </TooltipTrigger>
       <TooltipContent

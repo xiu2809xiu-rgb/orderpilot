@@ -48,6 +48,10 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  /* Words in the accent (`text-primary`) take the darker of the two teals: a
+     link is also read on a row or an entry under the pointer, where the fill's
+     own teal is under 4.5:1 (#737). A fill and an edge keep --primary. */
+  --text-color-primary: var(--accent-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
