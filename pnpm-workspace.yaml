@@ -132,8 +132,8 @@ overrides:
   # @textlint/linter-formatter 15.8.0 (both under secretlint), ask for ranges that let
   # it in. It has a high advisory (GHSA-2xrw-5p2q-h55j, published on 2026-12-30: a YAML
   # document made for it uses up the memory; fixed in 4.3.3). Here it reads our own API
-  # document and our tools' own settings, and nothing a user sends, but the scan is
-  # right to refuse it. 4.3.3 was published on 2026-12-06. The js-yaml 5 that
+  # document and the settings of the commit checks, and nothing a user sends, but the scan
+  # is right to refuse it. 4.3.3 was published on 2026-12-06. The js-yaml 5 that
   # @nestjs/swagger pins is not affected. Drop this when orval asks for 4.3.3 or later.
   # Review: 2027-01-13.
   "js-yaml@>=4.0.0 <4.3.3": 4.3.3
