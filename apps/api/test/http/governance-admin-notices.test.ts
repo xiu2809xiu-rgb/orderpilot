@@ -85,24 +85,33 @@ describe("governance: the administrator widening its own role (#383)", () => {
    * no cell the administrator may never hold, and that keeps its roles.manage.
    * Warehouse becomes one: tasks.complete comes off, and the administrator's
    * own permissions go on, so the copy only adds. The auditor was this source
-   * until ADR 0058 step 5. Returns what puts Warehouse back.
+   * until ADR 0058 step 5. Returns what puts Warehouse back, and puts it back
+   * itself when one of its own steps fails, so no other test meets it changed.
    */
   const warehouseAsCopySource = async (also: readonly Permission[] = []) => {
     const held = await permissionsOf("WAREHOUSE");
     const given = [...(await permissionsOf("SYSTEM_ADMIN")), ...also].filter(
       (permission) => !held.includes(permission),
     );
-    expect((await set("WAREHOUSE", "tasks.complete", false)).status).toBe(200);
-    for (const permission of given) {
-      expect(
-        (await set("WAREHOUSE", permission, true)).status,
-        permission,
-      ).toBe(200);
-    }
-    return async () => {
+    const restore = async () => {
       for (const permission of given) await set("WAREHOUSE", permission, false);
       await set("WAREHOUSE", "tasks.complete", true);
     };
+    try {
+      expect((await set("WAREHOUSE", "tasks.complete", false)).status).toBe(
+        200,
+      );
+      for (const permission of given) {
+        expect(
+          (await set("WAREHOUSE", permission, true)).status,
+          permission,
+        ).toBe(200);
+      }
+    } catch (error) {
+      await restore();
+      throw error;
+    }
+    return restore;
   };
 
   describe("telling the approvers", () => {
@@ -144,7 +153,6 @@ describe("governance: the administrator widening its own role (#383)", () => {
     });
 
     it("tells them about a copy onto the administrator's role, with everything it gained", async () => {
-      const restore = await warehouseAsCopySource();
       const before = new Set(
         (
           await call(t, as("SYSTEM_ADMIN"), "get", MATRIX).then(
@@ -157,6 +165,7 @@ describe("governance: the administrator widening its own role (#383)", () => {
           )
         ).find((r) => r.role === "SYSTEM_ADMIN")?.permissions,
       );
+      const restore = await warehouseAsCopySource();
       try {
         expect((await copy("WAREHOUSE", "SYSTEM_ADMIN")).status).toBe(200);
         const notice = (await notices()).data[0];
@@ -279,9 +288,9 @@ describe("governance: the administrator widening its own role (#383)", () => {
         "documents.review",
         "documents.delete",
       ] as const) {
-        const restore = await warehouseAsCopySource([permission]);
         const before = await permissionsOf("SYSTEM_ADMIN");
         const told = await noticeCount();
+        const restore = await warehouseAsCopySource([permission]);
         try {
           expect(
             (await copy("WAREHOUSE", "SYSTEM_ADMIN")).status,
