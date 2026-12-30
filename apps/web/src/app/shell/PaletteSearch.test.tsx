@@ -237,7 +237,7 @@ describe("searching the records from the palette", () => {
 
   it("matches pages and actions by word, not by scattered letters", async () => {
     serve({});
-    openPalette("MANAGEMENT");
+    openPalette("APPROVER");
     await userEvent.type(await box(), "kpi");
     await pause(300);
     expect(
