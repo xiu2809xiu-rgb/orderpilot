@@ -49,9 +49,9 @@
 
 ### The customer on a vendor's paper
 
-14. **It is Spectra, and saying so is no mistake.** A customer that names Spectra was capped at 0.5 with "It names the supplier, not a customer." on every paper ([ADR 0096](0096-a-model-reads-the-fields-of-a-pi-an-invoice-and-a-packing-list.md), decision 8), so Support was told that the one right name was wrong. A proforma invoice that is a vendor's by its page's own words no longer gets that note. The rule that decides it is the one that suggests whose paper it is on the card (decision 2), so the two do not contradict each other.
-    - **The Mock AI reads the name too,** where the page bills Spectra or names it with a customer's label. It does not when the page names Spectra higher up, because our own papers do so in their head. The name is never more than probable, so a person still confirms it.
-    - **Every other paper keeps the note:** a customer's PO, our own PIs, packing lists and invoices, and a PI on which only the model names Spectra. There it stands until a person confirms or corrects the name.
+14. **It is Spectra, and saying so is no mistake.** A customer that names Spectra was capped at 0.5 with "It names the supplier, not a customer." on every paper ([ADR 0096](0096-a-model-reads-the-fields-of-a-pi-an-invoice-and-a-packing-list.md), decision 8), so Support was told that the one right name was wrong. A proforma invoice that is a vendor's by its page's own words no longer gets that note. The rule is the one that suggests whose paper it is on the card (decision 2), asked about the page alone. The card counts the name that was read as well, but a note that doubts a name must not lean on it. So on a PI where nothing but that name says Spectra, the card can suggest a vendor's paper while the note is still there.
+    - **The Mock AI reads the name too,** where the page bills Spectra or names it behind a customer's label. After "Company name" alone the note stays, because that could be anybody's. It does not read it when the page names Spectra higher up, because our own papers do so in their head. The name is never more than probable, so a person still confirms it.
+    - **Every other paper keeps the note:** a customer's PO, our own PIs, packing lists and invoices, and a PI on which only the model names Spectra. A person can confirm the name all the same, and the note then stays beside it as "from the first reading". Typing another customer's name clears it.
 
 ## Consequences
 

@@ -225,9 +225,10 @@ export class DocumentFieldsReader {
   }
 
   /**
-   * Whose paper a proforma invoice is, by the rule that suggests it to the
-   * person who decides (ADR 0113), so that the note on the customer never says
-   * the opposite of the question about the payee.
+   * Whose paper a proforma invoice is by its page's own words, with the rule
+   * that suggests it to the person who decides (ADR 0113). Their card counts the
+   * name that was read as well. The note on the customer doubts that very name,
+   * so it must not lean on it.
    */
   private issuerOf(pages: readonly ReadPage[]): PayeeIssuer {
     const { parties } = this.paymentBox.read(pages);

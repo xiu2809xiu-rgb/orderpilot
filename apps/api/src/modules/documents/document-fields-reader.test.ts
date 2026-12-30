@@ -255,18 +255,37 @@ describe("DocumentFieldsReader", () => {
     },
   );
 
+  const BILLED_TO_SPECTRA: RuleRowSpec[] = [
+    [[8, "Bill to"]],
+    [[8, "Spectra Demo Pte Ltd"]],
+    [[8, "18 Demo Quay, #00-00"]],
+  ];
   it.each([
-    ["no note where the money goes to somebody else", "Demo Vendor Ltd", 0.8],
-    ["a note where it goes to Spectra as well", "Spectra Demo Pte Ltd", 0.5],
-  ] as const)(
-    "takes whose paper a PI is from its page: billed to Spectra, %s (#633)",
-    async (_what, payee, confidence) => {
+    [
+      "billed to Spectra, no note where the money goes to somebody else",
+      BILLED_TO_SPECTRA,
+      "Demo Vendor Ltd",
+      0.8,
+    ],
+    [
+      "billed to Spectra, a note where it goes to Spectra as well",
+      BILLED_TO_SPECTRA,
+      "Spectra Demo Pte Ltd",
+      0.5,
+    ],
+    [
+      'a note where only "Company name" says Spectra, which could be anybody\'s',
+      [[[8, "Company name: Spectra Demo Pte Ltd"]]],
+      "Demo Vendor Ltd",
+      0.5,
+    ],
+  ] satisfies [string, RuleRowSpec[], string, number][])(
+    "takes whose paper a PI is from its page: %s (#633)",
+    async (_what, customer, payee, confidence) => {
       const { reader } = setup();
       const [, ...rest] = PRICED_ROWS;
       const pages = rulePages([
-        [[8, "Bill to"]],
-        [[8, "Spectra Demo Pte Ltd"]],
-        [[8, "18 Demo Quay, #00-00"]],
+        ...customer,
         ...rest,
         [[8, `Beneficiary: ${payee}`]],
       ]);
@@ -278,12 +297,12 @@ describe("DocumentFieldsReader", () => {
         "t",
       );
       if (!read.ok) throw new Error("not read");
-      const customer = read.fields.find((f) => f.id === "customerName");
-      expect(customer).toMatchObject({
+      const name = read.fields.find((f) => f.id === "customerName");
+      expect(name).toMatchObject({
         value: "Spectra Demo Pte Ltd",
         confidence,
       });
-      expect(customer?.reasons.includes("customer_is_supplier")).toBe(
+      expect(name?.reasons.includes("customer_is_supplier")).toBe(
         confidence === 0.5,
       );
     },
