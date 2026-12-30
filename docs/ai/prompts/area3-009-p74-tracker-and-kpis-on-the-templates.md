@@ -73,3 +73,27 @@ requested dimensions. Iok Teck reviewed the set and approved it.
 ```text
 Ok good
 ```
+
+## 4. Waiting for the lazy chart in the test
+
+```text
+Maybe can like make it so the things load first then test?
+```
+
+The test already used `findAllByRole`, which waits for the chart images. The
+default query timeout was short, so it was raised to five seconds for that
+assertion only. The focused Insights page test then passed 6/6, and Prettier
+passed.
+
+```text
+ok but should i run the full test still
+```
+
+The full suite was not rerun locally. The earlier full run had completed with
+failures, while the targeted reruns passed.
+
+```text
+Alright can commit then update the ai log
+```
+
+The test timeout adjustment was committed separately as `11b05927b`.
