@@ -9,12 +9,14 @@ import {
   SPARK_PAGES,
   SPARK_RECORD_NAMES,
   SPARK_RECORDS,
+  SPARK_SETTINGS_SECTIONS,
   sparkPlaceNeeds,
   type Permission,
   type SparkPageName,
   type SparkRecordName,
 } from "@orderpilot/shared";
 import { RequirePermission } from "@/app/guards";
+import { SECTIONS } from "@/app/pages/settings/sections";
 import { buildRoutes } from "@/app/router";
 import { useUploadEntry } from "@/app/shell/demoParts";
 import type { MenuEntry } from "@/features/define";
@@ -32,6 +34,7 @@ beforeAll(async () => {
   await i18n.loadNamespaces([
     "directions-spark",
     "directions-orders",
+    "settings",
     ...allFeatures.map((feature) => feature.namespace),
   ]);
 });
@@ -129,6 +132,26 @@ describe("the pages Spark may offer", () => {
       i18n.t(label ?? ""),
     );
   });
+
+  it.each(SPARK_SETTINGS_SECTIONS)(
+    "the section %s of Settings has its address and its name, for whoever sees it there",
+    (section) => {
+      const place = { place: "settings", section } as const;
+      expect(placeAddress(place)).toBe(`/settings?section=${section}`);
+      expect(i18n.t(`directions-spark:opens.section.${section}`)).toBe(
+        i18n.t(`settings:nav.sections.${section}`),
+      );
+      const shown = SECTIONS.find(({ id }) => id === section);
+      for (const role of ROLES) {
+        const session = sessionFor(role);
+        expect(shown?.visible(session), role).toBe(
+          sparkPlaceNeeds(place).every((one) =>
+            session.permissions.includes(one),
+          ),
+        );
+      }
+    },
+  );
 
   it.each(SPARK_RECORD_NAMES)(
     "the page of a %s is reachable with the permission the shared list says",

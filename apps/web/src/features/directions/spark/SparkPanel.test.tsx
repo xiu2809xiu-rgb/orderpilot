@@ -80,13 +80,13 @@ describe("the Spark panel", () => {
     const dialog = await openPanel();
     const heading = within(dialog).getByRole("heading", {
       level: 3,
-      name: "Ask about orders or stock",
+      name: "Ask about orders, stock or the app",
     });
     const questions = within(dialog).getByRole("group", {
       name: "Suggested questions",
     });
     expect(heading.nextElementSibling).toBe(questions);
-    expect(within(questions).getAllByRole("button")).toHaveLength(3);
+    expect(within(questions).getAllByRole("button")).toHaveLength(4);
   });
 
   it("names its field on the field itself, and tells a screen reader the keys", async () => {
@@ -119,7 +119,7 @@ describe("the Spark panel", () => {
     expect(within(dialog).queryByRole("button", fresh)).toBeNull();
     expect(
       within(dialog).getByRole("heading", {
-        name: "Ask about orders or stock",
+        name: "Ask about orders, stock or the app",
       }),
     ).toBeVisible();
   });

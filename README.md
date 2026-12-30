@@ -40,7 +40,7 @@ Which folders belong to each of the four areas:
 
 ### What works today
 
-- **The app:** the NestJS API with sign-in, roles, document upload and reading, orders made from a confirmed PO, workflows, the tracker and exceptions queue, governance, the audit trail and monitoring; open pages that show by themselves what a colleague changed; Spark, its assistant; the web app for every role; the mock Business Central service; the Docker stack; and Playwright tests of a running stack. All of it runs on synthetic data, and the AI is a mock unless a key is set.
+- **The app:** the NestJS API with sign-in, roles, document upload and reading, orders made from a confirmed PO, workflows, the tracker and exceptions queue, governance, the audit trail and monitoring; open pages that show by themselves what a colleague changed; Spark, its assistant; a help guide that Spark and people search; the web app for every role; the mock Business Central service; the Docker stack; and Playwright tests of a running stack. All of it runs on synthetic data, and the AI is a mock unless a key is set.
 - **The ground rules:** this README, [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), the ADRs and the agile docs.
 - **The problem and the areas:** [the problem statement](docs/problem-statement.md), research, client questions, design thinking, GRS, and [who owns what](docs/team/module-ownership.md), with a guide for each area.
 - **Repository files:** LF line endings, ignore rules for secrets, samples and AI tool folders, and the Node version.

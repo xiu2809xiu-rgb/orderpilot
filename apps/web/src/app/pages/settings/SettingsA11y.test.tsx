@@ -12,6 +12,7 @@ const CASES: [Role, string, string][] = [
   ["SUPPORT", "appearance", "Saved on this device."],
   ["SUPPORT", "shortcuts", "On lists and forms"],
   ["SUPPORT", "help", "What the words mean"],
+  ["SUPPORT", "help&topic=raise-spr", "Who does this: Product manager."],
   ["SYSTEM_ADMIN", "ai", "Mock AI"],
   ["SYSTEM_ADMIN", "controls", "Roles and access"],
   ["SYSTEM_ADMIN", "health", "Everything is working"],

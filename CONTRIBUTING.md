@@ -665,6 +665,17 @@ test("the warehouse sees no New order button and is refused", async ({
 - Give each record a value of its own (a PO number with the test's name in it, say), because the tests run in parallel against one database and are run again.
 - A new page that every role should open goes in `SMOKE_PAGES` (`apps/e2e/src/roles.ts`) and is then in the smoke test too.
 
+## The help guide
+
+Spark searches it and Settings shows it, under Help and words. Its pages are data in `packages/shared/src/help/topics/` ([ADR 0127](docs/adr/0127-the-help-guide-is-data-that-spark-and-settings-share.md)). They name what is on the screen letter by letter, between two pairs of stars, so they change with the screen.
+
+- **You rename, move or take away something that a page names:** change the page in the same pull request. `guideWords.test.ts` says which page names something that is in no word file any more, and `help-guide.spec.ts` which one names something that is not where the page says.
+- **You build something that people will ask about:** add a page to the file of its subject, how people may ask for it to `help-asked.ts`, and its walk to `apps/e2e/src/help-walks/`. The code does not compile until all three are there.
+- **Somebody asked, and the guide has the page and did not find it:** add their words to `help-asked.ts` under that page, spelled right.
+- **Write what is there today,** in short sentences and at most five steps. A number that a setting can change stands there only with a test that holds it (`apps/api/src/config/help-guide.test.ts`).
+
+To see what a page looks like, open Settings, then Help and words. To follow the pages of one role, bring the stack up and run `pnpm e2e -- -g "word for word: Warehouse"`.
+
 ## Using AI tools
 
 - Paste the [starter prompt](AGENTS.md#starter-prompt) at the start of each session.

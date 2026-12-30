@@ -19,10 +19,13 @@ import {
 // tool returned and says plainly when there is nothing to state.
 
 export const SPARK_CANNOT_REPLY =
-  "I can look up the stock of an item, find orders, and read one order. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
+  "I can look up the stock of an item, find orders, read one order, and say how something is done here. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
 /** The same, for a person who is also offered the two tools that read their own uploads (ADR 0092). */
 export const SPARK_CANNOT_REPLY_WITH_UPLOADS =
-  "I can look up the stock of an item, find orders, read one order, and read your own uploads. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
+  "I can look up the stock of an item, find orders, read one order, read your own uploads, and say how something is done here. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
+/** What it can do is what it was offered: a role that may not upload is not told of uploads. */
+export const cannotReply = (uploads: boolean): string =>
+  uploads ? SPARK_CANNOT_REPLY_WITH_UPLOADS : SPARK_CANNOT_REPLY;
 export const SPARK_REFUSED_REPLY =
   "I could not look that up for you, so I have no answer to give. I do not guess.";
 export const SPARK_UNREADABLE_REPLY =

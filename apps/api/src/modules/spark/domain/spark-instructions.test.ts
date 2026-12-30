@@ -24,7 +24,20 @@ describe("what the model is told about formatting", () => {
     expect(SPARK_INSTRUCTIONS).toContain("never write a web address or a path");
   });
 
+  it("sends every question on how a thing is done to the help guide, and forbids a step from memory", () => {
+    expect(SPARK_INSTRUCTIONS).toContain(
+      "asks how something is done, where something is, what a word means",
+    );
+    expect(SPARK_INSTRUCTIONS).toContain("call search_help");
+    expect(SPARK_INSTRUCTIONS).toContain(
+      "say that the help guide does not cover it",
+    );
+    expect(SPARK_INSTRUCTIONS).toContain(
+      "Never describe a screen, a button or a step from memory.",
+    );
+  });
+
   it("has the version the cost report is keyed by moved on", () => {
-    expect(SPARK_PROMPT_VERSION).toBe("spark-2026-12-v5");
+    expect(SPARK_PROMPT_VERSION).toBe("spark-2026-12-v6");
   });
 });

@@ -16,13 +16,14 @@ const ID_CHARS = /^[A-Za-z0-9-]+$/u;
  * The ids of an answer's sources that may be linked where they stand in the
  * text. The target comes from `sourceLink`, the server's record and never the
  * model's words. An id that two sources share (an order and an item) is left
- * out: linking it would be a guess.
+ * out: linking it would be a guess. So is a page of the help guide, whose id is
+ * a plain word such as "theme" that a sentence uses for itself.
  */
 export function linkTableOf(sources: readonly SparkSource[]): LinkTable {
   const table = new Map<string, string>();
   const clash = new Set<string>();
   for (const source of sources) {
-    const to = sourceLink(source);
+    const to = source.kind === "help" ? null : sourceLink(source);
     if (to === null || !ID_CHARS.test(source.id)) continue;
     if (table.has(source.id) && table.get(source.id) !== to) {
       clash.add(source.id);

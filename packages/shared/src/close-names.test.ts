@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { closeNames, editDistance, nameSlips } from "./close-names.js";
+import {
+  closeNames,
+  editDistance,
+  isOneSlipApart,
+  nameSlips,
+} from "./close-names.js";
 
 const CUSTOMERS = [
   { number: "C-0046", name: "Sagarun Trading Co" },
@@ -14,6 +19,29 @@ describe("editDistance", () => {
     expect(editDistance("sagaran", "sagarun")).toBe(1);
     expect(editDistance("abc", "abc")).toBe(0);
     expect(editDistance("", "abc")).toBe(3);
+  });
+});
+
+describe("isOneSlipApart", () => {
+  it("says the same as the edit distance for every pair of short words", () => {
+    let words = [""];
+    const all = [...words];
+    for (let length = 1; length <= 4; length += 1) {
+      words = words.flatMap((word) => [`${word}a`, `${word}b`, `${word}c`]);
+      all.push(...words);
+    }
+    const wrong = all.flatMap((a) =>
+      all
+        .filter((b) => isOneSlipApart(a, b) !== (editDistance(a, b) === 1))
+        .map((b) => `${a} and ${b}`),
+    );
+    expect(all).toHaveLength(121);
+    expect(wrong).toEqual([]);
+  });
+
+  it("looks at the whole of a long word", () => {
+    expect(isOneSlipApart("exeption", "exception")).toBe(true);
+    expect(isOneSlipApart("exeptoin", "exception")).toBe(false);
   });
 });
 

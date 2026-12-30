@@ -2,7 +2,6 @@ import { Dialog } from "radix-ui";
 import { useCallback, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { tokenSpring } from "@/components/kit/spring";
-import { hasPermission, useSessionStore } from "@/stores/session";
 import { SparkEmpty } from "./SparkEmpty";
 import { SparkHead } from "./SparkHead";
 import { SparkPrompt } from "./SparkPrompt";
@@ -44,9 +43,6 @@ interface SparkPanelProps {
 export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
   // Both word files before the first drawing: one asked for later would hide the open panel until it came.
   const { t } = useTranslation(["directions-spark", "components"]);
-  const canReadOrders = useSessionStore((state) =>
-    hasPermission(state.session, "orders.read"),
-  );
   const { turns, busy, announced, send, retry, stop, reset, show } =
     useSparkChat();
   const [maximised, setMaximised] = useState(false);
@@ -142,7 +138,7 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
             >
               {empty ? (
                 <div className="flex flex-col gap-7">
-                  <SparkEmpty canReadOrders={canReadOrders} onAsk={ask} />
+                  <SparkEmpty onAsk={ask} />
                   <SparkRecent onOpen={show} />
                 </div>
               ) : (

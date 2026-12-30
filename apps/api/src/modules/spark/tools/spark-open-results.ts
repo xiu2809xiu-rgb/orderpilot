@@ -3,6 +3,7 @@ import {
   type SparkOrderTab,
   type SparkPageName,
   type SparkPlace,
+  type SparkSettingsSection,
 } from "@orderpilot/shared";
 import { z } from "zod";
 
@@ -68,6 +69,18 @@ const PAGE_WORDS: Readonly<Record<SparkPageName, string>> = {
   settings: "Settings",
 };
 
+/** The sections of Settings by the names its own menu gives them. */
+const SECTION_WORDS: Readonly<Record<SparkSettingsSection, string>> = {
+  account: "Account",
+  privacy: "Privacy",
+  appearance: "Appearance",
+  ai: "AI assistant",
+  shortcuts: "Keyboard shortcuts",
+  help: "Help and words",
+  health: "System health",
+  pictures: "Profile pictures",
+};
+
 const TAB_WORDS: Readonly<Record<SparkOrderTab, string>> = {
   lines: "Lines",
   documents: "Documents",
@@ -79,6 +92,9 @@ const TAB_WORDS: Readonly<Record<SparkOrderTab, string>> = {
 
 export function labelOf(place: SparkPlace): string {
   const name = place.place;
+  if (place.section !== undefined) {
+    return `${SECTION_WORDS[place.section]} in Settings`;
+  }
   if (isSparkPage(name)) return `the ${PAGE_WORDS[name]} page`;
   if (name === "document") {
     const at = place.page === undefined ? "" : `, page ${String(place.page)}`;

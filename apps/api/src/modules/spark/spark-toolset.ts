@@ -17,12 +17,14 @@ import { GET_DOCUMENT, getDocumentTool } from "./tools/get-document.tool.js";
 import { FIND_ORDERS, findOrdersTool } from "./tools/find-orders.tool.js";
 import { GET_ORDER, getOrderTool } from "./tools/get-order.tool.js";
 import { OFFER_TO_OPEN, offerToOpenTool } from "./tools/offer-to-open.tool.js";
+import { SEARCH_HELP, searchHelpTool } from "./tools/search-help.tool.js";
 
 /** The names of Spark's tools: the run asks whether a refused call was one of these. */
 export const SPARK_TOOL_NAMES: readonly string[] = [
   CHECK_STOCK,
   FIND_ORDERS,
   GET_ORDER,
+  SEARCH_HELP,
   OFFER_TO_OPEN,
   FIND_DOCUMENTS,
   GET_DOCUMENT,
@@ -70,6 +72,7 @@ export class SparkToolset {
       checkStockTool(this.masterData, run),
       findOrdersTool(this.orders, run),
       getOrderTool(this.orders, run),
+      searchHelpTool(this.permissions, run),
       offerToOpenTool(
         {
           orders: this.orders,

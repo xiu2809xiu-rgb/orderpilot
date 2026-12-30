@@ -25,7 +25,7 @@
     "upload": "Upload",
     "uploadHint": "Demo: let Spark read a sample PO",
     "spark": "Spark",
-    "sparkHint": "Ask Spark about orders and stock",
+    "sparkHint": "Ask Spark about orders, stock or the app",
     "changed": {
       "text": "Something on this page has changed.",
       "unsaved": "What you typed here and did not save may be lost.",

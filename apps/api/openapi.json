@@ -24625,7 +24625,8 @@
                                         "exception",
                                         "kpi",
                                         "query",
-                                        "document"
+                                        "document",
+                                        "help"
                                       ]
                                     },
                                     "id": {
@@ -24699,6 +24700,19 @@
                                         "messages",
                                         "activity",
                                         "versions"
+                                      ]
+                                    },
+                                    "section": {
+                                      "type": "string",
+                                      "enum": [
+                                        "account",
+                                        "privacy",
+                                        "appearance",
+                                        "ai",
+                                        "shortcuts",
+                                        "help",
+                                        "health",
+                                        "pictures"
                                       ]
                                     },
                                     "page": {
@@ -25214,7 +25228,8 @@
                                       "exception",
                                       "kpi",
                                       "query",
-                                      "document"
+                                      "document",
+                                      "help"
                                     ]
                                   },
                                   "id": {
@@ -25288,6 +25303,19 @@
                                       "messages",
                                       "activity",
                                       "versions"
+                                    ]
+                                  },
+                                  "section": {
+                                    "type": "string",
+                                    "enum": [
+                                      "account",
+                                      "privacy",
+                                      "appearance",
+                                      "ai",
+                                      "shortcuts",
+                                      "help",
+                                      "health",
+                                      "pictures"
                                     ]
                                   },
                                   "page": {
@@ -25429,7 +25457,8 @@
                                       "exception",
                                       "kpi",
                                       "query",
-                                      "document"
+                                      "document",
+                                      "help"
                                     ]
                                   },
                                   "id": {
@@ -25503,6 +25532,19 @@
                                       "messages",
                                       "activity",
                                       "versions"
+                                    ]
+                                  },
+                                  "section": {
+                                    "type": "string",
+                                    "enum": [
+                                      "account",
+                                      "privacy",
+                                      "appearance",
+                                      "ai",
+                                      "shortcuts",
+                                      "help",
+                                      "health",
+                                      "pictures"
                                     ]
                                   },
                                   "page": {

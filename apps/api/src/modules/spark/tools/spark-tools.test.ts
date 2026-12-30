@@ -279,7 +279,7 @@ const call: AiCallContext = {
 };
 
 describe("the toolset", () => {
-  it("makes the six read-only tools for a role that may upload, each asking for one permission the route has", async () => {
+  it("makes the seven read-only tools for a role that may upload, each asking for one permission", async () => {
     const tools = await toolsetFor({}, asking("documents.upload")).forRun(
       new SparkRun(),
       support,
@@ -290,6 +290,7 @@ describe("the toolset", () => {
       "check_stock",
       "find_orders",
       "get_order",
+      "search_help",
       "offer_to_open",
       "find_documents",
       "get_document",
@@ -299,12 +300,13 @@ describe("the toolset", () => {
       "orders.read",
       "orders.read",
       "spark.use",
+      "spark.use",
       "documents.read",
       "documents.read",
     ]);
   });
 
-  it("offers a role that may not upload the four other tools only, so it never sees a document tool to be refused", async () => {
+  it("offers a role that may not upload the five other tools only, so it never sees a document tool to be refused", async () => {
     const tools = await toolsetFor({}, asking()).forRun(
       new SparkRun(),
       { ...support, role: "WAREHOUSE" },
@@ -314,6 +316,7 @@ describe("the toolset", () => {
       "check_stock",
       "find_orders",
       "get_order",
+      "search_help",
       "offer_to_open",
     ]);
   });

@@ -72,7 +72,7 @@ describe("the suggested questions", () => {
     ).toBeNull();
   });
 
-  it("offers none to a role that may not read orders, as every question would be refused", async () => {
+  it("offers only how something is done to a role that may not read orders, as the others would be refused", async () => {
     useSessionStore.setState({
       status: "active",
       session: { ...sessionFor("SUPPORT"), permissions: ["spark.use"] },
@@ -80,12 +80,14 @@ describe("the suggested questions", () => {
     serveSpark();
     panel();
     const dialog = await openPanel();
+    const questions = within(dialog).getByRole("group", {
+      name: "Suggested questions",
+    });
     expect(
-      within(dialog).queryByRole("group", { name: "Suggested questions" }),
-    ).toBeNull();
-    expect(
-      within(dialog).getByRole("textbox", { name: "Ask Spark" }),
-    ).toBeVisible();
+      within(questions)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["How do I upload a customer's PO?"]);
   });
 
   it("asks the question of the button it was pressed on", async () => {

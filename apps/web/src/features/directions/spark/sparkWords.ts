@@ -5,6 +5,7 @@ import {
   type SparkSource,
   type SparkStep,
 } from "@orderpilot/shared";
+import { helpAddress } from "@/app/pages/settings/settingsAddress";
 import { parseSparkText, plainTextOf } from "./sparkMarkdown";
 import { documentAddress, itemAddress, orderAddress } from "./sparkPlaces";
 import type { OpenOffer } from "./useOpenOffers";
@@ -23,6 +24,7 @@ const TOOL_WORDS = new Map<string, string>([
   ["find_documents", "findDocuments"],
   ["get_document", "getDocument"],
   ["offer_to_open", "offerToOpen"],
+  ["search_help", "searchHelp"],
 ]);
 
 /** What a tool step says, in the person's words: what ran, or that it was refused or failed. */
@@ -55,9 +57,20 @@ export function sourceLink(
       return orderAddress(source.id);
     case "item":
       return itemAddress(source.id);
+    case "help":
+      return helpAddress(source.id);
     default:
       return null;
   }
+}
+
+/** Where a source's link goes, for a screen reader: the link itself is named by the source. */
+export function openSourceWords(t: Translate, source: SparkSource): string {
+  const { kind, id } = source;
+  if (kind === "help") return t("answer.openHelp");
+  if (kind === "order") return t("answer.openOrder", { no: id });
+  if (kind === "item") return t("answer.openItem", { no: id });
+  return t("answer.openDocument");
 }
 
 /**
