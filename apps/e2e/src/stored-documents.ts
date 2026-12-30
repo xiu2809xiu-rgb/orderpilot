@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { decideTheFields } from "./decide-fields.js";
 import { chooseOrder } from "./long-waits.js";
@@ -7,6 +9,11 @@ import { chooseOrder } from "./long-waits.js";
 // lead to. Each returns its address. One sign-in may send ten files an hour.
 
 const READ_WITHIN_MS = 45_000;
+
+const DEMO_DOCUMENTS = path.resolve(
+  import.meta.dirname,
+  "../../web/public/demo-documents",
+);
 
 const pressRead = (page: Page) =>
   page.getByRole("button", { name: "Read with Spark" }).click();
@@ -58,18 +65,13 @@ export async function storeOrderToStart(page: Page): Promise<string> {
 /** A number of its own each time: a file sent twice would come back as already stored. */
 const numberOf = (kind: "PL" | "PI") => `${kind}-${randomUUID().slice(0, 8)}`;
 
-/** A spreadsheet. Its fields, which a person decided it has, wait for a decision. */
-async function storeSheet(
+/** A file whose type a person confirms as it was read. Its fields wait for a decision. */
+async function storeTyped(
   page: Page,
-  name: string,
-  rows: readonly (readonly string[])[],
+  file: { name: string; mimeType: string; buffer: Buffer },
 ): Promise<string> {
   await page.goto("/upload");
-  await page.locator('input[type="file"]').setInputFiles({
-    name,
-    mimeType: "text/csv",
-    buffer: Buffer.from(rows.map((row) => row.join(",")).join("\r\n")),
-  });
+  await page.locator('input[type="file"]').setInputFiles(file);
   await page
     .getByRole("radio", { name: "Synthetic demo data: I made this file" })
     .click();
@@ -77,6 +79,34 @@ async function storeSheet(
   await confirmType(page);
   return addressOnceRead(page);
 }
+
+/** A proforma invoice of the demo folder. Its tail makes it a new file each time. */
+export async function storeDemoInvoice(
+  page: Page,
+  fileName: string,
+): Promise<string> {
+  const original = await readFile(path.join(DEMO_DOCUMENTS, fileName));
+  return storeTyped(page, {
+    // The name says nothing of whose paper it is, so the page has to.
+    name: "scan 0061.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.concat([
+      original,
+      Buffer.from(`\n% end to end ${randomUUID()}\n`),
+    ]),
+  });
+}
+
+const storeSheet = (
+  page: Page,
+  name: string,
+  rows: readonly (readonly string[])[],
+): Promise<string> =>
+  storeTyped(page, {
+    name,
+    mimeType: "text/csv",
+    buffer: Buffer.from(rows.map((row) => row.join(",")).join("\r\n")),
+  });
 
 /** A packing list in a spreadsheet. */
 export const storePackingList = (page: Page): Promise<string> =>

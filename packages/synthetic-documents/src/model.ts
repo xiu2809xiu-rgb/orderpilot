@@ -13,12 +13,12 @@ export const DOCUMENT_KINDS = [
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
 /**
- * Four looks for a customer's PO, and the one house style of Spectra's own
- * documents (PI, packing list, invoice).
+ * Four looks for a customer's PO, the one house style of Spectra's own
+ * documents (PI, packing list, invoice), and the letterhead of a vendor's PI.
  */
 export const PO_LAYOUTS = ["boxed", "letter", "table", "branded"] as const;
 export type PoLayout = (typeof PO_LAYOUTS)[number];
-export type LayoutId = PoLayout | "house";
+export type LayoutId = PoLayout | "house" | "vendor";
 
 export const FIELD_GROUPS = ["header", "lines", "totals", "bank"] as const;
 export type FieldGroup = (typeof FIELD_GROUPS)[number];

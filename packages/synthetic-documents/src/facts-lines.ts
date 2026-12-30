@@ -5,6 +5,24 @@ import type { FactLine } from "./facts.js";
 import { find } from "./pinned.js";
 import type { DocumentKind } from "./model.js";
 
+/** One printed line: its amount, and the cartons it fills. */
+export function factLine(
+  item: Item,
+  line: Pick<FactLine, "description" | "quantity" | "unitPrice">,
+): FactLine {
+  const carton = CARTON[item.category];
+  const cartons = Math.ceil(Number(line.quantity) / carton.pieces);
+  return {
+    partNumber: item.partNumber,
+    description: line.description,
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    amount: multiplyDecimal(line.quantity, line.unitPrice),
+    cartons: String(cartons),
+    grossKg: (cartons * carton.kg).toFixed(1),
+  };
+}
+
 export function linesOf(
   order: SampleOrder,
   kind: DocumentKind,
@@ -31,16 +49,10 @@ export function linesOf(
     ) {
       quantity = scenario.packed;
     }
-    const carton = CARTON[item.category];
-    const cartons = Math.ceil(Number(quantity) / carton.pieces);
-    return {
-      partNumber: item.partNumber,
+    return factLine(item, {
       description: line.description,
       quantity,
       unitPrice,
-      amount: multiplyDecimal(quantity, unitPrice),
-      cartons: String(cartons),
-      grossKg: (cartons * carton.kg).toFixed(1),
-    };
+    });
   });
 }

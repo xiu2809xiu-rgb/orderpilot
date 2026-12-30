@@ -2,6 +2,7 @@
 
 - **Status:** Accepted for [#633](https://github.com/xiu2809xiu-rgb/orderpilot/issues/633), on 27 Dec 2026. Decisions 10 to 12 add to area 4's service and policy, so Angelyn, who owns them, reviews them.
 - **Date:** 2026-12-27
+- **Amended:** 30 Dec 2026 ([#633](https://github.com/xiu2809xiu-rgb/orderpilot/issues/633)), by its second step: decision 14, about Spectra as the customer of a vendor's paper, and the end-to-end test.
 - **Story:** #633 (area 1, with area 4). It is the caller that [ADR 0050](0050-the-bank-detail-hold.md) was waiting for, and it settles what [ADR 0096](0096-a-model-reads-the-fields-of-a-pi-an-invoice-and-a-packing-list.md) left open about the payment box (decision 10, open questions 3 and 6).
 
 ## Context
@@ -46,6 +47,12 @@
 
 13. **`document.confirmed` names the vendor** (`vendorNo`, and null for every other document). A consumer that compares a PI with a customer's PO leaves out a PI that has one. The document cabinet files a vendor's PI under the vendor's name.
 
+### The customer on a vendor's paper
+
+14. **It is Spectra, and saying so is no mistake.** A customer that names Spectra was capped at 0.5 with "It names the supplier, not a customer." on every paper ([ADR 0096](0096-a-model-reads-the-fields-of-a-pi-an-invoice-and-a-packing-list.md), decision 8), so Support was told that the one right name was wrong. A proforma invoice that is a vendor's by its page's own words no longer gets that note. The rule is the one that suggests whose paper it is on the card (decision 2), asked about the page alone. The card counts the name that was read as well, but a note that doubts a name must not lean on it. So on a PI where nothing but that name says Spectra, the card can suggest a vendor's paper while the note is still there.
+    - **The Mock AI reads the name too,** where the page bills Spectra or names it behind a customer's label. After "Company name" alone the note stays, because that could be anybody's. It does not read it when the page names Spectra higher up, because our own papers do so in their head. The name is never more than probable, so a person still confirms it.
+    - **Every other paper keeps the note:** a customer's PO, our own PIs, packing lists and invoices, and a PI on which only the model names Spectra. A person can confirm the name all the same, and the note then stays beside it as "from the first reading". Typing another customer's name clears it.
+
 ## Consequences
 
 - Support answers one question more on a vendor's PI, and none on a paper of Spectra's own that says so itself.
@@ -53,11 +60,11 @@
 - **If area 4 opens real data one day, no real paper can be read until a person has named its type,** because the call that reads the type goes as `restricted`. That step does not exist yet, and it has to come first. This is meant.
 - Without `BANK_FINGERPRINT_KEY` nothing can match, so every confirmed vendor's PI that carries a bank detail opens a hold (ADR 0050, decision 2).
 - The locks are always taken in this order: the document, the vendor, the audit chain.
-- On a vendor's PI the Mock AI reads the vendor's own name as the customer, or finds none, so a person corrects it. It never takes Spectra for the customer.
+- On a vendor's invoice the note is still there, because nothing reads whose paper an invoice is yet. The Mock AI names Spectra as its customer too, and a person confirms it.
 
 ## Not built
 
-- **The end-to-end test (E2E #4) and demo PIs from a vendor.** They are the second step of #633.
+- **A page that shows a hold to Finance and to the second approver.** Their steps have routes only (ADR 0050). The document's own page says that the vendor's payments wait. The end-to-end test (E2E #4, step 2) uploads two demo papers of one vendor, alike but for the account, and takes the two people's steps through the API.
 - **Vendor invoices.** Spectra's own invoices print no payment box, so no rule could tell the two apart and each one would be asked about. It is one more word in `DOCUMENT_TYPES_WITH_PAYEE`.
 - **An edit of a vendor's record in Business Central** is not reported yet (`vendor-record`).
 - **The check digits of an IBAN.** The demo's accounts are made up and would fail them.

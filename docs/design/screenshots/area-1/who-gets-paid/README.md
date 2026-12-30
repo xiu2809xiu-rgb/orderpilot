@@ -1,6 +1,6 @@
 # Who a proforma invoice asks to be paid (#633)
 
-Taken on 27 Dec 2026 by the pictures workflow from a Docker build of 43703ac8 on `feat/area1-vendor-bank` ([run 52128240772](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52128240772)), with the seeded synthetic data and the Mock AI, signed in as Support. There is no "before": the card is new.
+Taken on 30 Dec 2026 on GitHub from a Docker build of 767266a0d on `feat/area1-vendor-pi-demo` ([run 52769203910](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52769203910)), with the seeded synthetic data and the Mock AI, signed in as Support. The vendor's paper is one of the [demo documents](../../../../../apps/web/public/demo-documents/README.md), the one with another account.
 
 | Picture                                                                       | On a laptop                                                      | On a phone                     |
 | ----------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------ |

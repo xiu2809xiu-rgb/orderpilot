@@ -2,7 +2,7 @@
 
 The story the demo tells, and the four end-to-end tests that prove it. Each area presents the part it built, because each member is marked on their own work.
 
-Part of this runs today, on the synthetic data. Steps 3 to 6, 8 and 9 below have working screens, and step 7's mismatch is shown from seeded data, but the rule that finds it is not built (D-1 left it as `it.todo`). Steps 1 and 2 wait for P-18 and the AI extraction. Step 3 works today from mock Business Central data inside the API; P-19 and P-20 bring the separate mock service and the connector. Each step names the story that brings it. The end-to-end tests run in Playwright with axe: E2E #3 is built in part (`apps/e2e/tests/governance.spec.ts`: the direct call and its audit row; self-approval is tested in the API only, and masked bank details in `session-boundary.spec.ts`), and E2E #1, #2 and #4 are not.
+Part of this runs today, on the synthetic data. Steps 3 to 6, 8 and 9 below have working screens, and step 7's mismatch is shown from seeded data, but the rule that finds it is not built (D-1 left it as `it.todo`). Steps 1 and 2 wait for P-18 and the AI extraction. Step 3 works today from mock Business Central data inside the API; P-19 and P-20 bring the separate mock service and the connector. Each step names the story that brings it. The end-to-end tests run in Playwright with axe: E2E #3 is built in part (`apps/e2e/tests/governance.spec.ts`: the direct call and its audit row; self-approval is tested in the API only, and masked bank details in `session-boundary.spec.ts`), so is E2E #4 (`apps/e2e/tests/vendor-bank-details.spec.ts`: its step 2), and E2E #1 and #2 are not.
 
 ## The story
 
@@ -56,6 +56,8 @@ Area 4, on area 1's permissions guard. Built in P-10, F-1, F-3 and F-4.
 2. The vendor's PI carries bank details that do not match the Vendor Bank Account on record, so the payment stops until Finance and a second approver release the hold.
 3. The goods arrive, and the receipt is compared with the invoice, packing list and AWB/BL.
 4. The payment-due reminder fires.
+
+Step 2 runs today (#633). Two of the [demo documents](../../apps/web/public/demo-documents/README.md) are one proforma invoice of a vendor, with the account on record and with another. Confirming the second one holds the vendor's payments. No page shows the hold to Finance or to the second approver yet, so the test takes their steps through the API.
 
 Areas 2, 3 and 4, on area 1's documents. The purchase flow starts thin beside the sales flow (A-20) and is deepened in Weeks 8 to 12: F-5 brings the bank-detail hold, and the rest comes from the owners' purchase-flow stories.
 

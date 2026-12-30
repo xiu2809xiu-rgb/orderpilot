@@ -298,6 +298,8 @@ Area 1 calls the hold now ([ADR 0113](../adr/0113-a-person-says-who-a-proforma-i
 - **When it is confirmed:** `reportSealed`, in the same transaction. `reportDetails` is still there, and does both steps for numbers in hand.
 - **What is stored for a vendor:** `recordFirstSight` stores the accounts of a vendor that nobody has met, all of them together, from its Business Central record. It does nothing once one is stored, so an account that turns up in the record later is a change that two people accept. The seed runs `seedVendorBankBaselines`, which goes through it now: it stored each new account by itself before, so a second run would have trusted a later one.
 - **For a page that says only that much:** `openHoldCount`.
+- **To see it work:** upload `apps/web/public/demo-documents/vendor-pi-po-0061-other-account.pdf` as Support, say that it is V-0003's, and confirm it. `vendor-pi-po-0061.pdf` is the same paper with the account on record, and holds nothing.
+- **In a browser test:** `apps/e2e/tests/vendor-bank-details.spec.ts` is E2E #4, step 2. `openHoldsOf` and `closeHoldsOf` (`apps/e2e/src/bank-holds.ts`) read a vendor's open holds and close them. Finance's and the approver's steps go through the API, because no page shows them a hold yet.
 - **In the audit trail:** `document.payee-decided` says how each detail was given. Two words are worth a look: `TYPED_OVER` (another number than the printed one) and `NONE_OVER` (none, where the page may print one).
 - **The rule for AI destinations** has a line of its own, `real-restricted-data`: real data classed as restricted goes to no provider, whatever a rule is widened to. The jobs that read a document send a PI, an invoice and every page whose type nobody has decided as restricted. Spark sends the text of a person's own upload as confidential, and only a synthetic one (ADR 0092).
 - **Tests:** `governance-first-sight.test.ts`, `documents-payee.test.ts`, and one case in `governance-domain.test.ts`.
@@ -416,7 +418,7 @@ await authorisation.enforce(
 - anchoring the latest audit hash outside the database, and scheduling the chain check (both are in the backlog under F-2);
 - the real masking rules for an event's `changes`, in place of the one sample rule;
 - the audit dashboards;
-- E2E #3 and the area 4 half of E2E #4, end to end;
+- E2E #3, end to end, and in E2E #4 the steps of Finance and the second approver on a page;
 - the real dashboards, budgets and alerts for traces, metrics, clickstream and AI cost, in Weeks 14 to 16 (Sprints 13 to 15);
 - the PDPA framing in [GRS by design](../grs/grs-by-design.md#risk-register) (R-04), kept current. Never claim that the prototype is PDPA compliant.
 

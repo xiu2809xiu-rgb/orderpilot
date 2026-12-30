@@ -253,8 +253,8 @@ export class ValueFinder {
     }
   }
 
-  /** The candidates of an address: each label's first line and the lines that stand under it. */
-  address(target: "billTo" | "shipTo"): Candidate[] {
+  /** The candidates of an address, or of a customer's name with one below: each label's first line and the lines that stand under it. */
+  address(target: "billTo" | "shipTo" | "customerName"): Candidate[] {
     return this.hitsOf(target).flatMap(({ piece, label }) => {
       const lines = this.blockOf(piece, label);
       const [first] = lines;

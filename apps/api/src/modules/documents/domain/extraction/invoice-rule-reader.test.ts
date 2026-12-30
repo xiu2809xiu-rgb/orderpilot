@@ -211,6 +211,42 @@ describe("the invoice rule reader on a page laid out by hand", () => {
   });
 });
 
+describe("the invoice rule reader on an invoice made out to Spectra (#633)", () => {
+  it("names Spectra as the customer and keeps the note, because a vendor's invoice has no type of its own", () => {
+    const { outcome } = invoiceReading(
+      rulePages(
+        rows(
+          [[6, "Demo Vendor Ltd"]],
+          [[6, "Invoice No.: DV-INV-1"]],
+          [[6, "Bill to"]],
+          [[6, "Spectra Demo Pte Ltd"]],
+          [[6, "18 Demo Quay, #00-00"]],
+          [
+            [6, "Item"],
+            [30, "Description"],
+            [60, "Qty"],
+            [70, "Unit price"],
+            [84, "Amount"],
+          ],
+          [
+            [6, "DV-CB-10"],
+            [30, "Patch cable 1 m"],
+            [60, "10"],
+            [70, "5.00"],
+            [84, "50.00"],
+          ],
+        ),
+      ),
+    );
+    const customer = outcome.fields.find((f) => f.id === "customerName");
+    expect(customer).toMatchObject({
+      value: "Spectra Demo Pte Ltd",
+      confidence: 0.5,
+    });
+    expect(customer?.reasons).toContain("customer_is_supplier");
+  });
+});
+
 /** An invoice in plain wording of a kind no word list was written from: a bare "Terms" and a column headed "Item" beside its own "Ref" column. */
 const PLAIN_WORDING = rows(
   [

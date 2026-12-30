@@ -5,6 +5,7 @@ import { drawHouse } from "./house.js";
 import type { DrawLayout } from "./kit.js";
 import { drawLetter } from "./letter.js";
 import { drawTableLayout } from "./table.js";
+import { drawVendor } from "./vendor.js";
 
 export const LAYOUTS: Readonly<Record<LayoutId, DrawLayout>> = {
   boxed: drawBoxed,
@@ -12,4 +13,5 @@ export const LAYOUTS: Readonly<Record<LayoutId, DrawLayout>> = {
   table: drawTableLayout,
   branded: drawBranded,
   house: drawHouse,
+  vendor: drawVendor,
 };

@@ -1,8 +1,9 @@
 import type { DocumentType } from "@orderpilot/shared";
 
 /**
- * The twelve demo PDFs in `apps/web/public/demo-documents`, by the order and
- * the kind of document each is for (the README there lists them). An order
+ * The twelve demo PDFs of customer orders in `apps/web/public/demo-documents`,
+ * by the order and the kind of document each is for (the README there lists
+ * them, and the two papers of a vendor, which belong to no order). An order
  * has a file only if it is in this table; every other document of the demo
  * data has none, and the page says so instead of showing a control that goes
  * nowhere. The files are matched on the order number and the type, never on

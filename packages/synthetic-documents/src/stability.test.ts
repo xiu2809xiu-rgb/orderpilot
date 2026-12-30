@@ -2,6 +2,7 @@ import { createSyntheticDataset } from "@orderpilot/synthetic-data";
 import { beforeAll, describe, expect, it } from "vitest";
 import { DEMO_FILES, renderDemoFile } from "./demo.js";
 import { generated, type Generated } from "./testing/generated.js";
+import { VENDOR_PAPERS, renderVendorPaper } from "./vendor-papers.js";
 
 // Dates in the synthetic set move with today, so the same order has other
 // dates on another day. A committed file cannot move, and must not need to.
@@ -26,6 +27,17 @@ describe("the demo files across reference dates", () => {
         ).toBe(true);
         expect(truth, `${file.stem} truth on ${day}`).toEqual(
           run.truth.get(file.stem),
+        );
+      }
+      for (const paper of VENDOR_PAPERS) {
+        const { pdf, truth } = await renderVendorPaper(paper, other);
+        const before = run.pdf.get(paper.stem) ?? new Uint8Array();
+        expect(
+          Buffer.from(pdf).equals(Buffer.from(before)),
+          `${paper.stem} on ${day}`,
+        ).toBe(true);
+        expect(truth, `${paper.stem} truth on ${day}`).toEqual(
+          run.papers.get(paper.stem),
         );
       }
     },

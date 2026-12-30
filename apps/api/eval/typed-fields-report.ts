@@ -134,7 +134,7 @@ export function renderTypedFieldsSection(
   const text = [
     `## Fields of ${words.name}: the Mock AI's rules on synthetic documents (a regression check, not a measure of a model)`,
     "",
-    `${String(all.fields.correct)} of ${String(all.fields.total)} fields right (${pct(all.fields.rate)}) in ${documents(all.documents)}: ${String(of("demo"))} of the 6 demo documents that are not POs, which the PO section leaves out and this section scores, ${String(of("holdout"))} hold-out and ${String(of("chromium"))} Chromium-printed.`,
+    `${String(all.fields.correct)} of ${String(all.fields.total)} fields right (${pct(all.fields.rate)}) in ${documents(all.documents)}: ${String(of("demo"))} of the 6 demo documents of customer orders that are not POs, which the PO section leaves out and this section scores, ${String(of("holdout"))} hold-out and ${String(of("chromium"))} Chromium-printed.`,
     "",
     `This figure is not independent. The Mock AI's rules for ${words.name} were written on these templates, and all the generated documents share one layout, so they differ by data only. The figure shows that the harness and the rules work and that nothing has regressed. It says nothing about how a model reads real papers, and the review, the checks across documents and the uncertain flags that the app adds after the fields are read are not part of it. A real model's figure is a person's alone, through \`pnpm eval:app --fields-by-type\`.`,
     "",

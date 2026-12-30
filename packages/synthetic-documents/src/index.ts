@@ -21,6 +21,12 @@ export type {
 export { renderDocument } from "./render.js";
 export type { RenderOptions, RenderedDocument } from "./render.js";
 export {
+  VENDOR_PAPERS,
+  pickVendorPapers,
+  renderVendorPaper,
+} from "./vendor-papers.js";
+export type { VendorPaper, VendorPaperTruth } from "./vendor-papers.js";
+export {
   HOLDOUT_PER_KIND,
   HOLDOUT_PER_LAYOUT,
   HOLDOUT_TYPE_KINDS,
