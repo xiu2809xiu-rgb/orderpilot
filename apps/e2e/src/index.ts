@@ -35,6 +35,7 @@ export { glideAt, holdGlides, letGlide, seenOf, type Place } from "./glides.js";
 export { HELP_WALKS } from "./help-walks/index.js";
 export { HelpWalker } from "./help-walker.js";
 export { testWithNetwork } from "./network.js";
+export { keepWhoIsSignedInBack, signInAtAnotherTab } from "./other-tab.js";
 export { holdAnswers, type HeldAnswers } from "./held-answers.js";
 export {
   BLOCKS,

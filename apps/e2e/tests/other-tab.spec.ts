@@ -1,33 +1,24 @@
 import { salesOrderResponseSchema } from "@orderpilot/shared";
-import type { Page } from "@playwright/test";
 import {
   callAs,
   checkPage,
   expect,
+  keepWhoIsSignedInBack,
   signInAs,
+  signInAtAnotherTab,
   storeNewDraft,
   submitNewOrder,
   test,
   untilQuiet,
 } from "../src/index.js";
 
-// All tabs of a browser share its cookies, so whoever signs in at one of them
-// is signed in at all of them. A tab that still shows the person before must
-// not send what they press as the new one (#715). Each test here has a sign-in
-// of its own, because somebody else takes its cookies over.
+// Somebody signs in at another tab of the same browser. A tab that still shows
+// the person before must not send what they press as the new one (#715). Each
+// test here has a sign-in of its own, because somebody else takes its cookies
+// over.
 
 const WHY =
   "Another tab signed in, and all tabs share one sign-in. Nothing you pressed here since then was sent.";
-
-/** Somebody signs in at another tab of the same browser, with the Demo role menu. */
-async function signInAtAnotherTab(page: Page, name: string): Promise<void> {
-  const other = await page.context().newPage();
-  await other.goto("/");
-  await other.getByRole("button", { name: "Demo role" }).click();
-  await other.getByRole("menuitem").filter({ hasText: name }).click();
-  await expect(other.locator(".dx-person")).toContainText(name);
-  await other.close();
-}
 
 test("a press in a tab that is somebody else's by now is not sent, and what was typed is kept for the one who typed it", async ({
   page,
@@ -46,16 +37,8 @@ test("a press in a tab that is somebody else's by now is not sent, and what was 
     sent.push(`${request.method()} ${new URL(request.url()).pathname}`);
   });
   const changes = () => sent.filter((request) => !request.startsWith("GET "));
-  // The tab would find out by itself within seconds. Here the press comes
-  // first: until then nobody tells it who is signed in now.
-  let press: () => void = () => undefined;
-  const pressed = new Promise<void>((resolve) => {
-    press = resolve;
-  });
-  await page.route("**/api/v1/auth/me", async (route) => {
-    await pressed;
-    await route.continue();
-  });
+  // The tab would find out by itself within seconds. Here the press comes first.
+  const tell = await keepWhoIsSignedInBack(page);
   // A Product manager may change a draft as well, so the server would let it pass.
   await signInAtAnotherTab(page, "Priya Nair");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -66,7 +49,7 @@ test("a press in a tab that is somebody else's by now is not sent, and what was 
       .toBe(true);
     expect(changes()).toEqual([]);
   });
-  press();
+  tell();
 
   await test.step("it says whose it is, and shows them the order as it is stored", async () => {
     await expect(
