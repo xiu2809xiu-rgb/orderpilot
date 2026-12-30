@@ -39,25 +39,27 @@ export function KpiTable({ measures }: { measures: readonly Kpi[] }) {
         <TableBody>
           {measures.map((kpi) => (
             <TableRow key={kpi.id}>
-              <TableCell className="font-medium">{kpi.label}</TableCell>
-              <TableCell>{kpi.unit}</TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className="align-top font-medium">
+                {kpi.label}
+              </TableCell>
+              <TableCell className="align-top">{kpi.unit}</TableCell>
+              <TableCell className="align-top text-right tabular-nums">
                 {kpi.manual}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className="align-top text-right tabular-nums">
                 {kpi.withOrderPilot}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className="align-top whitespace-nowrap text-right tabular-nums">
                 {kpi.target === undefined
                   ? t("kpi.notSet")
                   : `${String(kpi.target)} ${kpi.unit}`}
               </TableCell>
-              <TableCell>
+              <TableCell className="align-top">
                 <KpiTargetStatus kpi={kpi} />
               </TableCell>
-              <TableCell>
+              <TableCell className="align-top">
                 {kpi.weekly?.length ? (
-                  <ul className="space-y-1">
+                  <ol className="flex max-w-80 flex-wrap gap-x-3 gap-y-1">
                     {kpi.weekly.map((point) => (
                       <li
                         key={point.weekStart}
@@ -66,7 +68,7 @@ export function KpiTable({ measures }: { measures: readonly Kpi[] }) {
                         {formatDay(point.weekStart)}: {point.value}
                       </li>
                     ))}
-                  </ul>
+                  </ol>
                 ) : (
                   t("trend.noData")
                 )}
