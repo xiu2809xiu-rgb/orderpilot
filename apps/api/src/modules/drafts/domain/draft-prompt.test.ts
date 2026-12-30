@@ -1,3 +1,4 @@
+import { draftKindSchema } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import type { DraftSourceOrder } from "./draft-order.js";
 import {
@@ -16,9 +17,10 @@ const base: DraftSourceOrder = {
   customerName: "Synthetic Trading Pte Ltd",
   customerPoReference: "PO-IN-4100",
   orderDate: "2026-12-20",
-  shipmentDate: "2026-12-30",
-  status: "Waiting for payment",
-  heldBy: "FINANCE",
+  told: {
+    status: "We are waiting for your payment.",
+    shipping: "The expected ship date is 8 Jan 2027.",
+  },
   lines: [
     {
       itemNo: "I-0001",
@@ -31,11 +33,15 @@ const base: DraftSourceOrder = {
 
 /**
  * An order as the service has it, with everything a draft must never see:
- * prices, amounts, terms, a bank detail, contacts and a note. It is assigned
- * to the narrow type through a variable, as the reader's own result is.
+ * prices, amounts, terms, a bank detail, contacts, a note, and the state and
+ * the team in our own words. It is assigned to the narrow type through a
+ * variable, as the reader's own result is.
  */
 const rich = {
   ...base,
+  statusLabel: "Waiting for SPR approval",
+  heldBy: "APPROVER",
+  shipmentDate: "2027-01-08",
   total: "1250.00",
   amount: { masked: false, value: "1250.00" },
   currencyCode: "USD",
@@ -57,7 +63,7 @@ const rich = {
 const source: DraftSourceOrder = rich as unknown as DraftSourceOrder;
 
 describe("DraftPrompt", () => {
-  it("gives the model the order's facts and no price, total, term, bank detail, contact or note", () => {
+  it("gives the model the order's facts and no price, total, term, bank detail, contact, note or word of our own steps", () => {
     const facts = prompt.factsOf("CUSTOMER_ORDER_UPDATE", source);
     const text = JSON.stringify(facts);
     for (const forbidden of [
@@ -78,6 +84,10 @@ describe("DraftPrompt", () => {
       "customerNote",
       "Mr Secret",
       "currency",
+      "SPR",
+      "APPROVER",
+      "heldBy",
+      "shipmentDate",
     ]) {
       expect(text, forbidden).not.toContain(forbidden);
     }
@@ -85,9 +95,9 @@ describe("DraftPrompt", () => {
       orderNo: "SO-20261225-0001",
       customerNo: "C-0001",
       customerPoReference: "PO-IN-4100",
-      shipmentDate: "2026-12-30",
-      status: "Waiting for payment",
-      heldBy: "Finance",
+      orderDate: "20 Dec 2026",
+      status: "We are waiting for your payment.",
+      shipping: "The expected ship date is 8 Jan 2027.",
     });
     expect(Object.keys(facts.lines[0] ?? {}).sort()).toEqual([
       "availableQuantity",
@@ -97,18 +107,25 @@ describe("DraftPrompt", () => {
     ]);
   });
 
-  it("says nothing of an order it has no status for", () => {
+  it("says nothing of an order there is nothing to tell about", () => {
     const facts = prompt.factsOf("CUSTOMER_ORDER_UPDATE", {
       ...base,
-      status: null,
-      heldBy: null,
-      shipmentDate: null,
+      told: { status: null, shipping: null },
     });
-    expect(facts).toMatchObject({
-      status: null,
-      heldBy: null,
-      shipmentDate: null,
-    });
+    expect(facts).toMatchObject({ status: null, shipping: null });
+  });
+
+  it("keeps the state and the ship date out of a request to revise the PO", () => {
+    const facts = prompt.factsOf("CUSTOMER_REVISE_PO", base);
+    expect(facts).toMatchObject({ status: null, shipping: null });
+  });
+
+  it("writes every date in words", () => {
+    for (const kind of draftKindSchema.options) {
+      const { text } = prompt.documentOf(prompt.factsOf(kind, base));
+      expect(text, kind).toContain("20 Dec 2026");
+      expect(text, kind).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    }
   });
 
   it("cuts a long order at the line limit", () => {
@@ -130,6 +147,15 @@ describe("DraftPrompt", () => {
     expect(JSON.parse(block.text)).toEqual(facts);
     expect(DRAFT_INSTRUCTIONS).not.toContain(base.orderNo);
     expect(DRAFT_INSTRUCTIONS).toContain("at most 150 words");
+  });
+
+  it("tells the model what to write where the facts say nothing", () => {
+    expect(DRAFT_INSTRUCTIONS).toContain(
+      "When `status` is null, say that the order is being handled.",
+    );
+    expect(DRAFT_INSTRUCTIONS).toContain(
+      "When `shipping` is null, write nothing about shipping.",
+    );
   });
 
   it("asks for a subject of 1 to 150 characters and a body of 1 to 2,000", () => {

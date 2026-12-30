@@ -118,7 +118,7 @@ describe("an AI draft with the Mock AI", () => {
       ai: {
         provider: "mock",
         mock: true,
-        promptVersion: "draft-message.v1",
+        promptVersion: "draft-message.v2",
       },
     });
     expect(draft.ai?.traceId.startsWith(`${requestId}:`)).toBe(true);
@@ -305,6 +305,24 @@ describe("what the model is given", () => {
     ]) {
       expect(user, forbidden).not.toContain(forbidden);
     }
+  });
+
+  it("holds the state of the order in words for the customer, and neither our label nor the team that has it", async () => {
+    const late = orders.find(
+      (o) => o.sampleScreenState === "sample-awb-overdue",
+    );
+    if (!late) throw new Error("the set has no order whose AWB is overdue");
+    const res = await call(t, support, "post", D, {
+      csrf: true,
+      body: aiBody(late.header.no),
+    });
+    expect(res.status, res.text).toBe(201);
+    const user = JSON.stringify(provider.requests.at(-1)?.messages);
+    expect(user).toContain(
+      "Your order has shipped, and we are waiting for its shipping documents.",
+    );
+    expect(user).not.toMatch(/overdue|AWB|LOGISTICS|Logistics/);
+    expect(user).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 });
 
