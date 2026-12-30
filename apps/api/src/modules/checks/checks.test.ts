@@ -414,9 +414,10 @@ describe("the exceptions queue's values, by who asks (#291)", () => {
     const search = { ...ALL, search: figure };
     const found = queue.list(search, "SUPPORT");
     expect(found.items.map((e) => e.ruleId)).toContain("mock.sample-price");
+    expect(found.samples).toBeGreaterThan(0);
     const none = queue.list(search, "WAREHOUSE");
-    expect(none.total).toBe(0);
-    expect(none.items).toEqual([]);
+    // The samples are counted apart from the total (#703): neither may say it.
+    expect(none).toMatchObject({ items: [], total: 0, samples: 0 });
   });
 
   it("still finds a quantity mismatch by a value every role can see", () => {
