@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type {
   DocumentExtractionWarning,
+  PayeeIssuer,
   ReadableDocumentType,
 } from "@orderpilot/shared";
 import { AppConfig } from "../../config/app-config.js";
@@ -41,6 +42,8 @@ import {
 } from "./domain/extraction/po-prompt.js";
 import { poAnswerFromWire } from "./domain/extraction/po-wire-schema.js";
 import type { ReadPage } from "./domain/extraction/segment-index.js";
+import { PayeeRules } from "./domain/payee/payee-rules.js";
+import { PaymentBoxReader } from "./domain/payee/payment-box-reader.js";
 
 /** What the field call came to: the assembled fields, and who answered. */
 export type FieldsRead =
@@ -84,6 +87,8 @@ export class DocumentFieldsReader {
   private readonly packingList = new PackingListExtractionAssembler();
   private readonly pi = new PiExtractionAssembler();
   private readonly invoice = new InvoiceExtractionAssembler();
+  private readonly paymentBox = new PaymentBoxReader();
+  private readonly payees = new PayeeRules();
   private readonly readers: Readonly<
     Partial<Record<ReadableDocumentType, TypeReader>>
   > = {
@@ -211,8 +216,22 @@ export class DocumentFieldsReader {
       "PROFORMA_INVOICE",
       EXTRACT_PI_PROMPT_VERSION,
       answer,
-      this.pi.assemble(piAnswerFromWire(answer.object), pages),
+      this.pi.assemble(
+        piAnswerFromWire(answer.object),
+        pages,
+        this.issuerOf(pages),
+      ),
     );
+  }
+
+  /**
+   * Whose paper a proforma invoice is, by the rule that suggests it to the
+   * person who decides (ADR 0113), so that the note on the customer never says
+   * the opposite of the question about the payee.
+   */
+  private issuerOf(pages: readonly ReadPage[]): PayeeIssuer {
+    const { parties } = this.paymentBox.read(pages);
+    return this.payees.suggested(parties) ?? "OWN";
   }
 
   private async readInvoice(

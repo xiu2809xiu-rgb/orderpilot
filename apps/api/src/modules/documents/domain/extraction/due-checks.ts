@@ -1,3 +1,4 @@
+import type { PayeeIssuer } from "@orderpilot/shared";
 import type { SetChecks } from "./fields-assembler.js";
 import type { PoCrossChecks } from "./cross-checks.js";
 import type { FieldDraft } from "./priced-field-checks.js";
@@ -46,13 +47,13 @@ export class DueChecks {
   }
 }
 
-/** A proforma invoice's checks: those of any priced document, then the due split. */
+/** A proforma invoice's checks: those of any priced document, then the due split. Whose paper it is decides whether Spectra may be the customer. */
 export class PiFieldChecks implements SetChecks {
   private readonly priced: PricedFieldChecks;
   private readonly due: DueChecks;
 
-  constructor(checks: PoCrossChecks) {
-    this.priced = new PricedFieldChecks(checks);
+  constructor(checks: PoCrossChecks, issuer: PayeeIssuer) {
+    this.priced = new PricedFieldChecks(checks, issuer === "VENDOR");
     this.due = new DueChecks(checks);
   }
 

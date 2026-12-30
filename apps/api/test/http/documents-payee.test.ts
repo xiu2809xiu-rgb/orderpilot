@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   documentConfirmationResponseSchema,
   documentConfirmedDataSchema,
@@ -39,6 +41,7 @@ import {
 import { expectFilingFresh } from "../support/document-filing-drift.js";
 import { documentsHarness } from "../support/documents-review-harness.js";
 import { postDocument, prismaOf } from "../support/documents.js";
+import { DEMO_DIRECTORY } from "../support/oracle-answer.js";
 import { resetTestData } from "../support/reset.js";
 import { makeCsv } from "../support/synthetic-files.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
@@ -168,14 +171,16 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
     return documentTypeDecisionResponseSchema.parse(res.body).data;
   };
 
-  /** A new visitor's sheet, read, with its type decided and every field that needs a person. */
-  async function arrived(paper: Paper, { decideFields = true } = {}) {
-    const { file, number } = sheetOf(paper);
+  /** A new visitor's file, read, with its type decided and every field that needs a person. */
+  async function readFile(
+    file: Buffer,
+    kind: { readonly contentType: string; readonly fileName: string },
+    { decideFields = true } = {},
+  ) {
     const browser = await demoSignIn(t, "SUPPORT");
     const sent = await postDocument(t, browser, file, {
       attested: true,
-      contentType: "text/csv",
-      fileName: "a-made-up-paper.csv",
+      ...kind,
     });
     expect(sent.status, JSON.stringify(sent.body)).toBe(202);
     const { id } = (sent.body as { data: { id: string } }).data;
@@ -190,7 +195,17 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
       { timeout: 25_000, interval: 150 },
     );
     if (decideFields) await h.decideWhatNeedsAPerson(browser, id);
-    return { browser, id, number };
+    return { browser, id };
+  }
+
+  /** The same for a sheet that is written here. */
+  async function arrived(
+    paper: Paper,
+    options: { decideFields?: boolean } = {},
+  ) {
+    const { file, number } = sheetOf(paper);
+    const kind = { contentType: "text/csv", fileName: "a-made-up-paper.csv" };
+    return { ...(await readFile(file, kind, options)), number };
   }
 
   /** Corrects the customer's name on the document, as a person does on its fields. */
@@ -419,7 +434,7 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
       { decideFields: false },
     );
     expect((await viewOf(browser, id)).suggested).toBeNull();
-    // The Mock AI never takes Spectra for a customer. Another model may, so it is put here by hand.
+    // This page names Spectra nowhere, so no reader finds the name. It is put here by hand, as if from a picture.
     const read = await prismaOf(t).documentField.updateMany({
       where: { key: "customerName", extraction: { documentId: id } },
       data: { value: SPECTRA },
@@ -429,6 +444,36 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
     await correctCustomer(browser, id, "Demo Customer Pvt Ltd");
     expect((await viewOf(browser, id)).suggested).toBeNull();
   });
+
+  // Decided and never confirmed, so neither leaves a hold behind.
+  it.each([
+    ["vendor-pi-po-0061", "match", []],
+    ["vendor-pi-po-0061-other-account", "differs", ["bankAccountNo", "iban"]],
+  ] as const)(
+    "reads the demo paper %s: a vendor's, for Spectra without a note, and its account is a %s",
+    async (name, outcome, differingFields) => {
+      const { browser, id } = await readFile(
+        readFileSync(resolve(DEMO_DIRECTORY, `${name}.pdf`)),
+        { contentType: "application/pdf", fileName: `${name}.pdf` },
+        { decideFields: false },
+      );
+      const customer = (await h.fieldsOf(browser, id)).fields.find(
+        ({ key }) => key === "customerName",
+      );
+      expect(customer?.value).toBe(SPECTRA);
+      expect(customer?.reasons).not.toContain("customer_is_supplier");
+      expect(await viewOf(browser, id)).toMatchObject({
+        suggested: "VENDOR",
+        printedName: "Quenby Origin Works",
+        left: true,
+      });
+      const { check, openHolds } = await decide(browser, id, "V-0003");
+      expect({ check, openHolds }).toEqual({
+        check: { outcome, differingFields },
+        openHolds: 0,
+      });
+    },
+  );
 
   it("refuses our own for a paper made out to Spectra that asks for somebody else, and audits every try", async () => {
     const { browser, id } = await fromVendor();

@@ -1,4 +1,4 @@
-import { DOCUMENT_FIELD_SETS } from "@orderpilot/shared";
+import { DOCUMENT_FIELD_SETS, type PayeeIssuer } from "@orderpilot/shared";
 import { PoCrossChecks } from "./cross-checks.js";
 import { PiFieldChecks } from "./due-checks.js";
 import {
@@ -14,17 +14,25 @@ import type { ReadPage } from "./segment-index.js";
 // checks, as po-extraction.ts binds the PO's.
 
 export class PiExtractionAssembler {
-  private readonly assembler: FieldsAssembler;
+  private readonly byIssuer: Readonly<Record<PayeeIssuer, FieldsAssembler>>;
 
   constructor(parts: AssemblerParts = {}) {
-    this.assembler = new FieldsAssembler(
-      DOCUMENT_FIELD_SETS.PROFORMA_INVOICE,
-      new PiFieldChecks(parts.checks ?? new PoCrossChecks()),
-      parts,
-    );
+    const checks = parts.checks ?? new PoCrossChecks();
+    const forPapersOf = (issuer: PayeeIssuer) =>
+      new FieldsAssembler(
+        DOCUMENT_FIELD_SETS.PROFORMA_INVOICE,
+        new PiFieldChecks(checks, issuer),
+        parts,
+      );
+    this.byIssuer = { OWN: forPapersOf("OWN"), VENDOR: forPapersOf("VENDOR") };
   }
 
-  assemble(answer: PiModelAnswer, pages: readonly ReadPage[]): FieldsOutcome {
-    return this.assembler.assemble(answer, pages);
+  /** `issuer` is whose paper it is by the page's own words, never by the reader's. */
+  assemble(
+    answer: PiModelAnswer,
+    pages: readonly ReadPage[],
+    issuer: PayeeIssuer = "OWN",
+  ): FieldsOutcome {
+    return this.byIssuer[issuer].assemble(answer, pages);
   }
 }

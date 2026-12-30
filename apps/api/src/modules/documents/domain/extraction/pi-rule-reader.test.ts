@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import type { PayeeIssuer } from "@orderpilot/shared";
 import { createSyntheticDataset } from "@orderpilot/synthetic-data";
 import { describe, expect, it } from "vitest";
 import {
@@ -49,7 +50,16 @@ const NOT_READ_BY_DESIGN: readonly string[] = [
   "bankName",
   "bankAccountNo",
   "swiftCode",
+  "iban",
 ];
+/** The proforma invoices among the demo files, and whose paper each is. */
+const DEMO_PIS = [
+  ["pi-so-0051", "OWN"],
+  ["pi-so-0063", "OWN"],
+  ["pi-so-0075", "OWN"],
+  ["vendor-pi-po-0061", "VENDOR"],
+  ["vendor-pi-po-0061-other-account", "VENDOR"],
+] as const;
 const REQUIRED = [
   "piNumber",
   "poNumber",
@@ -89,9 +99,10 @@ function expectReadRight(
   name: string,
   pages: IndexedPage[],
   fields: readonly { id: string; key: string; value: string }[],
+  issuer?: PayeeIssuer,
 ): void {
   const printed = printedOf(fields);
-  const { outcome } = piReading(pages);
+  const { outcome } = piReading(pages, issuer);
   const result = judge(outcome, printed);
   expect(result.wrongAtNinety, name).toEqual([]);
   expect(result.invented, name).toEqual([]);
@@ -111,17 +122,17 @@ function expectReadRight(
 }
 
 describe("the PI rule reader on the demo PIs", () => {
-  it.each(["pi-so-0051", "pi-so-0063", "pi-so-0075"])(
+  it.each(DEMO_PIS)(
     "reads %s: every printed field of the set right, and no bank detail read",
-    async (name) => {
+    async (name, issuer) => {
       const pages = await pagesFrom(
         new Uint8Array(readFileSync(resolve(DEMO_DIRECTORY, `${name}.pdf`))),
       );
       const truth = readTruth(
         readFileSync(resolve(DEMO_DIRECTORY, `${name}.json`), "utf8"),
       );
-      expectReadRight(name, pages, truth.fields);
-      const { outcome } = piReading(pages);
+      expectReadRight(name, pages, truth.fields, issuer);
+      const { outcome } = piReading(pages, issuer);
       for (const field of outcome.fields) {
         expect(field.value ?? "", field.id).not.toContain("0000 0000");
         expect(field.value ?? "", field.id).not.toContain("DEMOZZ");
@@ -347,6 +358,105 @@ describe("the PI rule reader on a sheet with one entry a row", () => {
   });
 });
 
+describe("the PI rule reader on a paper that a vendor made out to Spectra (#633)", () => {
+  const US = "Spectra Demo Pte Ltd";
+  const LINES = rows(
+    [
+      [6, "Item"],
+      [30, "Description"],
+      [60, "Qty"],
+      [70, "Unit price"],
+      [84, "Amount"],
+    ],
+    [
+      [6, "DV-CB-10"],
+      [30, "Patch cable 1 m"],
+      [60, "10"],
+      [70, "5.00"],
+      [84, "50.00"],
+    ],
+  );
+  /** A paper with this head: the customer and the address that were read. */
+  const read = (...head: RuleRowSpec[]) => {
+    const { outcome } = piReading(rulePages([...head, ...LINES]), "VENDOR");
+    const of = (id: string) => {
+      const field = outcome.fields.find((f) => f.id === id);
+      return field === undefined ? null : [field.value, field.confidence];
+    };
+    return { customer: of("customerName"), billTo: of("billTo") };
+  };
+
+  it.each<[string, RuleRowSpec[], string]>([
+    [
+      "in a block of its own",
+      rows([[6, "Bill to"]], [[6, US]], [[6, "18 Demo Quay, #00-00"]]),
+      "18 Demo Quay, #00-00",
+    ],
+    ["alone under its label", rows([[6, "Bill to"]], [[6, US]]), US],
+    [
+      "beside its label",
+      rows([
+        [6, "Bill to"],
+        [30, US],
+      ]),
+      US,
+    ],
+  ])(
+    "names Spectra as the customer when it is billed %s, for a person to confirm",
+    (_where, block, address) => {
+      const { customer, billTo } = read(
+        [[6, "Demo Vendor Ltd"]],
+        [[60, "PROFORMA INVOICE"]],
+        ...block,
+      );
+      // Under 0.9 a person confirms it: beside a bill-to of ours the seller can stand.
+      expect(customer).toEqual([US, 0.8]);
+      expect(billTo?.[0]).toBe(address);
+    },
+  );
+
+  it("names Spectra after a customer label too, unless somebody else is billed", () => {
+    const vendor: RuleRowSpec = [[6, "Demo Vendor Ltd"]];
+    const us: RuleRowSpec = [[6, `Customer: ${US}`]];
+    expect(read(vendor, us).customer).toEqual([US, 0.8]);
+    const below = read(
+      vendor,
+      [[6, "Customer"]],
+      [[6, US]],
+      [[6, "18 Demo Quay"]],
+    );
+    expect(below.customer).toEqual([US, 0.8]);
+    const other = read(
+      vendor,
+      us,
+      [[6, "Bill to"]],
+      [[6, "Larkspur Hardware Sdn Bhd"]],
+      [[6, "Lot 9"]],
+    );
+    expect(other.customer?.[0]).toBe("Larkspur Hardware Sdn Bhd");
+  });
+
+  it("never names Spectra on a paper of our own, whose head names it first", () => {
+    const head = rows([[6, US]], [[60, "PROFORMA INVOICE"]]);
+    const seller = rows([[60, US]], [[60, "18 Demo Quay, #00-00"]]);
+    for (const label of ["Bill to", "Customer"]) {
+      const { customer } = read(...head, [[60, label]], ...seller);
+      expect(customer, label).toEqual([null, 0]);
+    }
+  });
+
+  it("knows our head on the page before as well", () => {
+    const pages = rulePages(
+      [[[6, US]]],
+      [[[6, "Bill to"]], [[6, US]], ...LINES],
+    );
+    const { outcome } = piReading(pages);
+    expect(
+      outcome.fields.find((f) => f.id === "customerName")?.value,
+    ).toBeNull();
+  });
+});
+
 /** A PI in plain wording of a kind no word list was written from: an order reference, "Amount due now", and a bare "Terms". */
 const PLAIN_WORDING = rows(
   [
@@ -515,8 +625,8 @@ describe("the PI's due amounts on the made PIs", () => {
 });
 
 describe("the PI's payment box (S16)", () => {
-  it.each(["pi-so-0051", "pi-so-0063", "pi-so-0075"])(
-    "gives no field for the bank details of %s, and no field holds its account number or SWIFT code",
+  it.each(DEMO_PIS)(
+    "gives no field for the bank details of %s, and no field holds its account number, SWIFT code or IBAN",
     async (name) => {
       const pages = await pagesFrom(
         new Uint8Array(readFileSync(resolve(DEMO_DIRECTORY, `${name}.pdf`))),
@@ -524,8 +634,9 @@ describe("the PI's payment box (S16)", () => {
       const { outcome } = piReading(pages);
       for (const field of outcome.fields) {
         for (const text of [field.value, field.printed, field.claimed]) {
-          expect(text ?? "", field.id).not.toContain("0000 0000 0000");
+          expect(text ?? "", field.id).not.toContain("0000 0000");
           expect(text ?? "", field.id).not.toContain("DEMOZZ00");
+          expect(text ?? "", field.id).not.toContain("ZZ00");
           expect(text ?? "", field.id).not.toContain("Demo Bank");
         }
         expect(field.key.toLowerCase(), field.id).not.toContain("bank");

@@ -255,6 +255,40 @@ describe("DocumentFieldsReader", () => {
     },
   );
 
+  it.each([
+    ["no note where the money goes to somebody else", "Demo Vendor Ltd", 0.8],
+    ["a note where it goes to Spectra as well", "Spectra Demo Pte Ltd", 0.5],
+  ] as const)(
+    "takes whose paper a PI is from its page: billed to Spectra, %s (#633)",
+    async (_what, payee, confidence) => {
+      const { reader } = setup();
+      const [, ...rest] = PRICED_ROWS;
+      const pages = rulePages([
+        [[8, "Bill to"]],
+        [[8, "Spectra Demo Pte Ltd"]],
+        [[8, "18 Demo Quay, #00-00"]],
+        ...rest,
+        [[8, `Beneficiary: ${payee}`]],
+      ]);
+      const read = await reader.read(
+        document,
+        "PROFORMA_INVOICE",
+        renderedOf(pages),
+        pages,
+        "t",
+      );
+      if (!read.ok) throw new Error("not read");
+      const customer = read.fields.find((f) => f.id === "customerName");
+      expect(customer).toMatchObject({
+        value: "Spectra Demo Pte Ltd",
+        confidence,
+      });
+      expect(customer?.reasons.includes("customer_is_supplier")).toBe(
+        confidence === 0.5,
+      );
+    },
+  );
+
   it("reads a PO with the PO's call", async () => {
     const { h, reader } = setup();
     const pages = rulePages(PO_ROWS);

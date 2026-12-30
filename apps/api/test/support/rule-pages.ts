@@ -1,3 +1,4 @@
+import type { PayeeIssuer } from "@orderpilot/shared";
 import type {
   IndexedPage,
   Segment,
@@ -133,12 +134,15 @@ export function packingListReading(pages: readonly IndexedPage[]): {
 }
 
 /** The proforma invoice rule reader's answer, judged by the same assembler as a model's answer is. */
-export function piReading(pages: readonly IndexedPage[]): {
+export function piReading(
+  pages: readonly IndexedPage[],
+  issuer?: PayeeIssuer,
+): {
   answer: PiModelAnswer;
   outcome: Extract<PoExtractionOutcome, { ok: true }>;
 } {
   const answer = new PricedRuleReader().readPi(promptPagesOf(pages));
-  const outcome = new PiExtractionAssembler().assemble(answer, pages);
+  const outcome = new PiExtractionAssembler().assemble(answer, pages, issuer);
   if (!outcome.ok) throw new Error(`Not assembled: ${outcome.reason}`);
   return { answer, outcome };
 }
