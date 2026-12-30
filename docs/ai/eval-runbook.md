@@ -120,7 +120,7 @@ Asking a real one costs money, so Richie does it, or somebody who has their yes:
 1. Put the provider's key in your root `.env` yourself, with `pnpm ai:key`. For Gemini and Groq also set `AI_PRICE_INPUT_USD_PER_MTOK` and `AI_PRICE_OUTPUT_USD_PER_MTOK` there, or the run cannot say what it may cost.
 2. Start the app with `pnpm dev`, or start it again if it was running. It needs `DEMO_MODE=true`, because the run signs in as people of the demo.
 3. In a second terminal run `pnpm eval:spark`. It names the model and says how many calls and tokens it may take, what that may cost and what today's limits leave. Nothing has been sent by then. Type `yes` to go on. Anything else ends it.
-4. It says `passed` or `FAILED` for each question as the answers come, and why. At the end it says whether Spark passed and what the app counted, and deletes what it uploaded.
+4. It says `passed` or `FAILED` for each question as the answers come, and why. At the end it says whether Spark passed and what the app counted, and deletes what it uploaded. Leave the app running until then. If the app stops on the way, the report holds the answers so far, and the run is no pass.
 5. **Read every answer in `eval-out/spark-report.md`,** also those that passed. The rules find what they look for, and a person sees the rest.
 
 One wrong answer is no pass, and neither is a question that could not be asked. When one fails, look at the words that the report shows:
