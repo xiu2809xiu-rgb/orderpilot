@@ -30,9 +30,10 @@ const order: DraftSourceOrder = {
   customerName: "Synthetic Trading Pte Ltd",
   customerPoReference: "PO-IN-4100",
   orderDate: "2026-12-20",
-  shipmentDate: "2026-12-30",
-  status: "Waiting for payment",
-  heldBy: "FINANCE",
+  told: {
+    status: "We are waiting for your payment.",
+    shipping: "The expected ship date is 8 Jan 2027.",
+  },
   lines: [
     {
       itemNo: "I-0001",
@@ -79,22 +80,42 @@ describe("the Mock AI's script for draft-message", () => {
     }
   });
 
-  it("writes the status and the ship date of an order update, and says so when a date is not set", () => {
+  it("writes the sentences it is given for the customer in an order update, and none of its own", () => {
+    const told = (words: DraftSourceOrder["told"]) =>
+      answerOf(
+        draftMockScript(
+          contextFor("CUSTOMER_ORDER_UPDATE", { ...order, told: words }),
+        ),
+      ).body.split("\n")[4];
+    expect(told(order.told)).toBe(
+      "We are waiting for your payment. The expected ship date is 8 Jan 2027.",
+    );
+    expect(told({ status: "Your order is cancelled.", shipping: null })).toBe(
+      "Your order is cancelled.",
+    );
+    expect(told({ status: null, shipping: "The ship date is open." })).toBe(
+      "Your order is being handled. The ship date is open.",
+    );
+  });
+
+  it("writes an order update from the greeting to the sign-off", () => {
     const { body } = answerOf(
       draftMockScript(contextFor("CUSTOMER_ORDER_UPDATE", order)),
     );
-    expect(body).toContain("Waiting for payment");
-    expect(body).toContain("2026-12-30");
-    const none = answerOf(
-      draftMockScript(
-        contextFor("CUSTOMER_ORDER_UPDATE", {
-          ...order,
-          shipmentDate: null,
-          status: null,
-        }),
-      ),
-    );
-    expect(none.body).toContain("not confirmed");
+    expect(body.split("\n")).toEqual([
+      "Hello,",
+      "",
+      "This is an update on your order PO-IN-4100 (our reference SO-20261225-0001).",
+      "",
+      "We are waiting for your payment. The expected ship date is 8 Jan 2027.",
+      "",
+      "Items on the order:",
+      "- 10 x 27 inch monitor (I-0001)",
+      "- 4 x USB-C dock (I-0002)",
+      "",
+      "Kind regards,",
+      "Spectra Innovations",
+    ]);
   });
 
   it("lists the quantity available for each short line of a revise-PO request", () => {

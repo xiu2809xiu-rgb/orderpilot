@@ -1,5 +1,7 @@
 import { DECIMAL_PATTERN } from "@orderpilot/shared";
 
+export { formatQuantity } from "@orderpilot/shared";
+
 /**
  * "USD 12,340.00" from a decimal string such as "12340". The digits are only
  * regrouped as text: no number is parsed, so nothing is rounded and a long
@@ -25,18 +27,6 @@ export function formatMoney(value: string, currency = "USD"): string {
  */
 export function formatPercent(ratio: number): string {
   return `${String(Math.round(ratio * 100))}%`;
-}
-
-/**
- * "1,234" from a quantity such as "1234.00", and "2.5" from "2.50". Regrouped
- * as text, like an amount: nothing is parsed, so nothing is rounded.
- */
-export function formatQuantity(value: string): string {
-  if (!DECIMAL_PATTERN.test(value)) return value;
-  const [whole = "0", fraction = ""] = value.split(".");
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const decimals = fraction.replace(/0+$/, "");
-  return decimals ? `${grouped}.${decimals}` : grouped;
 }
 
 const DAY = new Intl.DateTimeFormat("en-SG", {
