@@ -55,7 +55,7 @@ describe("the AI gateway in the real module graph", () => {
     await resetTestData();
     const config = testConfig();
     const moduleRef = await Test.createTestingModule({
-      imports: [AppModule.register(config)],
+      imports: [AppModule.register(config, "script")],
     }).compile();
     app = await moduleRef.init();
     gateway = app.get(LlmGateway, { strict: false });

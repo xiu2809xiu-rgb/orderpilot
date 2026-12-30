@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { ConflictError, NotFoundError } from "../../common/domain-error.js";
 import type { Database } from "../../database/database.js";
+import { HANDLING_LIMIT_MS } from "../../events/domain/delivery-policy.js";
 import type { DocumentDeleteAuditor } from "./document-delete-auditor.js";
-import { DocumentEraseService } from "./document-erase.service.js";
+import {
+  DocumentEraseService,
+  ERASE_LIMIT_MS,
+} from "./document-erase.service.js";
+import type { DocumentEvents } from "./document-events.js";
+import type { DocumentFilingService } from "./document-filing.service.js";
 import type { DocumentStore } from "./document-store.js";
 import type {
   DocumentActor,
@@ -50,7 +56,10 @@ function setup(
           ...row,
         } as DocumentRecord);
   const documents = {
-    lock: vi.fn(() => Promise.resolve(document)),
+    lock: vi.fn(() => {
+      calls.push("lock-document");
+      return Promise.resolve(document);
+    }),
     findById: vi.fn(() => Promise.resolve(document)),
     contentCountsOf: vi.fn(() =>
       Promise.resolve({ pages: 2, fields: 9, classified: 1 }),
@@ -82,22 +91,52 @@ function setup(
     }),
     refused: vi.fn(() => Promise.resolve()),
   };
-  const database = {
-    transaction: async (work: () => Promise<unknown>) => {
-      calls.push("begin");
-      const result = await work();
-      calls.push("commit");
-      return result;
-    },
+  const filing = {
+    remove: vi.fn(() => {
+      calls.push("filing-removed");
+      return Promise.resolve();
+    }),
   };
+  const events = {
+    beforeErase: vi.fn(() => {
+      calls.push("wait-for-handlers");
+      return Promise.resolve();
+    }),
+    erased: vi.fn(() => {
+      calls.push("events-erased");
+      return Promise.resolve();
+    }),
+  };
+  const transaction = vi.fn<
+    (
+      work: () => Promise<unknown>,
+      options?: { readonly timeoutMs?: number },
+    ) => Promise<unknown>
+  >(async (work) => {
+    calls.push("begin");
+    const result = await work();
+    calls.push("commit");
+    return result;
+  });
   const service = new DocumentEraseService(
     documents as unknown as DocumentRepository,
     store as unknown as DocumentStore,
     auditor as unknown as DocumentDeleteAuditor,
     new FixedDocumentClock(NOW),
-    database as unknown as Database,
+    { transaction } as unknown as Database,
+    filing as unknown as DocumentFilingService,
+    events as unknown as DocumentEvents,
   );
-  return { service, documents, store, auditor, calls };
+  return {
+    service,
+    documents,
+    store,
+    auditor,
+    calls,
+    filing,
+    events,
+    transaction,
+  };
 }
 
 describe("DocumentEraseService.deleteOwn", () => {
@@ -106,13 +145,26 @@ describe("DocumentEraseService.deleteOwn", () => {
     await t.service.deleteOwn(actor, ID, REQUEST);
     expect(t.calls).toEqual([
       "begin",
+      "wait-for-handlers",
+      "lock-document",
       "erase-content",
+      "filing-removed",
+      "events-erased",
       "audit-deleted",
       "commit",
       "delete-file",
       "mark-object-deleted",
       "audit-object-deleted",
     ]);
+  });
+
+  it("has time to wait for a handler of the document's events, and to erase after that", async () => {
+    const t = setup({});
+    await t.service.deleteOwn(actor, ID, REQUEST);
+    expect(t.transaction.mock.calls[0]?.[1]).toEqual({
+      timeoutMs: ERASE_LIMIT_MS,
+    });
+    expect(ERASE_LIMIT_MS).toBeGreaterThanOrEqual(HANDLING_LIMIT_MS + 5_000);
   });
 
   it("audits how many type rows went with the content", async () => {
@@ -150,6 +202,7 @@ describe("DocumentEraseService.deleteOwn", () => {
       t.service.deleteOwn(actor, ID, REQUEST),
     ).rejects.toBeInstanceOf(ConflictError);
     expect(t.documents.eraseContent).not.toHaveBeenCalled();
+    expect(t.events.erased).not.toHaveBeenCalled();
     expect(t.store.deleteKeyQuietly).not.toHaveBeenCalled();
     expect(t.auditor.refused).toHaveBeenCalledWith(
       actor,

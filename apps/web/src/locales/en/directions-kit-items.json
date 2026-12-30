@@ -46,7 +46,6 @@
     "statusMark": "Status mark",
     "latticeLoader": "Lattice loader",
     "thoughtLine": "Thought line",
-    "holdButton": "Hold button",
     "aurora": "Aurora",
     "stepper": "Stepper",
     "timeline": "Timeline",
@@ -96,11 +95,6 @@
         "read": "Read the header and the lines",
         "review": "Marked 2 fields for review"
       }
-    },
-    "hold": {
-      "label": "Hold to approve",
-      "done": "Approved",
-      "hint": "Press and hold for one second. A short press does nothing."
     },
     "stepper": {
       "journey": "Order journey",

@@ -5,6 +5,7 @@ import {
   documentsConfirm,
   documentsDecideType,
   documentsReopen,
+  getDocumentPayeeReadQueryKey,
   getDocumentsFieldsQueryKey,
   getDocumentsReadQueryKey,
 } from "@/lib/api/generated/endpoints/documents/documents";
@@ -13,7 +14,14 @@ import type {
   DocumentsFields200,
   DocumentsRead200,
 } from "@/lib/api/generated/model";
-import { CONFIRMED_HEADING_ID, TYPE_CARD_ID } from "./reviewState";
+import { onThePage } from "@/lib/onThePage";
+import {
+  CONFIRM_DOCUMENT_ID,
+  CONFIRMED_HEADING_ID,
+  REOPEN_DOCUMENT_ID,
+  TYPE_CARD_ID,
+  type Running,
+} from "./reviewState";
 import { isConflict, refusalOf, type Refusal } from "./refusalCode";
 
 /** The ids that focus is sent to: the card itself, the control a decision leaves behind, and the select. */
@@ -77,7 +85,7 @@ export function useTypeDecision(
   const readKey = getDocumentsReadQueryKey(documentId);
   const fieldsKey = getDocumentsFieldsQueryKey(documentId);
   const inFlight = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const [running, setRunning] = useState<Running>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [handedOff, setHandedOff] = useState(0);
@@ -107,30 +115,38 @@ export function useTypeDecision(
     Promise.all([
       client.invalidateQueries({ queryKey: readKey }),
       client.invalidateQueries({ queryKey: fieldsKey }),
+      client.invalidateQueries({
+        queryKey: getDocumentPayeeReadQueryKey(documentId),
+      }),
     ]);
 
+  /** As a field's decision runs (useFieldReview): `done` names what takes focus next. */
   async function run<T>(
     key: "type" | "document",
+    pressed: string,
     origin: string | null,
     call: () => Promise<T>,
-    done: (answer: T) => void | Promise<void>,
+    done: (answer: T) => Promise<string | null> | null,
   ): Promise<boolean> {
     if (inFlight.current) return false;
     inFlight.current = true;
-    setBusy(true);
+    setRunning(pressed);
     setRefusal(null);
+    let focus: string | null;
+    let ok = true;
     try {
-      await done(await call());
-      return true;
+      focus = await done(await call());
     } catch (error) {
       setRefusal(refusalOf("document", key, error));
       if (isConflict(error)) await reload();
-      if (origin) onFocus(origin);
-      return false;
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
+      focus = origin;
+      ok = false;
     }
+    await onThePage();
+    inFlight.current = false;
+    setRunning(null);
+    if (focus) onFocus(focus);
+    return ok;
   }
 
   const typeName = (type: string) => t(`type.names.${type}`);
@@ -138,6 +154,7 @@ export function useTypeDecision(
   const decide = (body: DocumentsDecideTypeBody, origin: string) =>
     run(
       "type",
+      TYPE_CARD_ID,
       origin,
       () => decideMutation.mutateAsync(body),
       (answer) => {
@@ -167,6 +184,7 @@ export function useTypeDecision(
         setAnnouncement(said);
         handoff = { documentId, at: Date.now(), announcement: said };
         setHandedOff((n) => n + 1);
+        return null;
       },
     );
 
@@ -176,6 +194,7 @@ export function useTypeDecision(
     if (version === undefined) return Promise.resolve(false);
     return run(
       "document",
+      reopen ? REOPEN_DOCUMENT_ID : CONFIRM_DOCUMENT_ID,
       null,
       () => documentMutation.mutateAsync({ version, reopen }),
       async (answer) => {
@@ -187,7 +206,6 @@ export function useTypeDecision(
         );
         // Focus goes where the page has drawn the new state: the heading of a confirmed one, the card of a reopened one.
         await reload();
-        onFocus(reopen ? TYPE_CARD_ID : CONFIRMED_HEADING_ID);
         setAnnouncement(
           t(
             reopen
@@ -195,12 +213,13 @@ export function useTypeDecision(
               : "found.live.confirmedDocument",
           ),
         );
+        return reopen ? TYPE_CARD_ID : CONFIRMED_HEADING_ID;
       },
     );
   };
 
   return {
-    busy,
+    running,
     refusal,
     announcement,
     say: setAnnouncement,

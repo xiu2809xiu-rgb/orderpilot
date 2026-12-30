@@ -22,6 +22,37 @@ function block(header: string, from = 0): string {
   throw new Error(`${header} is never closed`);
 }
 
+describe("a part held back in motion.css", () => {
+  const held = block('.dx-late[data-held="yes"],');
+
+  it("is hidden from everybody, not only from sight", () => {
+    // At an opacity of 0 alone a screen reader would still read it, and the
+    // Tab key would still reach the buttons in it.
+    expect(held).toContain("visibility: hidden;");
+    expect(held).toContain("opacity: 0;");
+  });
+
+  it("goes at once and comes slowly", () => {
+    expect(held).toContain("transition: none;");
+    expect(block(".dx-late {")).toMatch(/transition:\s*opacity\s+var\(/);
+  });
+
+  it("waits for each block in what stands before it, unless it knows better", () => {
+    expect(held).toMatch(
+      /:has\(\[data-slot="skeleton"\], \.dx-bone\):not\(:has\(\[data-sample\]\)\)\s*~ \.dx-late:not\(\[data-held\], :focus-within\)/,
+    );
+  });
+
+  it("asks of a block only what it is, not what it stands in", () => {
+    // A condition on an ancestor inside of :has() is right on the page that
+    // opens first and wrong on the next one: Chromium does not look again when
+    // the element in front is a new one (page-fills.spec.ts presses its way).
+    const asked = [...held.matchAll(/:has\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)];
+    expect(asked).toHaveLength(2);
+    for (const [, inside] of asked) expect(inside).not.toMatch(/ \*|:not\(|>/);
+  });
+});
+
 describe("the skeleton shimmer in motion.css", () => {
   const band = block(".dx-shimmer::after {");
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { useDocumentsPages } from "@/lib/api/generated/endpoints/documents/documents";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
 import { useSessionStore } from "@/stores/session";
@@ -10,13 +10,12 @@ import { LineBox } from "./LineBox";
 import { PageView } from "./pdf/PageView";
 import { ReadAlert } from "./ReadAlert";
 import { ReviewRefusal } from "./ReviewRefusal";
+import { CONFIRM_DOCUMENT_ID, whileRunning } from "./reviewState";
 import { effectiveType, type Classification } from "./reviewTypes";
 import { readsNow, readsNowNames, typeNoteOf } from "./typeNote";
 import { SheetSummary } from "./SheetSummary";
 import { isSheetName } from "./uploadRules";
 import { useTypeDecision } from "./useTypeDecision";
-
-const CONFIRM_ID = "type-confirm-document";
 
 /**
  * A document at rest that has a type and no fields to show: a kind whose
@@ -73,6 +72,7 @@ export function TypeFound({
   // The server refuses a decided kind whose fields were not read as it, so the button says why it waits.
   const notReadAs =
     decided && readsNow(shownType) && document.fieldsReadAs !== shownType;
+  const confirming = whileRunning(decide.running, CONFIRM_DOCUMENT_ID);
   const refusal = decide.refusal ? (
     <ReviewRefusal
       refusal={decide.refusal}
@@ -95,7 +95,7 @@ export function TypeFound({
           isCustomerPo={false}
           by={null}
           at={null}
-          busy={decide.busy}
+          running={decide.running}
           canReopen={can}
           refusal={refusal}
           onReopen={() => void decide.reopenDocument()}
@@ -106,7 +106,11 @@ export function TypeFound({
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
         <div className="lg:sticky lg:top-[calc(var(--review-bar,5rem)+0.75rem)]">
           {sheet ? (
-            <SheetSummary documentId={document.id} name={document.name} />
+            <SheetSummary
+              documentId={document.id}
+              name={document.name}
+              sheets={document.counts?.pages ?? 1}
+            />
           ) : (
             <PageView
               documentId={document.id}
@@ -131,18 +135,24 @@ export function TypeFound({
             fieldsMissing={!document.fieldsRead}
             readAs={document.fieldsReadAs}
             notAPo={false}
-            onShow={(shownPage, segmentId) => {
-              setPage(shownPage);
-              setLine(segmentId);
-            }}
+            // A sheet draws no page, so there is nothing to turn to.
+            onShow={
+              sheet
+                ? undefined
+                : (shownPage, segmentId) => {
+                    setPage(shownPage);
+                    setLine(segmentId);
+                  }
+            }
           />
           <p className="fs-14 text-muted-foreground">{note}</p>
           {confirmed ? null : can ? (
             <div className="flex flex-col items-start gap-2">
-              <Button
-                id={CONFIRM_ID}
+              <ProgressButton
+                id={CONFIRM_DOCUMENT_ID}
                 type="button"
-                disabled={!decided || notReadAs || decide.busy}
+                progress={confirming.progress}
+                disabled={!decided || notReadAs || confirming.disabled}
                 aria-describedby={
                   decided && !notReadAs ? undefined : "type-confirm-why"
                 }
@@ -150,7 +160,7 @@ export function TypeFound({
                 className="pointer-coarse:h-11"
               >
                 {t("type.found.confirmButton")}
-              </Button>
+              </ProgressButton>
               {decided && !notReadAs ? null : (
                 <p
                   id="type-confirm-why"

@@ -4,9 +4,8 @@ import {
   SYNTHETIC_SOURCE,
   type DatasetSource,
 } from "../../../common/synthetic-source.js";
-import { mockOverdue } from "../../checks/domain/mock-samples.js";
+import { mockOverdue, whatIsDue } from "../../checks/domain/mock-samples.js";
 import { sampleStepFor } from "../../checks/domain/mock-status.js";
-import { lateStep } from "../../master-data/mock-business-central-master-data.js";
 import type { OrderFactsSource } from "../domain/order-directory.js";
 import type { OrderFacts } from "../domain/order-facts.js";
 
@@ -53,7 +52,7 @@ function toFacts(order: SampleOrder, dataset: SyntheticDataset): OrderFacts {
       overdue.overdue && order.step.dueOn
         ? {
             daysOverdue: overdue.daysOverdue,
-            step: lateStep(order),
+            what: whatIsDue(order),
             dueDate: order.step.dueOn,
           }
         : null,

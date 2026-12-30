@@ -25,6 +25,8 @@ export interface RawGridPage {
 }
 
 const BOX_DECIMALS = 5;
+/** Smaller than any text a person can see on a PDF page, which is flagged as hidden (`tiny_text`). */
+const CELL_FONT_SIZE = 1;
 const round = (n: number): number => {
   const scale = 10 ** BOX_DECIMALS;
   return Math.round(n * scale) / scale;
@@ -58,7 +60,7 @@ export class GridIndexer {
             round(1 / page.columns),
             round(1 / page.rows),
           ],
-          fontSize: 1,
+          fontSize: CELL_FONT_SIZE,
           flags: cell.hidden ? [{ flag: "hidden", reason: "hidden_cell" }] : [],
         };
         next += 1;
@@ -75,6 +77,10 @@ export class GridIndexer {
     });
   }
 }
+
+/** Whether a segment is a cell of a sheet and not text printed on a page. */
+export const isCell = ({ fontSize }: Pick<Segment, "fontSize">): boolean =>
+  fontSize === CELL_FONT_SIZE;
 
 /** Where a cell is: its sheet, row and column, all from the numbers the page keeps. */
 export function gridPlaceOf(

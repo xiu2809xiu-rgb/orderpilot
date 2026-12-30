@@ -10,6 +10,7 @@ import { maskedFieldSchema } from "./governance/masking.js";
 import { AVAILABLE_STOCK_MAX_ITEMS, navisionNoSchema } from "./master-data.js";
 import { decimalStringSchema } from "./money.js";
 import { orderSourceDocumentSchema } from "./order-seed.js";
+import { orderSourceSchema } from "./order-source.js";
 import { roleSchema } from "./roles.js";
 
 /**
@@ -19,10 +20,6 @@ import { roleSchema } from "./roles.js";
 export const ORDER_CAPTURE_STATES = ["draft", "submitted", "void"] as const;
 export const orderCaptureStateSchema = z.enum(ORDER_CAPTURE_STATES);
 export type OrderCaptureState = z.infer<typeof orderCaptureStateSchema>;
-
-export const ORDER_SOURCES = ["sample", "stored"] as const;
-export const orderSourceSchema = z.enum(ORDER_SOURCES);
-export type OrderSource = z.infer<typeof orderSourceSchema>;
 
 export const ORDER_SORT_COLUMNS = [
   "orderNo",
@@ -86,7 +83,7 @@ export const salesOrderRowSchema = z.object({
   /** Masked with the selling price: a total gives the prices away. */
   amount: maskedFieldSchema,
   currencyCode: z.string().min(1),
-  /** The largest gap, or null when stock covers the order. */
+  /** The largest gap, or null when stock covers the order or it needs no more of it. */
   shortage: salesOrderShortageSchema.nullable(),
   /** How many items are short in all. */
   shortageCount: z.int().min(0),

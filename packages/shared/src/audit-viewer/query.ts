@@ -3,11 +3,19 @@ import { pageQuerySchema } from "../envelope.js";
 import { storedRoleSchema } from "../roles.js";
 
 /**
- * An audit event is a refusal when its action ends in one of these. The
- * auth layer writes `auth.<what>.refused`, and a reused refresh token is
- * `auth.refresh.reuse-detected`. Area 4 may add more as the policy lands.
+ * An audit event is a refusal when its action ends in one of these. Most are
+ * `<what>.refused`, such as `auth.permission.refused`. The document routes
+ * name the step too: `document.upload-refused`. A reused refresh token is
+ * `auth.refresh.reuse-detected`. The trail is append-only, so a name that is
+ * written stays, and another form of it is added here. A test reads the
+ * source of the API and fails at a name with "refus" in it that this list does
+ * not know (#756).
  */
-export const REFUSAL_ACTION_SUFFIXES = [".refused", ".reuse-detected"] as const;
+export const REFUSAL_ACTION_SUFFIXES = [
+  ".refused",
+  "-refused",
+  ".reuse-detected",
+] as const;
 
 export function isRefusalAction(action: string): boolean {
   return REFUSAL_ACTION_SUFFIXES.some((suffix) => action.endsWith(suffix));

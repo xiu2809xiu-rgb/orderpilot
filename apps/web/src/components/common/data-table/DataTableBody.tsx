@@ -1,20 +1,16 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { EmptyState, ErrorPanel, PermissionDenied } from "../states";
 import { usePrimaryActionStore } from "../primaryAction";
-import { absorbedOnPhone, ACTIONS_CELL, cellClass, SELECT_CELL } from "./cells";
-import { firstSticky } from "./DataTableHead";
 import { DataTableRow } from "./DataTableRow";
-import {
-  alignsEnd,
-  type DataTableColumn,
-  type RowActionsColumn,
-  type TableSelection,
+import { LoadingRows } from "./LoadingRows";
+import type {
+  DataTableColumn,
+  RowActionsColumn,
+  TableSelection,
 } from "./types";
 
 export type TableStatus = "ready" | "loading" | "error" | "forbidden";
@@ -48,10 +44,7 @@ function StateRow({ span, children }: { span: number; children: ReactNode }) {
   );
 }
 
-/**
- * The rows, or the state that stands in for them. Placeholder rows do not
- * pulse: tables are never animated while in use.
- */
+/** The rows, or the state that stands in for them. */
 export function DataTableBody<Row>({
   columns,
   rows,
@@ -71,7 +64,6 @@ export function DataTableBody<Row>({
   const { t } = useTranslation("components");
   const span =
     Math.max(1, columns.length) + (selection ? 1 : 0) + (rowActions ? 1 : 0);
-  const first = firstSticky(selection !== undefined);
   // An empty list offers its page's primary action ("New order") as the next
   // step, as a secondary button: the header's is the view's one primary.
   const primary = usePrimaryActionStore((state) => state.current);
@@ -86,39 +78,12 @@ export function DataTableBody<Row>({
 
   if (status === "loading") {
     return (
-      <TableBody>
-        {Array.from({ length: Math.min(pageSize, 8) }, (_, index) => (
-          <TableRow key={index} className="group/row hover:bg-transparent">
-            {selection ? <TableCell className={SELECT_CELL} /> : null}
-            {columns.map((column, position) => (
-              <TableCell
-                key={column.id}
-                className={cn(
-                  cellClass(column, position === 0 ? first : "none"),
-                  // The same columns the head and the rows drop on a phone.
-                  absorbedOnPhone(position) && "max-md:hidden",
-                )}
-              >
-                <Skeleton
-                  still
-                  className={`h-5 ${alignsEnd(column) ? "ml-auto w-16" : "w-3/4"}`}
-                  aria-hidden="true"
-                />
-                {position === 0 ? (
-                  // On a phone the first cell carries a second line, so the
-                  // rows are as tall as the real ones and nothing jumps.
-                  <Skeleton
-                    still
-                    className="mt-1.5 h-4 w-1/2 md:hidden"
-                    aria-hidden="true"
-                  />
-                ) : null}
-              </TableCell>
-            ))}
-            {rowActions ? <TableCell className={ACTIONS_CELL} /> : null}
-          </TableRow>
-        ))}
-      </TableBody>
+      <LoadingRows
+        columns={columns}
+        count={Math.min(pageSize, 8)}
+        selectable={selection !== undefined}
+        withActions={rowActions !== undefined}
+      />
     );
   }
   if (status === "error") {

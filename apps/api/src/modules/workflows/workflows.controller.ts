@@ -4,6 +4,7 @@ import {
   createParamDecorator,
   type ExecutionContext,
   Get,
+  Header,
   HttpCode,
   Inject,
   Param,
@@ -44,7 +45,9 @@ import {
   taskParamsSchema,
   tasksQuerySchema,
   type InboxRole,
+  type NoticesQuery,
   type OrderCancelInput,
+  type OrderSource,
   type PageQuery,
   type PaymentConfirmationInput,
   type PiReissueInput,
@@ -93,9 +96,20 @@ import { SprApprovalService } from "./spr-approval.service.js";
 import { ShortStockCancelService } from "./short-stock-cancel.service.js";
 import { StockCheckService } from "./stock-check.service.js";
 import { TaskSlaService } from "./task-sla.service.js";
-import { WorkflowsService } from "./workflows.service.js";
+import { WorkflowsService, type MixedPage } from "./workflows.service.js";
 
 const MOCK = { mock: true } as const;
+
+/** A list that holds samples too: only one that asked for stored records alone is not mock. */
+function bySource<T>(
+  page: MixedPage<T>,
+  query: { readonly source?: OrderSource | undefined },
+) {
+  return {
+    data: page.items,
+    meta: { ...page.meta, mock: query.source !== "stored" },
+  };
+}
 
 const orderParam = ApiParam({
   name: "orderNo",
@@ -169,7 +183,10 @@ export class WorkflowsController {
 
   @Get("tasks")
   @RequirePermission("workflows.read")
-  @ApiOperation({ summary: "The caller's own task inbox (mock data)" })
+  @ApiOperation({
+    summary:
+      "The caller's own task inbox: the tasks of stored orders and of the samples, or one of the two (source)",
+  })
   @openApiQuery(tasksQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(taskListResponseSchema) })
   async myTasks(
@@ -235,7 +252,8 @@ export class WorkflowsController {
   @RequirePermission("workflows.inboxes.any")
   @roleParam
   @ApiOperation({
-    summary: "Any role's task inbox, for roles that oversee (mock data)",
+    summary:
+      "Any role's task inbox, for roles that oversee: the tasks of stored orders and of the samples, or one of the two (source)",
   })
   @openApiQuery(tasksQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(taskListResponseSchema) })
@@ -251,7 +269,10 @@ export class WorkflowsController {
 
   @Get("reminders")
   @RequirePermission("workflows.read")
-  @ApiOperation({ summary: "The caller's own reminders (mock data)" })
+  @ApiOperation({
+    summary:
+      "The caller's own reminders: those of stored orders and of the samples, or one of the two (source). None is on a stored order yet",
+  })
   @openApiQuery(remindersQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(reminderListResponseSchema) })
   async myReminders(
@@ -265,16 +286,15 @@ export class WorkflowsController {
   @RequirePermission("workflows.read")
   @ApiOperation({
     summary:
-      "The reminders and escalations that have gone out to the caller or their role, on tasks still open",
+      "The reminders and escalations that have gone out to the caller or their role, on tasks still open: those about stored orders and about the samples, or one of the two (source)",
   })
   @openApiQuery(noticesQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(noticeListResponseSchema) })
   async noticesForMe(
     @Auth() auth: AuthContext,
-    @Query(new ZodValidationPipe(noticesQuerySchema)) query: PageQuery,
+    @Query(new ZodValidationPipe(noticesQuerySchema)) query: NoticesQuery,
   ) {
-    const page = await this.slas.noticesFor(auth, query);
-    return { data: page.items, meta: page.meta };
+    return bySource(await this.slas.noticesFor(auth, query), query);
   }
 
   @Get("sla-settings")
@@ -309,7 +329,8 @@ export class WorkflowsController {
   @RequirePermission("workflows.inboxes.any")
   @roleParam
   @ApiOperation({
-    summary: "Any role's reminders, for roles that oversee (mock data)",
+    summary:
+      "Any role's reminders, for roles that oversee: those of stored orders and of the samples, or one of the two (source)",
   })
   @openApiQuery(remindersQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(reminderListResponseSchema) })
@@ -547,17 +568,21 @@ export class WorkflowsController {
 
   @Get("sprs/:recordNo")
   @RequirePermission("spr.read")
+  // Masked for the role of the person asking (#382), so a copy kept for one
+  // person must never be shown to another.
+  @Header("Cache-Control", "no-store")
   @recordParam
   @ApiOperation({
     summary:
-      "A stock purchase requisition, with its suggested fields (mock data)",
+      "A stock purchase requisition, with its suggested fields, its unit cost and amount masked for the role asking (mock data)",
   })
   @ApiOkResponse({ schema: openApiSchema(sprResponseSchema) })
   async spr(
     @Param(new ZodValidationPipe(sprParamsSchema)) params: { recordNo: string },
+    @Auth() auth: AuthContext,
   ) {
     return {
-      data: await this.workflows.spr(params.recordNo),
+      data: await this.workflows.spr(params.recordNo, auth.user.role),
       meta: MOCK,
     };
   }
@@ -665,11 +690,10 @@ export class WorkflowsController {
 
   private async tasksOf(role: InboxRole, query: TasksQuery, viewer: Role) {
     const page = await this.workflows.tasks(role, query, viewer);
-    return { data: page.items, meta: { ...page.meta, ...MOCK } };
+    return bySource(page, query);
   }
 
   private async remindersOf(role: InboxRole, query: RemindersQuery) {
-    const page = await this.workflows.reminders(role, query);
-    return { data: page.items, meta: { ...page.meta, ...MOCK } };
+    return bySource(await this.workflows.reminders(role, query), query);
   }
 }

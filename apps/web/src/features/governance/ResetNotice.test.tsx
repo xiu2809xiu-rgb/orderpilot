@@ -15,6 +15,7 @@ import {
 import { useToastStore } from "@/components/common/toast";
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
+import { held } from "@/test/held";
 
 const NOTICE: TwoStepResetNotice = {
   id: "00000000-0000-7000-8000-000000000390",
@@ -36,7 +37,7 @@ beforeAll(async () => {
 /** A person who signs in with a password, so setup asks for it first and calls nothing. */
 const renderForPerson = () => renderCard({ role: "LOGISTICS", demo: false });
 
-describe("the notice of a two-step reset, on the two-step card (#390)", () => {
+describe("the notice of a two-step reset, on the Sign-in card (#390)", () => {
   it("draws nothing when there is nothing to tell", async () => {
     serveStatus(OFF);
     renderForPerson();
@@ -108,6 +109,22 @@ describe("the notice of a two-step reset, on the two-step card (#390)", () => {
     expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
   });
 
+  it("shows the ring on Got it while the mark is on its way", async () => {
+    const user = userEvent.setup();
+    serveStatus(RESET);
+    const reply = held();
+    record("/reset-notice/seen", async () => {
+      await reply.promise;
+      return json({ data: OFF });
+    });
+    renderForPerson();
+    const gotIt = await screen.findByRole("button", { name: "Got it" });
+    await user.click(gotIt);
+    expect(gotIt).toHaveAttribute("data-progress", "working");
+    reply.release();
+    expect(await screen.findByText(SEEN_WORDS)).toBeInTheDocument();
+  });
+
   it("says why it could not be marked seen, with the trace ID, and keeps the notice", async () => {
     const user = userEvent.setup();
     serveStatus(RESET);
@@ -172,9 +189,7 @@ describe("the notice of a two-step reset, on the two-step card (#390)", () => {
     serveStatus(RESET);
     record("/reset-notice/seen", () => json({ data: OFF }));
     const { container } = renderForPerson();
-    const card = await screen.findByRole("region", {
-      name: "Two-step verification",
-    });
+    const card = await screen.findByRole("region", { name: "Sign-in" });
     await within(card).findByText(WORDS);
     expect(await axeViolations(container)).toEqual([]);
 

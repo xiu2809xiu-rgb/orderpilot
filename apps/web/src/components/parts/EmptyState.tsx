@@ -31,11 +31,11 @@ export function EmptyState({
       )}
       style={{ borderRadius: "var(--radius-card)" }}
     >
-      {/* The dots frame the words and leave the middle clear, so none runs behind text. */}
+      {/* The dots frame the words and leave the middle clear, and they lie behind them. */}
       <DotPattern
         gap={14}
         fade={false}
-        className="[mask-image:radial-gradient(ellipse_at_center,transparent_35%,#000_95%)]"
+        className="-z-10 [mask-image:radial-gradient(ellipse_at_center,transparent_35%,#000_95%)]"
       />
       <BlurFade className="flex flex-col items-center gap-3">
         <span

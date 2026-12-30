@@ -7,8 +7,8 @@ import { expect, signInAs, test } from "../src/index.js";
 // browser what it computes. playwright.config.ts runs every test with reduced
 // motion on, so this spec switches it per check, as scroll-edges.spec.ts does.
 //
-// Home's "orders in each step" card loads from /api/v1/tracker/flow. The spec
-// holds that one request back, so that the card's skeleton stays on screen
+// Home's "Orders in each step" row loads from /api/v1/tracker/flow. The spec
+// holds that one request back, so that the row's skeleton stays on screen
 // while the computed style is read, and lets it go at the end.
 
 interface Band {

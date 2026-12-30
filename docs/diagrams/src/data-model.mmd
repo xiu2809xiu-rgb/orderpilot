@@ -41,6 +41,7 @@ erDiagram
     SparkMessageStatus status
     String content
     Json sources
+    Json opens
     Json steps
     String actorRole
     String provider "optional"
@@ -140,6 +141,16 @@ erDiagram
     String decidedById "optional"
     DateTime decidedAt "optional"
   }
+  DocumentPayee {
+    String documentId PK, FK
+    String issuer
+    String vendorNo "optional"
+    String vendorName "optional"
+    Json ways "optional"
+    Json sealed "optional"
+    String decidedById
+    DateTime decidedAt
+  }
   DocumentField {
     String id PK
     String extractionId FK, UK
@@ -162,6 +173,34 @@ erDiagram
     String reviewedById "optional"
     DateTime reviewedAt "optional"
     Int fieldVersion
+  }
+  DocumentFiling {
+    String documentId PK, FK
+    String docType "optional"
+    Boolean typeDecided
+    String customerNo "optional"
+    String companyName "optional"
+    String poNo "optional"
+    String poKey "optional"
+    String documentNo "optional"
+    String documentNoKey "optional"
+    DateTime documentDate "optional"
+    Decimal amount "optional"
+    String currency "optional"
+    Boolean valuesConfirmed
+    String storedById
+    String dedupeScope
+    String orderNo "optional"
+    String orderLinkKind "optional"
+    String vendorPoNo "optional"
+    String searchText
+    DateTime filedAt
+    DateTime updatedAt
+  }
+  DocumentFilingPart {
+    String documentId PK, FK
+    String partNo
+    String partKey PK
   }
   ClickstreamEvent {
     String id PK
@@ -186,6 +225,70 @@ erDiagram
     CheckExceptionState state
     DateTime openedAt
     DateTime resolvedAt "optional"
+    DateTime createdAt
+    DateTime updatedAt
+  }
+  Connector {
+    String id PK
+    String key UK
+    String displayName
+    String source
+    Boolean mock
+    String lastStatus "optional"
+    String lastDetail "optional"
+    DateTime lastCheckedAt "optional"
+    DateTime lastAnsweredAt "optional"
+    DateTime createdAt
+    DateTime updatedAt
+  }
+  ConnectorWriteApproval {
+    String id PK
+    String connectorKey
+    String operation
+    String previewHash
+    Json command
+    String requestedByUserId
+    DateTime requestedAt
+    DateTime expiresAt
+    String decision
+    String decidedByUserId "optional"
+    DateTime decidedAt "optional"
+    DateTime consumedAt "optional"
+    String outcome "optional"
+    String reference "optional"
+    String traceId
+  }
+  Draft {
+    String id PK
+    DraftKind kind
+    DraftSubjectType subjectType
+    String subjectNo
+    String customerNo "optional"
+    String recipient
+    String subject
+    String body
+    DraftOrigin origin
+    String aiProvider "optional"
+    String aiModel "optional"
+    Boolean aiMock "optional"
+    String aiPromptVersion "optional"
+    String aiTraceId "optional"
+    DraftStatus status
+    Int version
+    String draftedById
+    DateTime draftedAt
+    String editedById "optional"
+    DateTime editedAt "optional"
+    String sentById "optional"
+    DateTime sentAt "optional"
+    String sentTo "optional"
+    String sentSubject "optional"
+    String sentBody "optional"
+    String sentDigest "optional"
+    String sentMessageId "optional"
+    String discardedById "optional"
+    DateTime discardedAt "optional"
+    String discardReason "optional"
     DateTime createdAt
     DateTime updatedAt
   }
@@ -437,6 +540,28 @@ erDiagram
     String prevHash "optional"
     String hash UK
   }
+  OutboxEvent {
+    String id PK
+    BigInt sequence UK
+    String name
+    String idempotencyKey UK
+    String subjectType
+    String subjectId
+    String actorUserId "optional"
+    String traceId
+    DateTime occurredAt
+    Json data
+    DateTime completedAt "optional"
+    Int attempts
+    DateTime nextAttemptAt
+    String lastError "optional"
+    DateTime deliveredAt "optional"
+  }
+  EventDelivery {
+    String eventId PK, FK
+    String handler PK
+    DateTime handledAt
+  }
   MigrationMarker {
     String migration PK
     String action
@@ -570,7 +695,10 @@ erDiagram
   DocumentPage }o--|| Document : "document"
   DocumentExtraction |o--|| Document : "document"
   DocumentClassification |o--|| Document : "document"
+  DocumentPayee |o--|| Document : "document"
   DocumentField }o--|| DocumentExtraction : "extraction"
+  DocumentFiling |o--|| Document : "document"
+  DocumentFilingPart }o--|| DocumentFiling : "filing"
   GovernanceNoticeRead }o--|| GovernanceNotice : "notice"
   VendorBankHoldVerification }o--|| VendorBankHold : "hold"
   SalesOrderLine }o--|| SalesOrder : "order"
@@ -583,6 +711,7 @@ erDiagram
   RecoveryCode }o--|| TwoStepSecret : "twoStep"
   UserAvailability |o--|| User : "user"
   ProfilePicture }o--|| User : "user"
+  EventDelivery }o--|| OutboxEvent : "event"
   WorkflowInstance }o--|| WorkflowDefinition : "definition"
   WorkflowTask }o--|| WorkflowInstance : "instance"
   WorkflowEvent }o--|| WorkflowInstance : "instance"

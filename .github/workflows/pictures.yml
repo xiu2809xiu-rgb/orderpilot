@@ -1,0 +1,163 @@
+# The pictures of the screens, taken from a Docker build of a branch on GitHub
+# (ADR 0107). CLAUDE.md asks every UI change for pictures in light and dark from
+# such a build, and it needs more memory than a laptop has free with an editor
+# and a browser open. CONTRIBUTING.md says how to start it and fetch the pictures.
+#
+# It starts only by hand and is not a required check. It builds and runs the
+# branch it is started on, so it may only read the repository, and it is given no
+# secret. The stack and the steps are those of "End-to-end smoke" in ci.yml.
+name: Pictures
+
+run-name: "Pictures: ${{ inputs.set }} (${{ inputs.source }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      set:
+        description: The set to take, a file name in apps/e2e/pictures without .pictures.ts
+        required: true
+        type: string
+      source:
+        description: Where the API reads its master data
+        required: true
+        type: choice
+        options:
+          - synthetic
+          - business-central
+        default: synthetic
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pictures-${{ github.ref }}-${{ inputs.set }}-${{ inputs.source }}
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    name: Take the pictures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GIT_SHA: ${{ github.sha }}
+      # As in the end-to-end job: every role signs in within a minute, from one
+      # address, through the demo route.
+      AUTH_RATE_LIMIT_MAX_REQUESTS: "1000"
+      RATE_LIMIT_MAX_REQUESTS: "5000"
+      DEMO_MODE: "true"
+      E2E_BASE_URL: http://localhost:8080
+      # What a person typed reaches the steps as variables only. Written into a
+      # script it could end the line and start a command.
+      PICTURE_SET: ${{ inputs.set }}
+      PICTURE_SOURCE: ${{ inputs.source }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Before anything is built, so a typing mistake costs seconds.
+      - name: Check that the set exists
+        run: |
+          case "$PICTURE_SET" in
+            "" | *[!a-z0-9-]*)
+              echo "A set's name is lower-case letters, digits and hyphens."
+              exit 1
+              ;;
+          esac
+          if [ ! -f "apps/e2e/pictures/$PICTURE_SET.pictures.ts" ]; then
+            echo "There is no set of that name on this branch. The sets here:"
+            ls apps/e2e/pictures
+            exit 1
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # MinIO compiles from source, so it comes from the cache the CI jobs fill.
+      # This only reads the cache: a branch's own copy would push main's out.
+      - name: Build MinIO from the cache
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: docker-compose.yml
+          targets: minio
+          load: true
+          set: |
+            minio.cache-from=type=gha,scope=minio
+
+      # Built in the background while pnpm and Chromium install. For Business
+      # Central, .env.example already holds the lines for the compose mock, so
+      # they are uncommented here and never written twice.
+      - name: Build and start the stack in the background
+        run: |
+          cp .env.example .env
+          profile=""
+          mock=""
+          if [ "$PICTURE_SOURCE" = "business-central" ]; then
+            sed -i -E \
+              -e 's/^MASTER_DATA_SOURCE=.*/MASTER_DATA_SOURCE=business-central/' \
+              -e 's/^# (BC_(API_URL|TOKEN_URL|COMPANY|IS_MOCK|CLIENT_ID|CLIENT_SECRET)=)/\1/' .env
+            profile="--profile mocks"
+            mock="mock-business-central"
+          fi
+          cat > "$RUNNER_TEMP/stack.sh" <<SCRIPT
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /opt/ghc &&
+          docker compose $profile build migrate api web $mock &&
+          docker compose $profile up -d --no-build --wait $mock api worker web
+          SCRIPT
+          nohup sh -c 'sh "$RUNNER_TEMP/stack.sh" > "$RUNNER_TEMP/stack.log" 2>&1; echo $? > "$RUNNER_TEMP/stack.exit"' > /dev/null 2>&1 &
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install the end-to-end package (frozen lockfile)
+        run: pnpm install --frozen-lockfile --filter "@orderpilot/e2e..."
+
+      - name: Install Chromium
+        run: pnpm --filter @orderpilot/e2e exec playwright install --with-deps chromium
+
+      - name: Wait for the stack
+        run: |
+          for _ in $(seq 1 240); do
+            [ -f "$RUNNER_TEMP/stack.exit" ] && break
+            sleep 5
+          done
+          if [ "$(cat "$RUNNER_TEMP/stack.exit" 2>/dev/null)" != "0" ]; then
+            tail -n 80 "$RUNNER_TEMP/stack.log" || true
+            echo "The stack did not build or did not become healthy."
+            exit 1
+          fi
+          docker compose ps -a
+
+      - name: Take the pictures
+        run: pnpm --filter @orderpilot/e2e pictures "pictures/$PICTURE_SET.pictures.ts"
+
+      - name: Keep the pictures
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures-${{ inputs.set }}-${{ inputs.source }}
+          path: apps/e2e/pictures-out/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Playwright report and traces (when a step failed)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            apps/e2e/playwright-report/
+            apps/e2e/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Service logs (when a step failed)
+        if: failure()
+        run: docker compose logs --tail 150 migrate api worker web || true

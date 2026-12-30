@@ -8,7 +8,8 @@ import {
 } from "@orderpilot/shared";
 import { describe, expect, it, vi } from "vitest";
 import { errorBody, sessionFor } from "@/test/fixtures";
-import { ApiClient } from "./client";
+import { must } from "@/test/must";
+import { ApiClient, type ApiClientOptions } from "./client";
 import { ApiError, ContractError, NetworkError, traceIdOf } from "./errors";
 
 function reply(status: number, body: unknown, headers: HeadersInit = {}) {
@@ -18,6 +19,7 @@ function reply(status: number, body: unknown, headers: HeadersInit = {}) {
 function setup(
   responses: (() => Response | Promise<Response>)[],
   cookies: Record<string, string> = {},
+  options: ApiClientOptions = {},
 ) {
   const queue = [...responses];
   const fetchMock = vi.fn(() => {
@@ -33,8 +35,16 @@ function setup(
     newRequestId: () => "req-1",
     onSessionEnded,
     onSessionRefreshed,
+    ...options,
   });
   return { client, fetchMock, onSessionEnded, onSessionRefreshed };
+}
+
+/** The addresses that were asked, without the part they share. */
+function asked(fetchMock: ReturnType<typeof vi.fn>) {
+  return (fetchMock.mock.calls as unknown as [string][]).map(([url]) =>
+    url.replace("/api/v1", ""),
+  );
 }
 
 function sentHeaders(fetchMock: ReturnType<typeof vi.fn>, call = 0) {
@@ -229,6 +239,261 @@ describe("ApiClient refresh", () => {
   });
 });
 
+describe("ApiClient when a renewal does not work", () => {
+  const expired = () => reply(401, errorBody("SESSION_EXPIRED"));
+  const page = (status: number) =>
+    new Response("<html>not ours</html>", { status });
+
+  it.each([
+    [
+      "gets no answer",
+      () => Promise.reject<Response>(new TypeError("Failed to fetch")),
+      NetworkError,
+    ],
+    [
+      "meets a fault of the server",
+      () => reply(500, errorBody("INTERNAL_ERROR")),
+      ApiError,
+    ],
+    ["meets the proxy while the server restarts", () => page(502), ApiError],
+    ["comes too often", () => reply(429, errorBody("RATE_LIMITED")), ApiError],
+    [
+      "gets an answer that is no session",
+      () => reply(200, { data: { user: 1 } }),
+      ContractError,
+    ],
+    ["is refused by something in between", () => page(403), ApiError],
+  ])(
+    "keeps the session when the renewal %s, and renews at the next call",
+    async (_what, failure, kind) => {
+      const { client, fetchMock, onSessionEnded } = setup(
+        [
+          expired,
+          failure,
+          expired,
+          () => reply(200, { data: session }),
+          () => reply(200, { data: session }),
+        ],
+        { op_csrf: "tok" },
+      );
+      client.markSessionStarted();
+
+      const error = await client.call(authRoutes.me).catch((e: unknown) => e);
+      // What the caller hears is what went wrong, not that the session ended.
+      expect(error).toBeInstanceOf(kind);
+      expect(error).not.toMatchObject({ code: "SESSION_EXPIRED" });
+      expect(onSessionEnded).not.toHaveBeenCalled();
+      expect(client.hasSession()).toBe(true);
+
+      const next = await client.call(authRoutes.me);
+      expect(next.data.user.role).toBe("SUPPORT");
+      expect(asked(fetchMock)).toEqual([
+        "/auth/me",
+        "/auth/refresh",
+        "/auth/me",
+        "/auth/refresh",
+        "/auth/me",
+      ]);
+    },
+  );
+
+  it.each([
+    ["401", "REFRESH_REUSED", () => reply(401, errorBody("REFRESH_REUSED"))],
+    ["403", "CSRF_INVALID", () => reply(403, errorBody("CSRF_INVALID"))],
+  ])(
+    "ends the session when the server itself answers %s, and says what it said",
+    async (_status, code, refusal) => {
+      const { client, onSessionEnded } = setup([expired, refusal], {
+        op_csrf: "tok",
+      });
+      client.markSessionStarted();
+      const error = await client.call(authRoutes.me).catch((e: unknown) => e);
+      expect(error).toMatchObject({ code: "SESSION_EXPIRED" });
+      expect(onSessionEnded).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ code }),
+      );
+      expect(client.hasSession()).toBe(false);
+    },
+  );
+
+  it("tells whoever asked for the renewal how it came out", async () => {
+    const { client } = setup(
+      [
+        () => reply(200, { data: session }),
+        () => reply(500, errorBody("INTERNAL_ERROR", "trace-500")),
+        () => reply(401, errorBody("SESSION_EXPIRED")),
+      ],
+      { op_csrf: "tok" },
+    );
+    client.markSessionStarted();
+    expect(await client.refresh()).toEqual({ outcome: "renewed" });
+    const failed = await client.refresh();
+    expect(failed.outcome).toBe("failed");
+    expect(traceIdOf(failed.outcome === "failed" ? failed.error : null)).toBe(
+      "trace-500",
+    );
+    expect(await client.refresh()).toEqual({ outcome: "ended" });
+  });
+});
+
+describe("ApiClient beside another tab of the same browser", () => {
+  const expired = () => reply(401, errorBody("SESSION_EXPIRED"));
+
+  /** The other tab has its turn first, and what the server gives it changes the cookie both tabs share. */
+  function behindAnotherTab(responses: (() => Response | Promise<Response>)[]) {
+    const cookies = { op_csrf: "before" };
+    const made = setup(responses, cookies, {
+      takeTurns: (work) => {
+        cookies.op_csrf = "after";
+        return work();
+      },
+    });
+    made.client.markSessionStarted();
+    return made;
+  }
+
+  it("asks who is signed in, and spends no refresh token, when the other tab renewed while it waited", async () => {
+    const { client, fetchMock, onSessionRefreshed } = behindAnotherTab([
+      expired,
+      () => reply(200, { data: session }),
+      () => reply(200, { data: session }),
+    ]);
+    await client.call(authRoutes.me);
+    expect(asked(fetchMock)).toEqual(["/auth/me", "/auth/me", "/auth/me"]);
+    // The page learns the new end of the session, as after a renewal of its own.
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(session);
+  });
+
+  it("renews after all when what the other tab got is over as well", async () => {
+    const { client, fetchMock, onSessionEnded } = behindAnotherTab([
+      expired,
+      expired,
+      () => reply(200, { data: session }),
+      () => reply(200, { data: session }),
+    ]);
+    await client.call(authRoutes.me);
+    expect(asked(fetchMock)).toEqual([
+      "/auth/me",
+      "/auth/me",
+      "/auth/refresh",
+      "/auth/me",
+    ]);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session, and spends no refresh token, when it cannot learn who is signed in", async () => {
+    const { client, fetchMock, onSessionEnded } = behindAnotherTab([
+      expired,
+      () => Promise.reject<Response>(new TypeError("Failed to fetch")),
+    ]);
+    await expect(client.call(authRoutes.me)).rejects.toBeInstanceOf(
+      NetworkError,
+    );
+    expect(asked(fetchMock)).toEqual(["/auth/me", "/auth/me"]);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+  });
+
+  it("spends one refresh token on two calls, also when the second is refused only after the renewal", async () => {
+    const cookies = { op_csrf: "before" };
+    let refuseTheSecond: () => void = () => undefined;
+    const { client, fetchMock } = setup(
+      [
+        expired,
+        () =>
+          new Promise<Response>((resolve) => {
+            refuseTheSecond = () => {
+              resolve(expired());
+            };
+          }),
+        () => {
+          cookies.op_csrf = "after";
+          return reply(200, { data: session });
+        },
+        () => reply(200, { data: session }),
+        () => reply(200, { data: session }),
+        () => reply(200, { data: session }),
+      ],
+      cookies,
+    );
+    client.markSessionStarted();
+    const first = client.call(authRoutes.me);
+    const second = client.call(authRoutes.me);
+    await first;
+    refuseTheSecond();
+    await second;
+    expect(
+      asked(fetchMock).filter((path) => path === "/auth/refresh"),
+    ).toHaveLength(1);
+  });
+});
+
+describe("ApiClient.catchUp, for what asks by itself", () => {
+  const other = sessionFor("FINANCE");
+
+  /** A tab that knows one session, and the cookies every tab of the browser shares. */
+  function signedIn(responses: (() => Response | Promise<Response>)[]) {
+    const cookies: Record<string, string> = { op_csrf: "first" };
+    const made = setup(responses, cookies);
+    made.client.markSessionStarted();
+    return { ...made, cookies };
+  }
+
+  it("asks nothing while the session is the one this tab knows", async () => {
+    const { client, fetchMock } = signedIn([]);
+    expect(await client.catchUp()).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("asks once who is signed in after another tab renewed the session, and spends no refresh token", async () => {
+    const { client, fetchMock, cookies, onSessionRefreshed } = signedIn([
+      () => reply(200, { data: session }),
+    ]);
+    cookies.op_csrf = "second";
+    expect(await client.catchUp()).toBe(true);
+    expect(await client.catchUp()).toBe(true);
+    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(session);
+  });
+
+  it("tells the app of somebody else who signed in at another tab, before it answers", async () => {
+    const { client, cookies, onSessionRefreshed } = signedIn([
+      () => reply(200, { data: other }),
+    ]);
+    cookies.op_csrf = "theirs";
+    expect(await client.catchUp()).toBe(true);
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+  });
+
+  it("does not know when nobody answers, and finds out the next time", async () => {
+    const { client, cookies, onSessionEnded, onSessionRefreshed } = signedIn([
+      () => Promise.reject<Response>(new TypeError("Failed to fetch")),
+      () => reply(200, { data: other }),
+    ]);
+    cookies.op_csrf = "theirs";
+    expect(await client.catchUp()).toBe(false);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+    expect(await client.catchUp()).toBe(true);
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+  });
+
+  it("ends the session when another tab signed out", async () => {
+    const { client, cookies, onSessionEnded } = signedIn([
+      () => reply(401, errorBody("SESSION_EXPIRED")),
+    ]);
+    delete cookies.op_csrf;
+    expect(await client.catchUp()).toBe(false);
+    expect(onSessionEnded).toHaveBeenCalledOnce();
+  });
+
+  it("has nothing to catch up with once this tab has signed out", async () => {
+    const { client, fetchMock, cookies } = signedIn([]);
+    client.markSessionEnded();
+    cookies.op_csrf = "theirs";
+    expect(await client.catchUp()).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("ApiClient raw bodies", () => {
   const mine = {
     approved: null,
@@ -380,6 +645,124 @@ describe("ApiClient raw bodies", () => {
     const { client, fetchMock } = setup([() => reply(200, { data: mine })]);
     await client.call(pictureRoutes.mine);
     expect(sentBody(fetchMock)).toBeUndefined();
+  });
+});
+
+describe("ApiClient streams", () => {
+  const eventStream = { "Content-Type": "text/event-stream; charset=utf-8" };
+  const options = () => ({
+    mediaType: "text/event-stream",
+    signal: new AbortController().signal,
+  });
+  const words = (body: ReadableStream<Uint8Array>) => new Response(body).text();
+
+  it("hands over the open body, asking for its media type, with the request id and no CSRF header", async () => {
+    const { client, fetchMock } = setup(
+      [() => new Response("data: a\n\n", { headers: eventStream })],
+      { op_csrf: "tok" },
+    );
+    const body = await client.stream("/live", options());
+    expect(await words(body)).toBe("data: a\n\n");
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls[0]?.[0]).toBe("/api/v1/live");
+    const headers = sentHeaders(fetchMock);
+    expect(headers.Accept).toBe("text/event-stream");
+    expect(headers[HEADERS.requestId]).toBe("req-1");
+    expect(headers[HEADERS.csrf]).toBeUndefined();
+  });
+
+  it("refreshes once after a 401 and opens it then", async () => {
+    const { client, fetchMock } = setup([
+      () => reply(401, errorBody("SESSION_EXPIRED")),
+      () => reply(200, { data: session }),
+      () => new Response("data: b\n\n", { headers: eventStream }),
+    ]);
+    client.markSessionStarted();
+    const body = await client.stream("/live", options());
+    expect(await words(body)).toBe("data: b\n\n");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("says how long a busy server wants it to wait", async () => {
+    const { client } = setup([
+      () =>
+        reply(429, errorBody("RATE_LIMITED", "t-429"), { "Retry-After": "30" }),
+    ]);
+    const error = await client
+      .stream("/live", options())
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 429, retryAfterSeconds: 30 });
+  });
+
+  it("refuses a 200 that is no stream, such as a proxy's page, and does not keep it open", async () => {
+    const cancelled = vi.fn();
+    const { client } = setup([
+      () =>
+        new Response(new ReadableStream({ cancel: cancelled }), {
+          headers: { "Content-Type": "text/html" },
+        }),
+    ]);
+    const error = await client
+      .stream("/live", options())
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ContractError);
+    expect(traceIdOf(error)).toBe("req-1");
+    expect(cancelled).toHaveBeenCalledOnce();
+  });
+
+  it("waits 15 seconds for the headers, and for as long as it takes after them", async () => {
+    vi.useFakeTimers();
+    // The limit of every other call. It would cut the stream itself, and it runs on a clock of its own.
+    const limit = vi.spyOn(AbortSignal, "timeout");
+    try {
+      const signals: AbortSignal[] = [];
+      let answer: (response: Response) => void = () => undefined;
+      const client = new ApiClient({
+        fetch: ((_url: string, init: RequestInit) => {
+          const signal = must(init.signal);
+          signals.push(signal);
+          return new Promise<Response>((resolve, reject) => {
+            answer = resolve;
+            signal.addEventListener("abort", () => {
+              reject(signal.reason as Error);
+            });
+          });
+        }) as typeof fetch,
+        readCookie: () => undefined,
+        newRequestId: () => "req-late",
+      });
+
+      const late = client.stream("/live", options()).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(14_999);
+      expect(signals[0]?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await late).toBeInstanceOf(NetworkError);
+
+      const opening = client.stream("/live", options());
+      await vi.advanceTimersByTimeAsync(10_000);
+      answer(new Response(new ReadableStream(), { headers: eventStream }));
+      await opening;
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(signals[1]?.aborted).toBe(false);
+      expect(limit).not.toHaveBeenCalled();
+    } finally {
+      limit.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("ends with the caller's signal", async () => {
+    const { client, fetchMock } = setup([
+      () => new Response(new ReadableStream(), { headers: eventStream }),
+    ]);
+    const mine = new AbortController();
+    await client.stream("/live", { ...options(), signal: mine.signal });
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    const sent = calls[0]?.[1].signal;
+    expect(sent?.aborted).toBe(false);
+    mine.abort();
+    expect(sent?.aborted).toBe(true);
   });
 });
 

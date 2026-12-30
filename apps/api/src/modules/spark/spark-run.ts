@@ -1,5 +1,9 @@
 import {
+  SPARK_MAX_OPENS,
+  sparkPlaceSchema,
   sparkSourceSchema,
+  type SparkPlace,
+  type SparkPlaceName,
   type SparkSource,
   type SparkStep,
 } from "@orderpilot/shared";
@@ -21,6 +25,9 @@ const MAX_PAGES_PER_DOCUMENT = 3;
  * else: the sources and the steps of an answer come from here, never from its
  * words.
  *
+ * The places are what Spark offers to open (ADR 0108), each built by the tool
+ * from a record it read.
+ *
  * The sources are what the tools returned, which is what Spark looked at, not
  * proof that the prose used them. Steps come from the gateway's own report of
  * each tool call, so a refused call is in them even though its tool never ran.
@@ -28,6 +35,7 @@ const MAX_PAGES_PER_DOCUMENT = 3;
 export class SparkRun {
   private readonly sourceList: SparkSource[] = [];
   private readonly stepList: SparkStep[] = [];
+  private readonly placeList: SparkPlace[] = [];
 
   /**
    * Adds what a tool looked at, once per record (and, for a document, once per
@@ -66,12 +74,46 @@ export class SparkRun {
     ).length;
   }
 
+  /**
+   * Keeps a place to offer: once each, at most three, and only one that fits
+   * the contract. "full" and "invalid" tell the tool there is no button.
+   */
+  addPlace(candidate: SparkPlace): "kept" | "full" | "invalid" {
+    const checked = sparkPlaceSchema.safeParse(candidate);
+    if (!checked.success) return "invalid";
+    const place = checked.data;
+    const known = this.placeList.some(
+      (have) =>
+        have.place === place.place &&
+        have.id === place.id &&
+        have.tab === place.tab &&
+        have.section === place.section &&
+        have.page === place.page,
+    );
+    if (known) return "kept";
+    if (this.placeList.length >= SPARK_MAX_OPENS) return "full";
+    this.placeList.push(place);
+    return "kept";
+  }
+
+  /** Whether a button for this record could still be kept, or one is there already. */
+  hasRoomFor(place: SparkPlaceName, id: string | undefined): boolean {
+    return (
+      this.placeList.length < SPARK_MAX_OPENS ||
+      this.placeList.some((have) => have.place === place && have.id === id)
+    );
+  }
+
   noteStep(step: SparkStep): void {
     if (this.stepList.length < MAX_STEPS) this.stepList.push(step);
   }
 
   get sources(): readonly SparkSource[] {
     return this.sourceList;
+  }
+
+  get opens(): readonly SparkPlace[] {
+    return this.placeList;
   }
 
   get steps(): readonly SparkStep[] {

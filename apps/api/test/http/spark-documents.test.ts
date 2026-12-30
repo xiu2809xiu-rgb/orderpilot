@@ -218,10 +218,13 @@ describe("Spark reads a person's own uploads", () => {
           "check_stock",
           "find_orders",
           "get_order",
+          "search_help",
+          "offer_to_open",
         ]);
       }
-      expect(answer.steps).toEqual([]);
-      expect(answer.sources).toEqual([]);
+      // Without those tools the question goes to the help guide, which has pages about uploads and reads none.
+      expect(answer.steps).toEqual([{ tool: "search_help", status: "ran" }]);
+      expect(answer.sources.filter(({ kind }) => kind !== "help")).toEqual([]);
     }
   });
 

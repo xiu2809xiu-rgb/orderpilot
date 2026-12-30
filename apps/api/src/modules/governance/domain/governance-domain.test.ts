@@ -3,12 +3,20 @@ import {
   AI_PROVIDERS,
   DEFAULT_ROLE_PERMISSIONS,
   ROLES,
+  type AiDestinationRule,
+  type Classification,
 } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { DomainError } from "../../../common/domain-error.js";
 import { OrderMasking } from "../../orders/domain/order-masking.js";
 import { decideAiDestination } from "./ai-destination-policy.js";
-import { SAMPLE_RULES, mask, maskAmount, sampleNoteRule } from "./masking.js";
+import {
+  SAMPLE_RULES,
+  mask,
+  maskAmount,
+  maskCost,
+  sampleNoteRule,
+} from "./masking.js";
 import {
   MatrixRuleRefusedError,
   assertCanGrant,
@@ -243,6 +251,59 @@ describe("an amount built from the selling price (#275)", () => {
   });
 });
 
+describe("an amount built from the item cost (#382)", () => {
+  it("shows it to exactly the four roles the item cost's rule lists", () => {
+    // Pinned, not read from the rule: who sees an SPR's cost is a decision,
+    // and a change to it must be made here too, on purpose.
+    expect(ROLES.filter((role) => !maskCost(role, "1.00").masked)).toEqual([
+      "PRODUCT_MANAGER",
+      "APPROVER",
+      "FINANCE",
+      "MANAGEMENT",
+    ]);
+  });
+
+  it("hides it from Support and the Auditor, who see selling prices, with the price reason and no figure", () => {
+    for (const role of [
+      "SUPPORT",
+      "AUDITOR",
+      "WAREHOUSE",
+      "LOGISTICS",
+      "SYSTEM_ADMIN",
+    ] as const) {
+      const hidden = maskCost(role, "1618.96");
+      expect(hidden, role).toMatchObject({
+        field: "item.unitCost",
+        masked: true,
+        value: null,
+        reason: "price",
+      });
+      expect(JSON.stringify(hidden), role).not.toContain("1618.96");
+    }
+    // Not the selling price's rule: those two see an order's amount.
+    expect(maskAmount("SUPPORT", "1618.96").masked).toBe(false);
+    expect(maskAmount("AUDITOR", "1618.96").masked).toBe(false);
+  });
+
+  it("answers every role exactly as the Items page masks an item's cost", () => {
+    for (const role of ROLES) {
+      expect(maskCost(role, "16.52"), role).toEqual(
+        mask(SAMPLE_RULES, role, "item.unitCost", "16.52"),
+      );
+    }
+  });
+
+  it("a missing role sees no cost", () => {
+    for (const role of [null, undefined]) {
+      expect(maskCost(role, "1618.96")).toMatchObject({
+        masked: true,
+        value: null,
+        reason: "price",
+      });
+    }
+  });
+});
+
 describe("the sample note's rule, read from the matrix (F-8)", () => {
   it("shows the note by default to the five roles the sample rule named", () => {
     const holders = ROLES.filter((role) =>
@@ -345,6 +406,29 @@ describe("data sent to AI providers", () => {
         allowed: false,
         rule: "synthetic-data-only",
       });
+    }
+  });
+
+  it("keeps real restricted data from every provider, whatever its rule is widened to (#633)", () => {
+    for (const provider of AI_PROVIDERS) {
+      const widened: AiDestinationRule[] = [
+        {
+          provider,
+          origins: ["synthetic", "real"],
+          classifications: [...CLASSIFICATIONS],
+        },
+      ];
+      const decisionOn = (classification: Classification) =>
+        decideAiDestination(
+          { provider, classification, origin: "real" },
+          widened,
+        );
+      expect(decisionOn("restricted")).toMatchObject({
+        allowed: false,
+        rule: "real-restricted-data",
+      });
+      // The rule does open the rest, so it is not the default that refused.
+      expect(decisionOn("confidential").allowed).toBe(true);
     }
   });
 

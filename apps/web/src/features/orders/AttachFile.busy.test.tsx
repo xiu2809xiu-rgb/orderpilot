@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { serveStore } from "@/features/directions/screens/upload/uploadHarness";
+import type * as Sender from "@/lib/api/send-with-progress";
 import {
   attachRefusal,
   attachedReply,
@@ -19,6 +20,23 @@ import {
   renderOrders,
   server,
 } from "./orderTestKit";
+
+// The stand-in server hears the file only as a whole, so a test says itself how
+// much of it has left. The rest is the real sender.
+const link = vi.hoisted(() => ({
+  sent: (bytes: number): void => {
+    throw new Error(`nothing was sent yet, not ${String(bytes)} bytes`);
+  },
+}));
+vi.mock("@/lib/api/send-with-progress", async (importOriginal) => {
+  const real = await importOriginal<typeof Sender>();
+  return {
+    sendWithProgress: (onSent: (bytes: number) => void) => {
+      link.sent = onSent;
+      return real.sendWithProgress(onSent);
+    },
+  };
+});
 
 beforeAll(async () => {
   await i18n.loadNamespaces([
@@ -60,7 +78,7 @@ const PDF = () =>
   new File(["%PDF-1.4 synthetic"], "scan.pdf", { type: "application/pdf" });
 
 describe("the Attach dialog while the upload is on its way", () => {
-  it("shows Attaching and aria-busy, and takes no second press, Cancel or Escape", async () => {
+  it("shows that it works, and takes no second press, Cancel or Escape", async () => {
     const hold = gate();
     const seen = serveStore();
     const attached = serveAttach(() => attachedReply());
@@ -85,11 +103,14 @@ describe("the Attach dialog while the upload is on its way", () => {
     await user.click(
       await dialog.findByRole("radio", { name: /Synthetic demo data/ }),
     );
-    await user.click(dialog.getByRole("button", { name: "Attach" }));
+    const attach = dialog.getByRole("button", { name: "Attach" });
+    const remove = dialog.getByRole("button", { name: "Remove scan.pdf" });
+    expect(remove).toBeEnabled();
+    await user.click(attach);
 
-    const working = await dialog.findByRole("button", { name: "Attaching" });
-    expect(working).toHaveAttribute("aria-busy", "true");
-    await user.click(working);
+    expect(attach).toHaveAttribute("aria-busy", "true");
+    expect(remove).toBeDisabled();
+    await user.click(attach);
     await user.click(dialog.getByRole("button", { name: "Cancel" }));
     await user.keyboard("{Escape}");
     expect(screen.getByRole("dialog")).toBeVisible();
@@ -101,6 +122,63 @@ describe("the Attach dialog while the upload is on its way", () => {
     });
     expect(seen).toHaveLength(1);
     expect(attached.bodies).toHaveLength(1);
+  });
+
+  it("shows under the file how much of it has left once that takes a while, and then that it is being linked", async () => {
+    const [upload, linking] = [gate(), gate()];
+    serveStore();
+    server.use(
+      http.post("*/api/v1/documents", async () => {
+        await upload.opened;
+        return undefined;
+      }),
+      http.post("*/api/v1/orders/:orderNo/attachments", async () => {
+        await linking.opened;
+        return attachedReply();
+      }),
+    );
+    const user = userEvent.setup();
+    renderOrders(`/orders/${NEW_ORDER_NO}`);
+    await user.click(
+      await (await footer()).findByRole("button", { name: "Attach a file" }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.upload(dialog.getByLabelText("File to attach"), PDF());
+    await user.click(
+      await dialog.findByRole("radio", { name: /Synthetic demo data/ }),
+    );
+    expect(dialog.getByText("18 B")).toBeVisible();
+    await user.click(dialog.getByRole("button", { name: "Attach" }));
+    expect(dialog.queryByRole("progressbar")).toBeNull();
+    const bar = await dialog.findByRole("progressbar", {
+      name: "Attaching scan.pdf",
+    });
+    expect(bar).toHaveAttribute("aria-valuenow", "0");
+    // Its light runs in the part that is under way: the file, then the order.
+    const lit = () =>
+      [...bar.children].map((part) => part.hasAttribute("data-running"));
+    expect(lit()).toEqual([true, false]);
+    act(() => {
+      link.sent(9);
+    });
+    // Half of its first part.
+    expect(bar).toHaveAttribute("aria-valuenow", "25");
+    expect(bar).toHaveAttribute("aria-valuetext", "9 B of 18 B");
+    act(() => {
+      link.sent(18);
+    });
+    // It has left, but it is not stored until the server says so.
+    expect(bar).toHaveAttribute("aria-valuenow", "48");
+    upload.open();
+    await waitFor(() => {
+      expect(bar).toHaveAttribute("aria-valuenow", "50");
+    });
+    expect(bar).not.toHaveAttribute("aria-valuetext");
+    expect(lit()).toEqual([false, true]);
+    linking.open();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
   });
 });
 

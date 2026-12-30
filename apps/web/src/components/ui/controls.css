@@ -1,6 +1,6 @@
 /* The skin every form control shares: input, textarea, select trigger and
-   checkbox. A control sits on glass that is already near-opaque, so it is a
-   little lighter than its card (a little whiter in light). Its edge is
+   checkbox. In dark a control is a little lighter than its card; in light both
+   are white. Its edge is
    --input, which keeps 3:1 against the card for the control's boundary; hover
    warms the edge to the accent and focus adds the soft glowing ring. */
 :root {

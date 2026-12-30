@@ -1,4 +1,3 @@
-import { AppConfig } from "../../config/app-config.js";
 import { Module } from "@nestjs/common";
 import { AuditModule } from "../../audit/audit.module.js";
 import { RolePermissionRepository } from "../../auth/role-permission.repository.js";
@@ -12,16 +11,13 @@ import { CompositeWorkflowReadModel } from "./composite-workflow-read-model.js";
 import { CommandReplayService } from "./command-replay.service.js";
 import { ApprovalOverdueNotifier } from "./domain/approval-overdue-notifier.js";
 import { ApprovalPolicy } from "./domain/approval-policy.js";
-import {
-  DEFAULT_ORDER_FLOW_RULES,
-  ORDER_FLOW_RULES,
-} from "./domain/order-state-machine.js";
 import { DocumentConfigRepository } from "./document-config.repository.js";
 import { LogApprovalOverdueNotifier } from "./mock/log-approval-overdue-notifier.js";
 import { MockApprovalPolicy } from "./mock/mock-approval-policy.js";
 import { MockDecisionOverlay } from "./mock/mock-decision-overlay.js";
 import { MockWorkflowActions } from "./mock/mock-workflow-actions.js";
 import { MockWorkflowReadModel } from "./mock-workflow-read-model.js";
+import { OrderStatusModule } from "./order-status.module.js";
 import { OrderWorkflowRepository } from "./order-workflow.repository.js";
 import { PaymentConfirmationRepository } from "./payment-confirmation.repository.js";
 import { PiIssueService } from "./pi-issue.service.js";
@@ -37,7 +33,6 @@ import { SprRecordRepository } from "./spr-record.repository.js";
 import { SprRoutingService } from "./spr-routing.service.js";
 import { StockCheckReader } from "./stock-check-reader.js";
 import { StoredWorkflowReadModel } from "./stored-workflow-read-model.js";
-import { OrderWorkflowService } from "./order-workflow.service.js";
 import { TaskSlaService } from "./task-sla.service.js";
 import { TaskSweepService } from "./task-sweep.service.js";
 import { WorkflowCheckReporter } from "./workflow-check-reporter.js";
@@ -46,7 +41,6 @@ import { WorkflowCommandRepository } from "./workflow-command.repository.js";
 import { WorkflowNoticeRepository } from "./workflow-notice.repository.js";
 import { WorkflowSweepJob } from "./workflow-sweep.job.js";
 import { WorkflowTaskRepository } from "./workflow-task.repository.js";
-import { WorkflowOrderStatusReader } from "./workflow-order-status-reader.js";
 import { RecordNumberRepository } from "./record-number.repository.js";
 import { RecordNumberService } from "./record-number.service.js";
 import { WorkflowReadModel } from "./workflow-read-model.js";
@@ -61,12 +55,13 @@ import { WorkflowsService } from "./workflows.service.js";
  * which runs the state machine (C-2) and is what other areas read status from.
  */
 @Module({
-  // The order directory and master data import no feature, so neither makes a cycle.
+  // Neither the order directory nor master data imports this module, so neither makes a cycle.
   imports: [
     AuditModule,
     GovernanceModule,
     MasterDataModule,
     OrderDirectoryModule,
+    OrderStatusModule,
     QueueModule,
     UsersModule,
   ],
@@ -79,6 +74,7 @@ import { WorkflowsService } from "./workflows.service.js";
     DocumentConfigRepository,
     RecordNumberRepository,
     RecordNumberService,
+    // Stateless, so a second instance beside OrderStatusModule's is harmless.
     OrderWorkflowRepository,
     SprRecordRepository,
     SprApprovalService,
@@ -102,18 +98,7 @@ import { WorkflowsService } from "./workflows.service.js";
     WorkflowSweepJob,
     // Stateless, so a second instance beside AuthModule's is harmless.
     RolePermissionRepository,
-    OrderWorkflowService,
-    WorkflowOrderStatusReader,
     WorkflowCheckReporter,
-    // The open rules are settings (A-21): a sales approval only while SALES_APPROVAL is on.
-    {
-      provide: ORDER_FLOW_RULES,
-      inject: [AppConfig],
-      useFactory: (config: AppConfig) => ({
-        ...DEFAULT_ORDER_FLOW_RULES,
-        salesApprovalRequired: config.workflows.salesApproval,
-      }),
-    },
     MockWorkflowReadModel,
     StoredWorkflowReadModel,
     StockCheckReader,
@@ -126,9 +111,9 @@ import { WorkflowsService } from "./workflows.service.js";
     },
   ],
   exports: [
+    // The state machine and the reader of an order's status.
+    OrderStatusModule,
     RecordNumberService,
-    OrderWorkflowService,
-    WorkflowOrderStatusReader,
     WorkflowCheckReporter,
     WorkflowOrderHandoff,
   ],

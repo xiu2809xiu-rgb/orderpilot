@@ -68,6 +68,7 @@ export default function SprApprovalPage() {
               )
             : undefined
         }
+        waiting={query.isPending ? "record" : undefined}
         meta={
           <>
             {/* The inbox says when it is due; so does the request itself. */}
@@ -78,7 +79,9 @@ export default function SprApprovalPage() {
                 })}
               </StatusBadge>
             ) : null}
-            <MockBadges mock={query.data?.meta.mock} />
+            <MockBadges
+              mock={query.isPending ? false : query.data?.meta.mock}
+            />
           </>
         }
       />

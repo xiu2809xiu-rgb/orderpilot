@@ -30,6 +30,7 @@ import type {
   DocumentStatus,
   DocumentTabsSpec,
   FooterFigure,
+  SectionTitles,
 } from "./types";
 import { useDocumentSave } from "./useDocumentSave";
 
@@ -50,8 +51,7 @@ export interface DocumentFormProps<T extends FieldValues, O, R> {
   description?: string;
   /** The list this document belongs to: a way back above the title. */
   back?: { to: string; label: string };
-  /** Titles of the two cards, where "Header" and "Lines" are too general. */
-  sectionTitles?: { header?: string; lines?: string };
+  sectionTitles?: SectionTitles;
   demo?: DemoBadgeKind;
   headingLevel?: 1 | 2;
   /** Names the form for screen readers. */
@@ -109,16 +109,20 @@ export interface DocumentFormProps<T extends FieldValues, O, R> {
 export function DocumentForm<T extends FieldValues, O, R = unknown>(
   props: DocumentFormProps<T, O, R>,
 ) {
-  if (!props.state) return <LoadedDocument {...props} />;
+  const { state } = props;
+  if (!state) return <LoadedDocument {...props} />;
+  const fresh = state.kind === "loading" && state.fresh;
   return (
     <div className={sheetClass(props.headingLevel)}>
       <DocumentHead
         title={props.title}
+        description={fresh ? props.description : undefined}
         back={props.back}
         demo={props.demo}
+        status={fresh ? props.status : undefined}
         headingLevel={props.headingLevel}
       />
-      <DocumentRecordStatePanel state={props.state} />
+      <DocumentRecordStatePanel state={state} titles={props.sectionTitles} />
     </div>
   );
 }

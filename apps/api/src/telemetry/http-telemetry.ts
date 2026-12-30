@@ -5,7 +5,7 @@ import {
   metrics,
   trace,
 } from "@opentelemetry/api";
-import type { Request, RequestHandler } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import { requestIdOf } from "../common/request-id.js";
 import type { MetricsService } from "./metrics.service.js";
 import { SERVICE_NAME } from "./telemetry.js";
@@ -18,6 +18,15 @@ export function routePatternOf(req: Request): string {
   // Nest's catch-all for a path no route takes (/api*path) is not a pattern anyone chose.
   if (typeof path !== "string" || path.includes("*")) return "unmatched";
   return `${req.baseUrl}${path}`;
+}
+
+/**
+ * An answer that stays open on purpose. How long a page was looked at is no
+ * duration of a request, and one of them would hide every slow request.
+ */
+function staysOpen(res: Response): boolean {
+  const type = res.getHeader("content-type");
+  return typeof type === "string" && type.startsWith("text/event-stream");
 }
 
 /**
@@ -57,6 +66,7 @@ export function httpTelemetry(prometheus: MetricsService): RequestHandler {
       });
       if (res.statusCode >= 500) span.setStatus({ code: SpanStatusCode.ERROR });
       span.end();
+      if (staysOpen(res)) return;
       histogram.record(seconds, {
         "http.request.method": req.method,
         "http.route": route,

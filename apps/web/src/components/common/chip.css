@@ -29,9 +29,12 @@
     color var(--motion-fast) var(--ease-out);
 }
 
+/* Under the pointer the edge warms, as on every other control. No fill: that
+   is what a chip that is on looks like, and a pointer had just been left over
+   one that was not. */
 .dt-toggle:hover,
 .od-toggle:hover {
-  background: var(--dx-bar-btn-hover);
+  border-color: var(--ring);
   color: var(--foreground);
 }
 

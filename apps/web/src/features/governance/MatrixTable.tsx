@@ -1,16 +1,14 @@
-import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ScrollRegion } from "@/components/common";
-import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
-  TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
 import type { MatrixRead200Data } from "@/lib/api/generated/model";
+import { MatrixCell } from "./MatrixCell";
 
 type Role = MatrixRead200Data["roles"][number]["role"];
 type Permission = MatrixRead200Data["permissions"][number];
@@ -28,7 +26,7 @@ interface MatrixTableProps {
 }
 
 /**
- * Permissions down the side, roles across the top, one switch per cell. The
+ * Permissions down the side, roles across the top, one cell for each pair. The
  * stored data scope is not shown: no list reads it yet, and a control that
  * changes nothing reads as broken (#268, ADR 0065).
  */
@@ -66,49 +64,25 @@ export function MatrixTable({
                     {permission}
                   </span>
                 </TableHead>
-                {matrix.roles.map((access) => {
-                  const lock = matrix.locked.find(
-                    (cell) =>
-                      cell.role === access.role &&
-                      cell.permission === permission,
-                  );
-                  const granted = access.permissions.includes(permission);
-                  const name = t("matrix.cell", {
-                    permission: t(`permissions.${permission}`),
-                    role: tc(`roles.${access.role}`),
-                  });
-                  return (
-                    <TableCell
-                      key={access.role}
-                      className="text-center pointer-coarse:h-11"
-                    >
-                      <span className="inline-flex items-center gap-1">
-                        <Switch
-                          checked={granted}
-                          disabled={!canManage || busy || lock !== undefined}
-                          aria-label={name}
-                          onCheckedChange={(next) => {
-                            onToggle(access.role, permission, next);
-                          }}
-                        />
-                        {lock ? (
-                          <span
-                            role="img"
-                            aria-label={t(`matrix.locked.${lock.kind}`, {
-                              reason: lock.reason,
-                            })}
-                            title={lock.reason}
-                          >
-                            <Lock
-                              className="size-3.5 text-muted-foreground"
-                              aria-hidden="true"
-                            />
-                          </span>
-                        ) : null}
-                      </span>
-                    </TableCell>
-                  );
-                })}
+                {matrix.roles.map(({ role, permissions }) => (
+                  <MatrixCell
+                    key={role}
+                    name={t("matrix.cell", {
+                      permission: t(`permissions.${permission}`),
+                      role: tc(`roles.${role}`),
+                    })}
+                    granted={permissions.includes(permission)}
+                    lock={matrix.locked.find(
+                      (cell) =>
+                        cell.role === role && cell.permission === permission,
+                    )}
+                    canManage={canManage}
+                    busy={busy}
+                    onToggle={(granted) => {
+                      onToggle(role, permission, granted);
+                    }}
+                  />
+                ))}
               </TableRow>
             ))}
           </TableBody>

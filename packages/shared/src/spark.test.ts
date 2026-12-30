@@ -3,10 +3,19 @@ import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS } from "./permissions.js";
 import { ROLES } from "./roles.js";
 import {
   SPARK_ERROR_CODES,
+  SPARK_ORDER_TABS,
   SPARK_QUESTION_MAX_LENGTH,
   sparkAskSchema,
   sparkCreateConversationSchema,
   sparkMessageSchema,
+  SPARK_PAGE_NAMES,
+  SPARK_PAGES,
+  SPARK_PLACE_NAMES,
+  SPARK_RECORD_NAMES,
+  SPARK_RECORDS,
+  SPARK_SETTINGS_SECTIONS,
+  sparkPlaceNeeds,
+  sparkPlaceSchema,
 } from "./spark.js";
 
 describe("the spark.use permission", () => {
@@ -80,6 +89,7 @@ describe("a Spark message", () => {
     status: "FAILED",
     text: "",
     sources: [],
+    opens: [],
     steps: [],
     provider: null,
     errorCode: "refused",
@@ -95,6 +105,115 @@ describe("a Spark message", () => {
     expect(
       sparkMessageSchema.safeParse({ ...message, errorCode: "real-data-rule" })
         .success,
+    ).toBe(false);
+  });
+});
+
+describe("a place Spark may offer to open", () => {
+  const accepts = (place: unknown) => sparkPlaceSchema.safeParse(place).success;
+
+  it("names every page and record once, each with a permission the platform checks or none", () => {
+    expect(new Set(SPARK_PLACE_NAMES).size).toBe(SPARK_PLACE_NAMES.length);
+    expect(Object.keys(SPARK_PAGES)).toEqual([...SPARK_PAGE_NAMES]);
+    expect(Object.keys(SPARK_RECORDS)).toEqual([...SPARK_RECORD_NAMES]);
+    for (const needs of [
+      ...Object.values(SPARK_PAGES),
+      ...Object.values(SPARK_RECORDS),
+    ]) {
+      if (needs !== null) expect(PERMISSIONS).toContain(needs);
+    }
+  });
+
+  it("takes a page, a record, an order's tab and a document with its page", () => {
+    expect(accepts({ place: "orders" })).toBe(true);
+    expect(accepts({ place: "customer", id: "C-0001" })).toBe(true);
+    expect(accepts({ place: "order", id: "SO-0001", tab: "checks" })).toBe(
+      true,
+    );
+    expect(
+      accepts({
+        place: "document",
+        id: "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c",
+        name: "po.pdf",
+        page: 2,
+      }),
+    ).toBe(true);
+  });
+
+  it("needs the permission of its page, and for the Messages tab of an order that of the tab too", () => {
+    expect(sparkPlaceNeeds({ place: "home" })).toEqual([]);
+    expect(sparkPlaceNeeds({ place: "audit" })).toEqual(["audit.read"]);
+    expect(sparkPlaceNeeds({ place: "order" })).toEqual(["orders.read"]);
+    for (const tab of SPARK_ORDER_TABS) {
+      expect(sparkPlaceNeeds({ place: "order", tab }), tab).toEqual(
+        tab === "messages" ? ["orders.read", "drafts.read"] : ["orders.read"],
+      );
+    }
+    // Only an order has tabs, so a tab beside anything else asks for nothing.
+    expect(sparkPlaceNeeds({ place: "item", tab: "messages" })).toEqual([
+      "orders.read",
+    ]);
+  });
+
+  it("needs a permission only for the sections of Settings that are not everybody's", () => {
+    expect(sparkPlaceNeeds({ place: "settings" })).toEqual([]);
+    const needs = SPARK_SETTINGS_SECTIONS.flatMap((section) =>
+      sparkPlaceNeeds({ place: "settings", section }).map((one) => [
+        section,
+        one,
+      ]),
+    );
+    expect(needs).toEqual([
+      ["health", "settings.manage"],
+      ["pictures", "users.manage"],
+    ]);
+    // Only Settings has sections.
+    expect(sparkPlaceNeeds({ place: "home", section: "health" })).toEqual([]);
+  });
+
+  it("takes a section of Settings, and of no other page", () => {
+    expect(accepts({ place: "settings", section: "help" })).toBe(true);
+    expect(accepts({ place: "settings", section: "secrets" })).toBe(false);
+    expect(accepts({ place: "home", section: "help" })).toBe(false);
+    expect(accepts({ place: "order", id: "SO-0001", section: "help" })).toBe(
+      false,
+    );
+  });
+
+  it("refuses a name that is not on the list, so an address is never a place", () => {
+    for (const place of ["https://example.test/", "/orders", "messages"]) {
+      expect(accepts({ place }), place).toBe(false);
+    }
+  });
+
+  it("refuses an id that could read as an address or a path", () => {
+    for (const id of [
+      "https://example.test",
+      "//example.test",
+      "../users",
+      "SO-0001?tab=x",
+      "a b",
+      "",
+      "x".repeat(65),
+    ]) {
+      expect(accepts({ place: "order", id }), id).toBe(false);
+    }
+  });
+
+  it("holds the parts together: a record needs an id, a page has none, and each extra has its place", () => {
+    expect(accepts({ place: "order" })).toBe(false);
+    expect(accepts({ place: "orders", id: "SO-0001" })).toBe(false);
+    expect(accepts({ place: "item", id: "I-0001", tab: "lines" })).toBe(false);
+    expect(accepts({ place: "order", id: "SO-0001", tab: "payments" })).toBe(
+      false,
+    );
+    expect(accepts({ place: "order", id: "SO-0001", page: 2 })).toBe(false);
+    expect(accepts({ place: "order", id: "SO-0001", name: "x" })).toBe(false);
+    expect(
+      accepts({
+        place: "document",
+        id: "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c",
+      }),
     ).toBe(false);
   });
 });

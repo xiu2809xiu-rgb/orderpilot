@@ -32,7 +32,10 @@ export function GalleryPieces() {
       <SectionCard title={t("sections.states")}>
         <div className="grid gap-s2 md:grid-cols-2">
           <LabelledState label={t("states.loading")}>
-            <LoadingState lines={3} />
+            {/* Shown as blocks: the page is not waiting for anything. */}
+            <div data-sample="">
+              <LoadingState lines={3} />
+            </div>
           </LabelledState>
           <LabelledState label={t("states.empty")}>
             <EmptyState

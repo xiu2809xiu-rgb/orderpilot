@@ -51,6 +51,8 @@ export interface ReviewServer {
   decisions: { id: string; action: string; body: unknown }[];
   /** The next decision is refused with this code, and the picture leaves the list. */
   refuseNext: PictureRefusal | null;
+  /** The answer to a decision waits for this, so a test can look meanwhile. */
+  hold: Promise<void> | null;
 }
 
 /** Serves the list, the count and the three decisions from `items`. */
@@ -60,6 +62,7 @@ export function serveReview(items: ReviewItem[]): ReviewServer {
     lists: [],
     decisions: [],
     refuseNext: null,
+    hold: null,
   };
 
   function decide(action: string, to: "APPROVED" | null) {
@@ -77,6 +80,7 @@ export function serveReview(items: ReviewItem[]): ReviewServer {
         action,
         body: text === "" ? null : (JSON.parse(text) as unknown),
       });
+      await state.hold;
       const found = state.items.find((item) => item.id === id);
       if (state.refuseNext) {
         const code = state.refuseNext;

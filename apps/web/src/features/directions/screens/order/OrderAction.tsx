@@ -3,6 +3,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import { DueTimer } from "@/components/parts/DueTimer";
 import { stepsHref } from "../home/homeLinks";
@@ -21,19 +22,19 @@ import { ReviewNotice } from "./ReviewNotice";
  * the order's steps page, where the form asks for the amount, the bank
  * reference and the date, so its button opens that page. The task that confirms
  * the fields has no screen for a stored document, so a notice stands in its
- * place, with the task's due time beside it. When a person who holds tasks has none on this order, there is no
- * button, and a line says so.
+ * place, with the task's due time beside it. When a person who holds tasks has
+ * none on this order, there is no button, and a line says so. While it is not
+ * known whether there is one, nothing is said.
  */
 export function OrderAction({
   task,
   orderNo,
-  pending,
-  hasInbox,
+  isKnown,
 }: {
   task: WorkflowTask | null;
   orderNo: string;
-  pending: boolean;
-  hasInbox: boolean;
+  /** Whether this person's tasks are here. A role with no inbox has none to be told about. */
+  isKnown: boolean;
 }) {
   const { t } = useTranslation("directions-orders");
   const { t: tHome } = useTranslation("directions-home");
@@ -44,8 +45,7 @@ export function OrderAction({
     onUndone: forget,
     offerOrder: false,
   });
-  // A role with no inbox (the auditor, management) has no task to be told about.
-  if (pending || !hasInbox) return null;
+  if (!isKnown) return null;
   if (!task) {
     return (
       <p className="od-no-action fs-14 text-muted-foreground">
@@ -82,9 +82,9 @@ export function OrderAction({
     <>
       {canComplete(task) ? (
         <TaskTip hint={records}>
-          <Button
+          <ProgressButton
             className="pointer-coarse:h-11"
-            disabled={completion.isBusy(task)}
+            progress={completion.isBusy(task) ? "working" : "idle"}
             aria-describedby={recordsId}
             onClick={() => {
               completion.complete(task);
@@ -92,7 +92,7 @@ export function OrderAction({
           >
             <Check aria-hidden="true" />
             {verb}
-          </Button>
+          </ProgressButton>
         </TaskTip>
       ) : (
         <TaskTip hint={records} enabled={paying}>

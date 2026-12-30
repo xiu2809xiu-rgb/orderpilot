@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatLongDay } from "@/lib/format";
 import { opticalStyle } from "@/lib/opticalEdge";
+import { HeadBlocks, type HeadWait } from "./HeadBlocks";
 import { PrimaryButton } from "./PrimaryButton";
 import { usePrimaryAction, type PrimaryAction } from "./primaryAction";
 import { WholeInTitle } from "./WholeInTitle";
@@ -19,6 +21,16 @@ interface PageHeaderProps {
   meta?: ReactNode;
   /** How many records the list holds, shown quietly beside the title. */
   total?: number;
+  /**
+   * How many samples the list shows beside those records. They are named as
+   * samples and never added to `total`. None says nothing.
+   */
+  samples?: number;
+  /**
+   * Set until the numbers and the badges are known. Grey blocks stand for them
+   * and all of them come together, so that nothing beside the title moves.
+   */
+  waiting?: HeadWait | undefined;
   /**
    * The list's one primary action. It becomes the button on the right, and
    * the N key runs it. Leave it out where no record is started from this page.
@@ -45,6 +57,8 @@ export function PageHeader({
   intro,
   meta,
   total,
+  samples = 0,
+  waiting,
   primaryAction,
   actions,
   headingLevel = 1,
@@ -67,20 +81,39 @@ export function PageHeader({
         >
           <WholeInTitle title={title} whole={keepWhole} />
         </Heading>
-        {total !== undefined ? (
-          <span className="ph-count">
-            <span aria-hidden="true">{total.toLocaleString("en")}</span>
-            <span className="sr-only">
-              {t("header.total", { count: total })}
-            </span>
-          </span>
-        ) : null}
-        {meta}
+        {waiting ? (
+          <HeadBlocks waiting={waiting} badges={meta} />
+        ) : (
+          <>
+            {total !== undefined ? (
+              <span className="ph-count">
+                <span aria-hidden="true">{total.toLocaleString("en")}</span>
+                <span className="sr-only">
+                  {t("header.total", { count: total })}
+                </span>
+              </span>
+            ) : null}
+            {samples > 0 ? (
+              <span className="ph-count">
+                {t("header.samples", { count: samples })}
+              </span>
+            ) : null}
+            {meta}
+          </>
+        )}
       </div>
       {showDate ? (
         <p className="dx-title-context">{formatLongDay(new Date())}</p>
       ) : null}
-      {line ? <p className="dx-page-intro fs-14 max-w-prose">{line}</p> : null}
+      {line ? (
+        <p className="dx-page-intro fs-14 max-w-prose">{line}</p>
+      ) : waiting === "record" ? (
+        <Skeleton
+          still
+          aria-hidden="true"
+          className="dx-page-intro h-5 w-72 max-w-full"
+        />
+      ) : null}
       {actions || primaryAction ? (
         <div className="dx-page-actions">
           {actions}

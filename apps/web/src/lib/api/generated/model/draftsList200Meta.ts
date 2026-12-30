@@ -22,4 +22,5 @@ export type DraftsList200Meta = {
      * @maximum 9007199254740991
      */
   total: number;
+  sendingEnabled: boolean;
 };

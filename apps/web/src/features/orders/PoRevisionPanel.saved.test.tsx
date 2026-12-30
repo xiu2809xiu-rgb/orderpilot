@@ -73,16 +73,15 @@ describe("the panel after a saved confirmation, before the page changes", () => 
       );
     });
     // The form was reset for the next visit, but the page is still this one.
-    const saving = await screen.findByRole("button", {
-      name: "Saving PO version 2",
+    const confirm = screen.getByRole("button", {
+      name: "Confirm PO version 2",
     });
-    expect(saving).toHaveAttribute("aria-disabled", "true");
+    expect(confirm).toHaveAttribute("aria-busy", "true");
     expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
     // Nothing the person does now brings the bar back or closes the panel.
     await user.keyboard("{Escape}");
-    expect(
-      screen.getByRole("button", { name: "Saving PO version 2" }),
-    ).toBeVisible();
+    expect(confirm).toBeVisible();
+    expect(confirm).toHaveAttribute("aria-busy", "true");
     expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
     expect(requests.confirms).toHaveLength(1);
   });

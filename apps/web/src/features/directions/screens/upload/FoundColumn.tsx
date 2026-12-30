@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { isReadable } from "@orderpilot/shared";
+import { asksToBePaid, isReadable } from "@orderpilot/shared";
 import type { DocumentsFields200Data } from "@/lib/api/generated/model";
 import { DocumentTypeCard } from "./DocumentTypeCard";
 import { FieldsEmpty, FieldsFailed, FieldsLoading } from "./FieldsState";
@@ -8,16 +8,17 @@ import type { FoundField } from "./foundFields";
 import { FoundFieldList } from "./FoundFieldList";
 import { FoundLines } from "./FoundLines";
 import { ConfirmDocument } from "./ConfirmDocument";
+import { PayeeCard, type PayeeQuestion } from "./PayeeCard";
 import { ReadAsNote } from "./ReadAsNote";
 import { useTranslation } from "react-i18next";
-import { droppedLines, type Progress } from "./reviewState";
+import { droppedLines, type Progress, type Running } from "./reviewState";
 import { effectiveType, type RowReview } from "./reviewTypes";
 import type { Selection } from "./useFieldSelection";
 
 /** What a person who may decide gets beside the list. Absent, the list is only read. */
 export interface Decisions {
   progress: Progress;
-  busy: boolean;
+  running: Running;
   rowReview: (field: FoundField) => RowReview | undefined;
   onDrop: (lineIndex: number) => void;
   onRestore: (lineIndex: number) => void;
@@ -38,30 +39,38 @@ export function FoundColumn({
   documentId,
   query,
   result,
+  waiting,
   retry,
   selection,
   onChoose,
   onRevealed,
   decisions,
   readOnlyNote,
-  onShowType,
+  payee,
+  confirmed,
+  onShow,
 }: {
   documentId: string;
   query: { isError: boolean; error: unknown };
   result: DocumentsFields200Data | undefined;
+  /** Something that stands above the list is on its way, for the first time. */
+  waiting: boolean;
   retry: () => void;
   selection: Selection | null;
   onChoose: (field: FoundField) => void;
   onRevealed: (what: "row", n: number) => void;
   decisions: Decisions | null;
   readOnlyNote: boolean;
-  /** Turns the page to where the type was read from. */
-  onShowType: (page: number, segmentId: string | null) => void;
+  /** Who a proforma invoice asks to be paid, and whether a person has that answer open. */
+  payee: PayeeQuestion;
+  confirmed: boolean;
+  /** Turns the page to where the type, or a bank detail, was read from. Absent for a file that draws no page. */
+  onShow?: (page: number, segmentId: string | null) => void;
 }) {
   const { t } = useTranslation("directions-intake");
   if (query.isError)
     return <FieldsFailed error={query.error} onRetry={retry} />;
-  if (!result) return <FieldsLoading />;
+  if (!result || waiting) return <FieldsLoading />;
   // The fields are served only while the type to act on is the type they were read as, so that type is the one that stands.
   const readType = result.classification
     ? effectiveType(result.classification)
@@ -77,7 +86,7 @@ export function FoundColumn({
         fieldsMissing={false}
         readAs={isReadable(readType) ? readType : null}
         notAPo={result.warnings.includes("not_a_po")}
-        onShow={onShowType}
+        onShow={onShow}
       />
     </div>
   ) : null;
@@ -88,9 +97,22 @@ export function FoundColumn({
         <FieldsEmpty />
       </>
     );
+  const asked = asksToBePaid(result.classification?.decision?.type ?? null);
   return (
     <>
       {typeCard}
+      {asked ? (
+        <div className="mb-3">
+          <PayeeCard
+            documentId={documentId}
+            documentVersion={result.documentVersion}
+            question={payee}
+            canDecide={decisions !== null}
+            confirmed={confirmed}
+            onShow={onShow}
+          />
+        </div>
+      ) : null}
       {decisions ? (
         <div className="mb-3">
           <FieldsProgress progress={decisions.progress} />
@@ -112,7 +134,7 @@ export function FoundColumn({
         <FoundLines
           fields={result.fields}
           lineStates={result.lineStates}
-          busy={decisions?.busy ?? false}
+          running={decisions?.running ?? null}
           onDrop={decisions?.onDrop}
           onRestore={decisions?.onRestore}
         />
@@ -125,7 +147,7 @@ export function FoundColumn({
           <ConfirmDocument
             progress={decisions.progress}
             warnings={result.warnings}
-            busy={decisions.busy}
+            running={decisions.running}
             refusal={decisions.documentRefusal}
             onConfirm={decisions.onConfirm}
           />

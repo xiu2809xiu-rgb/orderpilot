@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useFormState, useWatch } from "react-hook-form";
 import { useMasterDataLastPrices } from "@/lib/api/generated/endpoints/master-data/master-data";
+import { itemsOn, lastPriceIn } from "./lineFacts";
 import {
   setLinePrices,
   type LinePrice,
@@ -36,11 +37,7 @@ export function LineLastPrice({
   const customer = useWatch({ control: form.control, name: "customer" });
   const { isSubmitting } = useFormState({ control: form.control });
   const customerNo = customer?.number ?? "";
-  const itemNos = [
-    ...new Set(lines.flatMap((line) => (line.item ? [line.item.number] : []))),
-  ]
-    .sort()
-    .join(",");
+  const itemNos = itemsOn(lines);
   // The item on each line, in order: a swap for an item already asked about
   // changes no query, but its line still needs the price written again.
   const lineItems = lines.map((line) => line.item?.number ?? "").join(",");
@@ -88,29 +85,14 @@ export function LineLastPrice({
       }
       return;
     }
-    const byItem = new Map(
-      asking && answer && !failed
-        ? answer.data.map((entry) => [entry.itemNo, entry])
-        : [],
-    );
     const writes: LinePrice[] = [];
     form.getValues("lines").forEach((line, index) => {
       if (!line.item) return;
-      const found = byItem.get(line.item.number);
-      const value = found?.price.value;
       const next: LinePrice["lastPrice"] = !asking
         ? null
-        : failed
+        : failed || !answer
           ? "unknown"
-          : !found
-            ? "none"
-            : typeof value === "string"
-              ? {
-                  price: value,
-                  agreedOn: found.agreedOn,
-                  documentNo: found.documentNo,
-                }
-              : null;
+          : lastPriceIn(answer, line.item.number);
       const current = line.lastPrice ?? null;
       const same =
         typeof next === "object" && next !== null

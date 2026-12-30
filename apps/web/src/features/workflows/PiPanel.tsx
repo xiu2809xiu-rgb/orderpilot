@@ -1,8 +1,9 @@
 import type { OrderPi } from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type SyntheticEvent } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorPanel, toast } from "@/components/common";
+import { ErrorPanel, HoldButton, toast } from "@/components/common";
+import { UnsentText } from "@/components/form/UnsentText";
 import { Button } from "@/components/ui/button";
 import { CONTROL_SKIN } from "@/components/ui/controlSkin";
 import { Label } from "@/components/ui/label";
@@ -13,8 +14,8 @@ import { formatDateTime } from "./format";
 /**
  * The PI that went out (#251, point 6): its issue, and every reversal with its
  * reason. An issued PI is fixed only by reverse and reissue, so the person who
- * may edit orders opens a reason first, then confirms: it cannot be undone,
- * and the reason is kept and audited.
+ * may edit orders opens a reason first, then holds the button that confirms
+ * (ADR 0124): it cannot be undone, and the reason is kept and audited.
  */
 export function PiPanel({
   orderNo,
@@ -46,8 +47,7 @@ export function PiPanel({
     onError: () => toast.failed(t("pi.toast.failed")),
   });
 
-  function submit(event: SyntheticEvent) {
-    event.preventDefault();
+  function confirm() {
     const empty = reason.trim() === "";
     setMissing(empty);
     if (!empty) reissue.mutate();
@@ -85,7 +85,8 @@ export function PiPanel({
       ) : null}
       {canReissue && pi.reissuable ? (
         open ? (
-          <form noValidate onSubmit={submit} className="space-y-s2">
+          <div className="space-y-s2">
+            <UnsentText holds={reason.trim() !== ""} />
             <div className="space-y-1">
               <Label htmlFor="pi-reason">{t("pi.reason")}</Label>
               <textarea
@@ -114,17 +115,15 @@ export function PiPanel({
             </div>
             {reissue.isError ? <ErrorPanel error={reissue.error} /> : null}
             <div className="flex flex-wrap gap-2">
-              <Button
-                type="submit"
-                variant="outline"
+              <HoldButton
                 size="lg"
                 className="min-h-11"
-                disabled={reissue.isPending}
+                progress={reissue.isPending ? "working" : "idle"}
+                ready={reason.trim() !== ""}
+                onConfirm={confirm}
               >
-                {reissue.isPending
-                  ? t("pi.sending")
-                  : t("pi.confirm", { issue: pi.issue + 1 })}
-              </Button>
+                {t("pi.confirm", { issue: pi.issue + 1 })}
+              </HoldButton>
               <Button
                 type="button"
                 variant="ghost"
@@ -139,7 +138,7 @@ export function PiPanel({
                 {t("pi.cancel")}
               </Button>
             </div>
-          </form>
+          </div>
         ) : (
           <Button
             type="button"

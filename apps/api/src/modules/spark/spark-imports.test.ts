@@ -8,6 +8,8 @@ import { MasterDataService } from "../master-data/master-data.service.js";
 import { OrdersModule } from "../orders/orders.module.js";
 import { OrdersService } from "../orders/orders.service.js";
 import { OrdersWriteService } from "../orders/orders-write.service.js";
+import { OrderStatusModule } from "../workflows/order-status.module.js";
+import { OrderWorkflowService } from "../workflows/order-workflow.service.js";
 
 // Nothing in the Spark module may import a service that writes, approves, pays,
 // posts or sends: what a model says can only ever reach the code listed here.
@@ -35,6 +37,8 @@ const ALLOWED_OUTSIDE: Readonly<Record<string, string>> = {
     "the registry Spark's offline script is added to",
   "modules/ai/ai-tool-permission.asker.js":
     "asks whether a role holds a permission, so a tool is offered only to a role that holds it",
+  "modules/ai/ai-refusal.auditor.js":
+    "writes the audit row of a place refused for permission, as the loop does for a refused call",
   "modules/documents/document-spark-read.service.js":
     "the one gate of Spark's reading of a person's own uploads: price rule, scope, origin, status and audit, and no write path",
   "modules/documents/documents.module.js":
@@ -181,6 +185,9 @@ describe("what the Spark module imports", () => {
       MasterDataModule,
     ) as unknown[];
     expect(masterExports).toContain(MasterDataService);
+    // It asks area 2's workflow where an order stands, and hands that on to nobody.
+    expect(masterExports).not.toContain(OrderStatusModule);
+    expect(masterExports).not.toContain(OrderWorkflowService);
   });
 
   describe("the check itself", () => {

@@ -8,6 +8,7 @@
 import type { ConnectorsList200DataItemKindsItem } from './connectorsList200DataItemKindsItem.ts';
 import type { ConnectorsList200DataItemSource } from './connectorsList200DataItemSource.ts';
 import type { ConnectorsList200DataItemStatus } from './connectorsList200DataItemStatus.ts';
+import type { ConnectorsList200DataItemWrites } from './connectorsList200DataItemWrites.ts';
 
 export type ConnectorsList200DataItem = {
   /** @minLength 1 */
@@ -16,6 +17,7 @@ export type ConnectorsList200DataItem = {
   label: string;
   source: ConnectorsList200DataItemSource;
   mock: boolean;
+  writes: ConnectorsList200DataItemWrites;
   status: ConnectorsList200DataItemStatus;
   /** @nullable */
   detail: string | null;

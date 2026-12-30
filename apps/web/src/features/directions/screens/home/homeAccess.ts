@@ -2,12 +2,12 @@ import { INBOX_ROLES, type Permission } from "@orderpilot/shared";
 import { useSessionStore } from "@/stores/session";
 
 /**
- * What stands where "Needs you" is. A role with an inbox lists its tasks; a
+ * What stands first on Home. A role with an inbox has its timeline of tasks; a
  * role without one gets the one list that is its own, chosen by what the role
  * may do and never by its name: whoever manages the settings gets the business
  * rules, whoever reads the audit trail without managing settings gets the
- * latest refused actions, and any other role without an inbox gets the most
- * overdue orders. Whether a role has an inbox is the one fact about the role
+ * latest refused actions, and any other role without an inbox gets the orders
+ * that are late the longest. Whether a role has an inbox is the one fact about the role
  * itself (`INBOX_ROLES`), because a task list is not a permission.
  */
 export type HomeBlock = "tasks" | "overdue" | "refused" | "rules";
@@ -28,9 +28,9 @@ export function homeBlockOf(
 /**
  * The block a role gets besides its main one, by permission. Whoever has an
  * inbox and may decide approvals and read the tracker also follows the overdue
- * orders, directly below "Needs you". Whoever shows the business rules and may
- * read the audit trail also sees the refused actions, below the rules and the
- * health of the services. Nothing else gets an added block.
+ * orders, below the timeline. Whoever shows the business rules and may read the
+ * audit trail also sees the refused actions, below the rules. Nothing else gets
+ * an added block.
  */
 export function addedBlockOf(
   main: HomeBlock,
@@ -59,20 +59,15 @@ export function useHomeAccess() {
   const role = session?.user.role;
   const inbox = role === undefined || INBOX_ROLES.some((r) => r === role);
   const block = homeBlockOf(inbox, permissions);
-  const extra = addedBlockOf(block, permissions);
-  const overdueShown = block === "overdue" || extra === "overdue";
   return {
     block,
-    extra,
+    extra: addedBlockOf(block, permissions),
     tasks: block === "tasks" && has("tasks.complete"),
     tracker: has("tracker.read"),
-    measures: has("insights.read"),
-    /** The twelve-week trend goes with the overdue block, for whoever reads the insights. */
-    trend: overdueShown && has("insights.read"),
     create: has("orders.create"),
     /**
      * The server runs the checks for whoever manages settings, and that
-     * permission is what shows the business rules, so the health stands beside them.
+     * permission is what shows the business rules, so the health stands over them.
      */
     health: block === "rules",
   };

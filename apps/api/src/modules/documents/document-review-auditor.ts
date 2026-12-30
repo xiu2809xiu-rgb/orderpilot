@@ -48,6 +48,11 @@ const SAMPLED: ReadonlySet<ReviewRefusalCode> = new Set<ReviewRefusalCode>([
   // A person's own mistakes about a type (A-1): the page that sent them is out of date or never offered the choice.
   "must_be_chosen",
   "type_left",
+  // Who a proforma invoice asks to be paid (#633): a page out of date, or an answer to mend. "made_out_to_us" is
+  // left out on purpose: that one says a vendor's paper is our own, so every press leaves a row.
+  "payee_left",
+  "detail_printed",
+  "detail_not_read",
   // not_read_as_type is left out on purpose: it is also reached by a direct call or a stale page, so every press leaves a row (ADR 0096).
 ]);
 
@@ -59,6 +64,8 @@ export type ReviewRoute =
   | "confirm"
   | "reopen"
   | "type.review"
+  | "payee.read"
+  | "payee.review"
   // The order path reads a confirmed customer PO through the same gate (P-55).
   | "order.source";
 
@@ -243,6 +250,11 @@ export class DocumentReviewAuditor {
       readonly documentType: ClassifiedDocumentType;
       /** The type the fields were read as, or null when none were confirmed (a type no reader reads yet). */
       readonly readAs: ReadableDocumentType | null;
+      /** The vendor whose paper it is, and how its bank details compared (#633). Null for every other document. */
+      readonly payee: {
+        readonly vendorNo: string;
+        readonly check: string;
+      } | null;
     },
     request: DocumentRequest,
   ): Promise<void> {
@@ -257,6 +269,8 @@ export class DocumentReviewAuditor {
         confirmedAsRead: facts.confirmedAsRead,
         documentType: facts.documentType,
         readAs: facts.readAs ?? "none",
+        vendorNo: facts.payee?.vendorNo ?? "none",
+        bankCheck: facts.payee?.check ?? "none",
         documentVersion: facts.documentVersion,
         demoSession: actor.demo,
       },

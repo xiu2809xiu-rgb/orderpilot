@@ -7,8 +7,8 @@ flowchart LR
   subgraph core["Docker Compose, project orderpilot"]
     direction LR
     web["web<br/>nginx serving the React app<br/>port 8080, proxies /api"]
-    api["api<br/>NestJS<br/>also runs the document read jobs and the sweep, ADR 0042"]
-    worker["worker<br/>same image as api<br/>heartbeat to Redis, consumes no queue until P-15"]
+    api["api<br/>NestJS<br/>answers every request, and tells open pages what changed"]
+    worker["worker<br/>same image as api<br/>reads documents, sends reminders, hands out events, ADR 0111"]
     migrate["migrate<br/>one shot: Prisma migrations and seed"]
     pg[("PostgreSQL 18 with pgvector and pg_trgm<br/>data and the audit chain")]
     redis[("Redis 8 with BullMQ<br/>queues, append-only file")]
@@ -18,7 +18,7 @@ flowchart LR
 
   subgraph mocks["profile: mocks"]
     direction TB
-    mockbc["mock-business-central<br/>API v2.0 mock, OAuth stub<br/>read by the api when MASTER_DATA_SOURCE=business-central"]
+    mockbc["mock-business-central<br/>API v2.0 mock, OAuth stub<br/>read by api and worker when MASTER_DATA_SOURCE=business-central"]
     mocktpl["mock-template<br/>the template every mock starts from"]
   end
 
@@ -26,7 +26,7 @@ flowchart LR
     lgtm["otel-lgtm<br/>Grafana, traces, metrics, logs"]
   end
 
-  ai["AI providers<br/>Mock AI inside api by default<br/>real providers over HTTPS, optional"]
+  ai["AI providers<br/>Mock AI inside api and worker by default<br/>real providers over HTTPS, optional"]
 
   user -->|"HTTPS, cookie session"| web
   web -->|"HTTP /api/v1"| api
@@ -34,10 +34,13 @@ flowchart LR
   api -->|"BullMQ jobs"| redis
   api -->|"S3 API"| minio
   api -->|"LlmGateway"| ai
-  worker -->|"heartbeat"| redis
+  worker -->|"takes the jobs, and a heartbeat"| redis
+  worker -->|"SQL through Prisma"| pg
+  worker -->|"S3 API"| minio
+  worker -->|"LlmGateway"| ai
   migrate -->|"SQL, before api starts"| pg
-  api -.->|"SMTP, no mail sender yet"| mailpit
-  api -.->|"the Business Central adapter: HTTP, OAuth, read only; off by default"| mockbc
+  api -.->|"SMTP, what a person sends"| mailpit
+  api -.->|"the Business Central adapter: HTTP, OAuth; off by default"| mockbc
   api -.->|"OTLP when configured"| lgtm
   mocktpl ~~~ mockbc
 

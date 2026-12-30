@@ -5,6 +5,25 @@ import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig(
   // Written by Playwright on every run.
-  globalIgnores([".auth/", "playwright-report/", "test-results/"]),
+  globalIgnores([
+    ".auth/",
+    "pictures-out/",
+    "playwright-report/",
+    "test-results/",
+  ]),
   orderpilot({ tsconfigRootDir: import.meta.dirname }),
+  {
+    name: "orderpilot/one-axe",
+    ignores: ["src/axe.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          name: "@axe-core/playwright",
+          message:
+            "Use checkPage or expectNoAxeFaults from src/index.ts: axe alone says nothing of the words that it could not judge.",
+        },
+      ],
+    },
+  },
 );

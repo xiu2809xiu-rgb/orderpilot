@@ -29,6 +29,7 @@ export function useAdminNotices(enabled: boolean) {
   return useQuery({
     queryKey: ADMIN_NOTICES_KEY,
     queryFn: ({ signal }) => fetchNotices(signal),
+    meta: { address: "/governance/notices", whenChanged: "at once" },
     enabled,
   });
 }

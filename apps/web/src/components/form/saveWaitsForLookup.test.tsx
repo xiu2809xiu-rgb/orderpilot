@@ -101,7 +101,7 @@ describe("a save pressed while a lookup is still answering", () => {
     await user.click(saveButton());
     await pause(20);
     expect(onSave).not.toHaveBeenCalled();
-    expect(saveButton()).toHaveTextContent("Saving...");
+    expect(saveButton()).toHaveAttribute("aria-busy", "true");
     expect(saveButton()).toHaveAttribute("aria-disabled", "true");
 
     await answer(live("dune"), [DUNEFALL]);
@@ -110,7 +110,7 @@ describe("a save pressed while a lookup is still answering", () => {
     });
     expect(onSave.mock.calls[0]).toEqual(DUNEFALL_SENT);
     await waitFor(() => {
-      expect(saveButton()).toHaveTextContent("Save");
+      expect(saveButton()).not.toHaveAttribute("aria-busy");
     });
     expect(onSave).toHaveBeenCalledTimes(1);
     // The sent values, record included, are the form's clean state: a snapshot
@@ -156,7 +156,7 @@ describe("a save pressed while a lookup is still answering", () => {
     expect(screen.getByText(NOT_CHOSEN)).toBeVisible();
     expect(box).toHaveAttribute("aria-invalid", "true");
     expect(box).toHaveFocus();
-    expect(saveButton()).toHaveTextContent("Save");
+    expect(saveButton()).not.toHaveAttribute("aria-busy");
   });
 
   it("two presses while it waits make one save", async () => {
@@ -181,7 +181,7 @@ describe("a save pressed while a lookup is still answering", () => {
     await user.click(saveButton());
     expect(onSave).not.toHaveBeenCalled();
     // Held, not run: the button says it is saving.
-    expect(saveButton()).toHaveTextContent("Saving...");
+    expect(saveButton()).toHaveAttribute("aria-busy", "true");
 
     // Not user.type: that clicks the box first and would put focus there
     // whether or not the save ran. Focus is on Save until a save fails.
@@ -192,7 +192,7 @@ describe("a save pressed while a lookup is still answering", () => {
     // Well inside the limit: typing ended the wait, not the clock.
     await waitFor(
       () => {
-        expect(saveButton()).toHaveTextContent("Save");
+        expect(saveButton()).not.toHaveAttribute("aria-busy");
       },
       { timeout: 1500 },
     );
@@ -212,11 +212,11 @@ describe("a save pressed while a lookup is still answering", () => {
         await vi.advanceTimersByTimeAsync(LOOKUP_WAIT_LIMIT_MS - 100);
       });
       expect(onSave).not.toHaveBeenCalled();
-      expect(saveButton()).toHaveTextContent("Saving...");
+      expect(saveButton()).toHaveAttribute("aria-busy", "true");
       await act(async () => {
         await vi.advanceTimersByTimeAsync(200);
       });
-      expect(saveButton()).toHaveTextContent("Save");
+      expect(saveButton()).not.toHaveAttribute("aria-busy");
     } finally {
       vi.useRealTimers();
     }

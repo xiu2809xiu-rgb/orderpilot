@@ -19,6 +19,15 @@ function block(selector: string): string {
   return css.slice(start, css.indexOf("}", start));
 }
 
+describe("the dots of a state", () => {
+  it("lie behind the words, inside the panel's own layer", () => {
+    // They are placed (absolute), so without a layer of their own below the
+    // words they are painted over them.
+    expect(block(".st-panel > svg")).toContain("z-index: -1");
+    expect(block(".st-panel")).toContain("isolation: isolate");
+  });
+});
+
 describe("the failure panel reads left to right", () => {
   it("aligns the heading and the words to the left", () => {
     const rule = block(FAILURE);

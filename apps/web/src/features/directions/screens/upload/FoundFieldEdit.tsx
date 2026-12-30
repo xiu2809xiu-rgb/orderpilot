@@ -7,12 +7,20 @@ import { useEffect, useId, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
+import { ProgressButton } from "@/components/common/ProgressButton";
+import { UnsentText } from "@/components/form/UnsentText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { FoundField } from "./foundFields";
 import type { Outcome } from "./useFieldReview";
-import { labelOf, midSentence } from "./reviewState";
+import {
+  labelOf,
+  midSentence,
+  saveId,
+  whileRunning,
+  type Running,
+} from "./reviewState";
 
 /**
  * Where an edit starts. A field read from hidden or instruction-like text that
@@ -32,7 +40,7 @@ export const editStart = (field: FoundField) =>
  */
 export function FoundFieldEdit({
   field,
-  busy,
+  running,
   refused,
   words,
   onSave,
@@ -40,7 +48,7 @@ export function FoundFieldEdit({
   onTyping,
 }: {
   field: FoundField;
-  busy: boolean;
+  running: Running;
   /** True while the server's refusal of this field's last save is shown. */
   refused: boolean;
   /** The refusal's words, drawn by the parent so they are one element. */
@@ -80,7 +88,7 @@ export function FoundFieldEdit({
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      if (!busy) onCancel();
+      if (running === null) onCancel();
     } else if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       void save();
@@ -110,6 +118,7 @@ export function FoundFieldEdit({
       }}
       className="flex flex-col gap-1.5"
     >
+      <UnsentText holds={form.formState.isDirty} />
       <label htmlFor={inputId} className="fs-14 font-medium">
         {t("found.edit.label", { label })}
       </label>
@@ -132,22 +141,22 @@ export function FoundFieldEdit({
         words(errorId)
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button
+        <ProgressButton
           type="submit"
           size="sm"
           variant="outline"
-          disabled={busy}
+          {...whileRunning(running, saveId(field))}
           aria-label={t("found.act.saveLabel", { label })}
           className="pointer-coarse:h-11"
         >
           {t("found.act.save")}
-        </Button>
+        </ProgressButton>
         <Button
           type="button"
           size="sm"
           variant="ghost"
           // A save in flight cannot be taken back, and its refusal needs this form to land on.
-          disabled={busy}
+          disabled={running !== null}
           aria-label={t("found.act.cancelLabel", { label })}
           onClick={onCancel}
           className="pointer-coarse:h-11"

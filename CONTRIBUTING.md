@@ -65,7 +65,7 @@ It stops at the first step that fails, says which one, and says what to do. The 
 pnpm dev
 ```
 
-This runs the API and the web app together and restarts the API when you save a file. Leave the terminal open. When you see `Nest application successfully started` and a Vite line with a local address, open:
+This runs the API and the web app together and restarts the API when you save a file. The API also does the background jobs here, such as reading a document. In Docker the worker does them. Leave the terminal open. When you see `Nest application successfully started` and a Vite line with a local address, open:
 
 - the web app, <http://localhost:5173>;
 - the API's health check, <http://localhost:3000/health/ready> (database, Redis and storage should say `up`), and its Swagger page, <http://localhost:3000/api/docs>;
@@ -77,7 +77,7 @@ To run the built API instead: `pnpm --filter @orderpilot/api build`, then `pnpm 
 
 ### 6. Sign in
 
-`.env.example` sets `DEMO_MODE=true`, so the sign-in page shows one button per role, nine in all, with no password. Choose a role to sign in; sign out is in the user menu. `APP_ENV=production` refuses `DEMO_MODE=true`, so a production setting cannot keep it by mistake. To sign in with a password instead, use `system.admin@example.test` (or another role's address, such as `approver@example.test`) and `DEMO_PASSWORD` from `.env`.
+`.env.example` sets `DEMO_MODE=true`, so the sign-in page shows one button per role, nine in all, with no password. Choose a role to sign in; sign out is in the user menu. `APP_ENV=production` refuses `DEMO_MODE=true`, so a production setting cannot keep it by mistake. To sign in with a password instead, use `system.admin@example.test` (or another role's address, such as `approver@example.test`) and `DEMO_PASSWORD` from `.env`. Changing the roles and permissions needs that: a demo button only shows them ([ADR 0125](docs/adr/0125-a-demo-sign-in-sees-the-roles-and-never-changes-them.md)).
 
 ### 7. Check that everything passes
 
@@ -115,6 +115,7 @@ It asks which provider (`gemini`, the default, `groq` or `anthropic`), then the 
 - **It sends nothing anywhere.** The key is checked by the gateway, not by this command: restart the API (Ctrl+C on `pnpm dev`, then start it again), sign in as System admin and send the probe request in `apps/api/requests/ai.http`. The answer says `ok`, `error` or `timeout` with a reason code, and never a key.
 - **Where it can be overruled.** A variable set in your shell wins over the file, and `apps/api/.env`, if you have one, is read before the root `.env`. The command says so when it sees either.
 - **Only synthetic data may be sent to a real provider,** and a free tier may keep what it is sent.
+- **Before a real one goes live, Spark has to pass its test questions with it.** `pnpm eval:spark` asks them ([how](docs/ai/eval-runbook.md#sparks-test-questions)). It costs money, so ask Richie first.
 
 ### Change a port
 
@@ -170,7 +171,7 @@ pnpm --filter @orderpilot/web test       # component and unit tests
 - **Ports:** `WEB_PORT` (default 5173) and `API_PORT` (default 3000) are in [`.env.example`](.env.example). Vite reads only those two names from the root `.env`.
 - **Demo sign-in:** with `DEMO_MODE=true` (the default in `.env.example`), the login page lists the nine roles. Without the API running, the page loads but cannot sign in.
 - **Where things are:** each area's screens go in `apps/web/src/features/<feature>/`; the shell, router and guards are in `src/app/`; text is in `src/locales/en/`. [ADR 0013](docs/adr/0013-the-web-stack.md) explains the layout.
-- **Screenshots** for a pull request come from `apps/web/scripts/screenshots.mjs`, which still needs Playwright installed outside the repository (the top of the file says how). Moving it onto `apps/e2e` is in the backlog (P-79).
+- **Pictures** for a pull request come from a Docker build of your branch: [Take the pictures of a screen](#take-the-pictures-of-a-screen). `apps/web/scripts/screenshots.mjs` is the older way, from fixtures, and P-79 settles what becomes of it.
 
 ### The full stack in Docker
 
@@ -180,7 +181,7 @@ pnpm --filter @orderpilot/web test       # component and unit tests
 - `pnpm stack:smoke` checks the running stack as a browser would: the security headers, the SPA fallback, caching, the proxy and a demo sign-in.
 - It shares the stores with `pnpm dev`, and none of its ports clash, so both can run at once.
 - The mock services start only when asked: `docker compose --profile mocks up -d --build mock-template mock-business-central`.
-- Screenshots for a pull request come from this stack (CLAUDE.md, rule 3).
+- Pictures for a pull request come from this stack (CLAUDE.md, rule 3), on GitHub or here: [Take the pictures of a screen](#take-the-pictures-of-a-screen).
 
 ### Run the end-to-end tests
 
@@ -196,6 +197,26 @@ pnpm e2e
 - `E2E_BASE_URL=http://localhost:5173 pnpm e2e` runs them against `pnpm dev` or any other stack instead.
 - `pnpm e2e -- -g "Auditor"` runs only the tests whose title matches. `pnpm --filter @orderpilot/e2e e2e:report` opens the last report.
 - Never run them against the live demo: they sign in as every role and leave audit events.
+
+### Take the pictures of a screen
+
+A UI change shows pictures in light and dark from a Docker build of its branch. GitHub can take them, so your laptop does not have to build the stack ([ADR 0107](docs/adr/0107-the-pictures-of-a-branch-are-taken-on-github.md)).
+
+1. Add a set: `apps/e2e/pictures/<set>.pictures.ts`. Copy `connectors.pictures.ts`: sign in, open the page, say with `expect` what must be on the screen, then `await picture("a-name")`. Each set is taken in light and in dark. The page scrolls in a panel of its own, so give a long page a taller `viewport`. To show a small part large, give the test a `deviceScaleFactor` of 3 and pass the part as well: `await picture("a-name", part)`. For a phone, set `hasTouch` and `isMobile` beside its size: a phone's scroll bar takes no room.
+2. Push the branch and start the workflow on it, with `source=business-central` for the mock of Business Central. An older branch needs `main` merged in first, so that it holds the workflow:
+
+   ```sh
+   gh workflow run pictures.yml --ref <your branch> -f set=<set> -f source=synthetic
+   gh run list --workflow pictures.yml --limit 1
+   ```
+
+3. When the run is done, fetch the pictures into a folder outside the repository, look at each one, and copy those the pull request shows into `docs/design/screenshots/<area>/`. Give the name: without it `gh` also tries Docker's build record, which it cannot unpack.
+
+   ```sh
+   gh run download <run id> --name pictures-<set>-<source> --dir <folder>
+   ```
+
+Against a stack that is up on this machine, `pnpm --filter @orderpilot/e2e pictures <set>` takes the same set into `apps/e2e/pictures-out/`, which Git ignores. Set `PICTURE_SOURCE=business-central` too when that stack reads the mock, so the files are named for it.
 
 ### Trying a client sample
 
@@ -264,7 +285,7 @@ If a hook stops you, it says why and what to do. When it refuses a push to `main
 
 **The sign-in page has no role buttons.** `DEMO_MODE` is not `true` in your `.env`. A `.env` copied before 1 November 2026 has `DEMO_MODE=false`. Set it to `true` and restart `pnpm dev`.
 
-**The web app says 502 on sign-in.** The API is not answering: it is starting, it stopped, or `API_PORT` in `.env` is not the port the API listens on. Look at the `pnpm dev` output for `Nest application successfully started`, or for the error that stopped it.
+**The web app says 502 on sign-in, or "OrderPilot cannot be reached".** Somebody who was signed in already sees the second. The API is not answering: it is starting, it stopped, or `API_PORT` in `.env` is not the port the API listens on. Look at the `pnpm dev` output for `Nest application successfully started`, or for the error that stopped it.
 
 **The API restarts when you have changed nothing (Windows).** It should not any more. Windows can report a file as changed when it is only read, and `node --watch` restarted the API every time it loaded a module. `pnpm dev` restarts the API only when a built file was really rewritten, and it prints which one. If you still see restarts with no edit, copy the lines that say why into the issue.
 
@@ -282,7 +303,7 @@ If a hook stops you, it says why and what to do. When it refuses a push to `main
 
 **The first `docker compose up` takes minutes.** It compiles MinIO from its source once. Later starts use the cached image.
 
-**Start again from nothing.** `docker compose down` stops and removes the containers and keeps your data. Removing the data too (`docker compose down -v`) deletes the volumes: ask first, and know that it cannot be undone. After a change to the synthetic data, an old database keeps the rows of the old set, because the seed never overwrites a row that exists: start from a fresh database to see the new data.
+**Start again from nothing.** `docker compose down` stops and removes the containers and keeps your data. Removing the data too (`docker compose down -v`) deletes the volumes: ask first, and know that it cannot be undone. After a change to the synthetic data, an old database keeps the rows of the old set, because the seed never overwrites a row that exists: start from a fresh database to see the new data. The live demo does that by itself every night.
 
 ## Workflow
 
@@ -341,14 +362,18 @@ If something destructive or irreversible seems necessary, ask Richie first.
    | A time, a copyable id                            | `RelativeTime`, `CopyButton`                                                                            |
    | The change history under a detail page           | `OperationLog` (rows as props), or `EntityOperationLog` to fill it from the audit trail (F-2)           |
    | An amount, a list's main button, a message       | `Money`, `PageHeader`'s `primaryAction`, `toast.done` / `toast.failed`                                  |
+   | A button that stores, sends or checks something  | `ProgressButton` with `progress`: a ring while it works (`useProgress` adds a tick at the end)          |
+   | A step that nothing in the app can take back     | `HoldButton` ("Hold to void order"): held for a second, or pressed twice. Never for an everyday step    |
+   | A wait that is long enough to ask how far it is  | `WorkBar` on the page; `startWork(label)` for work that goes on without its page. Never on a timer      |
+   | A button that leaves the page with its step      | `useKeepFocus(heading)` on its card: the title takes the keyboard's place when the button goes          |
    | A loading shape, or something to run from Ctrl+K | `ListPageSkeleton`, `TableSkeleton`, `PageHeaderSkeleton`, `SectionCardSkeleton`; `registerAction`      |
 
    **Lists, keys, actions and toasts.** Every screen gets these without extra work; use them the same way.
 
    - **Column kinds.** Give each `DataTable` column a `kind`: `"text"` (the default), `"number"`, `"money"` or `"date"`. Number and money columns sit on the right in tabular figures; every cell stays on one line, so rows are 36 to 40 px, unless the column says `wrap: true` (use it only for long text such as a summary). Show amounts with `<Money value="12340" />` from the decimal string, never a float: it prints `USD 12,340.00`. Dates go through `formatDay` from `@/lib/format` ("2 Nov 2026"). The heading stays at the top of the table's own scroll area, and the first column stays in view on a phone, so a table never makes the page scroll sideways.
    - **Primary action and keys.** A list declares its one primary action in its header: `<PageHeader title={t("title")} total={total} primaryAction={{ label: t("new"), icon: Upload, onRun: openUpload }} />`. It becomes the button on the right, shows a small `N` label, and the N key runs it. The common table's search box takes the `/` key by itself. Neither key fires while someone types in a field, holds Ctrl, Alt or Command, or has a dialog open. A page with no record to start passes no `primaryAction`. An empty list offers that action as its next step, so give `empty.action` only when the next step is something else.
-   - **Loading and empty.** A page's loading shape matches its final layout: `PageHeaderSkeleton`, `SectionCardSkeleton` and the table's own placeholder rows (same columns, same row height). An empty list is a compact strip that names the next action: pass `action`, or `onRetry` to `EmptyState`, or words that say what to do. Never draw a large empty card.
-   - **Ctrl+K actions.** A feature adds an action to the palette with one call in its `index.ts`: `registerAction({ id: "documents.upload", label: "palette.uploadPo", namespace: "documents", icon: Plus, keywords: ["purchase order", "new"], permission: "documents.upload", run: ({ navigate }) => navigate("/documents?upload=1") })`. `label` is an i18n key in `namespace` (default `common`). The palette lists the actions the session's permissions allow above the places to go. `actionsForRole(role)` reads the actions a role holds by default, for its quick actions on the home page.
+   - **Loading and empty.** A page's loading shape matches its final layout: `PageHeaderSkeleton`, `SectionCardSkeleton` and the table's own placeholder rows (same columns, same row height). Nothing that a person can read may move when the records come ([ADR 0123](docs/adr/0123-a-page-waits-in-its-own-shape-and-its-blocks-melt-into-the-words.md)): say at once what the app knows, give `PageHeader` its `waiting` until the numbers are there, and put `dx-late` on a part whose place is not known yet. A page asks for the word files of all the parts it is built from in one `useTranslation([...])` in its own file, or the whole page goes away while one of them is fetched; `app/pageWords.test.ts` names what is missing. Only a part with a `Suspense` of its own may ask for its own later. Add a new page to the list in `apps/e2e/tests/page-fills.spec.ts`. The blocks melt into the words by themselves. An empty list is a compact strip that names the next action: pass `action`, or `onRetry` to `EmptyState`, or words that say what to do. Never draw a large empty card.
+   - **Ctrl+K actions.** A feature adds an action to the palette with one call in its `index.ts`: `registerAction({ id: "documents.upload", label: "palette.uploadPo", namespace: "documents", icon: Plus, keywords: ["purchase order", "new"], permission: "documents.upload", run: ({ navigate }) => navigate("/documents?upload=1") })`. `label` is an i18n key in `namespace` (default `common`). The palette lists the actions the session's permissions allow above the places to go.
    - **Toasts.** Every action ends with a toast: `toast.done(t("approved", { ref }), { undo })` when it worked, `toast.failed(t("notSaved"))` when it did not. Pass `undo` (a function that reverses the action) only where the action can really be undone; the toast then shows Undo, and undoing ends with its own "Undone" message. Words are yours, already translated. The `Toaster` in the shell shows and announces it; a toast never takes focus.
 
    Their text lives in the `components` namespace; your own goes in your area's namespace. If one is missing something, extend it there with a test. Do not copy it into your area. To show the operation log under a record, write its audit events with the record's type and id, then add `<EntityOperationLog entityType="Order" entityId={order.id} />` from `@/features/audit/EntityOperationLog` (steps in [area 4's guide](docs/team/area-4-controls-security-and-monitoring.md#how-another-area-feeds-the-operation-log)).
@@ -359,7 +384,7 @@ If something destructive or irreversible seems necessary, ask Richie first.
    - React Bits (free, `@react-bits`);
    - ReUI's free components, only if they install without the licence key.
 
-   Their licences need a private repository, which this is since 5 Nov 2026, and they need Richie's keys. P-22 sets them up; after that, adding a Pro component goes through Richie.
+   The Pro kits' licences forbid publishing their source, and this repository is public ([ADR 0083](docs/adr/0083-the-repository-is-public-again.md)), so no Pro source goes into it. Anything to do with a Pro kit goes through Richie.
 
 3. **Add it from `apps/web`,** with the shadcn CLI for a registry item, for example `npx shadcn@latest add tabs` (not `pnpm dlx`, which pnpm's trust policy refuses; see [ADR 0013](docs/adr/0013-the-web-stack.md)). The CLI writes the component into `src/components/ui` and imports `cn` from `cn`, a different package: change that import to `@/lib/utils` and remove the `cn` dependency it added. The component becomes code in this repository, so nobody needs a key to run or build it.
 4. **Pin what it brings.** Registry items can declare caret ranges. Re-pin every new dependency to an exact version, and respect the 7-day release-age rule in `pnpm-workspace.yaml` ([ADR 0003](docs/adr/0003-pnpm-monorepo.md)).
@@ -431,11 +456,11 @@ useSaveShortcut(form, save);
 - **A lookup** takes a `search(query, signal)` that returns `{ number, name, detail? }` records and stops when `signal` aborts. It holds `{ number, name }` or null; send the number. Use `requiredLookup(message)` in the schema. Its keys are those of Microsoft Dynamics 365 Business Central: type a number and press Enter or Tab and the record is picked once the search has answered; the arrows only ever move through the results of the text as it stands. `onPick(option)` gives the page the whole record, for a unit price or the stock on hand. The list is a popover, so a grid cell cannot clip it.
 - **Errors: one line.** Save through `useFormSave` and every error lands for you: each `details` entry on its field in the server's words (`lines.0.quantity` included), the highest one focused, and the rest, a 409, a 403 or a 500, at the top with the trace id. A rule the schema refuses where no field shows it (a list that needs a line) goes to the same place, so Save never seems to do nothing. A path under a lookup (`customer.number`) lands on the lookup. Where the API's names differ from the form's, pass `serverPaths`: `{ customerNo: "customer", "lines.*.itemNo": "lines.*.item" }`. Outside `useFormSave`, call `applyServerError(error, form, map)` in your `catch`.
 - **Drafts.** `useDraft(key, form, { exclude, rowKey })` keeps unsaved changes in this browser for this viewer and this record. Put the record's number in the key, and list every field that can be masked in `exclude`, with `*` for every row. A row's left-out fields come back only from the row with the same `rowKey` field (`id` by default), never by position, so give rows a stable id; a row with none comes back with those fields empty. Mount the form once its record has loaded. A draft goes on save, on Discard and on sign-out, and stays when the session expires. Drafts older than seven days are dropped, whoever's they are. After a save the form is clean again, but anything typed while it ran stays unsaved. Signing out removes drafts only for the tab where it happens: another tab left open can write one again, since tabs share no session signal yet.
-- **Leaving and keys.** `FormShell` asks before a route change or a tab close while the form has unsaved changes; pass `leaveGuard={false}` for a form that keeps nothing, such as a filter. Signing out over a form with changes asks too, and says they will be deleted. The prompt opens on Keep editing, and focus returns to the field. Enter never submits. Ctrl+S or Command+S saves through `useSaveShortcut`, from inside a field too. Save is refused until something has changed: pass `allowClean` for a form that its defaults fill in, such as an SPR raised from a shortage line, and `blockedReason` when the person cannot save yet, in their words. **Pass the same two options to `SaveButton` and to `useSaveShortcut`**, and the button and the key always agree.
+- **Leaving and keys.** `FormShell` asks before a route change or a tab close while the form has unsaved changes; pass `leaveGuard={false}` for a form that keeps nothing, such as a filter. Signing out over a form with changes asks too, and says they will be deleted. So does a page that shows a newer version of its record. A small form outside the kit, with a state of its own, gets the same questions from `<UnsentText holds={...} />` inside it: true while it holds something that was not sent. The prompt opens on Keep editing, and focus returns to the field. Enter never submits. Ctrl+S or Command+S saves through `useSaveShortcut`, from inside a field too. Save is refused until something has changed: pass `allowClean` for a form that its defaults fill in, such as an SPR raised from a shortage line, and `blockedReason` when the person cannot save yet, in their words. **Pass the same two options to `SaveButton` and to `useSaveShortcut`**, and the button and the key always agree.
 
 ## Building a list
 
-Every list is a `ListPage` from `@/components/list-page`. Never hand-roll a toolbar, a filter select or a table around `DataTable`. `/gallery` shows one with its filters, actions, reason dialog, Export and Print.
+Every list is a `ListPage` from `@/components/list-page`. Never hand-roll a toolbar, a filter select or a table around `DataTable`. `/gallery` shows one with its filters, actions, reason dialog, Export and Print. A form takes `SelectField` or `LookupField`. For a choice anywhere else take `SelectMenu` from `@/components/common/SelectMenu`, or `SearchMenu` from the file beside it when the list is too long to scan. Lint refuses the browser's own `<select>` ([ADR 0118](docs/adr/0118-every-dropdown-is-one-of-our-own-two-menus.md)).
 
 ```tsx
 const [query, setQuery] = useUrlQuery(URL_FILTERS, { pageSize: 25 });
@@ -456,17 +481,18 @@ const list = useMasterDataItems(params, {
   list={list}
   filters={filters}
   actions={actions}
-  exportOptions={{ fileName: "items", loadRows }}
+  loadPage={(page) => call({ ...params, page, pageSize: 200 })}
+  exportOptions={{ fileName: "items" }}
 />;
 ```
 
-- **The address.** `useUrlQuery(spec)` keeps search, filters, page, sort and page size in the URL and reads them back on a reload. `spec` is a constant: each filter with the values it allows, or `null` for any text (or a plain list of names). A value the API would refuse falls back to the default. `apiParams` turns the query into the call's parameters, and `allPages` fetches every page for an export.
+- **The address.** `useUrlQuery(spec)` keeps search, filters, page, sort and page size in the URL and reads them back on a reload. `spec` is a constant: each filter with the values it allows, or `null` for any text (or a plain list of names). A value the API would refuse falls back to the default. `apiParams` turns the query into the call's parameters.
 - **Filters** are declared: `{ id, label, kind, allLabel, options, more }`. Keep the three or four that matter in the bar and mark the rest `more: true`. A `kind: "toggle"` is a yes/no switch, `"lookup"` is a select with a search box for a long list (the value is the Business Central number), and `"range"` is two dates kept as `idFrom` and `idTo`: spread `rangeSpec(id)` into the spec. Every filter id must be in the `useUrlQuery` spec; development throws if one is missing. Applied filters show as chips with Clear all. Give options plain labels, never raw codes.
 - **Actions** are declared too: `{ id, kind, label, icon, permission, needs, onRun }`. The kinds are `new`, `edit`, `void`, `disable`, `batch`, `import`, `export` and `print`, and the bar always draws them in that order. An action is drawn only if the role holds its `permission`, so a screen never shows a button the role cannot use (the server still refuses it). `new` is the one primary button and the N key runs it. The kinds also include `view` and `copy`, which only a row menu offers. An action that needs a selection is blocked with its reason until a row is ticked: the template draws the checkboxes, the count and Clear selection itself, and runs a batch action on the ticked rows. `enabledFor(rows)` returns a reason when the selected rows cannot take it (only SPRs waiting for approval can be approved), so the rule is declared, not hidden in `onRun`. Export and Print are done for you from `exportOptions`.
 - **Void and Disable** take `reasoned: { title, confirmLabel, doneMessage, run }`. The template asks for a required reason in one dialog, shows the server's words under the field, and ends with a toast.
 - **A status** on a list is `<StatusChip family="waiting">{t("...")}</StatusChip>`. The family is draft, waiting, ready, blocked or done (or none, for neutral); the word is yours. Never list status codes in the web app.
 - **The grid.** Checkboxes appear when an action needs rows or the screen asks for the operation log. The row menu (View, Edit, Copy, Void or Disable) shows the actions the screen declares and the role may use, for that row only. A feature adds an item to every list's row menu once with `registerRowMenuItem` (My work does this in P-57). Saved views keep the search, filters, sort and columns for each person in their browser, and Columns shows, hides and orders them.
-- **Print and the log.** Print streams a long list into a frame of its own a page at a time, so declare `loadPage={(page) => call({ ...params, page, pageSize: 200 })}` for a list that can be long. `operationLog={{ entityType, entityId }}` draws the ticked record's log at the foot: who, when and what, never a value or an IP address ([ADR 0043](docs/adr/0043-the-list-grid-saved-views-and-a-record-scoped-log.md)). The kinds of record are `OPERATION_LOG_READERS` in `packages/shared`.
+- **Export, Print and the log.** Both take every row that the filters show, a page at a time through `loadPage`, and the corner of the page says how many are in. Without `loadPage`, or a `loadRows` in `exportOptions`, they hold the rows on screen. Print streams them into a frame of its own. `operationLog={{ entityType, entityId }}` draws the ticked record's log at the foot: who, when and what, never a value or an IP address ([ADR 0043](docs/adr/0043-the-list-grid-saved-views-and-a-record-scoped-log.md)). The kinds of record are `OPERATION_LOG_READERS` in `packages/shared`.
 
 ## Building a lines grid
 
@@ -604,6 +630,7 @@ Import everything from `../src/index.js`, never from `@playwright/test`: its `te
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `signInAs(page, role)`                      | A real session as that role's demo persona, signed in once per run and reused. `{ fresh: true }` signs in anew, for a test that signs out                                        |
 | `checkPage(page)`                           | Fails on console errors, CSP violations, 5xx answers, a 403 from the API, "Planned" and other developer text, sideways scroll at 1440 and 390 wide, and axe WCAG 2.2 AA problems |
+| `expectNoAxeFaults(page, inside)`           | Runs axe on the open page, and every word in `inside` has to be judged. A third value rests the pointer on something, and `{ menuOpen: true }` is for an open menu or dropdown   |
 | `expectNoButton(page, name)`                | No button with that accessible name, once the page has loaded                                                                                                                    |
 | `expectRefused(role, method, route, body?)` | Calls the API directly as that role, with its CSRF token, and expects a 403 `FORBIDDEN` envelope whose trace id is the request's                                                 |
 
@@ -638,7 +665,20 @@ test("the warehouse sees no New order button and is refused", async ({
 - Send `expectRefused` a body the route would accept, so the 403 cannot be a validation error.
 - Show in the same spec that the allowed role does see the button, or a misspelt name passes `expectNoButton` for the wrong reason.
 - Give each record a value of its own (a PO number with the test's name in it, say), because the tests run in parallel against one database and are run again.
+- axe "cannot judge" words, or "says nothing of the colour" of them: then nobody knows whether they can be read. Give them one plain colour to stand on. When a layer has to lie there, name it in `apps/e2e/src/clear-view.ts`, with the test that measures what it does to the words ([ADR 0034](docs/adr/0034-playwright-end-to-end-tests.md), decision 9).
+- axe finds `label-content-name-mismatch`: a name that you gave a control (`aria-label`) does not hold the words that it shows. Somebody who speaks to the computer says what they see, so the words have to stand in the name, in the same order. Put a space between the parts of a row, or they run together. Only a browser test finds this.
 - A new page that every role should open goes in `SMOKE_PAGES` (`apps/e2e/src/roles.ts`) and is then in the smoke test too.
+
+## The help guide
+
+Spark searches it and Settings shows it, under Help and words. Its pages are data in `packages/shared/src/help/topics/` ([ADR 0127](docs/adr/0127-the-help-guide-is-data-that-spark-and-settings-share.md)). They name what is on the screen letter by letter, between two pairs of stars, so they change with the screen.
+
+- **You rename, move or take away something that a page names:** change the page in the same pull request. `guideWords.test.ts` says which page names something that is in no word file any more, and `help-guide.spec.ts` which one names something that is not where the page says.
+- **You build something that people will ask about:** add a page to the file of its subject, how people may ask for it to `help-asked.ts`, and its walk to `apps/e2e/src/help-walks/`. The code does not compile until all three are there.
+- **Somebody asked, and the guide has the page and did not find it:** add their words to `help-asked.ts` under that page, spelled right.
+- **Write what is there today,** in short sentences and at most five steps. A number that a setting can change stands there only with a test that holds it (`apps/api/src/config/help-guide.test.ts`).
+
+To see what a page looks like, open Settings, then Help and words. To follow the pages of one role, bring the stack up and run `pnpm e2e -- -g "word for word: Warehouse"`.
 
 ## Using AI tools
 

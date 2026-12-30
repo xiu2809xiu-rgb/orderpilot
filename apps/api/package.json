@@ -19,6 +19,7 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:markers": "node scripts/prepare.mjs && tsc -p tsconfig.build.json && node dist/database/markers/record-migration-markers.js",
     "db:seed": "node scripts/prepare.mjs && tsc -p tsconfig.build.json && node dist/database/seed/seed.js",
+    "documents:refile": "node scripts/prepare.mjs && tsc -p tsconfig.build.json && node dist/modules/documents/refile-documents.js",
     "hand-over-submitted-orders": "node scripts/prepare.mjs && tsc -p tsconfig.build.json && node dist/modules/workflows/hand-over/run-hand-over.js",
     "two-step:reset": "node scripts/prepare.mjs && tsc -p tsconfig.build.json && node dist/users/operator/two-step-reset.js"
   },

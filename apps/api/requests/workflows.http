@@ -10,11 +10,16 @@
 ### The caller's own task inbox (a role with an inbox). Filter with ?overdue=true, ?priority=high or ?kind=CONFIRM_PAYMENT.
 GET {{baseUrl}}/api/v1/workflows/tasks?page=1&pageSize=25
 
+### Only the tasks of stored orders, which is what the menu counts. meta.samples says how many samples were left out. ?source=sample gives those.
+GET {{baseUrl}}/api/v1/workflows/tasks?source=stored&pageSize=1
+
 ### Another role's inbox. Needs workflows.inboxes.any (the Management approver; Management and Auditor still hold it until they retire).
 GET {{baseUrl}}/api/v1/workflows/inboxes/WAREHOUSE/tasks
 
-### Reminders, for the caller's role or another role's.
+### Reminders, for the caller's role or another role's. ?source=stored leaves the samples out: that is the number on the bell.
 GET {{baseUrl}}/api/v1/workflows/reminders
+###
+GET {{baseUrl}}/api/v1/workflows/reminders?source=stored&pageSize=5
 ###
 GET {{baseUrl}}/api/v1/workflows/inboxes/LOGISTICS/reminders
 
@@ -29,6 +34,8 @@ X-CSRF-Token: {{csrf}}
 { "paymentType": "prepayment", "amount": "1250.00", "currencyCode": "USD", "reference": "TT-0004", "paidOn": "2026-11-02" }
 
 ### An SPR with its suggested fields, the stock figures and the approver's setup.
+### Its unit cost and amount come as masked fields: shown to the roles that
+### see an item's cost, masked with their reason for everyone else (#382).
 GET {{baseUrl}}/api/v1/workflows/sprs/SPR-20261102-0001
 
 ### Approve or reject with a comment. Approver only. Its task leaves the inbox.
@@ -81,7 +88,7 @@ GET {{baseUrl}}/api/v1/workflows/document-config
 GET {{baseUrl}}/api/v1/workflows/tasks/handed-to-me?page=1&pageSize=25
 
 ### The reminders and escalations sent to the caller or their role. Real data.
-GET {{baseUrl}}/api/v1/workflows/reminders/for-me?page=1&pageSize=25
+GET {{baseUrl}}/api/v1/workflows/reminders/for-me?source=stored&page=1&pageSize=25
 
 ### The timing of each kind of task. Needs settings.manage.
 GET {{baseUrl}}/api/v1/workflows/sla-settings
@@ -117,3 +124,14 @@ Content-Type: application/json
 X-CSRF-Token: {{csrf}}
 
 { "reason": "The customer will not revise the PO." }
+
+### As Support, who reads SPRs and sees selling prices, an SPR's unit cost and
+### amount come masked with the price reason (#382). Sign in as the approver
+### again for the requests above.
+POST {{baseUrl}}/api/v1/auth/demo-login
+Content-Type: application/json
+
+{ "role": "SUPPORT" }
+
+###
+GET {{baseUrl}}/api/v1/workflows/sprs/SPR-20261102-0001

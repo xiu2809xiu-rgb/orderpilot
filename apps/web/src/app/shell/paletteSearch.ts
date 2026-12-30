@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { useOrdersList } from "@/lib/api/generated/endpoints/orders/orders";
 import {
   useMasterDataCustomers,
@@ -6,6 +5,7 @@ import {
   useMasterDataVendors,
 } from "@/lib/api/generated/endpoints/master-data/master-data";
 import { queryClient } from "@/lib/query";
+import { useSettledText } from "@/lib/useSettledText";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import {
   FETCHED_PER_GROUP,
@@ -21,21 +21,8 @@ import {
   type SearchKind,
 } from "./paletteRecords";
 
+/** A request goes out once typing has paused for this long. */
 export const DEBOUNCE_MS = 200;
-
-/** The value as it stood `ms` ago, so a request goes out once typing pauses. */
-function useSettled(value: string): string {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSettled(value);
-    }, DEBOUNCE_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [value]);
-  return settled;
-}
 
 export interface PaletteRecords {
   hits: Readonly<Record<SearchKind, RecordHit[]>>;
@@ -58,7 +45,7 @@ export interface PaletteRecords {
  */
 export function usePaletteRecords(query: string): PaletteRecords {
   const session = useSessionStore((state) => state.session);
-  const search = useSettled(query);
+  const search = useSettledText(query, DEBOUNCE_MS);
   const typed = query.length >= MIN_QUERY_LENGTH;
   const asked = typed && search.length >= MIN_QUERY_LENGTH;
   const may = (kind: SearchKind) =>

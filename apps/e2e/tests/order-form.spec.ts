@@ -17,6 +17,8 @@ import {
   expectNoButton,
   expectRefused,
   apiUrl,
+  holdButton,
+  holdDown,
   signInAs,
   test,
 } from "../src/index.js";
@@ -75,7 +77,9 @@ async function createOrder(page: Page, po: string): Promise<string> {
 async function voidDraft(page: Page, orderNo: string): Promise<void> {
   await page.getByRole("button", { name: "Void", exact: true }).click();
   await page.getByRole("textbox", { name: /Reason/ }).fill("E2E clean-up");
-  await page.getByRole("button", { name: "Void order" }).click();
+  await holdDown(
+    await holdButton(page.getByRole("dialog"), "Hold to void order"),
+  );
   await expect(page.getByText(`Order ${orderNo} voided`)).toBeVisible();
   // The draft is no longer a form: the route opens the order's page, which says what became of it.
   await expect(
@@ -534,7 +538,7 @@ test.describe("Submit an order", () => {
       expect(rows.map((row) => row.orderNo)).toContain(orderNo);
     });
 
-    await test.step("the orders list shows its stage and who holds it, and its peek says the same", async () => {
+    await test.step("the orders list shows its stage and who holds it, and its side panel says the same", async () => {
       await page.goto(`/orders?q=${orderNo}`);
       const row = page.getByRole("row", { name: new RegExp(orderNo) });
       await expect(row).toBeVisible();
@@ -545,21 +549,21 @@ test.describe("Submit an order", () => {
         row.getByLabel("The tracker has not answered for this order yet."),
       ).toBeVisible();
       await expect(row.getByText("No issues")).toHaveCount(0);
-      // The customer's cell opens the peek, as the orders spec does.
+      // The customer's cell opens the side panel, as the orders spec does.
       await row.getByRole("cell").nth(2).click();
       const peek = page.getByRole("dialog");
       await expect(peek.getByText(orderNo)).toBeVisible();
-      // The facts' words are the whole of their element. The tracker follows
-      // only the demo orders, so the journey points to the order's steps.
+      await expect(peek).toHaveAccessibleDescription(
+        "Waiting on Product manager",
+      );
       await expect(
         peek.getByText("Fields confirmed", { exact: true }),
       ).toBeVisible();
+      // The tracker follows only the demo orders: these steps are the workflow's own.
+      await expect(peek.getByRole("tab")).toHaveCount(9);
       await expect(
-        peek.getByText("Product manager", { exact: true }),
-      ).toBeVisible();
-      await expect(
-        peek.getByRole("link", { name: "See its steps" }),
-      ).toHaveAttribute("href", `/workflows/orders/${orderNo}`);
+        peek.getByRole("tab", { selected: true }),
+      ).toHaveAccessibleName("Step 2 of 9: Stock checked, Now");
       await page.keyboard.press("Escape");
       await expect(peek).toHaveCount(0);
     });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { profilePictureImagePath } from "./profile-picture-path.js";
 import {
   PICTURE_AI_STATUSES,
   PICTURE_CONCERNS,
@@ -12,7 +13,6 @@ import {
   pictureRejectRequestSchema,
   pictureRoutes,
   pictureTakeDownRequestSchema,
-  profilePictureImagePath,
 } from "./profile-pictures.js";
 
 function hasDuplicates(list: readonly string[]): boolean {

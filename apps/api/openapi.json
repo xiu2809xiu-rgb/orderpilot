@@ -370,6 +370,11 @@
                             "required": ["role", "displayName"],
                             "additionalProperties": false
                           }
+                        },
+                        "demoResetAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                         }
                       },
                       "required": ["demoMode", "demoRoles"],
@@ -1854,6 +1859,15 @@
               "type": "string",
               "enum": ["high", "normal", "low"]
             }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
+            }
           }
         ],
         "responses": {
@@ -2143,11 +2157,21 @@
                           "maximum": 9007199254740991
                         },
                         "mock": {
-                          "type": "boolean",
-                          "enum": [true]
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
-                      "required": ["page", "pageSize", "total", "mock"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -2158,7 +2182,7 @@
             }
           }
         },
-        "summary": "The caller's own task inbox (mock data)",
+        "summary": "The caller's own task inbox: the tasks of stored orders and of the samples, or one of the two (source)",
         "tags": ["Workflows"]
       }
     },
@@ -2721,6 +2745,15 @@
             }
           },
           {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
+            }
+          },
+          {
             "name": "role",
             "required": true,
             "in": "path",
@@ -3017,11 +3050,21 @@
                           "maximum": 9007199254740991
                         },
                         "mock": {
-                          "type": "boolean",
-                          "enum": [true]
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
-                      "required": ["page", "pageSize", "total", "mock"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -3032,7 +3075,7 @@
             }
           }
         },
-        "summary": "Any role's task inbox, for roles that oversee (mock data)",
+        "summary": "Any role's task inbox, for roles that oversee: the tasks of stored orders and of the samples, or one of the two (source)",
         "tags": ["Workflows"]
       }
     },
@@ -3060,6 +3103,15 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 200
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
             }
           }
         ],
@@ -3228,11 +3280,21 @@
                           "maximum": 9007199254740991
                         },
                         "mock": {
-                          "type": "boolean",
-                          "enum": [true]
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
-                      "required": ["page", "pageSize", "total", "mock"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -3243,7 +3305,7 @@
             }
           }
         },
-        "summary": "The caller's own reminders (mock data)",
+        "summary": "The caller's own reminders: those of stored orders and of the samples, or one of the two (source). None is on a stored order yet",
         "tags": ["Workflows"]
       }
     },
@@ -3271,6 +3333,15 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 200
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
             }
           }
         ],
@@ -3355,9 +3426,23 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9007199254740991
+                        },
+                        "mock": {
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
-                      "required": ["page", "pageSize", "total"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -3368,7 +3453,7 @@
             }
           }
         },
-        "summary": "The reminders and escalations that have gone out to the caller or their role, on tasks still open",
+        "summary": "The reminders and escalations that have gone out to the caller or their role, on tasks still open: those about stored orders and about the samples, or one of the two (source)",
         "tags": ["Workflows"]
       }
     },
@@ -3629,6 +3714,15 @@
             }
           },
           {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
+            }
+          },
+          {
             "name": "role",
             "required": true,
             "in": "path",
@@ -3803,11 +3897,21 @@
                           "maximum": 9007199254740991
                         },
                         "mock": {
-                          "type": "boolean",
-                          "enum": [true]
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
-                      "required": ["page", "pageSize", "total", "mock"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -3818,7 +3922,7 @@
             }
           }
         },
-        "summary": "Any role's reminders, for roles that oversee (mock data)",
+        "summary": "Any role's reminders, for roles that oversee: those of stored orders and of the samples, or one of the two (source)",
         "tags": ["Workflows"]
       }
     },
@@ -5199,12 +5303,80 @@
                           "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
                         },
                         "unitCost": {
-                          "type": "string",
-                          "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "classification": {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "internal",
+                                "confidential",
+                                "restricted"
+                              ]
+                            },
+                            "masked": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["role", "bankDetails", "price", "policy"]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "classification",
+                            "masked",
+                            "value",
+                            "reason"
+                          ],
+                          "additionalProperties": false
                         },
                         "amount": {
-                          "type": "string",
-                          "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "classification": {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "internal",
+                                "confidential",
+                                "restricted"
+                              ]
+                            },
+                            "masked": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["role", "bankDetails", "price", "policy"]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "classification",
+                            "masked",
+                            "value",
+                            "reason"
+                          ],
+                          "additionalProperties": false
                         },
                         "currencyCode": {
                           "type": "string",
@@ -5522,7 +5694,7 @@
             }
           }
         },
-        "summary": "A stock purchase requisition, with its suggested fields (mock data)",
+        "summary": "A stock purchase requisition, with its suggested fields, its unit cost and amount masked for the role asking (mock data)",
         "tags": ["Workflows"]
       }
     },
@@ -6149,6 +6321,7 @@
                 "qtyOnSalesOrder",
                 "qtyOnPurchOrder",
                 "availableStock",
+                "availability",
                 "unitPrice"
               ]
             }
@@ -6646,6 +6819,27 @@
                                   "purchaseOrderStatus"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "overdue": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "daysOverdue": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "what": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "dueDate": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": ["daysOverdue", "what", "dueDate"],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -6657,7 +6851,8 @@
                               "status",
                               "quantity",
                               "heldOut",
-                              "shortfall"
+                              "shortfall",
+                              "overdue"
                             ],
                             "additionalProperties": false
                           }
@@ -6696,6 +6891,11 @@
                               "expectedReceiptDate": {
                                 "type": "string",
                                 "minLength": 1
+                              },
+                              "daysOverdue": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
                               },
                               "outstandingQuantity": {
                                 "type": "string",
@@ -6753,6 +6953,7 @@
                               "purchaseOrderNo",
                               "orderDate",
                               "expectedReceiptDate",
+                              "daysOverdue",
                               "outstandingQuantity",
                               "unitCost",
                               "sprRecordNo"
@@ -7293,7 +7494,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        "openOrders": {
+                        "orders": {
                           "type": "array",
                           "items": {
                             "type": "object",
@@ -7360,6 +7561,27 @@
                                   "reason"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "overdue": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "daysOverdue": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "what": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "dueDate": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": ["daysOverdue", "what", "dueDate"],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -7368,44 +7590,8 @@
                               "orderDate",
                               "shipmentDate",
                               "status",
-                              "amount"
-                            ],
-                            "additionalProperties": false
-                          }
-                        },
-                        "overdueOrders": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "orderNo": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "externalDocumentNo": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "daysOverdue": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 9007199254740991
-                              },
-                              "step": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "dueDate": {
-                                "type": "string",
-                                "minLength": 1
-                              }
-                            },
-                            "required": [
-                              "orderNo",
-                              "externalDocumentNo",
-                              "daysOverdue",
-                              "step",
-                              "dueDate"
+                              "amount",
+                              "overdue"
                             ],
                             "additionalProperties": false
                           }
@@ -7425,8 +7611,7 @@
                         "taxRegistrationNumber",
                         "creditLimitLcy",
                         "balanceLcy",
-                        "openOrders",
-                        "overdueOrders"
+                        "orders"
                       ],
                       "additionalProperties": false
                     },
@@ -7498,6 +7683,7 @@
                 "no",
                 "name",
                 "openPurchaseOrders",
+                "overduePurchaseOrders",
                 "itemsSupplied",
                 "balanceLcy"
               ]
@@ -7543,6 +7729,11 @@
                             "minLength": 1
                           },
                           "openPurchaseOrders": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "overduePurchaseOrders": {
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991
@@ -7602,6 +7793,7 @@
                           "currencyCode",
                           "paymentTermsCode",
                           "openPurchaseOrders",
+                          "overduePurchaseOrders",
                           "itemsSupplied",
                           "balanceLcy"
                         ],
@@ -7933,6 +8125,11 @@
                                 "type": "string",
                                 "minLength": 1
                               },
+                              "daysOverdue": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "lines": {
                                 "type": "integer",
                                 "minimum": 1,
@@ -7994,6 +8191,7 @@
                               "no",
                               "orderDate",
                               "expectedReceiptDate",
+                              "daysOverdue",
                               "lines",
                               "outstandingQuantity",
                               "total",
@@ -8106,6 +8304,10 @@
                           "mock": {
                             "type": "boolean"
                           },
+                          "writes": {
+                            "type": "string",
+                            "enum": ["after-approval", "none"]
+                          },
                           "status": {
                             "type": "string",
                             "enum": ["up", "degraded", "down", "unknown"]
@@ -8146,6 +8348,7 @@
                           "label",
                           "source",
                           "mock",
+                          "writes",
                           "status",
                           "detail",
                           "checkedAt",
@@ -8207,6 +8410,10 @@
                         "mock": {
                           "type": "boolean"
                         },
+                        "writes": {
+                          "type": "string",
+                          "enum": ["after-approval", "none"]
+                        },
                         "status": {
                           "type": "string",
                           "enum": ["up", "degraded", "down", "unknown"]
@@ -8247,6 +8454,7 @@
                         "label",
                         "source",
                         "mock",
+                        "writes",
                         "status",
                         "detail",
                         "checkedAt",
@@ -13389,8 +13597,47 @@
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                           },
                           "amount": {
-                            "type": "string",
-                            "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "classification": {
+                                "type": "string",
+                                "enum": [
+                                  "public",
+                                  "internal",
+                                  "confidential",
+                                  "restricted"
+                                ]
+                              },
+                              "masked": {
+                                "type": "boolean"
+                              },
+                              "value": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "role",
+                                  "bankDetails",
+                                  "price",
+                                  "policy"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "field",
+                              "classification",
+                              "masked",
+                              "value",
+                              "reason"
+                            ],
+                            "additionalProperties": false
                           },
                           "currencyCode": {
                             "type": "string",
@@ -13447,7 +13694,7 @@
             }
           }
         },
-        "summary": "The order tracker: status, owner and overdue flags, a page at a time. Mock data",
+        "summary": "The order tracker: status, owner and overdue flags, a page at a time, each order's value masked for the role asking. Mock data",
         "tags": ["Tracker"]
       }
     },
@@ -14198,6 +14445,15 @@
               "type": "string",
               "enum": ["OPEN", "RESOLVED", "ALL"]
             }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
+            }
           }
         ],
         "responses": {
@@ -14327,11 +14583,21 @@
                           "maximum": 9007199254740991
                         },
                         "mock": {
-                          "type": "boolean",
-                          "enum": [true]
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
-                      "required": ["page", "pageSize", "total", "mock"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -14342,7 +14608,7 @@
             }
           }
         },
-        "summary": "The exceptions queue, newest first, a page at a time. Mock data",
+        "summary": "The exceptions queue, newest first, a page at a time. Every row is a sample until a check runs on a stored order",
         "tags": ["Exceptions"]
       }
     },
@@ -14683,7 +14949,7 @@
             }
           },
           "403": {
-            "description": "The role does not hold the permission. Audited.",
+            "description": "The role does not hold the permission, or a demo sign-in asks for a change. Audited.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14716,7 +14982,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -14919,7 +15186,7 @@
             }
           },
           "403": {
-            "description": "The role does not hold the permission. Audited.",
+            "description": "The role does not hold the permission, or a demo sign-in asks for a change. Audited.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14952,7 +15219,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -15116,7 +15384,7 @@
             }
           },
           "403": {
-            "description": "The role does not hold the permission. Audited.",
+            "description": "The role does not hold the permission, or a demo sign-in asks for a change. Audited.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15149,7 +15417,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -15317,7 +15586,7 @@
             }
           },
           "403": {
-            "description": "The role does not hold the permission. Audited.",
+            "description": "The role does not hold the permission, or a demo sign-in asks for a change. Audited.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15350,7 +15619,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -16145,7 +16415,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -16572,7 +16843,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -17035,7 +17307,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -17485,7 +17758,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -19387,6 +19661,14 @@
                         },
                         "costEstimated": {
                           "type": "boolean"
+                        },
+                        "priceInputUsdPerMtok": {
+                          "type": "string",
+                          "pattern": "^\\d+(?:\\.\\d+)?$"
+                        },
+                        "priceOutputUsdPerMtok": {
+                          "type": "string",
+                          "pattern": "^\\d+(?:\\.\\d+)?$"
                         }
                       },
                       "required": [
@@ -19397,7 +19679,9 @@
                         "callLimit",
                         "costUsd",
                         "costLimitUsd",
-                        "costEstimated"
+                        "costEstimated",
+                        "priceInputUsdPerMtok",
+                        "priceOutputUsdPerMtok"
                       ],
                       "additionalProperties": false
                     }
@@ -19442,7 +19726,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -19633,7 +19918,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -20858,6 +21144,10 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "draftedByName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "draftedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -20868,6 +21158,10 @@
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "editedByName": {
+                            "nullable": true,
+                            "type": "string"
                           },
                           "editedAt": {
                             "nullable": true,
@@ -20880,6 +21174,10 @@
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "discardedByName": {
+                            "nullable": true,
+                            "type": "string"
                           },
                           "discardedAt": {
                             "nullable": true,
@@ -20896,6 +21194,10 @@
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "sentByName": {
+                            "nullable": true,
+                            "type": "string"
                           },
                           "sentAt": {
                             "nullable": true,
@@ -20932,13 +21234,17 @@
                           "status",
                           "version",
                           "draftedById",
+                          "draftedByName",
                           "draftedAt",
                           "editedById",
+                          "editedByName",
                           "editedAt",
                           "discardedById",
+                          "discardedByName",
                           "discardedAt",
                           "discardReason",
                           "sentById",
+                          "sentByName",
                           "sentAt",
                           "sentMessageId",
                           "createdAt",
@@ -20964,9 +21270,17 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9007199254740991
+                        },
+                        "sendingEnabled": {
+                          "type": "boolean"
                         }
                       },
-                      "required": ["page", "pageSize", "total"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "sendingEnabled"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -21010,7 +21324,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -21082,7 +21397,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -21121,7 +21437,7 @@
             }
           }
         },
-        "summary": "Draft messages, newest first, optionally for one order or in one status",
+        "summary": "Draft messages, newest first, optionally for one order or in one status. meta.sendingEnabled says whether sending works here",
         "tags": ["Drafts"]
       },
       "post": {
@@ -21268,6 +21584,10 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "draftedByName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "draftedAt": {
                           "type": "string",
                           "format": "date-time",
@@ -21278,6 +21598,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "editedAt": {
                           "nullable": true,
@@ -21290,6 +21614,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "discardedAt": {
                           "nullable": true,
@@ -21306,6 +21634,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "sentAt": {
                           "nullable": true,
@@ -21342,13 +21674,17 @@
                         "status",
                         "version",
                         "draftedById",
+                        "draftedByName",
                         "draftedAt",
                         "editedById",
+                        "editedByName",
                         "editedAt",
                         "discardedById",
+                        "discardedByName",
                         "discardedAt",
                         "discardReason",
                         "sentById",
+                        "sentByName",
                         "sentAt",
                         "sentMessageId",
                         "createdAt",
@@ -21397,7 +21733,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -21469,7 +21806,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -21541,7 +21879,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -21613,7 +21952,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -21775,6 +22115,10 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "draftedByName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "draftedAt": {
                           "type": "string",
                           "format": "date-time",
@@ -21785,6 +22129,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "editedAt": {
                           "nullable": true,
@@ -21797,6 +22145,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "discardedAt": {
                           "nullable": true,
@@ -21813,6 +22165,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "sentAt": {
                           "nullable": true,
@@ -21849,13 +22205,17 @@
                         "status",
                         "version",
                         "draftedById",
+                        "draftedByName",
                         "draftedAt",
                         "editedById",
+                        "editedByName",
                         "editedAt",
                         "discardedById",
+                        "discardedByName",
                         "discardedAt",
                         "discardReason",
                         "sentById",
+                        "sentByName",
                         "sentAt",
                         "sentMessageId",
                         "createdAt",
@@ -21904,7 +22264,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -21976,7 +22337,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -22172,6 +22534,10 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "draftedByName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "draftedAt": {
                           "type": "string",
                           "format": "date-time",
@@ -22182,6 +22548,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "editedAt": {
                           "nullable": true,
@@ -22194,6 +22564,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "discardedAt": {
                           "nullable": true,
@@ -22210,6 +22584,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "sentAt": {
                           "nullable": true,
@@ -22246,13 +22624,17 @@
                         "status",
                         "version",
                         "draftedById",
+                        "draftedByName",
                         "draftedAt",
                         "editedById",
+                        "editedByName",
                         "editedAt",
                         "discardedById",
+                        "discardedByName",
                         "discardedAt",
                         "discardReason",
                         "sentById",
+                        "sentByName",
                         "sentAt",
                         "sentMessageId",
                         "createdAt",
@@ -22301,7 +22683,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -22373,7 +22756,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -22445,7 +22829,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -22517,7 +22902,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -22698,6 +23084,10 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "draftedByName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "draftedAt": {
                           "type": "string",
                           "format": "date-time",
@@ -22708,6 +23098,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "editedAt": {
                           "nullable": true,
@@ -22720,6 +23114,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "discardedAt": {
                           "nullable": true,
@@ -22736,6 +23134,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "sentAt": {
                           "nullable": true,
@@ -22772,13 +23174,17 @@
                         "status",
                         "version",
                         "draftedById",
+                        "draftedByName",
                         "draftedAt",
                         "editedById",
+                        "editedByName",
                         "editedAt",
                         "discardedById",
+                        "discardedByName",
                         "discardedAt",
                         "discardReason",
                         "sentById",
+                        "sentByName",
                         "sentAt",
                         "sentMessageId",
                         "createdAt",
@@ -22827,7 +23233,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -22899,7 +23306,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -22971,7 +23379,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -23043,7 +23452,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -23115,7 +23525,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -23187,7 +23598,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -23259,7 +23671,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -23445,6 +23858,10 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "draftedByName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "draftedAt": {
                           "type": "string",
                           "format": "date-time",
@@ -23455,6 +23872,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "editedAt": {
                           "nullable": true,
@@ -23467,6 +23888,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "discardedAt": {
                           "nullable": true,
@@ -23483,6 +23908,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "sentAt": {
                           "nullable": true,
@@ -23519,13 +23948,17 @@
                         "status",
                         "version",
                         "draftedById",
+                        "draftedByName",
                         "draftedAt",
                         "editedById",
+                        "editedByName",
                         "editedAt",
                         "discardedById",
+                        "discardedByName",
                         "discardedAt",
                         "discardReason",
                         "sentById",
+                        "sentByName",
                         "sentAt",
                         "sentMessageId",
                         "createdAt",
@@ -23574,7 +24007,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -23646,7 +24080,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -23718,7 +24153,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -23824,7 +24260,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -24005,7 +24442,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -24154,7 +24592,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -24303,7 +24742,8 @@
                                         "exception",
                                         "kpi",
                                         "query",
-                                        "document"
+                                        "document",
+                                        "help"
                                       ]
                                     },
                                     "id": {
@@ -24323,6 +24763,82 @@
                                     }
                                   },
                                   "required": ["kind", "id", "label"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "opens": {
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "place": {
+                                      "type": "string",
+                                      "enum": [
+                                        "home",
+                                        "tasks",
+                                        "orders",
+                                        "upload",
+                                        "documents",
+                                        "exceptions",
+                                        "customers",
+                                        "vendors",
+                                        "items",
+                                        "measures",
+                                        "users",
+                                        "roles",
+                                        "audit",
+                                        "monitoring",
+                                        "connectors",
+                                        "settings",
+                                        "order",
+                                        "item",
+                                        "customer",
+                                        "vendor",
+                                        "document"
+                                      ]
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "maxLength": 64,
+                                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "tab": {
+                                      "type": "string",
+                                      "enum": [
+                                        "lines",
+                                        "documents",
+                                        "checks",
+                                        "messages",
+                                        "activity",
+                                        "versions"
+                                      ]
+                                    },
+                                    "section": {
+                                      "type": "string",
+                                      "enum": [
+                                        "account",
+                                        "privacy",
+                                        "appearance",
+                                        "ai",
+                                        "shortcuts",
+                                        "help",
+                                        "health",
+                                        "pictures"
+                                      ]
+                                    },
+                                    "page": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9999
+                                    }
+                                  },
+                                  "required": ["place"],
                                   "additionalProperties": false
                                 }
                               },
@@ -24405,6 +24921,7 @@
                               "status",
                               "text",
                               "sources",
+                              "opens",
                               "steps",
                               "provider",
                               "errorCode",
@@ -24458,7 +24975,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -24530,7 +25048,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -24623,7 +25142,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -24695,7 +25215,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -24824,7 +25345,8 @@
                                       "exception",
                                       "kpi",
                                       "query",
-                                      "document"
+                                      "document",
+                                      "help"
                                     ]
                                   },
                                   "id": {
@@ -24844,6 +25366,82 @@
                                   }
                                 },
                                 "required": ["kind", "id", "label"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "opens": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "place": {
+                                    "type": "string",
+                                    "enum": [
+                                      "home",
+                                      "tasks",
+                                      "orders",
+                                      "upload",
+                                      "documents",
+                                      "exceptions",
+                                      "customers",
+                                      "vendors",
+                                      "items",
+                                      "measures",
+                                      "users",
+                                      "roles",
+                                      "audit",
+                                      "monitoring",
+                                      "connectors",
+                                      "settings",
+                                      "order",
+                                      "item",
+                                      "customer",
+                                      "vendor",
+                                      "document"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "maxLength": 64,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "tab": {
+                                    "type": "string",
+                                    "enum": [
+                                      "lines",
+                                      "documents",
+                                      "checks",
+                                      "messages",
+                                      "activity",
+                                      "versions"
+                                    ]
+                                  },
+                                  "section": {
+                                    "type": "string",
+                                    "enum": [
+                                      "account",
+                                      "privacy",
+                                      "appearance",
+                                      "ai",
+                                      "shortcuts",
+                                      "help",
+                                      "health",
+                                      "pictures"
+                                    ]
+                                  },
+                                  "page": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9999
+                                  }
+                                },
+                                "required": ["place"],
                                 "additionalProperties": false
                               }
                             },
@@ -24926,6 +25524,7 @@
                             "status",
                             "text",
                             "sources",
+                            "opens",
                             "steps",
                             "provider",
                             "errorCode",
@@ -24975,7 +25574,8 @@
                                       "exception",
                                       "kpi",
                                       "query",
-                                      "document"
+                                      "document",
+                                      "help"
                                     ]
                                   },
                                   "id": {
@@ -24995,6 +25595,82 @@
                                   }
                                 },
                                 "required": ["kind", "id", "label"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "opens": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "place": {
+                                    "type": "string",
+                                    "enum": [
+                                      "home",
+                                      "tasks",
+                                      "orders",
+                                      "upload",
+                                      "documents",
+                                      "exceptions",
+                                      "customers",
+                                      "vendors",
+                                      "items",
+                                      "measures",
+                                      "users",
+                                      "roles",
+                                      "audit",
+                                      "monitoring",
+                                      "connectors",
+                                      "settings",
+                                      "order",
+                                      "item",
+                                      "customer",
+                                      "vendor",
+                                      "document"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "maxLength": 64,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "tab": {
+                                    "type": "string",
+                                    "enum": [
+                                      "lines",
+                                      "documents",
+                                      "checks",
+                                      "messages",
+                                      "activity",
+                                      "versions"
+                                    ]
+                                  },
+                                  "section": {
+                                    "type": "string",
+                                    "enum": [
+                                      "account",
+                                      "privacy",
+                                      "appearance",
+                                      "ai",
+                                      "shortcuts",
+                                      "help",
+                                      "health",
+                                      "pictures"
+                                    ]
+                                  },
+                                  "page": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9999
+                                  }
+                                },
+                                "required": ["place"],
                                 "additionalProperties": false
                               }
                             },
@@ -25077,6 +25753,7 @@
                             "status",
                             "text",
                             "sources",
+                            "opens",
                             "steps",
                             "provider",
                             "errorCode",
@@ -25129,7 +25806,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -25201,7 +25879,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -25273,7 +25952,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -25345,7 +26025,8 @@
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
                             "DRAFT_NOT_AVAILABLE",
-                            "MAIL_DISABLED"
+                            "MAIL_DISABLED",
+                            "DEMO_RESET"
                           ]
                         },
                         "message": {
@@ -28316,6 +28997,683 @@
           }
         },
         "summary": "Reads a failed document again, at most three times a document. Only its uploader may. 409 for a document that did not fail, or has used its retries",
+        "tags": ["Documents"]
+      }
+    },
+    "/api/v1/documents/{id}/payee": {
+      "get": {
+        "operationId": "DocumentPayee_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "documentId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "documentVersion": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "suggested": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": ["OWN", "VENDOR"]
+                        },
+                        "printedName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": ["bankAccountNo", "swiftCode", "iban"]
+                              },
+                              "found": {
+                                "type": "string",
+                                "enum": [
+                                  "read",
+                                  "several",
+                                  "picture",
+                                  "unclear",
+                                  "none"
+                                ]
+                              },
+                              "page": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "box": {
+                                "nullable": true,
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ]
+                                },
+                                "minItems": 4,
+                                "maxItems": 4
+                              },
+                              "segmentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "given": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": ["READ", "TYPED", "NONE"]
+                              },
+                              "value": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "classification": {
+                                    "type": "string",
+                                    "enum": [
+                                      "public",
+                                      "internal",
+                                      "confidential",
+                                      "restricted"
+                                    ]
+                                  },
+                                  "masked": {
+                                    "type": "boolean"
+                                  },
+                                  "value": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "role",
+                                      "bankDetails",
+                                      "price",
+                                      "policy"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "field",
+                                  "classification",
+                                  "masked",
+                                  "value",
+                                  "reason"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "found",
+                              "page",
+                              "box",
+                              "segmentIds",
+                              "given",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "decision": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "issuer": {
+                              "type": "string",
+                              "enum": ["OWN", "VENDOR"]
+                            },
+                            "vendorNo": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "vendorName": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "decidedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "decidedById": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "required": [
+                            "issuer",
+                            "vendorNo",
+                            "vendorName",
+                            "decidedAt",
+                            "decidedById"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "left": {
+                          "type": "boolean"
+                        },
+                        "check": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "outcome": {
+                              "type": "string",
+                              "enum": ["match", "no-details", "differs"]
+                            },
+                            "differingFields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": ["bankAccountNo", "swiftCode", "iban"]
+                              }
+                            }
+                          },
+                          "required": ["outcome", "differingFields"],
+                          "additionalProperties": false
+                        },
+                        "openHolds": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "documentId",
+                        "documentVersion",
+                        "suggested",
+                        "printedName",
+                        "details",
+                        "decision",
+                        "left",
+                        "check",
+                        "openHolds"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Who one of your own proforma invoices asks to be paid: whose paper it looks like, where each bank detail is printed, what a person decided, and how a vendor's details compare with the stored ones. Never a bank detail in full: the last four at most, and only for a role that may see them. 403 for a role that may not see prices, 404 for someone else's document, 409 while its type is not a proforma invoice",
+        "tags": ["Documents"]
+      },
+      "put": {
+        "operationId": "DocumentPayee_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "issuer": {
+                        "type": "string",
+                        "enum": ["OWN"]
+                      },
+                      "documentVersion": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      }
+                    },
+                    "required": ["issuer", "documentVersion"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "issuer": {
+                        "type": "string",
+                        "enum": ["VENDOR"]
+                      },
+                      "documentVersion": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      },
+                      "vendorNo": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      },
+                      "details": {
+                        "type": "object",
+                        "properties": {
+                          "bankAccountNo": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["READ"]
+                                  }
+                                },
+                                "required": ["how"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["TYPED"]
+                                  },
+                                  "value": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  }
+                                },
+                                "required": ["how", "value"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["NONE"]
+                                  }
+                                },
+                                "required": ["how"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "swiftCode": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["READ"]
+                                  }
+                                },
+                                "required": ["how"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["TYPED"]
+                                  },
+                                  "value": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  }
+                                },
+                                "required": ["how", "value"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["NONE"]
+                                  }
+                                },
+                                "required": ["how"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "iban": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["READ"]
+                                  }
+                                },
+                                "required": ["how"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["TYPED"]
+                                  },
+                                  "value": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  }
+                                },
+                                "required": ["how", "value"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["NONE"]
+                                  }
+                                },
+                                "required": ["how"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["bankAccountNo", "swiftCode", "iban"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "issuer",
+                      "documentVersion",
+                      "vendorNo",
+                      "details"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "documentId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "documentVersion": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "suggested": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": ["OWN", "VENDOR"]
+                        },
+                        "printedName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": ["bankAccountNo", "swiftCode", "iban"]
+                              },
+                              "found": {
+                                "type": "string",
+                                "enum": [
+                                  "read",
+                                  "several",
+                                  "picture",
+                                  "unclear",
+                                  "none"
+                                ]
+                              },
+                              "page": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "box": {
+                                "nullable": true,
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ]
+                                },
+                                "minItems": 4,
+                                "maxItems": 4
+                              },
+                              "segmentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "given": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": ["READ", "TYPED", "NONE"]
+                              },
+                              "value": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "classification": {
+                                    "type": "string",
+                                    "enum": [
+                                      "public",
+                                      "internal",
+                                      "confidential",
+                                      "restricted"
+                                    ]
+                                  },
+                                  "masked": {
+                                    "type": "boolean"
+                                  },
+                                  "value": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "role",
+                                      "bankDetails",
+                                      "price",
+                                      "policy"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "field",
+                                  "classification",
+                                  "masked",
+                                  "value",
+                                  "reason"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "found",
+                              "page",
+                              "box",
+                              "segmentIds",
+                              "given",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "decision": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "issuer": {
+                              "type": "string",
+                              "enum": ["OWN", "VENDOR"]
+                            },
+                            "vendorNo": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "vendorName": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "decidedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "decidedById": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "required": [
+                            "issuer",
+                            "vendorNo",
+                            "vendorName",
+                            "decidedAt",
+                            "decidedById"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "left": {
+                          "type": "boolean"
+                        },
+                        "check": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "outcome": {
+                              "type": "string",
+                              "enum": ["match", "no-details", "differs"]
+                            },
+                            "differingFields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": ["bankAccountNo", "swiftCode", "iban"]
+                              }
+                            }
+                          },
+                          "required": ["outcome", "differingFields"],
+                          "additionalProperties": false
+                        },
+                        "openHolds": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "documentId",
+                        "documentVersion",
+                        "suggested",
+                        "printedName",
+                        "details",
+                        "decision",
+                        "left",
+                        "check",
+                        "openHolds"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Decide whose paper your own proforma invoice is: Spectra's own, or a vendor's by its Business Central number, with each bank detail taken as printed, typed, or not on the paper. Confirming the document hands a vendor's details to the bank-detail check. The same decision again answers 200 and writes nothing. 400 for a vendor that does not exist, for a detail in the wrong form, and for an answer the page itself contradicts; 403 without documents.review or for a role that may not see prices; 404 for someone else's document; 409 for a stale version, a document not in review, or one that asks nobody to be paid",
         "tags": ["Documents"]
       }
     },

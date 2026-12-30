@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { useGlide } from "@/components/ui/useGlide";
 import { useRecordTabs, type RecordTab as Tab } from "@/stores/recordTabs";
 import { CloseTabDialog } from "./CloseTabDialog";
 import { RECORD_TABS_HINT_ID, RecordTab } from "./RecordTab";
@@ -30,6 +31,7 @@ export default function RecordTabStrip({
   const [focused, setFocused] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Tab | null>(null);
   const links = useRef(new Map<string, HTMLAnchorElement>());
+  const glide = useGlide<HTMLUListElement>("data-current", "true");
   // A close removes the focused element, so the next render puts the focus somewhere real.
   const pendingFocus = useRef<string | null>(null);
 
@@ -99,6 +101,7 @@ export default function RecordTabStrip({
         {t("hint")}
       </p>
       <ul
+        ref={glide}
         className="flex items-center gap-1 overflow-x-auto scroll-px-1 [scrollbar-width:thin]"
         onWheel={(event) => {
           // A mouse wheel has no sideways motion: turn it into one here.

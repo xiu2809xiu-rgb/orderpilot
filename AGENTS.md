@@ -48,7 +48,7 @@ Explain what the command will do and what it could lose, then wait. An earlier y
 ### 6. No attribution, synthetic data only, keys out of Git
 
 - **No AI attribution anywhere.** No Co-Authored-By trailers for AI, no "Generated with" lines, and no AI emojis or session links in commits, pull requests, comments or docs.
-- **Synthetic data only.** Never commit a Spectra document. Client samples go in `samples/`, which Git ignores. No Spectra document goes to a third-party AI without their written OK, and your AI tool counts as one. Spectra said aloud on 5 Nov that it has no restrictions on AI for the proof of concept, but that is not in writing, so until one written line arrives samples go only to the mock AI. After it, samples may go to a cloud AI service that does not train on inputs, in a named region, and still only from `samples/` on one machine (A-31). The one exception is Spectra's briefing material, which stays outside the repository on Richie's PC, where his coding tools may read it.
+- **Synthetic data only.** Never commit a Spectra document. Its logo, in `docs/design/brand/`, is the one exception ([ADR 0083](docs/adr/0083-the-repository-is-public-again.md), decision 7). Client samples go in `samples/`, which Git ignores. No Spectra document goes to a third-party AI without their written OK, and your AI tool counts as one. Spectra said aloud on 5 Nov that it has no restrictions on AI for the proof of concept, but that is not in writing, so until one written line arrives samples go only to the mock AI. After it, samples may go to a cloud AI service that does not train on inputs, in a named region, and still only from `samples/` on one machine (A-31). The one exception is Spectra's briefing material, which stays outside the repository on Richie's PC, where his coding tools may read it.
 - **Richie's ERP.** Never ask for, open, commit or send to an AI service any screenshot or data from it.
 - **Keys stay out of Git.** Licence keys live only in `apps/web/.env.local`, and AI keys only in the root `.env`. Richie puts them there himself. Never print, echo or ask for a key in chat.
 
@@ -76,9 +76,9 @@ Explain what the command will do and what it could lose, then wait. An earlier y
 
 3. **Build it.** Write only in your area, in small [Conventional Commits](https://www.conventionalcommits.org/). The story brings its own tests, docs and pieces, as listed in [rule 4 of `CLAUDE.md`](CLAUDE.md#rules-for-every-story).
 4. **Check it.** Run the real commands. No `pnpm` command exists until P-5. After that, run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`, plus `docker compose up --build` once it exists.
-5. **Open one pull request.** It closes its issue with `Closes #N` and follows the [template](.github/PULL_REQUEST_TEMPLATE.md): what and why, the acceptance criteria with evidence, the real results, and screenshots for UI changes.
+5. **Open one pull request.** It closes its issue with `Closes #N` and follows the [template](.github/PULL_REQUEST_TEMPLATE.md): what and why, the acceptance criteria with evidence, the real results, and screenshots for UI changes. GitHub can take those: see "Take the pictures of a screen" in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 6. **Get it reviewed.** The reviewer of the day responds within one working day. Resolve every thread.
-7. **Merge it.** Once every required check is green, it is merged with a merge commit.
+7. **Merge it.** Once every required check is green, it is merged with a merge commit. Every merge to `main` then deploys the live site, [orderpilotapp.com](https://orderpilotapp.com): if your change needs a new setting on the server, read "Every day" in [`docs/deploy.md`](docs/deploy.md) first. What you enter on the live site is gone the next morning, because it goes back to its sample data every night.
 8. **Finish it.** The branch is deleted, the issue closes, and the story moves to Done. The [Definition of Done](CLAUDE.md#10-definition-of-done) is the full list.
 
 ## Starter prompt

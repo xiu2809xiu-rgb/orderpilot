@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { CountBadge } from "./CountBadge";
 import { useWaiting } from "./MenuCount";
 import { RailTip } from "./RailTip";
+import { titleWhenCut } from "./titleWhenCut";
 
 interface PanelEntryRowProps {
   entry: MenuEntry;
@@ -60,25 +61,36 @@ export function PanelEntryRow({
         onClick={onNavigate}
         className="dx-entry"
       >
-        <entry.icon className="size-5 shrink-0" aria-hidden="true" />
-        <span className={cn("min-w-0 truncate", collapsed && "sr-only")}>
+        <span className="relative shrink-0">
+          {/* A thinner line than Lucide's own: at 28 px its 2 would look bold beside the name. */}
+          <entry.icon
+            className="size-7"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          {/* The rail has no room for a number: a dot on the icon says work waits, and
+              the tooltip and the screen reader carry the count. */}
+          {collapsed && waiting > 0 ? (
+            <span
+              aria-hidden="true"
+              data-testid="rail-dot"
+              className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-primary ring-2 ring-background"
+            />
+          ) : null}
+        </span>
+        <span
+          onPointerEnter={titleWhenCut}
+          className={cn("min-w-0 truncate", collapsed && "sr-only")}
+        >
           {label}
         </span>
         {waiting > 0 ? (
           collapsed ? (
-            <>
-              <span className="sr-only">
-                {t("nav.waiting", { count: waiting })}
-              </span>
-              {/* The rail has no room for a number: a dot says work waits, and
-                  the tooltip and the screen reader carry the count. */}
-              <span
-                aria-hidden="true"
-                className="absolute top-2 right-3 size-2 rounded-full bg-primary"
-              />
-            </>
+            <span className="sr-only">
+              {t("nav.waiting", { count: waiting })}
+            </span>
           ) : (
-            <CountBadge className="ml-auto" size="md">
+            <CountBadge className="ml-auto" size="lg">
               {shown}
               <span className="sr-only"> {t("nav.waitingWord")}</span>
             </CountBadge>

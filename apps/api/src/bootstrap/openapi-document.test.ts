@@ -13,6 +13,7 @@ async function documentOf(demoMode = true) {
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule.register(
       AppConfig.fromEnv(baseEnv({ DEMO_MODE: String(demoMode) })),
+      "api",
     ),
     nestOptions({ preview: true, logger: false }),
   );
@@ -58,6 +59,7 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/documents/{id}/fields/{fieldId}/review",
       "/api/v1/documents/{id}/lines/{lineIndex}/review",
       "/api/v1/documents/{id}/pages",
+      "/api/v1/documents/{id}/payee",
       "/api/v1/documents/{id}/reopen",
       "/api/v1/documents/{id}/retry",
       "/api/v1/documents/{id}/type",

@@ -70,6 +70,29 @@ describe("the KPI dashboard", () => {
     expect(await axeViolations(view.container)).toEqual([]);
   });
 
+  it("draws the last twelve weeks of a measure under its bars, and says where they began and ended", async () => {
+    await i18n.loadNamespaces(["insights", "common"]);
+    const set = kpis();
+    const [first, second] = set.data.measures;
+    if (!first || !second) throw new Error("Two measures are needed.");
+    first.target = 12;
+    first.weekly = [
+      { weekStart: "2026-12-07", value: 18 },
+      { weekStart: "2026-12-14", value: 14 },
+      { weekStart: "2026-12-21", value: 10 },
+    ];
+    // A measure with no weeks has no line, and no name for one.
+    second.weekly = [];
+    server.use(getInsightsKpisMockHandler(set));
+    const view = renderPage();
+    const line = await screen.findByRole("img", {
+      name: "3 weeks, from 18 to 10 minutes per order",
+    });
+    expect(line.closest("figure")).toHaveTextContent("Order-processing time");
+    expect(screen.getAllByText("Last 12 weeks")).toHaveLength(1);
+    expect(await axeViolations(view.container)).toEqual([]);
+  });
+
   it("offers the same figures as a table", async () => {
     await i18n.loadNamespaces(["insights", "common"]);
     server.use(getInsightsKpisMockHandler(kpis()));

@@ -4,10 +4,9 @@ import { useListCount } from "@/lib/useListCount";
 import { hasPermission, useSessionStore } from "@/stores/session";
 
 /**
- * How many items wait behind a menu entry. It is the same query as a home tile
- * on the same list. A role that may not read the list makes no request, and
- * zero, loading and a failed count all give 0: the page itself explains an
- * error.
+ * How many items wait behind a menu entry: the total of the list it names. A
+ * role that may not read the list makes no request, and zero, loading and a
+ * failed count all give 0: the page itself explains an error.
  */
 export function useWaiting(count: MenuCountSpec | undefined): number {
   const session = useSessionStore((state) => state.session);

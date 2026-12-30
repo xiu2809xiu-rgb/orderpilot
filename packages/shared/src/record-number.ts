@@ -27,6 +27,13 @@ export function singaporeDayStart(date: Date): Date {
   return new Date(Math.floor(shifted / DAY_MS) * DAY_MS - SINGAPORE_OFFSET_MS);
 }
 
+/** `YYYY-MM-DD`: the day it is in Singapore at that moment. */
+export function singaporeDate(date: Date): string {
+  return new Date(date.getTime() + SINGAPORE_OFFSET_MS)
+    .toISOString()
+    .slice(0, 10);
+}
+
 /** `YYYYMMDD` in Singapore time: the day a running number belongs to. */
 export function recordDay(date: Date): string {
   const sg = new Date(date.getTime() + SINGAPORE_OFFSET_MS);

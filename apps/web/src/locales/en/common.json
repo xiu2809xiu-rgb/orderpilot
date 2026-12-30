@@ -25,7 +25,18 @@
     "upload": "Upload",
     "uploadHint": "Demo: let Spark read a sample PO",
     "spark": "Spark",
-    "sparkHint": "Ask Spark about orders and stock",
+    "sparkHint": "Ask Spark about orders, stock or the app",
+    "changed": {
+      "text": "Something on this page has changed.",
+      "unsaved": "What you typed here and did not save may be lost.",
+      "where": "The buttons for it are just after the page.",
+      "show": "Show the latest",
+      "anyway": "Show it anyway",
+      "keep": "Keep working",
+      "close": "Close this notice",
+      "shown": "The page now shows the latest."
+    },
+    "resting": "This page stopped updating after half an hour without use. Move the pointer, tap or press a key to update it.",
     "extras": "Upload and theme",
     "help": {
       "wordsTitle": "What the words mean"
@@ -130,7 +141,8 @@
     "noInbox": "Your role has no task inbox, so there is nothing to remind you about.",
     "failed": "Could not load your reminders.",
     "due": "Due {{date}}",
-    "seeAll": "See all ({{count}})"
+    "seeAll": "See all ({{count}})",
+    "open": "Open Reminders"
   },
   "userMenu": {
     "label": "Account menu:",
@@ -208,7 +220,11 @@
       "TWO_STEP_CODE_INVALID": "That code did not work. Wait for the next code and try again. If it keeps failing, check that your phone's clock is set automatically.",
       "TWO_STEP_LOCKED": "Too many wrong codes. Wait a while, or use a recovery code.",
       "TWO_STEP_SETUP_ENDED": "The setup ended. Start again to get a new key.",
-      "PASSWORD_INCORRECT": "The password is not right."
+      "PASSWORD_INCORRECT": "The password is not right.",
+      "DRAFT_CONTENT_REFUSED": "A message may not carry bank details, and a text the AI writes may not carry a link or an amount.",
+      "DRAFT_NOT_AVAILABLE": "No message can be drafted for this record yet.",
+      "MAIL_DISABLED": "Sending is switched off here. Your draft is kept.",
+      "DEMO_RESET": "The demo started fresh. Sign in again."
     },
     "notFound": {
       "title": "Page not found",
@@ -224,6 +240,13 @@
       "sectionTitle": "Your access",
       "signedInAs": "Signed in as {{name}}, {{role}}.",
       "notForRole": "This area is not part of the {{role}} role. A system admin can change what a role may open."
+    },
+    "unreachable": {
+      "title": "OrderPilot cannot be reached",
+      "description": "The server is not answering as it should, so this page cannot open yet. This has not signed you out.",
+      "sectionTitle": "What happened",
+      "trying": "Trying again",
+      "still": "Tried again, and it still does not work."
     },
     "crash": {
       "title": "Something went wrong",

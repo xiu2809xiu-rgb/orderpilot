@@ -1,13 +1,12 @@
-import AxeBuilder from "@axe-core/playwright";
 import { chromium, type Locator, type Page } from "@playwright/test";
 import {
   BASE_URL,
   expect,
+  expectNoAxeFaults,
   expectNoButton,
   expectRefused,
   signInAs,
   test,
-  WCAG_TAGS,
 } from "../src/index.js";
 
 // Spark's answers, then the orb. The answers run on the mock provider, CI's
@@ -148,11 +147,7 @@ test.describe("Spark answers through the API", () => {
     await expect(thread.locator("ul li").first()).toBeVisible();
     await expect(thread).not.toContainText("**");
     // A list answer in the open panel passes axe.
-    const { violations } = await new AxeBuilder({ page })
-      .include('[role="dialog"]')
-      .withTags(WCAG_TAGS)
-      .analyze();
-    expect(violations.map(({ id }) => id)).toEqual([]);
+    await expectNoAxeFaults(page, "[data-spark-panel]");
 
     // After a reload the conversation is in the list, and opens with its answer.
     await page.reload();
@@ -210,9 +205,6 @@ test.describe("Spark answers through the API", () => {
       const dialog = page.getByRole("dialog", { name: "Spark" });
       await dialog.getByRole("textbox", { name: "Ask Spark" }).fill(QUESTION);
       await page.keyboard.press("Enter");
-      await expect(
-        dialog.getByText(/Spark closes when you open a record/),
-      ).toBeVisible();
       await dialog.getByRole("link", { name: /^Item I-0025/ }).click();
       await expect(page).toHaveURL(/\/master-data\/items\/I-0025$/);
       await expect(dialog).toBeHidden();
@@ -348,5 +340,105 @@ test.describe("Spark answers through the API", () => {
     await expectNoButton(page, "Spark");
     await expectRefused("SYSTEM_ADMIN", "GET", "/spark/conversations");
     await expectRefused("SYSTEM_ADMIN", "POST", "/spark/conversations", {});
+  });
+});
+
+// #688 (ADR 0108): a button under an answer opens a page, and only a press
+// does. Each test signs in afresh, so its questions have their own per-minute
+// window and not the one the specs above share.
+test.describe("Spark offers to open a place", () => {
+  async function ask(page: Page, question: string): Promise<Locator> {
+    await page.getByRole("button", { name: "Spark", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Spark" });
+    await dialog.getByRole("textbox", { name: "Ask Spark" }).fill(question);
+    await page.keyboard.press("Enter");
+    return dialog;
+  }
+
+  test("Support asks for an order's checks, and the page moves only when the button is pressed", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT", { fresh: true });
+    await page.goto("/");
+    const home = page.url();
+    const dialog = await ask(page, "Open SO-0001, the checks");
+
+    const button = dialog.getByRole("link", {
+      name: "Open order SO-0001, Checks",
+    });
+    await expect(button).toBeVisible();
+    // Said aloud with the answer, and neither the page nor the focus has moved.
+    await expect(
+      dialog
+        .getByRole("status")
+        .getByText(/Button under the answer: Open order SO-0001, Checks\./),
+    ).toBeAttached();
+    await expect(
+      dialog.getByRole("textbox", { name: "Ask Spark" }),
+    ).toBeFocused();
+    expect(page.url()).toBe(home);
+    await expectNoAxeFaults(page, "[data-spark-panel]");
+
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/orders\/SO-0001\?tab=checks$/);
+    await expect(page.getByRole("tab", { name: /^Checks/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(dialog).toBeVisible();
+    await expect(button).toBeFocused();
+  });
+
+  test("an answer lists its sources, and Warehouse is refused the roles page in words with no button", async ({
+    page,
+  }) => {
+    await signInAs(page, "WAREHOUSE", { fresh: true });
+    await page.goto("/");
+    const dialog = await ask(page, "How many HP monitors do we have?");
+    await expect(dialog.getByText("Sources Spark looked at")).toBeVisible();
+    await expect(
+      dialog.getByRole("link", { name: /^Item I-0025/ }),
+    ).toBeVisible();
+
+    const field = dialog.getByRole("textbox", { name: "Ask Spark" });
+    await field.fill("Open the roles page");
+    await field.press("Enter");
+    const thread = dialog.getByRole("list", {
+      name: "Conversation with Spark",
+    });
+    await expect(
+      thread.getByText("Your role may not open that, so I added no button."),
+    ).toBeVisible();
+    await expect(
+      thread.getByText("Spark looked at no record for this answer."),
+    ).toBeVisible();
+    await expect(thread.getByRole("link", { name: /^Open / })).toHaveCount(0);
+    await expectNoAxeFaults(page, "[data-spark-panel]");
+  });
+
+  test.describe("on a phone", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test("the suggested question gives a button 44 px tall, and a tap closes Spark on the page", async ({
+      page,
+    }) => {
+      await signInAs(page, "SUPPORT", { fresh: true });
+      await page.goto("/");
+      await page.getByRole("button", { name: "Spark", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Spark" });
+      await dialog
+        .getByRole("button", { name: "Open the orders page" })
+        .click();
+      const button = dialog.getByRole("link", { name: "Open the Orders page" });
+      await expect(button).toBeVisible();
+      const box = await button.boundingBox();
+      if (box === null) throw new Error("The button has no box.");
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await button.tap();
+      await expect(page).toHaveURL(/\/orders$/);
+      await expect(dialog).toBeHidden();
+      await expect(page.locator("#main")).toBeFocused();
+    });
   });
 });

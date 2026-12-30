@@ -3,10 +3,8 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { CustomerRow } from "@orderpilot/shared";
 import {
-  allPages,
   apiParams,
   RecordLink,
-  StatusChip,
   useUrlQuery,
   type DataTableColumn,
 } from "@/components/common";
@@ -17,12 +15,14 @@ import {
   useMasterDataFilters,
 } from "@/lib/api/generated/endpoints/master-data/master-data";
 import type { MasterDataCustomersParams } from "@/lib/api/generated/model";
+import { LateCount } from "./LateCount";
 import { readOnlyActions } from "./listActions";
 import { paymentTermsLabel } from "./paymentTerms";
 import { countryName } from "./pieces";
 
 const URL_FILTERS = { country: null, paymentTerms: null };
 const SORTABLE = ["no", "name", "openOrders", "overdueOrders"];
+const LATE_FIRST = { columnId: "overdueOrders", direction: "desc" } as const;
 
 function customerColumns(t: TFunction): DataTableColumn<CustomerRow>[] {
   return [
@@ -49,22 +49,12 @@ function customerColumns(t: TFunction): DataTableColumn<CustomerRow>[] {
       sortable: true,
     },
     {
-      id: "country",
-      header: t("customers.columns.country"),
-      cell: (row) => countryName(row.countryRegionCode),
-      exportValue: (row) => countryName(row.countryRegionCode),
-    },
-    {
-      id: "currency",
-      header: t("customers.columns.currency"),
-      cell: (row) => row.currencyCode,
-      exportValue: (row) => row.currencyCode,
-    },
-    {
-      id: "paymentTerms",
-      header: t("customers.columns.paymentTerms"),
-      cell: (row) => paymentTermsLabel(t, row.paymentTermsCode),
-      exportValue: (row) => paymentTermsLabel(t, row.paymentTermsCode),
+      // Third, so that a phone shows it in the row's first cell.
+      id: "overdueOrders",
+      header: t("customers.columns.late"),
+      cell: (row) => <LateCount count={row.overdueOrders} />,
+      exportValue: (row) => row.overdueOrders,
+      sortable: true,
     },
     {
       id: "openOrders",
@@ -75,30 +65,31 @@ function customerColumns(t: TFunction): DataTableColumn<CustomerRow>[] {
       sortable: true,
     },
     {
-      id: "overdueOrders",
-      header: t("customers.columns.overdue"),
-      cell: (row) =>
-        row.overdueOrders > 0 ? (
-          <StatusChip family="blocked">
-            {t("customers.overdueCount", { count: row.overdueOrders })}
-          </StatusChip>
-        ) : (
-          0
-        ),
-      exportValue: (row) => row.overdueOrders,
-      kind: "number",
-      sortable: true,
+      id: "country",
+      header: t("customers.columns.country"),
+      cell: (row) => countryName(row.countryRegionCode),
+      exportValue: (row) => countryName(row.countryRegionCode),
+    },
+    {
+      id: "paymentTerms",
+      header: t("customers.columns.paymentTerms"),
+      cell: (row) => paymentTermsLabel(t, row.paymentTermsCode),
+      exportValue: (row) => paymentTermsLabel(t, row.paymentTermsCode),
     },
   ];
 }
 
 const ACTIONS = readOnlyActions<CustomerRow>();
 
-/** Every customer, with what is open and overdue. Read-only. */
+/** Every customer, the ones with a late order first until the viewer sorts them. Read-only. */
 export default function CustomersPage() {
-  const { t } = useTranslation("master-data");
+  const { t } = useTranslation(["master-data", "list-page", "form"]);
   const [query, setQuery] = useUrlQuery(URL_FILTERS, { pageSize: 25 });
-  const params: MasterDataCustomersParams = apiParams(query, SORTABLE);
+  const params: MasterDataCustomersParams = apiParams(
+    query,
+    SORTABLE,
+    LATE_FIRST,
+  );
   const list = useMasterDataCustomers(params, {
     query: { placeholderData: (previous) => previous },
   });
@@ -131,7 +122,6 @@ export default function CustomersPage() {
     <ListPage
       tableId="master-data-customers"
       title={t("customers.title")}
-      description={t("customers.description")}
       demo="mockBusinessCentral"
       caption={t("customers.caption")}
       columns={columns}
@@ -142,13 +132,10 @@ export default function CustomersPage() {
       list={list}
       filters={filters}
       actions={ACTIONS}
-      exportOptions={{
-        fileName: "customers",
-        loadRows: () =>
-          allPages(async (page) =>
-            masterDataCustomers({ ...params, page, pageSize: 200 }),
-          ),
-      }}
+      loadPage={(page) =>
+        masterDataCustomers({ ...params, page, pageSize: 200 })
+      }
+      exportOptions={{ fileName: "customers" }}
       empty={{
         title: t("customers.emptyTitle"),
         description: t("emptyDescription"),

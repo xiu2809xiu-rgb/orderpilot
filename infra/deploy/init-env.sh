@@ -8,7 +8,8 @@
 # by name. Richie fills the empty ones with an editor (nano .env).
 set -euo pipefail
 
-APP_DIR=/opt/orderpilot
+# The tests set another folder; on the server it is always this one.
+APP_DIR="${APP_DIR:-/opt/orderpilot}"
 ENV_FILE="$APP_DIR/.env"
 
 if [ ! -f "$ENV_FILE" ]; then
@@ -24,6 +25,8 @@ if [ ! -f "$ENV_FILE" ]; then
     echo "APPROVER_GROUP=on"
     echo "APPROVAL_LIMITS=off"
     echo "SWAGGER_ENABLED=false"
+    echo "# off keeps what visitors enter: the demo is not reset at night. See docs/deploy.md."
+    echo "DEMO_RESET=on"
     echo "S3_REGION=ap-southeast-1"
     echo "REGISTRY_PREFIX=ghcr.io/xiu2809xiu-rgb/orderpilot"
     echo "IMAGE_TAG=none"
@@ -48,8 +51,10 @@ if [ ! -f "$ENV_FILE" ]; then
   echo "Created $ENV_FILE with generated secrets (not shown)."
 fi
 
-# Names only, never values.
-empty=$(grep -E '^[A-Z0-9_]+=$' "$ENV_FILE" | cut -d= -f1 | tr '\n' ' ')
+# Names only, never values. grep answers 1 when no line matches, which is the good
+# case here, and with "set -e" and "pipefail" that ended the script without a word.
+# Any other answer, such as a file it cannot read, still stops it.
+empty=$({ grep -E '^[A-Z0-9_]+=$' "$ENV_FILE" || [ "$?" -eq 1 ]; } | cut -d= -f1 | tr '\n' ' ')
 if [ -n "$empty" ]; then
   echo "Still empty: $empty"
 else

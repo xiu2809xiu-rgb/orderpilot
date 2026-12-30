@@ -5,6 +5,7 @@ import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { Permission, Role, SalesOrderDetail } from "@orderpilot/shared";
 import { Toaster } from "@/components/common";
+import { FLOW } from "@/features/directions/screens/orders/ordersTestKit";
 import { useSessionStore } from "@/stores/session";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { server } from "@/test/server";
@@ -213,10 +214,26 @@ export function fakeServer(over: Partial<FakeApi> = {}) {
   return { api, requests };
 }
 
+/** The same, and what the order's own page asks beside them. */
+export function fakeOrderPage(over: Partial<FakeApi> = {}) {
+  const none = { data: [], meta: { page: 1, pageSize: 5, total: 0 } };
+  const kit = fakeServer(over);
+  server.use(
+    http.get("*/api/v1/tracker/orders", () => HttpResponse.json(none)),
+    http.get("*/api/v1/tracker/flow", () =>
+      HttpResponse.json({ data: FLOW, meta: { mock: true } }),
+    ),
+    http.get("*/api/v1/workflows/tasks", () => HttpResponse.json(none)),
+  );
+  return kit;
+}
+
 export { errorBody, http, HttpResponse };
 
 /** The server of this test run, for a handler that only one test needs. */
 export { server };
+
+export { holdBack } from "@/test/holdBack";
 
 type Reply = () => Response;
 
@@ -256,20 +273,23 @@ export const refused =
       { status },
     );
 
+/** A client that asks once, and `retry` times more when a read fails. */
+const clientWith = (retry: number) =>
+  new QueryClient({ defaultOptions: { queries: { retry, retryDelay: 0 } } });
+
 /** Renders the pages at `path`, signed in as `role`, with extra permissions if given. */
 export function renderOrders(
   path: string,
   role: Role = "SUPPORT",
   extra: readonly Permission[] = [],
+  retry = 0,
 ) {
   const session = sessionFor(role);
   useSessionStore.setState({
     status: "active",
     session: { ...session, permissions: [...session.permissions, ...extra] },
   });
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const client = clientWith(retry);
   const router = createMemoryRouter(
     [
       { path: "/orders", element: <p>{LIST_PAGE}</p> },

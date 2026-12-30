@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useSessionStore } from "@/stores/session";
@@ -17,87 +17,48 @@ beforeEach(() => {
   useSessionStore.setState({ status: "anonymous", session: null });
 });
 
-/** The action of each task row, in the order the page draws them. */
-function actions(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>("[data-task-id]"));
-}
-
-describe("the keyboard on Home's task rows", () => {
-  const tasks = [
-    makeTask({
-      kind: "RAISE_SPR",
-      assigneeRole: "PRODUCT_MANAGER",
-      orderNo: "SO-0083",
-      ref: { recordNo: "SPR-20261115-0007", navisionNo: null },
-    }),
-    makeTask({
-      kind: "REVIEW_FIELDS",
-      assigneeRole: "PRODUCT_MANAGER",
-      orderNo: "SO-0084",
-    }),
-    makeTask({
-      kind: "RAISE_SPR",
-      assigneeRole: "PRODUCT_MANAGER",
-      orderNo: "SO-0085",
-      ref: { recordNo: "SPR-20261115-0008", navisionNo: null },
-    }),
-  ];
-
-  it("goes from one row's control to the next with no stop on a term between", async () => {
+describe("the keyboard on Home", () => {
+  it("goes through the page in the order it is read, one stop for each thing", async () => {
     const user = userEvent.setup();
-    serveHome({ tasks });
-    renderHome("PRODUCT_MANAGER");
-    await waitFor(() => {
-      expect(actions()).toHaveLength(3);
+    serveHome({
+      tasks: [
+        makeTask({
+          kind: "SEND_PI",
+          assigneeRole: "SUPPORT",
+          orderNo: "SO-0084",
+        }),
+        makeTask({
+          kind: "REVIEW_FIELDS",
+          assigneeRole: "SUPPORT",
+          orderNo: "SO-0085",
+          customerName: "Vellamar Network Stores",
+          dueAt: new Date(Date.now() + 3_600_000).toISOString(),
+        }),
+      ],
     });
-    const [first, second, third] = actions();
-    if (!first || !second || !third) throw new Error("Missing a row");
-    // The titles do have terms: the long form is in the description and on hover.
-    const terms = document.querySelectorAll("abbr");
-    expect(terms.length).toBeGreaterThanOrEqual(3);
-
-    first.focus();
-    const stops: (Element | null)[] = [];
-    for (let step = 0; step < 15 && document.activeElement !== third; step++) {
-      await user.tab();
-      stops.push(document.activeElement);
-    }
-    expect(stops).toContain(second);
-    expect(stops).toContain(third);
-    expect(stops.filter((stop) => stop?.tagName === "ABBR")).toEqual([]);
-  });
-
-  it("reaches the orders in each step with Tab before the first task of Needs you", async () => {
-    serveHome({ tasks });
-    renderHome("PRODUCT_MANAGER");
-    await waitFor(() => {
-      expect(actions()).toHaveLength(3);
-    });
-    const flows = await screen.findByRole("region", {
+    renderHome("SUPPORT");
+    const steps = await screen.findByRole("region", {
       name: "Orders in each step",
     });
     await waitFor(() => {
-      expect(flows.querySelector("a[href]")).not.toBeNull();
+      expect(within(steps).getAllByRole("link")).toHaveLength(9);
     });
-    const first = actions()[0];
-    const step = flows.querySelector("a[href]");
-    if (!first || !step) throw new Error("Missing a control");
-    // The tab order is the order of the page, so the overview comes first.
-    expect(
-      step.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
+    await screen.findByRole("button", { name: /^Mark PI as sent/ });
 
-  it("keeps the long form of a term in a row's description and on hover", async () => {
-    const user = userEvent.setup();
-    serveHome({ tasks: [tasks[1] ?? makeTask()] });
-    renderHome("PRODUCT_MANAGER");
-    const term = await screen.findByText("PO", { selector: "abbr" });
-    expect(term).not.toHaveAttribute("tabindex");
-    expect(term).toHaveAccessibleDescription(/^Purchase order\./);
-    await user.hover(term);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      "Purchase order",
-    );
+    const stops: string[] = [];
+    for (let step = 0; step < 7; step++) {
+      await user.tab();
+      const at = document.activeElement;
+      stops.push(at?.getAttribute("aria-label") ?? at?.textContent ?? "");
+    }
+    expect(stops).toEqual([
+      "SO-0084",
+      "Mark PI as sent for SO-0084",
+      "Confirm the PO from Vellamar Network Stores",
+      "Upload a PO",
+      "New order",
+      "6PO received 6 orders",
+      "22Stock check 22 orders, busiest step",
+    ]);
   });
 });

@@ -5,6 +5,7 @@ import { DocumentsModule } from "../documents/documents.module.js";
 import { MasterDataModule } from "../master-data/master-data.module.js";
 import { WorkflowOrderHandoff } from "../workflows/workflow-order-handoff.js";
 import { WorkflowsModule } from "../workflows/workflows.module.js";
+import { ConfirmedLinesCompleter } from "./confirmed-lines.completer.js";
 import { OrderDirectoryModule } from "./directory/order-directory.module.js";
 import { OrderHandoff } from "./domain/order-handoff.js";
 import { OrderMasking } from "./domain/order-masking.js";
@@ -50,6 +51,7 @@ import { PoVersionsService } from "./po-versions.service.js";
     OrderAttachmentService,
     OrderSourceGate,
     OrderSourceReadService,
+    ConfirmedLinesCompleter,
     OrderMasking,
     // Area 2 binds its class under this token with one line (ADR 0072).
     { provide: OrderHandoff, useExisting: WorkflowOrderHandoff },

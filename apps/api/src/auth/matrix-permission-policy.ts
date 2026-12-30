@@ -1,5 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { NEVER_FOR_SYSTEM_ADMIN } from "@orderpilot/shared";
+import {
+  NEVER_FOR_SYSTEM_ADMIN,
+  isNeverInADemoSession,
+} from "@orderpilot/shared";
 import { RolePermissionRepository } from "./role-permission.repository.js";
 import {
   PermissionPolicy,
@@ -9,7 +12,7 @@ import {
 
 /**
  * The default policy: a role holds a permission or it does not, except the
- * cells the system admin can never hold.
+ * cells the system admin can never hold and what a demo sign-in never does.
  */
 @Injectable()
 export class MatrixPermissionPolicy extends PermissionPolicy {
@@ -36,8 +39,11 @@ export class MatrixPermissionPolicy extends PermissionPolicy {
       request.user.role,
       request.permission,
     );
-    return allowed
-      ? { allowed }
-      : { allowed, reason: "the role does not hold the permission" };
+    if (!allowed) {
+      return { allowed, reason: "the role does not hold the permission" };
+    }
+    return isNeverInADemoSession(request.permission) && request.demo !== false
+      ? { allowed: false, reason: "a demo sign-in never holds this permission" }
+      : { allowed };
   }
 }

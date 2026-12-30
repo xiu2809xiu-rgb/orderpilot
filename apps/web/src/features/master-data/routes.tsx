@@ -1,7 +1,7 @@
 import { Suspense, lazy } from "react";
 import type { ComponentType, LazyExoticComponent } from "react";
 import type { RouteObject } from "react-router";
-import { ListPageSkeleton } from "@/components/common/skeletons";
+import { Splash } from "@/app/Splash";
 import type { RecordHandle, RecordKind } from "@/lib/records";
 
 const ItemsPage = lazy(() => import("./ItemsPage"));
@@ -13,7 +13,7 @@ const VendorDetailPage = lazy(() => import("./VendorDetailPage"));
 
 function element(Page: LazyExoticComponent<ComponentType>) {
   return (
-    <Suspense fallback={<ListPageSkeleton />}>
+    <Suspense fallback={<Splash />}>
       <Page />
     </Suspense>
   );
@@ -27,7 +27,7 @@ function section(
 ): RouteObject {
   return {
     path,
-    handle: { crumb: `master-data:tabs.${path}` },
+    handle: { crumb: `master-data:menu.${path}` },
     children: [
       { index: true, element: element(List) },
       {

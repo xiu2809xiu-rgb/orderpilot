@@ -47,6 +47,15 @@ const lazyUi = [
   "sheet",
   "tooltip",
 ];
+const lazyMenus = ["SelectMenu", "SearchMenu"];
+
+// The browser draws its own dropdown, in no theme of ours and with another
+// list on every system (ADR 0118).
+const noNativeDropdown = {
+  selector: "JSXOpeningElement[name.name=/^(select|datalist)$/]",
+  message:
+    "The browser draws this dropdown itself. Use SelectMenu, or SearchMenu for a list too long to scan (components/common).",
+};
 
 export default defineConfig(
   // Written by orval (ADR 0019) and compared byte for byte by pnpm api:check.
@@ -68,8 +77,11 @@ export default defineConfig(
                 "The barrel puts every common component in the entry chunk. Import the file, such as @/components/common/skeletons.",
               allowTypeImports: true,
             },
-            ...lazyUi.map((name) => ({
-              name: `@/components/ui/${name}`,
+            ...[
+              ...lazyUi.map((name) => `@/components/ui/${name}`),
+              ...lazyMenus.map((name) => `@/components/common/${name}`),
+            ].map((name) => ({
+              name,
               message:
                 "This overlay opens on a click, so keep it out of the entry chunk: use the facade in @/app/shell/overlays, or lazy-load the component that needs it.",
               allowTypeImports: true,
@@ -138,6 +150,14 @@ export default defineConfig(
     },
   },
   {
+    // A later block that sets the same rule for some of these files replaces
+    // these options there, so it has to name them again, as Spark's below does.
+    name: "orderpilot-web/our-own-menus",
+    files: ["src/**/*.tsx"],
+    ignores: ["**/*.test.tsx"],
+    rules: { "no-restricted-syntax": ["error", noNativeDropdown] },
+  },
+  {
     // Spark draws a model's words. They go in as text nodes and nowhere else:
     // there is no HTML path in this folder (ADR 0091).
     name: "orderpilot-web/spark-no-html",
@@ -146,6 +166,7 @@ export default defineConfig(
     rules: {
       "no-restricted-syntax": [
         "error",
+        noNativeDropdown,
         {
           selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
           message: "Spark never draws HTML: a model's words go in as text.",

@@ -4,14 +4,15 @@ import {
   useTrackerFlow,
   useTrackerList,
 } from "@/lib/api/generated/endpoints/tracker/tracker";
+import { KEEP_FRESH } from "@/lib/useListCount";
 import { joinOrders, type OrderRow } from "./orderRow";
 
 /** The most the API gives at once. A list this long is read whole, so every view and count is exact. */
 export const LOADED = 200;
 
-const keep = (enabled: boolean) => ({
-  query: { placeholderData: <T>(previous: T) => previous, enabled },
-});
+const KEEP = {
+  query: { placeholderData: <T>(previous: T) => previous },
+};
 
 /**
  * Every order, read once and joined: the Orders list (the base, with masked
@@ -19,13 +20,15 @@ const keep = (enabled: boolean) => ({
  * hold a document to confirm, and the flow that says which step a status is.
  * The views, filters and counts are then worked out here in the browser, so a
  * tab's number is always what it opens. A role that cannot read the tracker
- * still gets its orders, with the tracker's columns empty. With `enabled`
- * false nothing is requested: the home page's counts ask only when a tile
- * opens this list.
+ * still gets its orders, with the tracker's columns empty. The orders
+ * themselves ask again on their own, because other people enter them; the
+ * tracker holds only the samples, which do not move.
  */
-export function useOrderRows(enabled = true) {
-  const KEEP = keep(enabled);
-  const orders = useOrdersList({ pageSize: LOADED }, KEEP);
+export function useOrderRows() {
+  const orders = useOrdersList(
+    { pageSize: LOADED },
+    { query: { ...KEEP.query, ...KEEP_FRESH } },
+  );
   const tracker = useTrackerList({ pageSize: LOADED }, KEEP);
   const toConfirm = useTrackerList(
     { documentToConfirm: "true", pageSize: LOADED },
@@ -51,6 +54,14 @@ export function useOrderRows(enabled = true) {
     /** The orders list is what the page is made of: until it has answered, there is nothing to show. */
     isPending: orders.isPending,
     error: orders.error,
+    /**
+     * A question whose answer decides where a row stands, and how high it is,
+     * is still on its way: which orders are late, and at which step. One whose
+     * first try failed is not waited for, because the list is of use without it.
+     */
+    settling: [tracker, toConfirm, flow].some(
+      (query) => query.isPending && query.failureCount === 0,
+    ),
     /** The tracker did not answer: the rows have no stage, team or overdue flag. */
     trackerMissing: tracker.isError || flow.isError,
     /** The list is longer than the page the API gives. */

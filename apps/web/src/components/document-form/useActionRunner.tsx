@@ -103,6 +103,7 @@ export function useActionRunner(): {
         title={reasoned.title}
         {...(reasoned.description ? { description: reasoned.description } : {})}
         confirmLabel={reasoned.confirmLabel}
+        hold={asking.kind === "void"}
         doneMessage={reasoned.doneMessage}
         onConfirm={confirm}
       />

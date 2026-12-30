@@ -1,10 +1,63 @@
 // Everything a spec needs, from one place. Import `test` and `expect` from
 // here, never from "@playwright/test", so every page is watched.
 export { callAs } from "./api.js";
-export { checkPage, SIZES, WCAG_TAGS } from "./check-page.js";
+export { axeFaults, expectNoAxeFaults } from "./axe.js";
+export { checkPage, SIZES } from "./check-page.js";
+export { wordsAreCut } from "./cut-words.js";
+export { decideTheFields } from "./decide-fields.js";
 export { BASE_URL, apiUrl } from "./env.js";
+export {
+  changeDraft,
+  holdNewOrderForStock,
+  packOrder,
+  sendPiOfNewOrder,
+  shortOrderToPack,
+  storeNewDraft,
+  submitNewOrder,
+} from "./orders.js";
+export {
+  APART_MS,
+  holdButton,
+  holdDown,
+  pressTwice,
+  stagesOf,
+  watchFill as watchHoldFill,
+} from "./holds.js";
 export { expect, test, type E2eOptions } from "./fixtures.js";
+export { glideAt, holdGlides, letGlide, seenOf, type Place } from "./glides.js";
+export { HELP_WALKS } from "./help-walks/index.js";
+export { HelpWalker } from "./help-walker.js";
+export { testWithNetwork } from "./network.js";
+export { holdAnswers, type HeldAnswers } from "./held-answers.js";
+export {
+  BLOCKS,
+  fillOf,
+  forgetFades,
+  forgetFill,
+  holdFades,
+  keptBack,
+  runsOutBy,
+  sightOf,
+  watchFill,
+} from "./page-fills.js";
+export { untilQuiet } from "./quiet.js";
+export {
+  chooseAttachment,
+  chooseOrder,
+  exportAsCsv,
+  openItemsAndHoldTheRest,
+  slowUploads,
+  tellTheReading,
+  WAITING_MOMENTS,
+  type ReadingMoment,
+} from "./long-waits.js";
 export { expectNoButton, expectRefused, type Method } from "./refusals.js";
 export { SMOKE_PAGES, type SmokePage } from "./roles.js";
 export { signInAs, type SignInOptions } from "./session.js";
+export { cameAgain, cardsMoved, wordsMoved } from "./sights.js";
+export {
+  storeOrder,
+  storeOrderToStart,
+  storePackingList,
+} from "./stored-documents.js";
 export { expectRealPage } from "./real-page.js";

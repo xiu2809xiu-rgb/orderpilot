@@ -21,39 +21,72 @@ export type StoredSession = Awaited<ReturnType<BrowserContext["storageState"]>>;
  */
 const REUSE_FOR_MS = 10 * 60 * 1000;
 
-export function sessionFile(role: Role): string {
-  return path.join(SESSION_DIR, `${role.toLowerCase()}.json`);
-}
+/**
+ * How a person comes in: with a button of the demo, or with the password of
+ * the role's account, for what a demo sign-in never may do (ADR 0125).
+ */
+export type SignInBy = "demo" | "password";
 
 /**
- * Signs in through the demo route, the one the sign-in page's role buttons
- * use. The cookies land in whatever context `api` belongs to.
+ * The password of the demo accounts. The compose default, which is what CI runs
+ * with. A stack with another passes it in DEMO_PASSWORD, as the stack reads it.
  */
-export async function demoSignIn(
+export const DEMO_PASSWORD =
+  process.env.DEMO_PASSWORD ?? "orderpilot-demo-password";
+
+export function sessionFile(role: Role, by: SignInBy = "demo"): string {
+  const name = role.toLowerCase();
+  return path.join(
+    SESSION_DIR,
+    by === "demo" ? `${name}.json` : `${name}.${by}.json`,
+  );
+}
+
+/** Signs in through the API. The cookies land in whatever context `api` belongs to. */
+async function signIn(
   api: APIRequestContext,
   role: Role,
+  by: SignInBy,
 ): Promise<void> {
-  const res = await api.post(apiUrl(authRoutes.demoLogin.path), {
-    data: { role },
+  const [route, data] =
+    by === "demo"
+      ? [authRoutes.demoLogin.path, { role }]
+      : [
+          authRoutes.login.path,
+          {
+            email: `${role.toLowerCase().replaceAll("_", ".")}@example.test`,
+            password: DEMO_PASSWORD,
+          },
+        ];
+  const res = await api.post(apiUrl(route), {
+    data,
     // As a browser sends it: the API refuses a sign-in from another origin.
     headers: { Origin: ORIGIN },
   });
   if (res.status() !== 200) {
     throw new Error(
-      `The demo sign-in as ${role} answered ${String(res.status())}: ${(await res.text()).slice(0, 300)}`,
+      `The sign-in as ${role} (${by}) answered ${String(res.status())}: ${(await res.text()).slice(0, 300)}`,
     );
   }
 }
 
+/** The route that the sign-in page's role buttons use. */
+export function demoSignIn(api: APIRequestContext, role: Role): Promise<void> {
+  return signIn(api, role, "demo");
+}
+
 /** Signs in as `role` and stores the session for the rest of the run. */
-export async function storeSession(role: Role): Promise<StoredSession> {
+export async function storeSession(
+  role: Role,
+  by: SignInBy = "demo",
+): Promise<StoredSession> {
   const api = await request.newContext({ baseURL: BASE_URL });
   try {
-    await demoSignIn(api, role);
+    await signIn(api, role, by);
     const state = await api.storageState();
     await mkdir(SESSION_DIR, { recursive: true });
     // Written then renamed, so a parallel reader never sees half a file.
-    const file = sessionFile(role);
+    const file = sessionFile(role, by);
     const partial = `${file}.${String(process.pid)}.tmp`;
     await writeFile(partial, JSON.stringify(state));
     await rename(partial, file);
@@ -64,8 +97,11 @@ export async function storeSession(role: Role): Promise<StoredSession> {
 }
 
 /** The stored session for `role`, signing in again once it is too old to trust. */
-export async function sessionFor(role: Role): Promise<StoredSession> {
-  const file = sessionFile(role);
+export async function sessionFor(
+  role: Role,
+  by: SignInBy = "demo",
+): Promise<StoredSession> {
+  const file = sessionFile(role, by);
   try {
     const { mtimeMs } = await stat(file);
     if (Date.now() - mtimeMs < REUSE_FOR_MS) {
@@ -74,7 +110,7 @@ export async function sessionFor(role: Role): Promise<StoredSession> {
   } catch {
     // Not stored yet: sign in below.
   }
-  return storeSession(role);
+  return storeSession(role, by);
 }
 
 /** The CSRF token of a stored session, for the X-CSRF-Token header. */
@@ -90,6 +126,8 @@ export interface SignInOptions {
    * signs out, so the other tests keep their session.
    */
   readonly fresh?: boolean;
+  /** With the account's password instead of the demo button. */
+  readonly by?: SignInBy;
 }
 
 /**
@@ -100,13 +138,13 @@ export interface SignInOptions {
 export async function signInAs(
   page: Page,
   role: Role,
-  { fresh = false }: SignInOptions = {},
+  { fresh = false, by = "demo" }: SignInOptions = {},
 ): Promise<void> {
   if (fresh) {
     // page.request shares the page's cookie jar, so the browser is signed in.
-    await demoSignIn(page.request, role);
+    await signIn(page.request, role, by);
     return;
   }
-  const { cookies } = await sessionFor(role);
+  const { cookies } = await sessionFor(role, by);
   await page.context().addCookies(cookies);
 }

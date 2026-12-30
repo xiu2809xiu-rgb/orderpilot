@@ -248,6 +248,39 @@ describe("MASTER_DATA_SOURCE", () => {
   });
 });
 
+describe("CONNECTOR_WRITE_APPROVAL_MINUTES", () => {
+  const minutes = (value?: string): number =>
+    AppConfig.fromEnv(
+      baseEnv(
+        value === undefined ? {} : { CONNECTOR_WRITE_APPROVAL_MINUTES: value },
+      ),
+    ).connectors.writeApprovalMinutes;
+
+  it("defaults to 60 and empty is the default", () => {
+    expect(minutes()).toBe(60);
+    expect(minutes("")).toBe(60);
+    expect(minutes("5")).toBe(5);
+    expect(minutes("1440")).toBe(1440);
+  });
+
+  it("refuses a time outside 5 to 1440 or that is not a number, naming the variable", () => {
+    for (const value of ["4", "1441", "-1", "abc"]) {
+      expect(
+        messageFor(baseEnv({ CONNECTOR_WRITE_APPROVAL_MINUTES: value })),
+        value,
+      ).toContain("CONNECTOR_WRITE_APPROVAL_MINUTES");
+    }
+  });
+
+  it("is documented in .env.example and passed through compose", () => {
+    const root = resolve(import.meta.dirname, "../../../..");
+    const example = readFileSync(resolve(root, ".env.example"), "utf8");
+    const compose = readFileSync(resolve(root, "docker-compose.yml"), "utf8");
+    expect(example).toContain("# CONNECTOR_WRITE_APPROVAL_MINUTES=60");
+    expect(compose).toContain("  CONNECTOR_WRITE_APPROVAL_MINUTES:\n");
+  });
+});
+
 describe("production and Business Central", () => {
   const reason = "synthetic beside real records";
 

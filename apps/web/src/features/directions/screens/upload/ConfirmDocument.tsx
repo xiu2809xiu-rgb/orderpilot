@@ -1,10 +1,12 @@
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import {
   blockingWarning,
   CONFIRM_DOCUMENT_ID,
+  whileRunning,
   type Progress,
+  type Running,
 } from "./reviewState";
 
 /**
@@ -18,13 +20,13 @@ import {
 export function ConfirmDocument({
   progress,
   warnings,
-  busy,
+  running,
   refusal,
   onConfirm,
 }: {
   progress: Progress;
   warnings: readonly string[];
-  busy: boolean;
+  running: Running;
   /** The words of a refusal of this press, drawn under the button. */
   refusal: ReactNode;
   onConfirm: () => void;
@@ -38,23 +40,29 @@ export function ConfirmDocument({
       })
     : progress.typeLeft
       ? t("found.confirm.typeLeft")
-      : progress.left.length > 0
-        ? t("found.confirm.left", { count: progress.left.length })
-        : !progress.lineKept
-          ? t("found.confirm.noLine")
-          : null;
+      : progress.payee === "left"
+        ? t("found.confirm.payeeLeft")
+        : progress.payee === "open"
+          ? t("found.confirm.payeeOpen")
+          : progress.left.length > 0
+            ? t("found.confirm.left", { count: progress.left.length })
+            : !progress.lineKept
+              ? t("found.confirm.noLine")
+              : null;
+  const shown = whileRunning(running, CONFIRM_DOCUMENT_ID);
   return (
     <div className="flex flex-col items-start gap-2 border-t border-border px-3 py-3">
-      <Button
+      <ProgressButton
         id={CONFIRM_DOCUMENT_ID}
         type="button"
-        disabled={blocked !== null || busy}
+        progress={shown.progress}
+        disabled={blocked !== null || shown.disabled}
         aria-describedby={noteId}
         onClick={onConfirm}
         className="pointer-coarse:h-11"
       >
         {t("found.confirm.button")}
-      </Button>
+      </ProgressButton>
       <p id={noteId} className="fs-14 text-muted-foreground">
         {blocked ??
           (progress.asRead > 0

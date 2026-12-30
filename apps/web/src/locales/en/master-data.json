@@ -11,17 +11,18 @@
     "customers": "Customers",
     "vendors": "Vendors"
   },
-  "tabs": {
-    "label": "Master data lists",
-    "items": "Items",
-    "customers": "Customers",
-    "vendors": "Vendors"
-  },
+  "units_one": "{{amount}} unit",
+  "units_other": "{{amount}} units",
   "table": {
     "scroll": "{{name}}, scrollable",
     "hidden": "Hidden",
     "whyHidden": "Why is {{column}} hidden?",
-    "hiddenCell": "Hidden for your role"
+    "hiddenCell": "Hidden for your role",
+    "ordered": "ordered {{date}}",
+    "each": "{{amount}} each",
+    "late": "{{count}} late",
+    "daysLate_one": "{{count}} day late",
+    "daysLate_other": "{{count}} days late"
   },
   "terms": {
     "days30": "30 days",
@@ -53,7 +54,6 @@
   },
   "items": {
     "title": "Items",
-    "description": "Stock, prices and vendors. Business Central stays the system of record, so nothing is changed here.",
     "caption": "Items",
     "emptyTitle": "No items yet",
     "columns": {
@@ -84,60 +84,59 @@
   "item": {
     "back": "Items",
     "numberLabel": "item number",
-    "seeOrders": "See this item's orders",
-    "partNumber": "Part number",
-    "category": "Category",
-    "unit": "Unit of measure",
-    "price": "Price",
-    "cost": "Cost",
-    "vendor": "Vendor",
-    "vendorItemNo": "Vendor item No.",
+    "partLine": "Part number {{partNumber}}",
     "notFoundTitle": "No such item",
     "notFoundDescription": "Business Central has no item numbered {{no}}.",
+    "lead": {
+      "short": "Short by {{shortBy}}",
+      "shortOrders_one": "{{count}} order is short",
+      "shortOrders_other": "{{count}} orders are short",
+      "shortNote": "{{no}} needs {{ordered}}, with {{available}} available.",
+      "shortNow": "Short: {{available}} available",
+      "low": "Low: {{available}} available",
+      "lowNote": "Under {{threshold}} counts as low.",
+      "ok": "{{available}} available"
+    },
+    "delivery": {
+      "label": "Next delivery",
+      "on": "{{units}} on {{date}}",
+      "late_one": "{{units}}, {{count}} day late",
+      "late_other": "{{units}}, {{count}} days late",
+      "from": "{{no}} from {{vendor}}",
+      "lateFrom": "{{no}} from {{vendor}}, expected on {{date}}",
+      "none": "Nothing on order"
+    },
+    "orders": {
+      "title": "Orders that need it",
+      "caption": "Open orders that need this item",
+      "order": "Order",
+      "customer": "Customer",
+      "status": "Status",
+      "shipDate": "Ship date",
+      "quantity": "To ship",
+      "shortBy": "Short by {{shortBy}}",
+      "onOrder": "Covered by {{po}}",
+      "empty": "No open order needs this item."
+    },
     "stock": {
-      "title": "Stock",
+      "title": "How Available adds up",
       "inventory": "On hand",
       "qtyOnSalesOrder": "On sales orders",
       "qtyOnPurchOrder": "On purchase orders",
       "availableStock": "Available",
-      "formula": "Available is on hand, minus on sales orders, plus on purchase orders.",
-      "short": "needs {{ordered}}, {{available}} are available, and it is short by {{shortBy}}."
-    },
-    "orders": {
-      "title_one": "{{count}} open order",
-      "title_other": "{{count}} open orders",
-      "description": "Orders with this item still to ship.",
-      "caption": "Open orders holding this item",
-      "order": "Order",
-      "customer": "Customer",
-      "status": "Status",
-      "orderDate": "Order date",
-      "quantity": "To ship",
-      "note": "Note",
-      "heldOut": "Demand under review",
-      "onOrder": "Covered by {{po}}",
-      "received": "{{po}} received",
-      "covered": "Needed {{ordered}} with {{available}} available, {{shortBy}} short.",
-      "empty": "No open order holds this item.",
-      "listed": "Orders above, counted in On sales orders",
-      "heldOutTotal": "Orders above, held out as demand under review",
-      "heldOutCounted": "Waiting on its SPR, counted in On sales orders",
-      "listedCounted": "Orders above, not waiting on an SPR",
-      "heldOutTotalCounted": "Orders above, waiting on an SPR",
-      "countedNote": "Business Central counts every open line, so the lines waiting on an SPR are in On sales orders."
+      "heldOut": "Orders that wait on an SPR ask for {{heldOut}} more. That is not in On sales orders.",
+      "heldOutCounted": "On sales orders counts {{heldOut}} for orders that wait on an SPR."
     },
     "purchases": {
       "title_one": "{{count}} open purchase order",
       "title_other": "{{count}} open purchase orders",
-      "description": "{{total}} still to arrive, which is On purchase orders.",
       "caption": "Open purchase orders for this item",
-      "no": "Purchase order",
+      "no": "No.",
       "spr": "SPR",
-      "orderDate": "Order date",
       "expected": "Expected",
+      "orderDate": "Order date",
       "quantity": "To arrive",
-      "unitCost": "Unit cost",
-      "empty": "Nothing is on order for this item."
+      "unitCost": "Unit cost"
     },
     "sprs": {
       "title_one": "{{count}} SPR",
@@ -150,107 +149,150 @@
       "needBy": "Need by",
       "quantity": "Quantity",
       "navisionNo": "Purchase order",
+      "line": "for {{order}}, requested by {{person}}, needed by {{date}}",
+      "lineEnd": {
+        "open": "{{po}} on order",
+        "received": "{{po}} received"
+      },
       "purchaseOrder": {
         "open": "On order",
         "received": "Received"
       },
-      "empty": "No SPR has been raised for this item.",
       "statuses": {
         "suggested": "Suggested",
         "submitted": "With the approver",
         "approved": "Approved"
       }
+    },
+    "details": {
+      "title": "Price and details",
+      "price": "Price",
+      "cost": "Cost",
+      "vendor": "Vendor",
+      "vendorItemNo": "Vendor item No.",
+      "brand": "Brand",
+      "category": "Category",
+      "unit": "Unit of measure"
     }
   },
   "customers": {
     "title": "Customers",
-    "description": "Who buys, on what terms, and what is waiting to ship or overdue.",
     "caption": "Customers",
     "emptyTitle": "No customers yet",
     "columns": {
       "no": "No.",
       "name": "Name",
-      "country": "Country",
-      "currency": "Currency",
-      "paymentTerms": "Payment terms",
+      "late": "Late",
       "openOrders": "To ship",
-      "overdue": "Overdue"
+      "country": "Country",
+      "paymentTerms": "Payment terms"
     },
     "filters": {
       "country": "Country",
       "allCountries": "All countries",
       "paymentTerms": "Payment terms",
       "allPaymentTerms": "All payment terms"
-    },
-    "overdueCount": "{{count}} overdue"
+    }
   },
   "customer": {
     "back": "Customers",
     "numberLabel": "customer number",
-    "allOrders": "All orders of {{no}}",
-    "country": "Country",
-    "currency": "Currency",
-    "paymentTerms": "Payment terms",
-    "creditLimit": "Credit limit",
-    "balance": "Balance",
-    "address": "Address",
-    "taxRegistration": "Tax registration no.",
+    "newOrder": "New order",
     "notFoundTitle": "No such customer",
     "notFoundDescription": "Business Central has no customer numbered {{no}}.",
-    "open": {
-      "title": "Open orders",
-      "description_one": "{{count}} order with goods still to ship.",
-      "description_other": "{{count}} orders with goods still to ship.",
+    "lead": {
+      "late_one": "{{count}} order late",
+      "late_other": "{{count}} orders late",
+      "lateNote_one": "{{no}} is {{count}} day late. {{what}} was due on {{date}}.",
+      "lateNote_other": "{{no}} is {{count}} days late. {{what}} was due on {{date}}.",
+      "toShip_one": "{{count}} order to ship",
+      "toShip_other": "{{count}} orders to ship",
+      "next": "Next: {{no}}, ship date {{date}}.",
+      "none": "Nothing to ship"
+    },
+    "credit": {
+      "label": "Credit used",
+      "of": "of {{limit}}",
+      "over": "{{amount}} over the limit",
+      "noLimit": "No credit limit"
+    },
+    "orders": {
+      "title": "Orders",
+      "inOrders": "See all in Orders",
       "caption": "Open orders of this customer",
       "order": "Order",
       "po": "Customer PO",
       "status": "Status",
-      "orderDate": "Order date",
-      "shipmentDate": "Shipment date",
-      "amount": "Amount",
+      "shipDate": "Ship date",
+      "value": "Value",
       "empty": "This customer has no open orders."
     },
-    "overdue": {
-      "title_one": "{{count}} overdue",
-      "title_other": "{{count}} overdue",
-      "caption": "Overdue orders for this customer",
-      "inOrders": "See them in Orders",
-      "order": "Order",
-      "po": "Customer PO",
-      "late": "Late by",
-      "days_one": "{{count}} day",
-      "days_other": "{{count}} days",
-      "reason": "What is late",
-      "due": "{{step}}, due {{date}}",
-      "empty": "Nothing is overdue for this customer."
+    "details": {
+      "title": "Address, tax number and terms",
+      "address": "Address",
+      "taxRegistration": "Tax registration no.",
+      "paymentTerms": "Payment terms",
+      "currency": "Currency"
     }
   },
   "vendors": {
     "title": "Vendors",
-    "description": "Who supplies Spectra, on what terms, and what is on order.",
     "caption": "Vendors",
     "emptyTitle": "No vendors yet",
     "columns": {
       "no": "No.",
       "name": "Name",
-      "currency": "Currency",
-      "paymentTerms": "Payment terms",
-      "openPurchaseOrders": "Open purchase orders",
+      "late": "Late",
+      "openPurchaseOrders": "Open POs",
       "itemsSupplied": "Items supplied",
+      "paymentTerms": "Payment terms",
       "balance": "Balance"
     }
   },
   "vendor": {
     "back": "Vendors",
     "numberLabel": "vendor number",
-    "seeItems": "See this vendor's items",
-    "currency": "Currency",
-    "paymentTerms": "Payment terms",
-    "balance": "Balance",
+    "owed": "Spectra owes",
     "notFoundTitle": "No such vendor",
     "notFoundDescription": "Business Central has no vendor numbered {{no}}.",
+    "lead": {
+      "late_one": "{{count}} delivery late",
+      "late_other": "{{count}} deliveries late",
+      "lateNote_one": "{{no}} is {{count}} day late. Expected on {{date}}: {{units}}.",
+      "lateNote_other": "{{no}} is {{count}} days late. Expected on {{date}}: {{units}}.",
+      "next": "Next delivery on {{date}}",
+      "nextNote": "{{no}}, {{units}}",
+      "none": "Nothing on order"
+    },
+    "orders": {
+      "title": "Purchase orders",
+      "caption": "Open purchase orders for this vendor",
+      "no": "No.",
+      "spr": "SPR",
+      "expected": "Expected",
+      "orderDate": "Order date",
+      "quantity": "To arrive",
+      "total": "Total",
+      "empty": "Nothing is on order with this vendor."
+    },
+    "items": {
+      "title_one": "{{count}} item supplied",
+      "title_other": "{{count}} items supplied",
+      "short": "{{count}} short",
+      "low": "{{count}} low",
+      "withProblems": "{{title}}: {{problems}}",
+      "inItems": "See them in Items",
+      "caption": "Items this vendor supplies",
+      "no": "No.",
+      "description": "Description",
+      "vendorItemNo": "Vendor item No.",
+      "available": "Available",
+      "empty": "This vendor supplies no items."
+    },
     "bank": {
-      "title": "Bank accounts",
+      "title_zero": "Bank account",
+      "title_one": "Bank account",
+      "title_other": "{{count}} bank accounts",
       "code": "Code",
       "name": "Bank",
       "accountNo": "Account No.",
@@ -259,28 +301,10 @@
       "financeOnly": "Finance only",
       "empty": "No bank account is on file for this vendor."
     },
-    "orders": {
-      "title_one": "{{count}} open purchase order",
-      "title_other": "{{count}} open purchase orders",
-      "caption": "Open purchase orders for this vendor",
-      "no": "Purchase order",
-      "spr": "SPR",
-      "orderDate": "Order date",
-      "expected": "Expected",
-      "lines": "Lines",
-      "quantity": "To arrive",
-      "total": "Total",
-      "empty": "Nothing is on order with this vendor."
-    },
-    "items": {
-      "title_one": "{{count}} item supplied",
-      "title_other": "{{count}} items supplied",
-      "caption": "Items this vendor supplies",
-      "no": "No.",
-      "description": "Description",
-      "vendorItemNo": "Vendor item No.",
-      "available": "Available",
-      "empty": "This vendor supplies no items."
+    "details": {
+      "title": "Terms and currency",
+      "paymentTerms": "Payment terms",
+      "currency": "Currency"
     }
   }
 }

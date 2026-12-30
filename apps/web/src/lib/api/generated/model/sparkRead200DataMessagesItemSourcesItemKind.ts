@@ -16,4 +16,5 @@ export const SparkRead200DataMessagesItemSourcesItemKind = {
   kpi: 'kpi',
   query: 'query',
   document: 'document',
+  help: 'help',
 } as const;

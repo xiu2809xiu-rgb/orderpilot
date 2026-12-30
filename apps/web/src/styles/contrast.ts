@@ -16,14 +16,19 @@ export function need(t: Tokens, name: string): string {
   return value;
 }
 
+/**
+ * Reads `rgb()` and all four hex forms. The token files write a translucent
+ * colour as `rgb(r g b / a)`, and a production build shortens it to eight digits.
+ */
 export function parseColor(value: string): Rgba {
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim());
+  const hex = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(value.trim());
   if (hex) {
     const digits = hex[1] ?? "000000";
     const full =
-      digits.length === 3 ? digits.replace(/./g, (d) => d + d) : digits;
-    const n = parseInt(full, 16);
-    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
+      digits.length < 6 ? digits.replace(/./g, (d) => d + d) : digits;
+    const n = parseInt(full.slice(0, 6), 16);
+    const a = full.length === 8 ? parseInt(full.slice(6), 16) / 255 : 1;
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a };
   }
   const fn =
     /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:\s*[/,]\s*([\d.]+))?\s*\)$/.exec(
@@ -86,7 +91,7 @@ export function parseBlooms(image: string): Bloom[] {
   if (image.trim() === "none") return [];
   const found = [
     ...image.matchAll(
-      /radial-gradient\(\s*([\d.]+)%\s+([\d.]+)%\s+at\s+([\d.]+)%\s+([\d.]+)%\s*,\s*(#[0-9a-f]{6}|rgb\([^)]*\))\s*,\s*transparent\s+([\d.]+)%\s*\)/gi,
+      /radial-gradient\(\s*([\d.]+)%\s+([\d.]+)%\s+at\s+([\d.]+)%\s+([\d.]+)%\s*,\s*(#[0-9a-f]{3,8}|rgb\([^)]*\))\s*,\s*transparent\s+([\d.]+)%\s*\)/gi,
     ),
   ];
   const count = image.split("radial-gradient(").length - 1;

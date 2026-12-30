@@ -2,6 +2,8 @@
 
 - **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn's review of the data path (decisions 3, 4 and 6) is still asked.
 - **Date:** 2026-12-17
+- **Amended:** 28 Dec 2026 ([#728](https://github.com/xiu2809xiu-rgb/orderpilot/issues/728)) by [ADR 0118](0118-every-dropdown-is-one-of-our-own-two-menus.md): the language picker is our own dropdown and no longer the browser's. The page draws the names of the languages, in the open list too, and everything the amendment of 17 Dec says about how the choice is kept, locked and said stands.
+- **Amended:** 28 Dec 2026 ([#728](https://github.com/xiu2809xiu-rgb/orderpilot/issues/728)) by [ADR 0119](0119-sparks-panel-stands-under-the-top-bar-and-its-place-is-measured.md): the language stands beside the microphone, inside the box of the question, and no longer in a row of its own. Its label is for a screen reader only, and its field is as wide as the language it shows. The words that say what dictation is doing stand over the box, and a language just chosen is said without being shown.
 - **Story:** [#561](https://github.com/xiu2809xiu-rgb/orderpilot/issues/561). Amends [ADR 0015](0015-csp-and-inline-styles.md) (the `Permissions-Policy`) and builds on [ADR 0060](0060-spark-and-its-read-only-tools.md) and [ADR 0059](0059-the-ai-gateway-and-the-person-in-the-loop.md).
 
 ## Context

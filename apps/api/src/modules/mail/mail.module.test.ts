@@ -11,7 +11,10 @@ import { RefusingMailer } from "./refusing-mailer.js";
 
 async function mailerFor(env: NodeJS.ProcessEnv): Promise<Mailer> {
   const ref = await Test.createTestingModule({
-    imports: [ConfigModule.forRoot(AppConfig.fromEnv(env)), MailModule],
+    imports: [
+      ConfigModule.forRoot(AppConfig.fromEnv(env), "script"),
+      MailModule,
+    ],
   }).compile();
   return ref.get(Mailer);
 }
@@ -42,5 +45,10 @@ describe("MailModule", () => {
 
   it("binds the Mailpit adapter in local, with the host unset", async () => {
     expect(await mailerFor(baseEnv())).toBeInstanceOf(MailpitMailer);
+  });
+
+  it("says sending works with the Mailpit adapter and not with the refusing one", async () => {
+    expect((await mailerFor(baseEnv())).sendingEnabled).toBe(true);
+    expect((await mailerFor(production({}))).sendingEnabled).toBe(false);
   });
 });

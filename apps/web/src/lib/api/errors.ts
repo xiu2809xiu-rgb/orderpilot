@@ -45,6 +45,25 @@ export class ContractError extends Error {
   }
 }
 
+/**
+ * True when the server itself says that nobody is signed in any more: a 401 or
+ * a 403 in its own envelope. No answer at all, a fault, a proxy's page or "too
+ * many requests" says nothing about the session, so nobody is signed out for it.
+ */
+export function endsSession(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.fromEnvelope &&
+    (error.status === 401 || error.status === 403)
+  );
+}
+
+/** How long to leave the server alone before the next try: the usual wait, or longer when it asked for longer. */
+export function waitBeforeTrying(error: unknown, usualMs: number): number {
+  const asked = error instanceof ApiError ? error.retryAfterSeconds : null;
+  return Math.max(usualMs, (asked ?? 0) * 1000);
+}
+
 /** The trace id a person can quote, whatever the error type. */
 export function traceIdOf(error: unknown): string | undefined {
   if (

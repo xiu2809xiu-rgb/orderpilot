@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-01
+- **Amended:** 27 Dec 2026 ([#723](https://github.com/xiu2809xiu-rgb/orderpilot/issues/723)) by [ADR 0114](0114-each-part-of-a-page-shows-one-main-thing-on-a-plain-ground.md): decision 3. Home draws no chart any more. The twelve-week lines stand under the bars of the KPIs page, and Recharts sits in that page's lazy `KpiBars` chunk.
 - **Story:** P-33, home pages that work, for every role (issue 119)
 
 ## Context

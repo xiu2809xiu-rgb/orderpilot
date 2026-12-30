@@ -481,6 +481,42 @@ export function navisionStatusOf(state: OrderSnapshot): NavisionStatus | null {
 }
 
 /**
+ * What is still to be done with an order's goods: take them from stock, ship
+ * what is packed, or nothing.
+ */
+export type GoodsLeft = "to-pack" | "to-ship" | "none";
+
+const GOODS_LEFT: Readonly<Record<OrderStatus, GoodsLeft>> = {
+  Received: "to-pack",
+  Confirmed: "to-pack",
+  StockChecked: "to-pack",
+  AwaitingSpr: "to-pack",
+  SprApproved: "to-pack",
+  AwaitingPayment: "to-pack",
+  Paid: "to-pack",
+  OnHold: "to-pack",
+  // The warehouse has packed them, so today's stock no longer matters.
+  Packing: "to-ship",
+  Invoiced: "to-ship",
+  // The forwarder has them, or the order is over.
+  Released: "none",
+  AwaitingShippingDocuments: "none",
+  Closed: "none",
+  Cancelled: "none",
+};
+
+/**
+ * An order can be short of stock only while its goods are to pack, and it is
+ * still to ship until none are left. A held order is where it was held.
+ */
+export function goodsLeftOf(
+  state: Pick<OrderSnapshot, "status" | "resumeTo">,
+): GoodsLeft {
+  const status = state.status === "OnHold" ? state.resumeTo : state.status;
+  return GOODS_LEFT[status ?? "OnHold"];
+}
+
+/**
  * The order state machine for the sales flow, and the only code that decides
  * an order's status. It is pure: each call takes the current state and returns
  * the next state with the event that records it. It changes nothing it is

@@ -15,9 +15,14 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Toaster } from "@/components/common";
 import { useToastStore } from "@/components/common/toast";
 import { createQueryClient } from "@/lib/query";
-import { errorBody, sessionFor } from "@/test/fixtures";
+import { choose, rowsOf } from "@/test/choose";
+import { errorBody, passwordSessionFor, sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
+import { must } from "@/test/must";
+import { pressTwice } from "@/test/pressTwice";
 import { axeViolations } from "@/test/axe";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
 import GovernancePage from "./GovernancePage";
 
@@ -36,8 +41,9 @@ const matrix = {
   locked: [...LOCKED_CELLS],
 };
 
+/** With a password, as a demo sign-in never changes the roles (#730). */
 function signIn(role: (typeof ROLES)[number]) {
-  useSessionStore.getState().setSession(sessionFor(role));
+  useSessionStore.getState().setSession(passwordSessionFor(role));
 }
 
 function Address() {
@@ -63,6 +69,15 @@ const rowNames = () =>
   screen.getAllByRole("rowheader").map((header) => header.textContent);
 const columnNames = () =>
   screen.getAllByRole("columnheader").map((header) => header.textContent);
+/** What the cells of a row say, for whoever only reads the table. */
+const wordsOf = (rowName: string) => {
+  const header = screen
+    .getAllByRole("rowheader")
+    .find(({ textContent }) => textContent === rowName);
+  return within(must(header?.closest("tr")))
+    .getAllByRole("cell")
+    .map(({ textContent }) => textContent);
+};
 const searchBox = () =>
   screen.findByRole("searchbox", { name: "Search permissions" });
 const search = async (words: string) => {
@@ -150,25 +165,84 @@ describe("GovernancePage", () => {
     );
   });
 
-  it("is read-only for a role without roles.manage", async () => {
-    signIn("AUDITOR");
-    renderPage();
-    const cell = await screen.findByRole("switch", {
-      name: "Read orders for Warehouse",
+  describe("for whoever only reads it (#730)", () => {
+    const DEMO =
+      "View only: a demo sign-in cannot change roles and permissions.";
+    const ROLE = "View only: your role cannot change roles and permissions.";
+
+    it.each([
+      ["a demo sign-in", sessionFor("SYSTEM_ADMIN"), DEMO],
+      ["a role that may not, in the demo", sessionFor("AUDITOR"), ROLE],
+      ["a role that may not", passwordSessionFor("AUDITOR"), ROLE],
+    ])("says why in one line, for %s", async (_who, session, line) => {
+      useSessionStore.getState().setSession(session);
+      renderPage();
+      expect(await screen.findByText(line)).toBeVisible();
+      expect(screen.queryByText(/A change is saved at once/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Copy a role" })).toBeNull();
+      expect(screen.queryAllByRole("switch")).toHaveLength(0);
     });
-    expect(cell).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Copy a role" })).toBeNull();
+
+    it("has a tick for each right in the place of a switch, and says it in words", async () => {
+      useSessionStore.getState().setSession(sessionFor("SYSTEM_ADMIN"));
+      const { container } = renderPage();
+      await screen.findByRole("table", { name: "Permissions by role" });
+      expect(wordsOf("Read ordersorders.read")).toEqual(
+        matrix.roles.map(({ permissions }) =>
+          permissions.includes("orders.read") ? "Yes" : "No",
+        ),
+      );
+      const granted = matrix.roles.flatMap(({ role, permissions }) =>
+        [...new Set(permissions)].map((permission) => `${role} ${permission}`),
+      );
+      expect(container.querySelectorAll("td .lucide-check")).toHaveLength(
+        granted.length,
+      );
+      expect(await axeViolations(container)).toEqual([]);
+    });
+
+    it("keeps the reason why a cell never changes", async () => {
+      useSessionStore.getState().setSession(sessionFor("SYSTEM_ADMIN"));
+      renderPage();
+      await screen.findByRole("table", { name: "Permissions by role" });
+      expect(
+        screen.getAllByRole("img", { name: /^Cannot be (granted|revoked): / }),
+      ).toHaveLength(LOCKED_CELLS.length);
+      const reason = "Without it nobody could edit the matrix again.";
+      expect(
+        screen.getByRole("img", { name: `Cannot be revoked: ${reason}` }),
+      ).toHaveAttribute("title", reason);
+    });
+
+    it("does not call it the demo's doing when a person signed in with a password", async () => {
+      // Somebody gave the auditor the right a moment ago: the table has it, and
+      // this session's own list does not have it yet.
+      const roles = matrix.roles.map((one) =>
+        one.role === "AUDITOR"
+          ? { ...one, permissions: [...one.permissions, "roles.manage"] }
+          : one,
+      );
+      server.use(
+        http.get("*/api/v1/governance/matrix", () =>
+          HttpResponse.json({ data: { ...matrix, roles } }),
+        ),
+      );
+      useSessionStore.getState().setSession(passwordSessionFor("AUDITOR"));
+      renderPage();
+      expect(await screen.findByText(ROLE)).toBeVisible();
+      expect(screen.queryByText(DEMO)).toBeNull();
+    });
   });
 
-  it("tells a read-only role it may read, and names what changing needs in words", async () => {
-    signIn("AUDITOR");
+  it("says that a change is saved at once to whoever may change it", async () => {
+    signIn("SYSTEM_ADMIN");
     renderPage();
-    expect(await screen.findByText("Read only")).toBeInTheDocument();
     expect(
-      screen.getByText(/Changing it needs "Change the role matrix"/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/You do not have access/)).toBeNull();
-    expect(screen.queryByText(/roles\.manage permission/)).toBeNull();
+      await screen.findByText(
+        "A change is saved at once and written to the audit log.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/View only/)).toBeNull();
   });
 
   it("offers only the tabs the role may open, and opens the matrix for a link to another", async () => {
@@ -209,17 +283,11 @@ describe("GovernancePage", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Copy a role" }),
     );
-    await userEvent.selectOptions(
-      screen.getByLabelText("Copy from"),
-      "FINANCE",
-    );
-    await userEvent.selectOptions(
-      screen.getByLabelText("Copy to"),
-      "LOGISTICS",
-    );
+    await choose(userEvent, screen.getByLabelText("Copy from"), "Finance");
+    await choose(userEvent, screen.getByLabelText("Copy to"), "Logistics");
     await userEvent.click(screen.getByRole("button", { name: "Copy" }));
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Copy and replace" }),
+    pressTwice(
+      await screen.findByRole("button", { name: "Hold to copy and replace" }),
     );
     await waitFor(() => {
       expect(body).toEqual({ fromRole: "FINANCE", toRole: "LOGISTICS" });
@@ -241,14 +309,8 @@ describe("GovernancePage", () => {
       await userEvent.click(
         await screen.findByRole("button", { name: "Copy a role" }),
       );
-      await userEvent.selectOptions(
-        screen.getByLabelText("Copy from"),
-        "FINANCE",
-      );
-      await userEvent.selectOptions(
-        screen.getByLabelText("Copy to"),
-        "LOGISTICS",
-      );
+      await choose(userEvent, screen.getByLabelText("Copy from"), "Finance");
+      await choose(userEvent, screen.getByLabelText("Copy to"), "Logistics");
       await userEvent.click(screen.getByRole("button", { name: "Copy" }));
     };
 
@@ -263,8 +325,10 @@ describe("GovernancePage", () => {
       expect(dialog).toHaveTextContent("can't be undone");
       expect(dialog).toHaveTextContent("Finance");
       expect(copies).toEqual([]);
-      await userEvent.click(
-        within(dialog).getByRole("button", { name: "Copy and replace" }),
+      pressTwice(
+        within(dialog).getByRole("button", {
+          name: "Hold to copy and replace",
+        }),
       );
       await waitFor(() => {
         expect(copies).toEqual([{ fromRole: "FINANCE", toRole: "LOGISTICS" }]);
@@ -281,14 +345,8 @@ describe("GovernancePage", () => {
       expect(await screen.findByRole("dialog")).not.toHaveTextContent(
         /data scope/i,
       );
-      await userEvent.selectOptions(
-        screen.getByLabelText("Copy from"),
-        "FINANCE",
-      );
-      await userEvent.selectOptions(
-        screen.getByLabelText("Copy to"),
-        "LOGISTICS",
-      );
+      await choose(userEvent, screen.getByLabelText("Copy from"), "Finance");
+      await choose(userEvent, screen.getByLabelText("Copy to"), "Logistics");
       await userEvent.click(screen.getByRole("button", { name: "Copy" }));
       const confirm = await screen.findByRole("dialog", {
         name: "Replace what Logistics holds?",
@@ -305,8 +363,8 @@ describe("GovernancePage", () => {
       await userEvent.click(
         await screen.findByRole("button", { name: "Back" }),
       );
-      expect(screen.getByLabelText("Copy from")).toHaveValue("FINANCE");
-      expect(screen.getByLabelText("Copy to")).toHaveValue("LOGISTICS");
+      expect(screen.getByLabelText("Copy from")).toHaveTextContent(/^Finance$/);
+      expect(screen.getByLabelText("Copy to")).toHaveTextContent(/^Logistics$/);
       await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).toBeNull();
@@ -351,8 +409,10 @@ describe("GovernancePage", () => {
       answerCopy();
       renderPage();
       await reachConfirm();
-      await userEvent.click(
-        await screen.findByRole("button", { name: "Copy and replace" }),
+      pressTwice(
+        await screen.findByRole("button", {
+          name: "Hold to copy and replace",
+        }),
       );
       expect(
         await screen.findByText("Permissions of Finance copied to Logistics"),
@@ -394,9 +454,10 @@ describe("GovernancePage", () => {
     it("shows only the chosen role's column, with every row", async () => {
       signIn("SYSTEM_ADMIN");
       renderPage();
-      await userEvent.selectOptions(
+      await choose(
+        userEvent,
         await screen.findByLabelText("Filter by role"),
-        "FINANCE",
+        "Finance",
       );
       expect(columnNames()).toEqual(["Permission", "Finance"]);
       expect(rowNames().length).toBe(PERMISSIONS.length);
@@ -410,9 +471,10 @@ describe("GovernancePage", () => {
     it("shows only the chosen group's rows", async () => {
       signIn("SYSTEM_ADMIN");
       renderPage();
-      await userEvent.selectOptions(
+      await choose(
+        userEvent,
         await screen.findByLabelText("Filter by permission group"),
-        "approvals",
+        "Approvals, payments",
       );
       expect(rowNames()).toEqual([
         "Approve or rejectapprovals.decide",
@@ -424,9 +486,10 @@ describe("GovernancePage", () => {
     it("keeps the filters in the address bar, beside the tab", async () => {
       signIn("SYSTEM_ADMIN");
       renderPage("/governance?tab=matrix");
-      await userEvent.selectOptions(
+      await choose(
+        userEvent,
         await screen.findByLabelText("Filter by role"),
-        "FINANCE",
+        "Finance",
       );
       const address = screen.getByRole("status", { name: "Address" });
       expect(address).toHaveTextContent("tab=matrix");
@@ -487,16 +550,16 @@ describe("GovernancePage", () => {
       );
     });
 
-    it("lets a read-only role search as well", async () => {
+    it("lets whoever only reads it search as well", async () => {
       signIn("AUDITOR");
       renderPage();
       await search("draft orders");
       await waitFor(() => {
         expect(rowNames()).toEqual(["Edit draft ordersorders.edit"]);
       });
-      expect(
-        screen.getByRole("switch", { name: "Edit draft orders for Support" }),
-      ).toBeDisabled();
+      expect(wordsOf("Edit draft ordersorders.edit")).toHaveLength(
+        ROLES.length,
+      );
     });
 
     it("has no axe violations while filtered, or with no match", async () => {
@@ -875,6 +938,7 @@ describe("GovernancePage", () => {
 
   it("refuses real data to every provider by default", async () => {
     signIn("SYSTEM_ADMIN");
+    const answer = held();
     server.use(
       http.get("*/api/v1/governance/ai-destinations", () =>
         HttpResponse.json({
@@ -887,25 +951,79 @@ describe("GovernancePage", () => {
           ],
         }),
       ),
-      http.post("*/api/v1/governance/ai-destinations/check", () =>
-        HttpResponse.json({
+      http.post("*/api/v1/governance/ai-destinations/check", async () => {
+        await answer.promise;
+        return HttpResponse.json({
           data: {
             allowed: false,
             rule: "synthetic-only",
             reason: "Only synthetic data may leave.",
           },
-        }),
-      ),
+        });
+      }),
     );
     renderPage();
     await userEvent.click(
       await screen.findByRole("tab", { name: "Data sent to AI" }),
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Check" }));
+    const check = await screen.findByRole("button", { name: "Check" });
+    const states = watchProgress(check);
+    await userEvent.click(check);
+    await waitFor(() => {
+      expect(check).toHaveAttribute("data-progress", "working");
+    });
+    answer.release();
     expect(await screen.findByText("Refused")).toBeInTheDocument();
+    // An answer is no work done, so it gets no tick.
+    expect(states).toEqual(["at rest", "working", "at rest"]);
     expect(
       screen.getByText("Only synthetic data may leave."),
     ).toBeInTheDocument();
+  });
+
+  it("asks about the provider, the origin and the classification that were chosen", async () => {
+    signIn("SYSTEM_ADMIN");
+    const asked: unknown[] = [];
+    const rule = (provider: string) => ({
+      provider,
+      origins: ["synthetic"],
+      classifications: ["public"],
+    });
+    server.use(
+      http.get("*/api/v1/governance/ai-destinations", () =>
+        HttpResponse.json({ data: [rule("mock"), rule("anthropic")] }),
+      ),
+      http.post(
+        "*/api/v1/governance/ai-destinations/check",
+        async ({ request }) => {
+          asked.push(await request.json());
+          return HttpResponse.json({
+            data: { allowed: true, rule: "matrix", reason: "It may go." },
+          });
+        },
+      ),
+    );
+    renderPage("/governance?tab=ai");
+    const field = (name: string) => screen.findByRole("combobox", { name });
+    expect(await rowsOf(userEvent, await field("Provider"))).toEqual([
+      "Mock",
+      "Claude",
+    ]);
+    await userEvent.click(screen.getByRole("option", { name: "Claude" }));
+    await choose(userEvent, await field("Data origin"), "Synthetic");
+    await choose(userEvent, await field("Classification"), "Restricted");
+    await userEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText("It may go.")).toBeInTheDocument();
+    expect(asked).toEqual([
+      {
+        provider: "anthropic",
+        origin: "synthetic",
+        classification: "restricted",
+      },
+    ]);
+    // And back again: both origins are there to choose.
+    await choose(userEvent, await field("Data origin"), "Real");
+    expect(await field("Data origin")).toHaveTextContent(/^Real$/);
   });
 
   it("names each classification in the request form as the badges do", async () => {
@@ -924,14 +1042,15 @@ describe("GovernancePage", () => {
       ),
     );
     renderPage("/governance?tab=ai");
-    const select = await screen.findByRole("combobox", {
+    const field = await screen.findByRole("combobox", {
       name: "Classification",
     });
-    expect(
-      within(select)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["Public", "Internal", "Confidential", "Restricted"]);
+    expect(await rowsOf(userEvent, field)).toEqual([
+      "Public",
+      "Internal",
+      "Confidential",
+      "Restricted",
+    ]);
   });
 
   it("shows how a refusal looks, in the page and in the envelope", async () => {

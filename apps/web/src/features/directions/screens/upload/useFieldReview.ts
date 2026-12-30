@@ -1,3 +1,4 @@
+import { MADE_OUT_TO_FIELDS } from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +7,7 @@ import {
   documentsDecideField,
   documentsDecideLine,
   documentsReopen,
+  getDocumentPayeeReadQueryKey,
   getDocumentsFieldsQueryKey,
   getDocumentsReadQueryKey,
 } from "@/lib/api/generated/endpoints/documents/documents";
@@ -15,6 +17,7 @@ import type {
   DocumentsDecideFieldBody,
 } from "@/lib/api/generated/model";
 import type { FoundField } from "./foundFields";
+import { payeeProgressIn } from "./payeeState";
 import {
   CONFIRM_DOCUMENT_ID,
   CONFIRMED_HEADING_ID,
@@ -23,11 +26,16 @@ import {
   editId,
   labelOf,
   nextTarget,
+  PAYEE_CARD_ID,
   progressOf,
+  questionsLeft,
+  questionsOf,
+  REOPEN_DOCUMENT_ID,
   reopenId,
   TYPE_CARD_ID,
-  typeLeftOf,
   restoreId,
+  saveId,
+  type Running,
 } from "./reviewState";
 import { isConflict, refusalOf, type Refusal } from "./refusalCode";
 
@@ -46,11 +54,14 @@ export type Outcome = { ok: true } | { ok: false; refusal: Refusal } | null;
 export function useFieldReview(
   documentId: string,
   onFocus: (id: string) => void,
+  /** The person has who gets paid open: Confirm the document cannot take focus. */
+  payeeOpened: boolean,
 ) {
   const { t } = useTranslation("directions-intake");
   const client = useQueryClient();
   const fieldsKey = getDocumentsFieldsQueryKey(documentId);
   const inFlight = useRef(false);
+  const [running, setRunning] = useState<Running>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
@@ -79,10 +90,6 @@ export function useFieldReview(
         documentVersion: call.version,
       }),
   });
-  const busy =
-    fieldMutation.isPending ||
-    lineMutation.isPending ||
-    confirmMutation.isPending;
 
   const current = () =>
     client.getQueryData<DocumentsFields200>(fieldsKey)?.data;
@@ -93,45 +100,73 @@ export function useFieldReview(
       old ? { ...old, data: change(old.data) } : old,
     );
   };
+  const askPayee = () =>
+    client.invalidateQueries({
+      queryKey: getDocumentPayeeReadQueryKey(documentId),
+    });
   const refetch = () =>
     Promise.all([
       client.invalidateQueries({ queryKey: fieldsKey }),
       client.invalidateQueries({
         queryKey: getDocumentsReadQueryKey(documentId),
       }),
+      askPayee(),
     ]);
+  const questions = ({ classification }: DocumentsFields200Data) =>
+    questionsOf(
+      classification,
+      payeeProgressIn(
+        client,
+        documentId,
+        classification?.decision?.type ?? null,
+        payeeOpened,
+      ),
+    );
 
-  /** Runs one decision: alone, with its refusal kept and its origin refocused when it fails. */
+  /**
+   * Runs one decision, alone. `pressed` is the button that shows it, and `done`
+   * writes the answer down and names what takes focus next. A refusal is kept,
+   * and focus goes back to `origin`.
+   */
   async function run<T>(
     scope: Refusal["scope"],
     key: string,
+    pressed: string,
     origin: string | null,
     call: () => Promise<T>,
-    done: (answer: T) => void,
+    done: (answer: T) => string | null,
   ): Promise<Outcome> {
     if (inFlight.current) return null;
     inFlight.current = true;
     setRefusal(null);
+    setRunning(pressed);
+    let focus: string | null;
+    let outcome: Outcome;
     try {
-      done(await call());
-      return { ok: true };
+      focus = done(await call());
+      outcome = { ok: true };
     } catch (error) {
       const failed = refusalOf(scope, key, error);
       setRefusal(failed);
       if (isConflict(error)) await refetch();
-      // A type still undecided is on the card, not on the button that was pressed.
-      if (failed.code === "type_left") onFocus(TYPE_CARD_ID);
-      else if (origin) onFocus(origin);
-      return { ok: false, refusal: failed };
-    } finally {
-      inFlight.current = false;
+      // A question about the document itself is on its card, not on the button that was pressed.
+      if (failed.code === "type_left") focus = TYPE_CARD_ID;
+      else if (failed.code === "payee_left") focus = PAYEE_CARD_ID;
+      else focus = origin;
+      outcome = { ok: false, refusal: failed };
     }
+    // The page that holds the fields runs this too, so one drawing shows the
+    // answer and lets the other buttons be used again: only then can one take focus.
+    inFlight.current = false;
+    setRunning(null);
+    if (focus) onFocus(focus);
+    return outcome;
   }
 
   const said = (what: string, data = current()) => {
     const left = data
       ? progressOf(data.fields, data.lineStates).left.length +
-        (typeLeftOf(data.classification) ? 1 : 0)
+        questionsLeft(questions(data))
       : 0;
     setAnnouncement(
       `${what} ${left === 0 ? t("found.live.noneLeft") : t("found.live.left", { count: left })}`,
@@ -141,13 +176,15 @@ export function useFieldReview(
   function decideField(
     field: FoundField,
     body: DocumentsDecideFieldBody,
+    pressed: string,
     origin: string | null,
-    finish: (data: DocumentsFields200Data) => void,
+    next: (data: DocumentsFields200Data) => string | null,
     spoken: "confirmed" | "corrected" | "reopened",
   ) {
     return run(
       "field",
       field.id,
+      pressed,
       origin,
       () => fieldMutation.mutateAsync({ field, body }),
       (answer) => {
@@ -157,10 +194,17 @@ export function useFieldReview(
           documentVersion,
           fields: data.fields.map((f) => (f.id === decided.id ? decided : f)),
         }));
-        if (cleared.length > 0) void refetch();
+        const say = () => {
+          said(t(`found.live.${spoken}`, { label: labelOf(field, t) }));
+        };
+        // The next press never waits for these: only the count of what is left does.
+        if (cleared.length > 0) void refetch().then(say);
+        // Whom it is made out to says whose paper it is.
+        else if (MADE_OUT_TO_FIELDS.includes(field.key))
+          void askPayee().then(say);
+        else say();
         const data = current();
-        if (data) finish(data);
-        said(t(`found.live.${spoken}`, { label: labelOf(field, t) }));
+        return data ? next(data) : null;
       },
     );
   }
@@ -173,6 +217,7 @@ export function useFieldReview(
     return run(
       "document",
       "document",
+      reopen ? REOPEN_DOCUMENT_ID : CONFIRM_DOCUMENT_ID,
       reopen ? null : CONFIRM_DOCUMENT_ID,
       () =>
         confirmMutation.mutateAsync({ version: data.documentVersion, reopen }),
@@ -187,19 +232,6 @@ export function useFieldReview(
           confirmedById,
         }));
         void refetch();
-        const after = current();
-        if (reopen && after) {
-          onFocus(
-            nextTarget(
-              after.fields,
-              after.lineStates,
-              null,
-              typeLeftOf(after.classification),
-            ),
-          );
-        } else {
-          onFocus(CONFIRMED_HEADING_ID);
-        }
         setAnnouncement(
           t(
             reopen
@@ -207,12 +239,16 @@ export function useFieldReview(
               : "found.live.confirmedDocument",
           ),
         );
+        const after = current();
+        return reopen && after
+          ? nextTarget(after.fields, after.lineStates, null, questions(after))
+          : CONFIRMED_HEADING_ID;
       },
     );
   }
 
   return {
-    busy,
+    running,
     refusal,
     announcement,
     clearRefusal: () => {
@@ -223,16 +259,9 @@ export function useFieldReview(
         field,
         { action: "confirm", fieldVersion: version(field) },
         confirmId(field),
-        (data) => {
-          onFocus(
-            nextTarget(
-              data.fields,
-              data.lineStates,
-              field,
-              typeLeftOf(data.classification),
-            ),
-          );
-        },
+        confirmId(field),
+        (data) =>
+          nextTarget(data.fields, data.lineStates, field, questions(data)),
         "confirmed",
       ),
     /** The form shows its own refusal at its input, and focus stays there or returns to Edit. */
@@ -240,8 +269,9 @@ export function useFieldReview(
       decideField(
         field,
         { action: "correct", fieldVersion: version(field), value },
+        saveId(field),
         null,
-        () => undefined,
+        () => null,
         "corrected",
       ),
     reopenField: (field: FoundField) =>
@@ -249,22 +279,23 @@ export function useFieldReview(
         field,
         { action: "reopen", fieldVersion: version(field) },
         reopenId(field),
-        () => {
-          onFocus(
-            field.review.mustBeTyped || field.value === null
-              ? editId(field)
-              : confirmId(field),
-          );
-        },
+        reopenId(field),
+        () =>
+          field.review.mustBeTyped || field.value === null
+            ? editId(field)
+            : confirmId(field),
         "reopened",
       ),
     decideLine: (lineIndex: number, action: "drop" | "restore") => {
       const data = current();
       if (!data) return Promise.resolve(null);
+      const pressed =
+        action === "drop" ? dropId(lineIndex) : restoreId(lineIndex);
       return run(
         "line",
         String(lineIndex),
-        action === "drop" ? dropId(lineIndex) : restoreId(lineIndex),
+        pressed,
+        pressed,
         () =>
           lineMutation.mutateAsync({
             lineIndex,
@@ -280,13 +311,16 @@ export function useFieldReview(
               s.lineIndex === lineIndex ? { ...s, dropped } : s,
             ),
           }));
-          if (cleared.length > 0) void refetch();
-          onFocus(dropped ? restoreId(lineIndex) : dropId(lineIndex));
-          said(
-            t(dropped ? "found.live.dropped" : "found.live.restored", {
-              line: lineIndex + 1,
-            }),
-          );
+          const say = () => {
+            said(
+              t(dropped ? "found.live.dropped" : "found.live.restored", {
+                line: lineIndex + 1,
+              }),
+            );
+          };
+          if (cleared.length > 0) void refetch().then(say);
+          else say();
+          return dropped ? restoreId(lineIndex) : dropId(lineIndex);
         },
       );
     },

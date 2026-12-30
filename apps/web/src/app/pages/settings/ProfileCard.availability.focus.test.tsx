@@ -4,7 +4,9 @@ import { HttpResponse, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadPicker } from "@/components/kit/availability-picker/availabilityTestKit";
 import { apiClient } from "@/lib/api/instance";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
+import { answerMine, emptyPicture } from "./pictureTestKit";
 import { ProfileCard } from "./ProfileCard";
 import { loadSettingsWords, renderSettings } from "./settingsTestKit";
 
@@ -17,6 +19,8 @@ loadPicker();
 beforeEach(() => {
   document.cookie = "op_csrf=csrf-token-1";
   apiClient.markSessionStarted();
+  // The card asks for the person's picture too.
+  answerMine(emptyPicture());
 });
 
 // The page behind an open menu is hidden from role queries.
@@ -25,19 +29,19 @@ const change = () =>
 
 describe("the Change availability button while a save is in flight", () => {
   it("has focus when the menu has closed and after the save has settled", async () => {
-    let held = FREE as object;
+    let stored = FREE as object;
+    const save = held();
     server.use(
-      http.get(MINE, () => HttpResponse.json({ data: held })),
+      http.get(MINE, () => HttpResponse.json({ data: stored })),
       http.put(MINE, async ({ request }) => {
         const body = (await request.json()) as { value: string };
-        // Longer than the pill's fold: the menu is gone while the save is open.
-        await new Promise((resolve) => setTimeout(resolve, 400));
-        held = {
+        await save.promise;
+        stored = {
           value: body.value,
           setAt: "2031-03-01T09:00:00.000Z",
           expiresAt: "2031-03-01T21:00:00.000Z",
         };
-        return HttpResponse.json({ data: held });
+        return HttpResponse.json({ data: stored });
       }),
     );
     const user = userEvent.setup();
@@ -58,12 +62,10 @@ describe("the Change availability button while a save is in flight", () => {
     await waitFor(() => {
       expect(change()).toHaveFocus();
     });
-    await waitFor(
-      () => {
-        expect(screen.queryByText("Saving")).toBeNull();
-      },
-      { timeout: 4000 },
-    );
+    save.release();
+    await waitFor(() => {
+      expect(screen.queryByText("Saving")).toBeNull();
+    });
     expect(await screen.findByText(/^Focusing, until about/)).toBeVisible();
     expect(change()).toHaveFocus();
   });

@@ -15,6 +15,7 @@ export class MetricsService {
   readonly registry = new Registry();
   private readonly httpDuration: Histogram<"method" | "route" | "status">;
   private readonly connectorStatus: Gauge<"connector" | "status">;
+  private readonly liveStreams: Gauge;
 
   constructor() {
     collectDefaultMetrics({ register: this.registry, prefix: "orderpilot_" });
@@ -31,6 +32,11 @@ export class MetricsService {
       labelNames: ["connector", "status"],
       registers: [this.registry],
     });
+    this.liveStreams = new Gauge({
+      name: "orderpilot_live_streams",
+      help: "Open pages that this process tells of changes.",
+      registers: [this.registry],
+    });
   }
 
   /** Labels are the connector id and a status word: no address, no company. */
@@ -44,6 +50,10 @@ export class MetricsService {
         status === current ? 1 : 0,
       );
     }
+  }
+
+  setLiveStreams(open: number): void {
+    this.liveStreams.set(open);
   }
 
   observeRequest(

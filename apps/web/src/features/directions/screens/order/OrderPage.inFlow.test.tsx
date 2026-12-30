@@ -21,6 +21,7 @@ import {
   type OrderSpec,
 } from "../orders/ordersTestKit";
 import { OrderPage } from "./OrderPage";
+import { entry, flowOf, stubFlow } from "./orderPageTestKit";
 
 /** An order typed in here, submitted, and held by area 2's workflow (prompt 020). */
 const HELD: OrderSpec = {
@@ -80,6 +81,24 @@ describe("the page of an order typed in here that a team holds", () => {
     ).toBeNull();
   });
 
+  it("tells the latest act on it, from the workflow's record", async () => {
+    stubApi({ specs: [HELD] });
+    const confirmed = entry(
+      1,
+      "2026-12-13T02:10:00.000Z",
+      "step.completed",
+      { kind: "user", name: "Mei Tan" },
+      "Step done: Fields confirmed",
+    );
+    stubFlow(() => flowOf(HELD.orderNo, { timeline: [confirmed] }));
+    open();
+    expect(
+      await screen.findByText(
+        /^Latest: Mei Tan marked Fields confirmed as done/,
+      ),
+    ).toBeVisible();
+  });
+
   it("says the tracker follows only the demo orders, and links to the order's steps", async () => {
     stubApi({ specs: [HELD] });
     open();
@@ -103,6 +122,22 @@ describe("the page of an order typed in here that a team holds", () => {
         "No PO file is stored for an order typed in here.",
       ),
     ).toBeVisible();
+  });
+
+  it.each<[string, Partial<OrderSpec>, string]>([
+    ["an order a team holds", {}, "Covered"],
+    [
+      "a cancelled one, which needs none",
+      { workflowLabel: "Cancelled", workflowOwner: undefined },
+      "Not needed",
+    ],
+  ])("says of stock on the lines of %s: %s", async (_, patch, words) => {
+    const spec = { ...HELD, ...patch };
+    stubApi({ specs: [spec] });
+    open(spec);
+    const lines = await screen.findByRole("region", { name: "Order lines" });
+    const line = within(lines).getByRole("row", { name: /I-0001/ });
+    expect(within(line).getByText(words)).toBeVisible();
   });
 
   it("passes the accessibility check", async () => {

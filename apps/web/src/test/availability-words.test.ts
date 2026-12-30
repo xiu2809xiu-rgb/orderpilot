@@ -34,26 +34,31 @@ const settings = strings(
   section(locale("settings.json"), "account", "availability"),
   "settings.account.availability",
 );
-const all = [...common, ...settings];
+// The profile card says about the whole account what a demo session shares.
+const account: [string, string][] = ["shared"].flatMap((key) =>
+  strings(
+    section(locale("settings.json"), "account", key),
+    `settings.account.${key}`,
+  ),
+);
+const all = [...common, ...settings, ...account];
 
 // Outside demo mode no screen shows another person's availability until the
 // follow-up stories land, so no string may say that someone else can see it. The
-// two demo-only sentences are drawn only when the session is a demo (the row's
-// own test proves it).
-const DEMO_ONLY = new Set([
-  "settings.account.availability.demoShared",
-  "settings.account.availability.demoSeen",
-]);
+// one demo-only sentence is drawn only when the session is a demo (the profile
+// card's own test proves it).
+const DEMO_ONLY = new Set(["settings.account.shared"]);
 const SAYS_OTHERS_SEE =
   /colleagues?|everyone|others\b|other accounts|people can|can see it/i;
 
 describe("the words of availability", () => {
   it("has strings for both namespaces", () => {
     expect(common.length).toBeGreaterThan(8);
-    expect(settings.length).toBeGreaterThan(8);
+    expect(settings.length).toBeGreaterThan(7);
+    expect(account).toHaveLength(1);
   });
 
-  it("says that others can see it only in the two sentences a demo session shows", () => {
+  it("says that others can see it only in the one sentence a demo session shows", () => {
     const found = all
       .filter(([, text]) => SAYS_OTHERS_SEE.test(text))
       .map(([key]) => key);

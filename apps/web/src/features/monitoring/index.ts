@@ -8,7 +8,6 @@ registerAction({
   label: "quickActions.aiUse",
   icon: Activity,
   permission: "aiUsage.read",
-  quick: true,
   keywords: ["cost", "usage"],
   // Monitoring opens on Observability, so AI use names its tab.
   run: ({ navigate }) => {
@@ -28,14 +27,6 @@ export default defineFeature({
       label: "monitoring:menu.monitoring",
       to: "/monitoring",
       icon: Activity,
-    },
-  ],
-  cues: [
-    {
-      id: "aiUse",
-      roles: ["SYSTEM_ADMIN"],
-      to: "/monitoring?tab=aiUsage",
-      api: "/monitoring/ai-usage",
     },
   ],
   Page: lazy(() => import("./MonitoringPage")),

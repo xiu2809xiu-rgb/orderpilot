@@ -17,8 +17,9 @@ export const ALL_DONE = 10;
  * One order as the merged workspace shows it. The Orders list is the base: it
  * holds every order, the ones entered here too, and it masks the amount by
  * role. The tracker adds what only it knows: the status code, the team that
- * holds the order, the overdue flag and the open exceptions. The tracker's own
- * amount is never read, because it is not masked.
+ * holds the order, the overdue flag and the open exceptions. The tracker masks
+ * its own amount the same way (#291), but it is never read here, so a row's
+ * amount has one source.
  */
 export interface OrderRow {
   orderNo: string;
@@ -111,9 +112,7 @@ export function isHeldUp(row: OrderRow): boolean {
  * order the workflow has finished with keeps its label and has no team.
  */
 export function isOpen(row: OrderRow): boolean {
-  if (row.step !== null) return row.step < ALL_DONE;
-  if (isInFlowHere(row)) return row.ownerRole !== null;
-  return row.captureState !== "void";
+  return row.step === null ? !isOverHere(row) : row.step < ALL_DONE;
 }
 
 /** What the rules below read: the order's entry state, its source and area 2's label. */
@@ -142,6 +141,18 @@ export function isTypedHere(row: EntryFacts): boolean {
  */
 export function isInFlowHere(row: EntryFacts): boolean {
   return row.source === "stored" && row.workflowStatus !== null;
+}
+
+/**
+ * An order entered here that is void, cancelled or closed. No team holds it,
+ * and it takes nothing more from stock.
+ */
+export function isOverHere(
+  row: EntryFacts & { ownerRole: Role | null },
+): boolean {
+  return (
+    row.captureState === "void" || (isInFlowHere(row) && row.ownerRole === null)
+  );
 }
 
 /**

@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Table } from "@/components/ui/table";
 import { pageCount } from "@/lib/paging";
+import { useFirstWait } from "@/lib/useFirstWait";
 import "./data-table.css";
 import { ScrollRegion } from "../ScrollRegion";
 import { PartialNotice } from "../states";
@@ -117,6 +118,7 @@ export function DataTable<Row>({
   const { t } = useTranslation("components");
   const state = useDataTableState(tableId, columns, query, onQueryChange);
   const { shown, change, sortBy, sortNote, filtered } = state;
+  const waiting = useFirstWait(status === "loading");
   // An address can name a page past the end (`?page=99`). The server answers
   // with no rows and the true total, so the table opens the last page instead
   // of an empty state that would say there is nothing here. Only a page with
@@ -169,6 +171,7 @@ export function DataTable<Row>({
             onSort={sortBy}
             selection={selection}
             rowActions={rowActions}
+            waiting={waiting}
           />
           <DataTableBody
             columns={shown}
@@ -199,6 +202,7 @@ export function DataTable<Row>({
         pageSize={query.pageSize}
         total={status === "ready" ? total : 0}
         quiet={status !== "ready"}
+        held={waiting}
         pageSizes={pageSizes}
         onPage={(page) => {
           onQueryChange({ ...query, page });

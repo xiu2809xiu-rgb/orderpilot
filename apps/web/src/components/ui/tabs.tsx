@@ -2,6 +2,8 @@
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { Tabs as TabsPrimitive } from "radix-ui";
+import { focusByPress } from "./pressFocus";
+import { useGlide } from "./useGlide";
 import "./tabs.css";
 
 function Tabs({
@@ -19,10 +21,13 @@ function Tabs({
 
 function TabsList({
   className,
+  ref,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List>) {
+  const strip = useGlide("data-state", "active", ref);
   return (
     <TabsPrimitive.List
+      ref={strip}
       data-slot="tabs-list"
       className={cn("tabs-list", className)}
       {...props}
@@ -38,6 +43,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn("tabs-trigger", className)}
+      onMouseDown={focusByPress}
       {...props}
     />
   );

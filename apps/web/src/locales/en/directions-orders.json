@@ -3,6 +3,10 @@
   "pastDue": "{{count}} past due",
   "pastDueAction_one": "Show the {{count}} past due order",
   "pastDueAction_other": "Show the {{count}} past due orders",
+  "pastDueSamples_one": "{{count}} sample past due",
+  "pastDueSamples_other": "{{count}} samples past due",
+  "pastDueSamplesAction_one": "Show the {{count}} sample past due",
+  "pastDueSamplesAction_other": "Show the {{count}} samples past due",
   "bulk": {
     "label": "Actions for the ticked orders",
     "selected_one": "{{count}} ticked",
@@ -22,7 +26,7 @@
   },
   "filters": {
     "search": "Search",
-    "searchHint": "Order, PO or customer",
+    "searchHint": "Order, PO, customer",
     "stage": "Stage and status",
     "allStages": "All stages",
     "customer": "Customer",
@@ -34,12 +38,12 @@
     "panel": "Filters",
     "panelOn_one": "{{count}} filter is on",
     "panelOn_other": "{{count}} filters are on",
+    "region": "Filters, sort and columns",
+    "showOnly": "Show only",
     "more": "More filters",
-    "moreOn_one": "{{count}} more filter is on",
-    "moreOn_other": "{{count}} more filters are on",
     "stock": "Waiting on stock",
     "toConfirm": "Has a document to confirm",
-    "open": "Open orders only",
+    "open": "Open orders",
     "entry": "Entry",
     "source": "Source",
     "any": "Any",
@@ -53,9 +57,33 @@
     "wholeStage": "All of {{stage}}",
     "severalStatuses": "Several statuses",
     "statuses": "Statuses",
-    "statusesLegend": "Pick the statuses to show",
-    "statusesOn_one": "{{count}} status is on",
-    "statusesOn_other": "{{count}} statuses are on"
+    "show_one": "Show {{count}} order",
+    "show_other": "Show {{count}} orders",
+    "showAny": "Show orders",
+    "clear": "Clear filters"
+  },
+  "sort": {
+    "by": "Sort by",
+    "usual": "Most late first",
+    "way": "Which way",
+    "asc": {
+      "orderNo": "Lowest first",
+      "customerName": "A to Z",
+      "orderDate": "Earliest first",
+      "shipmentDate": "Earliest first",
+      "amount": "Lowest first",
+      "step": "First step first",
+      "entry": "Drafts first"
+    },
+    "desc": {
+      "orderNo": "Highest first",
+      "customerName": "Z to A",
+      "orderDate": "Latest first",
+      "shipmentDate": "Latest first",
+      "amount": "Highest first",
+      "step": "Last step first",
+      "entry": "Void first"
+    }
   },
   "list": {
     "stages": {
@@ -83,7 +111,6 @@
   "applied": {
     "label": "Filters in force",
     "remove": "Remove filter: {{filter}}",
-    "clear": "Clear all",
     "customer": "Customer: {{value}}",
     "stage": "Stage: {{value}}",
     "status": "Status: {{value}}",
@@ -93,7 +120,9 @@
     "entry": "Entry: {{value}}",
     "source": "Source: {{value}}",
     "dates": "Ordered {{from}} to {{to}}",
-    "open": "any date"
+    "open": "any date",
+    "sort": "Sort: {{column}}",
+    "unsort": "Remove sort: {{column}}"
   },
   "entry": {
     "draft": "Draft",
@@ -132,6 +161,7 @@
     "notEntered": "Not entered here",
     "hidden": "Hidden",
     "covered": "Covered",
+    "notNeeded": "Not needed",
     "short": "Short {{quantity}}",
     "shortLine": "Short by {{quantity}} of {{itemNo}}",
     "shortLineMore_one": "Short by {{quantity}} of {{itemNo}} and {{count}} more item",
@@ -151,8 +181,7 @@
     "region": "Orders table",
     "actions": "Row actions",
     "showing_one": "Showing {{count}} order.",
-    "showing_other": "Showing {{count}} orders.",
-    "peeking": "Side peek open for {{order}}."
+    "showing_other": "Showing {{count}} orders."
   },
   "rowMenu": {
     "open": "Actions for {{order}}",
@@ -163,11 +192,7 @@
     "copyFailed": "Could not copy the order number."
   },
   "toolbar": {
-    "print": "Print",
-    "sort": "Sort",
-    "sortBy": "Sort: {{column}}",
-    "sortAscending": "{{column}}, ascending",
-    "sortDescending": "{{column}}, descending"
+    "print": "Print"
   },
   "empty": {
     "title": "No orders yet",
@@ -192,11 +217,29 @@
   },
   "peek": {
     "position": "{{position}} of {{total}}",
+    "notInList": "Not in this list now",
     "previous": "Previous order",
     "next": "Next order",
-    "status": "Status",
-    "journey": "Journey",
+    "nowShown": "{{order}}: {{lead}}",
+    "lead": {
+      "late_one": "{{count}} day late",
+      "late_other": "{{count}} days late",
+      "withTeam": "{{what}}, waiting on {{team}}",
+      "team": "Waiting on {{team}}",
+      "exceptions_one": "{{count}} exception is open",
+      "exceptions_other": "{{count}} exceptions are open",
+      "short": "Short on stock",
+      "draft": "Draft, not submitted yet",
+      "void": "This order is void",
+      "allDone": "Every step is done",
+      "noTask": "No team has a task for it"
+    },
+    "step": "Step {{n}} of {{total}}: {{name}}, {{state}}",
+    "stepsLoading": "Loading the steps",
+    "cancelled": "Cancelled on {{date}}",
     "noJourney": "This order has no journey yet: the tracker does not know it.",
+    "noJourneyDraft": "The steps start once this order is submitted.",
+    "noJourneyVoid": "This order was dropped before it was submitted, so it has no steps.",
     "noJourneyTypedHere": "This order has no journey: it is not in the order flow.",
     "noJourneyInFlow": "The order tracker follows only the demo orders for now, so it has no journey for this order.",
     "seeSteps": "See its steps",
@@ -211,7 +254,6 @@
     "waitingCompact": "Waiting {{count}}d",
     "waitingCompactUsual": "{{waiting}} · ~{{usual}} avg",
     "sinceUsual": "{{since}}. Usually {{usual}}.",
-    "sinceLate": "{{since}}. Past the usual {{usual}}.",
     "by": "By {{when}}",
     "usually": "Usually {{usual}}",
     "noUsual": "No usual time",
@@ -221,16 +263,6 @@
       "days_one": "{{count}} day",
       "days_other": "{{count}} days"
     }
-  },
-  "ship": {
-    "expected": "Expected to ship on {{day}}, from how long each step took on similar orders.",
-    "later_one": "{{count}} day later than the order's ship date",
-    "later_other": "{{count}} days later than the order's ship date",
-    "within": "Within the order's ship date",
-    "orderDate": "Ship date on the order: {{date}}.",
-    "missing": "No usual time for {{steps}} in the data, so it is left out of this date.",
-    "left": "The goods have been released to the forwarder.",
-    "allDone": "Every step is done."
   },
   "action": {
     "none": "You have no open task on this order.",
@@ -306,11 +338,15 @@
       "hidden": "Hidden: {{reason}}",
       "viewException": "View exception"
     },
+    "messages": {
+      "loading": "Loading the messages"
+    },
     "tabs": {
       "label": "Order details",
       "lines": "Lines",
       "documents": "Documents",
       "checks": "Checks",
+      "messages": "Messages",
       "activity": "Activity",
       "versions": "Versions",
       "checksTotal_one": "{{count}} check",
@@ -481,7 +517,7 @@
     },
     "file": {
       "open": "Open file",
-      "openLabel": "Open the file of {{document}}, in a new tab",
+      "openLabel": "Open file of {{document}}, in a new tab",
       "none": "No file in the demo set"
     },
     "noChecks": "No check has read this document yet.",
@@ -535,6 +571,7 @@
       "overdue": "Overdue",
       "evidence": "Evidence",
       "details": "Details",
+      "table": "{{from}} and {{to}}, side by side",
       "item": "{{doc}} Item",
       "qty": "{{doc}} Qty",
       "price": "{{doc}} Price",

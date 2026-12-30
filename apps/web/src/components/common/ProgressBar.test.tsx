@@ -65,13 +65,76 @@ describe("ProgressBar", () => {
     expect(bar()).toHaveAttribute("aria-valuenow", "80");
   });
 
-  it("glides between real values, and not at all under reduced motion", () => {
-    render(<ProgressBar value={10} label="Progress for report.pdf" />);
-    expect(fill()).toHaveClass(
-      "transition-[width]",
-      "duration-(--motion-fast)",
-      "ease-(--ease-out)",
-      "motion-reduce:transition-none",
+  it("has a part for each step: the ones that are done are full, and the next is as full as its step", () => {
+    const widths = () =>
+      [
+        ...bar().querySelectorAll<HTMLElement>('[data-slot="progress-fill"]'),
+      ].map((one) => one.style.width);
+    const { rerender } = render(
+      <ProgressBar value={0} label="Progress for report.pdf" parts={4} />,
     );
+    expect(widths()).toEqual(["0%", "0%", "0%", "0%"]);
+    rerender(
+      <ProgressBar value={37.5} label="Progress for report.pdf" parts={4} />,
+    );
+    expect(widths()).toEqual(["100%", "50%", "0%", "0%"]);
+    rerender(
+      <ProgressBar value={100} label="Progress for report.pdf" parts={4} />,
+    );
+    expect(widths()).toEqual(["100%", "100%", "100%", "100%"]);
+  });
+
+  it("lights only the part under way, only while it runs, and none once it is full", () => {
+    const lit = () =>
+      [...bar().children].map((part) => part.hasAttribute("data-running"));
+    const at = (value: number, running: boolean) => (
+      <ProgressBar
+        value={value}
+        label="Progress for report.pdf"
+        parts={2}
+        running={running}
+      />
+    );
+    const { rerender } = render(at(0, true));
+    expect(lit()).toEqual([true, false]);
+    rerender(at(50, true));
+    expect(lit()).toEqual([false, true]);
+    rerender(at(75, false));
+    expect(lit()).toEqual([false, false]);
+    rerender(at(100, true));
+    expect(lit()).toEqual([false, false]);
+  });
+
+  it("has no light unless it is told that something is under way", () => {
+    render(<ProgressBar value={40} label="Progress for report.pdf" />);
+    expect(bar().children[0]).not.toHaveAttribute("data-running");
+  });
+
+  it.each([3, 6, 7])(
+    "is at the start of the next part after one of %i, and not just before it",
+    (parts) => {
+      render(
+        <ProgressBar
+          value={(1 / parts) * 100}
+          label="Progress for report.pdf"
+          parts={parts}
+          running
+        />,
+      );
+      expect(fill().style.width).toBe("100%");
+      expect(bar().children[0]).not.toHaveAttribute("data-running");
+      expect(bar().children[1]).toHaveAttribute("data-running");
+    },
+  );
+
+  it("says words in the place of the percent when it is given some", () => {
+    render(
+      <ProgressBar
+        value={25}
+        label="Progress for report.pdf"
+        valueText="Step 2 of 4"
+      />,
+    );
+    expect(bar()).toHaveAttribute("aria-valuetext", "Step 2 of 4");
   });
 });

@@ -8,9 +8,11 @@
 // `{ code, label }` with a code this package does not enumerate.
 
 import { z } from "zod";
-import { pageMetaSchema } from "./envelope.js";
+import { mixedPageEnvelope, pageMetaSchema } from "./envelope.js";
+import { maskedFieldSchema } from "./governance/masking.js";
 import { decimalStringSchema } from "./money.js";
 import { documentTypeSchema } from "./order.js";
+import { orderSourceSchema } from "./order-source.js";
 import { roleSchema } from "./roles.js";
 
 /** Stamped on every response that is not computed from real events yet. */
@@ -281,7 +283,8 @@ export const overdueFlagSchema = z.object({
 });
 export type OverdueFlag = z.infer<typeof overdueFlagSchema>;
 
-export const trackerOrderSchema = z.object({
+/** A tracker row as the server builds it, with the order's value in plain form. */
+export const unmaskedTrackerOrderSchema = z.object({
   orderNo: z.string().min(1),
   externalDocumentNo: z.string().min(1),
   customerNo: z.string().min(1),
@@ -295,6 +298,18 @@ export const trackerOrderSchema = z.object({
   /** The order's value, in `currencyCode`. */
   amount: decimalStringSchema.optional(),
   currencyCode: z.string().length(3).optional(),
+});
+export type UnmaskedTrackerOrder = z.infer<typeof unmaskedTrackerOrderSchema>;
+
+/**
+ * What the tracker list sends (#291): the row, with the order's value masked
+ * for the role of the person asking, as the Orders page masks it, since a
+ * total gives the prices away. The unmasked row above keeps the plain figure
+ * for the server's own use; only what leaves the server is masked. The plain
+ * name stays, because it is what every screen reads.
+ */
+export const trackerOrderSchema = unmaskedTrackerOrderSchema.extend({
+  amount: maskedFieldSchema.optional(),
 });
 export type TrackerOrder = z.infer<typeof trackerOrderSchema>;
 
@@ -424,10 +439,12 @@ export const exceptionQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
   /** Leave out for the open ones: the queue is the work waiting. ALL keeps every state. */
   state: z.enum([...EXCEPTION_STATES, "ALL"]).optional(),
+  /** Keeps the exceptions of stored orders, or those of the samples. Leave out for both. */
+  source: orderSourceSchema.optional(),
 });
 export type ExceptionQuery = z.infer<typeof exceptionQuerySchema>;
 
-export const exceptionQueueSchema = mockPageEnvelope(exceptionSchema);
+export const exceptionQueueSchema = mixedPageEnvelope(exceptionSchema);
 
 // ---- The five KPIs ----------------------------------------------------------
 

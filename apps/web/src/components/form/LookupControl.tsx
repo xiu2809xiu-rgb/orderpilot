@@ -116,7 +116,9 @@ export function LookupControl({
         // Tells Ctrl+S that this is a list, not a dialog over the page.
         data-lookup-list=""
         // A narrow cell, such as an item in a line, still lists whole names.
-        className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] min-w-80 overflow-hidden p-0"
+        // On a phone that is the width of a field that fills its card, whose
+        // two sides take 5.125rem, so the list ends where the field does.
+        className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] min-w-[min(20rem,calc(100vw-5.125rem))] overflow-hidden p-0"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
         }}
