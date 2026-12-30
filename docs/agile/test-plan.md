@@ -425,6 +425,8 @@ Each row is a case some test must cover. The story is the one that brings the te
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A141 | Save is pressed while a lookup holds typed text that names no record, whether the field was left by Enter, by Tab or by the click on Save | Nothing is sent; the field keeps its message and has the focus; the same for an optional lookup of the kit and for an item cell of an otherwise empty line on New order |
 | A142 | The text is cleared, or the line at the end is empty, or every lookup holds a record or nothing                                           | Save goes through as before, with the blank lines at the end left out; a seeded form from a PO still saves after its picks                                              |
+| A457 | The words typed stand in a record in another order, or name more than one of a thing: "monitor HP", "HP monitors"                         | The record is found, in Items, Customers and Vendors, and by Spark's stock tool. A search that found something before finds the same records, and no more               |
+| A458 | A number that no record has, though its two halves stand in others; words that stand in one piece only in what a filter leaves out        | The number finds nothing. The words are looked for one by one in the records that the filter leaves                                                                     |
 | A143 | Text naming no record is held in a lookup, then a line above its row is removed and Save is pressed                                       | Nothing is sent; the message and the focus are on the field at its new path                                                                                             |
 | A144 | Ctrl+S with the cursor still in the cell; a header customer lookup that names no customer                                                 | Nothing is sent, the field says why in the form's words and has the focus                                                                                               |
 
@@ -557,6 +559,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | F17 | A demo sign-in as the System admin changes a role, also by a direct call     | 403, audited with the reason, and nothing changes; a password sign-in may        | API, end-to-end   | Today (#730)          |
 | F20 | Something is refused on a document, such as an upload or a delete            | Refusals only lists and marks it; a refused upload is not in the person's log    | Unit, API         | Today (#756)          |
 | F18 | The same sign-in opens the role matrix, or an auditor does                   | Ticks and no switch, no Copy a role, and one line that says why                  | Component, e2e    | Today (#730)          |
+| F19 | A role without prices reads the tracker list, or sorts it by value           | Each value masked with its reason, no figure in the answer, and the sort ignored | API, component    | Today (#291 part 1)   |
 
 ### Diagrams as code (platform, P-16)
 

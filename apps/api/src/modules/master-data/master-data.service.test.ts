@@ -398,10 +398,17 @@ describe("customers over the mock", () => {
       country: some.countryRegionCode,
       paymentTerms: some.paymentTermsCode,
     });
-    expect(found.items.map((r) => r.no)).toContain(some.no);
-    for (const row of found.items) {
-      expect(row.countryRegionCode).toBe(some.countryRegionCode);
-    }
+    const inCountry = dataset.customers.filter(
+      (c) => c.countryRegionCode === some.countryRegionCode,
+    );
+    const both = inCountry.filter(
+      (c) => c.paymentTermsCode === some.paymentTermsCode,
+    );
+    // With no other terms in the country, the second filter would do nothing.
+    expect(inCountry.length).toBeGreaterThan(both.length);
+    expect(found.items.map((r) => r.no).sort()).toEqual(
+      both.map((c) => c.no).sort(),
+    );
   });
 
   it("finds a customer by its country's name and by its code", async () => {
@@ -443,12 +450,10 @@ describe("customers over the mock", () => {
         expect(overdue?.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(String(overdue?.dueDate) < dataset.asOf).toBe(true);
       }
-      const late = await tracker.list({
-        page: 1,
-        pageSize: 200,
-        search: row.no,
-        overdue: "true",
-      });
+      const late = await tracker.list(
+        { page: 1, pageSize: 200, search: row.no, overdue: "true" },
+        "SUPPORT",
+      );
       expect(late.total).toBe(row.overdueOrders);
     }
   });
@@ -487,11 +492,10 @@ describe("customers over the mock", () => {
   });
 
   it("says what is late in the words of the tracker", async () => {
-    const list = await tracker.list({
-      page: 1,
-      pageSize: 200,
-      overdue: "true",
-    });
+    const list = await tracker.list(
+      { page: 1, pageSize: 200, overdue: "true" },
+      "SUPPORT",
+    );
     expect(list.total).toBeGreaterThan(0);
     for (const entry of list.items) {
       const { orders } = await service.customer(entry.customerNo, "SUPPORT");
