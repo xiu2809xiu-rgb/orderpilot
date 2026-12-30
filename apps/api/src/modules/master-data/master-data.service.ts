@@ -47,8 +47,8 @@ import {
 } from "./domain/order-mapping.js";
 import {
   customerSearchFields,
+  found,
   itemSearchFields,
-  matches,
   vendorSearchFields,
 } from "./domain/search.js";
 import { StockPosition, isOpenOrder } from "./domain/stock-position.js";
@@ -270,23 +270,25 @@ export class MasterDataService {
       this.salesOrders(),
       this.vendorNames(),
     ]);
-    const rows = items
+    const vendorOf = (item: MasterDataItem) => names.get(item.vendorNo) ?? "";
+    const left = items
       .filter(
         (item) =>
-          matches(
-            query.search,
-            itemSearchFields(item, names.get(item.vendorNo) ?? ""),
-          ) &&
           (!query.brand || item.brand === query.brand) &&
           (!query.category || item.category === query.category) &&
           (!query.vendor || item.vendorNo === query.vendor),
       )
-      .map((item) =>
-        this.itemRow(item, orders, names.get(item.vendorNo) ?? "", role),
-      )
+      .map((item) => ({
+        item,
+        row: this.itemRow(item, orders, vendorOf(item), role),
+      }))
       .filter(
-        (row) => !query.availability || row.availability === query.availability,
+        ({ row }) =>
+          !query.availability || row.availability === query.availability,
       );
+    const rows = found(left, query.search, ({ item }) =>
+      itemSearchFields(item, vendorOf(item)),
+    ).map(({ row }) => row);
     // Sorting by a value the role cannot see would reveal the order of the
     // hidden prices, so that sort falls back to the default order.
     const hidden = this.field(role, "item.unitPrice", "").masked;
@@ -411,15 +413,14 @@ export class MasterDataService {
       this.reader.customers(),
       this.salesOrders(),
     ]);
-    const rows = customers
-      .filter(
-        (customer) =>
-          matches(query.search, customerSearchFields(customer)) &&
-          (!query.country || customer.countryRegionCode === query.country) &&
-          (!query.paymentTerms ||
-            customer.paymentTermsCode === query.paymentTerms),
-      )
-      .map((customer): CustomerRow => {
+    const left = customers.filter(
+      (customer) =>
+        (!query.country || customer.countryRegionCode === query.country) &&
+        (!query.paymentTerms ||
+          customer.paymentTermsCode === query.paymentTerms),
+    );
+    const rows = found(left, query.search, customerSearchFields).map(
+      (customer): CustomerRow => {
         const own = orders.filter((o) => o.customerNo === customer.no);
         return {
           no: customer.no,
@@ -430,7 +431,8 @@ export class MasterDataService {
           openOrders: own.filter(isOpenOrder).length,
           overdueOrders: own.filter((o) => o.overdue).length,
         };
-      });
+      },
+    );
     return paged(rows, query, query.sort && CUSTOMER_SORT[query.sort]);
   }
 
@@ -486,9 +488,8 @@ export class MasterDataService {
       this.reader.purchaseOrders(),
     ]);
     const today = this.today();
-    const rows = vendors
-      .filter((vendor) => matches(query.search, vendorSearchFields(vendor)))
-      .map((vendor): VendorRow => {
+    const rows = found(vendors, query.search, vendorSearchFields).map(
+      (vendor): VendorRow => {
         const open = purchaseOrders.filter(
           (po) => isOpenPurchase(po) && po.buyFromVendorNo === vendor.no,
         );
@@ -504,7 +505,8 @@ export class MasterDataService {
           itemsSupplied: items.filter((i) => i.vendorNo === vendor.no).length,
           balanceLcy: this.field(role, "vendor.balanceLcy", vendor.balanceLcy),
         };
-      });
+      },
+    );
     // As with prices: a sort by a hidden balance would give its order away.
     const hidden = this.field(role, "vendor.balanceLcy", "").masked;
     const sort = query.sort === "balanceLcy" && hidden ? undefined : query.sort;

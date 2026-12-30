@@ -73,8 +73,10 @@ function lookupFor(
   question: string,
   offered: ReadonlySet<string>,
 ): MockToolCallScript | null {
-  if (/\bhp\b[^.?!]*\bmonitors?\b/i.test(question)) {
-    return { name: CHECK_STOCK, input: { search: "HP Monitor" } };
+  // As a model would: the words that were typed, and not the item's own.
+  const named = /\bhp\b[^.?!]{0,40}\bmonitors?\b/i.exec(question)?.[0];
+  if (named !== undefined) {
+    return { name: CHECK_STOCK, input: { search: named } };
   }
   const order = ORDER_NO.exec(question)?.[0];
   if (order !== undefined) {
