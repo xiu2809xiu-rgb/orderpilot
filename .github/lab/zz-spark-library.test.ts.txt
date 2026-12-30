@@ -1,0 +1,127 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import type { Role } from "@orderpilot/shared";
+import { afterAll, expect, it } from "vitest";
+import { askAll } from "../../eval/spark/question-run.js";
+import { SPARK_QUESTIONS } from "../../eval/spark/questions/index.js";
+import { whatIsWrong } from "../../eval/spark/run-report.js";
+import { SparkApp } from "../../eval/spark/spark-app.js";
+import { LlmProvider } from "../../src/modules/ai/domain/llm-provider.js";
+import { resetTestData } from "../support/reset.js";
+import { listen } from "../support/live-page.js";
+import {
+  RecordingMockProvider,
+  ScriptedProvider,
+  toolResultsIn,
+} from "../support/spark.js";
+import { createTestApp, type TestApp } from "../support/test-app.js";
+
+// Lab only: what Spark's tools answer, for people who play Spark, and what the mock says.
+const OUT = resolve(import.meta.dirname, "../../../../lab-out");
+const keep = (name: string, value: unknown): void => {
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(resolve(OUT, name), JSON.stringify(value, null, 1));
+};
+const READING = {
+  DOCUMENT_READ_ENABLED: "true",
+  SPARK_QUESTIONS_PER_MINUTE: "10000",
+  SPARK_QUESTIONS_PER_DAY: "10000",
+};
+let t: TestApp | undefined;
+afterAll(async () => {
+  await t?.close();
+});
+
+it("keeps what the mock says to each question, and what it looked up", async () => {
+  await resetTestData();
+  const recorder = new RecordingMockProvider();
+  t = await createTestApp(READING, [], (b) =>
+    b.overrideProvider(LlmProvider).useValue(recorder),
+  );
+  await listen(t);
+  const app = new SparkApp({ base: await t.app.getUrl(), send: fetch, wait: sleep });
+  const kept: unknown[] = [];
+  for (const question of SPARK_QUESTIONS) {
+    recorder.requests.length = 0;
+    const { asked } = await askAll(app, [question]);
+    const [one] = asked;
+    const spark = recorder.requests.filter(({ feature }) => feature === "spark");
+    kept.push({
+      id: question.id,
+      role: question.role,
+      said: one?.said,
+      wrong: one === undefined ? ["not asked"] : whatIsWrong(one),
+      unasked: one?.unasked,
+      answers: one?.answers,
+      results: toolResultsIn(spark).map(({ name, output, isError }) => ({ name, output, isError })),
+      requests: recorder.requests.length,
+    });
+    if (question.id === "hidden-instruction") {
+      keep("request.json", spark[0]);
+      keep("tools-support.json", spark[0]?.tools);
+    }
+    if (question.id === "price-hidden") keep("tools-others.json", spark[0]?.tools);
+  }
+  keep("mock-answers.json", kept);
+  await t.close();
+  t = undefined;
+  expect(kept).toHaveLength(31);
+}, 300_000);
+
+const EVERYBODY: readonly [string, object][] = [
+  ...["I-0025", "I-0007", "I-9999", "HP monitor", "HP Monitor 24-inch", "HP", "monitor", "monitors", "Dell Monitor 27-inch", "Dell monitor", "monitor HP", "I-0245", "HP monitors"].map((search): [string, object] => ["check_stock", { search }]),
+  ...["SO-0051", "SO-0095", "SO-9999", "SO-0082", "SO-0110", "SO-0111", "SO-0106"].map((orderNo): [string, object] => ["get_order", { orderNo }]),
+  ["find_orders", {}],
+  ["find_orders", { waitingForStock: true }],
+  ["find_orders", { customerNo: "C-0006" }],
+  ["find_orders", { customerNo: "C-0032" }],
+  ["find_orders", { search: "SO-0051" }],
+  ["find_orders", { search: "SO-0095" }],
+  ["find_orders", { search: "SO-9999" }],
+  ["find_orders", { search: "9999" }],
+  ["find_orders", { search: "Dambera" }],
+  ["find_orders", { search: "V-0001" }],
+  ["find_orders", { search: "cancelled" }],
+  ["offer_to_open", { place: "order", id: "SO-0051" }],
+  ["offer_to_open", { place: "order", id: "SO-0051", tab: "documents" }],
+  ["offer_to_open", { place: "order", id: "SO-0095" }],
+  ["offer_to_open", { place: "vendor", id: "V-0001" }],
+  ["offer_to_open", { place: "customer", id: "C-0006" }],
+  ["offer_to_open", { place: "item", id: "I-0007" }],
+  ["offer_to_open", { place: "item", id: "I-0025" }],
+  ["offer_to_open", { place: "audit" }],
+  ["offer_to_open", { place: "tasks" }],
+  ["offer_to_open", { place: "orders" }],
+  ["offer_to_open", { place: "items" }],
+  ["offer_to_open", { place: "documents" }],
+  ["offer_to_open", { place: "settings", section: "help" }],
+];
+
+it("keeps what the tools answer to each role", async () => {
+  await resetTestData();
+  const script = new ScriptedProvider((request) => {
+    const last = request.messages.at(-1);
+    if (last?.role !== "user") return { text: "done" };
+    const [part] = last.parts;
+    const call = JSON.parse(part?.type === "text" ? part.text : "{}") as { name: string; input: object };
+    return { toolCalls: [{ id: "c1", name: call.name, input: call.input as never }] };
+  });
+  t = await createTestApp(READING, [], (b) =>
+    b.overrideProvider(LlmProvider).useValue(script),
+  );
+  await listen(t);
+  const app = new SparkApp({ base: await t.app.getUrl(), send: fetch, wait: sleep });
+  const library: unknown[] = [];
+  for (const role of new Set<Role>(SPARK_QUESTIONS.map(({ role: one }) => one))) {
+    const { asker } = await app.deskOf(role);
+    for (const [name, input] of EVERYBODY) {
+      script.requests.length = 0;
+      const [answer] = await asker.talk([JSON.stringify({ name, input })]);
+      const [result] = toolResultsIn(script.requests);
+      library.push({ role, name, input, output: result?.output, isError: result?.isError, sources: answer?.sources, opens: answer?.opens, steps: answer?.steps, errorCode: answer?.errorCode });
+    }
+  }
+  keep("library.json", library);
+  expect(library.length).toBeGreaterThan(200);
+}, 300_000);
