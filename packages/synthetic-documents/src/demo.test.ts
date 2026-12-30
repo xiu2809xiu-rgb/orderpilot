@@ -7,6 +7,7 @@ import {
 import { beforeAll, describe, expect, it } from "vitest";
 import { DEMO_FILES, pickDemoFiles, type GroundTruth } from "./demo.js";
 import { layoutForCustomer } from "./facts-data.js";
+import { buildFacts } from "./facts.js";
 import { PO_LAYOUTS } from "./model.js";
 import { generated, type Generated } from "./testing/generated.js";
 
@@ -113,6 +114,19 @@ describe("the demo files", () => {
     expect(due).toBeGreaterThan(0);
     expect((due ?? 0) + (balance ?? 0)).toBe(total);
     expect(value(pi, "amountDue")).toMatch(/^\d+\.\d{2}$/);
+  });
+
+  it("would ask for nothing now on the PI of an order without a deposit", () => {
+    const order = dataset.orders.find(
+      ({ header }) => Number(header.prepaymentPercent) === 0,
+    );
+    const facts = buildFacts(
+      dataset,
+      order?.header.no ?? "",
+      "PROFORMA_INVOICE",
+    );
+    expect(facts.due).toBeNull();
+    expect(facts.bank).not.toBeNull();
   });
 });
 

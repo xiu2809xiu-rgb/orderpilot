@@ -59,6 +59,38 @@ describe("the papers a vendor sends", () => {
     },
   );
 
+  describe("among purchase orders that stand before theirs in the data", () => {
+    const theirs = dataset.purchaseOrders.find((o) => o.no === "PO-0061");
+    if (!theirs) throw new Error("No PO-0061 in the data");
+    const onCredit =
+      dataset.vendors.find((v) => v.paymentTermsCode !== "PREPAID")?.no ?? "";
+    /** What is picked when a copy of their purchase order, changed like this, comes first. */
+    const pickedAfter = (change: Partial<typeof theirs>) =>
+      pickVendorPapers({
+        ...dataset,
+        purchaseOrders: [{ ...theirs, no: "PO-0009", ...change }, theirs],
+      }).map((paper) => [paper.stem, paper.purchaseOrderNo]);
+
+    it.each<[string, Partial<typeof theirs>]>([
+      ["is no longer open", { status: "received" }],
+      ["was raised from an SPR", { sprRecordNo: "SPR-0001" }],
+      ["has one line", { lines: theirs.lines.slice(0, 1) }],
+      ["went to a vendor on credit", { buyFromVendorNo: onCredit }],
+    ])("pass over one that %s", (_what, change) => {
+      expect(pickedAfter(change)).toEqual([
+        ["vendor-pi-po-0061", "PO-0061"],
+        ["vendor-pi-po-0061-other-account", "PO-0061"],
+      ]);
+    });
+
+    it("take the first that fits, and are called after it", () => {
+      expect(pickedAfter({})).toEqual([
+        ["vendor-pi-po-0009", "PO-0009"],
+        ["vendor-pi-po-0009-other-account", "PO-0009"],
+      ]);
+    });
+  });
+
   it("are for a purchase order that waits to be paid in advance", () => {
     const { order, vendor } = recordOf(paperWith("on-record"));
     expect(order.buyFromVendorNo).toBe(vendor.no);
