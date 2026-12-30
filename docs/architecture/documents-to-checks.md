@@ -55,7 +55,7 @@ Each step and row says **built**, **mock** (it runs on planted sample data) or *
 
 - **Totals.** Area 1 checks the totals of one PO. Area 3's guide lists totals among its future rules. Proposed split: inside one document is area 1, across documents is area 3.
 - **The AI explanation of a difference.** D-3 (#43) and P-98 (#236) both claim it.
-- **Whether stock covers an order.** Judged in `orders/domain/shortage-calculator.ts`, in area 2's state machine, and in the mock live-inventory card.
+- **Whether stock covers an order.** Judged in `orders/domain/shortage-calculator.ts`, in area 2's state machine, and in the mock live-inventory card. Which statuses still need stock is said in one place, `needsStock` beside that machine (#738). The words "Not needed" in the web app only follow whether a team still holds the order.
 - **The side-by-side view.** D-4's criterion and P-91 both claim it. #253 asks to move it to P-91.
 - **Event names.** The guides of area 1 and area 3 said `fields.confirmed`, and area 2's guide said it too. The event in `events.ts` is `document.confirmed`, and ADR 0084 names the audit action.
 

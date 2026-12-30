@@ -539,6 +539,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | C9  | The sales pilot end to end (E2E #1)                                                       | Upload, two fields confirmed, stock, SPR, a reminder, the mismatch, the tracker | End-to-end        | Planned: P-14         |
 | C10 | Support marks the PI of an order entered here as sent                                     | It gets its number, the next team its task; a send that fails uses up no number | Integration       | Today (#749)          |
 | C11 | A reminder goes out, and an escalation to a role with no inbox                            | The bell counts it and opens its order. The Reminders page starts with it       | Component, API    | Today (#755)          |
+| C12 | An order entered here asks for more than is in stock, then is packed or cancelled         | Short until it is packed, again if that is taken back, and not once cancelled   | API, end-to-end   | Today (#738)          |
 
 ### Checks, tracker and insights (area 3)
 
