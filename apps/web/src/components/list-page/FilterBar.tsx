@@ -15,6 +15,8 @@ interface FilterBarProps {
   onSearch: (search: string) => void;
   setFilter: (id: string, value: string | boolean | undefined) => void;
   searchDebounceMs: number;
+  searchPlaceholder: string | undefined;
+  searchMin: number | undefined;
   /** Saved views and column settings, at the far end. */
   trailing?: ReactNode;
 }
@@ -30,6 +32,8 @@ export function FilterBar({
   onSearch,
   setFilter,
   searchDebounceMs,
+  searchPlaceholder,
+  searchMin,
   trailing,
 }: FilterBarProps) {
   const main = filters.filter((filter) => !filter.more);
@@ -44,6 +48,8 @@ export function FilterBar({
           value={search}
           onSearch={onSearch}
           debounceMs={searchDebounceMs}
+          placeholder={searchPlaceholder}
+          min={searchMin}
         />
       )}
       {filters.length > 0 ? (

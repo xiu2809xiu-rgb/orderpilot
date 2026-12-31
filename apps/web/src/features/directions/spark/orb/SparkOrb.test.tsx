@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { holdTimers } from "@/test/holdTimers";
 import { manualFrames, stubWebgl2 } from "@/test/webglStub";
 import { installFakeGpu, removeFakeGpu } from "./fakeGpu";
 import { SparkOrb } from "./SparkOrb";
@@ -67,6 +68,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** How long the drawn orb takes to fade in over the CSS orb, and a little more. */
+const FADE_OVER_MS = 220;
+
 const orb = () => screen.getByRole("img", { name: "Spark is ready" });
 const cssOrb = (holder: HTMLElement) =>
   holder.querySelector(".spark-orb-still");
@@ -94,6 +98,7 @@ describe("an orb that is never an empty square", () => {
   });
 
   it("fades the drawn orb in on its first frame, then takes the CSS orb out of the tree", async () => {
+    const endFade = holdTimers(FADE_OVER_MS);
     const gpu = installFakeGpu();
     show();
     const holder = orb();
@@ -104,6 +109,7 @@ describe("an orb that is never an empty square", () => {
     expect(orbOf(holder)).toHaveAttribute("data-ready", "true");
     // Over the CSS orb for the length of the fade, never a gap.
     expect(cssOrb(holder)).not.toBeNull();
+    endFade();
     await waitFor(() => {
       expect(cssOrb(holder)).toBeNull();
     });
@@ -271,6 +277,8 @@ describe("reduced motion", () => {
 
 describe("two mounts in a row, as a development server does", () => {
   it("end with one working orb, one device and no error", async () => {
+    // The end of the fade draws again, which React would warn of in between.
+    holdTimers(FADE_OVER_MS);
     const gpu = installFakeGpu({ compiled: true });
     const told = vi.fn();
     const consoleError = vi.spyOn(console, "error");

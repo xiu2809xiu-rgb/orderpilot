@@ -1,13 +1,13 @@
 import { createElement, type ReactNode } from "react";
 import { useSessionStore } from "@/stores/session";
-import { WorkCard } from "./WorkCard";
+import { WorkCard, type WorkUnit } from "./WorkCard";
 import { sayWorking, useWorkStatus } from "./workStatus";
 
 /** Quicker work shows no card: it would only flash past. */
 const SHOW_AFTER_MS = 400;
 
 export interface LongWork {
-  /** How far the step under way has got: 200 of 1,204 rows. */
+  /** How far the step under way has got: 200 of 1,204 rows, or of whatever it counts. */
   tell: (done: number, total: number) => void;
   /** That step is done, and the one after it begins. */
   next: () => void;
@@ -15,6 +15,8 @@ export interface LongWork {
   end: () => void;
   /** True once it has ended, also when the person who started it has gone. */
   isOver: () => boolean;
+  /** Aborts when that person goes, so that a request of theirs ends with them. */
+  gone: AbortSignal;
 }
 
 const personNow = () => useSessionStore.getState().session?.user.id;
@@ -39,10 +41,15 @@ function take(id: number) {
  * when the person goes on elsewhere. It is theirs alone: it ends when they sign
  * out, and whoever signs in after them never sees it.
  */
-export function startWork(label: string, steps = 1): LongWork {
+export function startWork(
+  label: string,
+  steps = 1,
+  unit: WorkUnit = "rows",
+): LongWork {
   const id = ++lastId;
   const person = personNow();
   const endWords = sayWorking();
+  const gone = new AbortController();
   let state: "quick" | "shown" | "ended" = "quick";
   let step = 0;
   let share = 0;
@@ -50,7 +57,10 @@ export function startWork(label: string, steps = 1): LongWork {
 
   const draw = () => {
     if (state !== "shown") return;
-    put(id, createElement(WorkCard, { label, steps, step, share, count }));
+    put(
+      id,
+      createElement(WorkCard, { label, steps, step, share, count, unit }),
+    );
   };
   const timer = setTimeout(() => {
     state = "shown";
@@ -66,7 +76,9 @@ export function startWork(label: string, steps = 1): LongWork {
     state = "ended";
   };
   const forgetPerson = useSessionStore.subscribe(() => {
-    if (personNow() !== person) end();
+    if (personNow() === person) return;
+    end();
+    gone.abort();
   });
 
   return {
@@ -82,5 +94,6 @@ export function startWork(label: string, steps = 1): LongWork {
     },
     end,
     isOver: () => state === "ended",
+    gone: gone.signal,
   };
 }

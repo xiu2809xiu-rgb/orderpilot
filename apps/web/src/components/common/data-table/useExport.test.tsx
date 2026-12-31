@@ -275,7 +275,7 @@ describe("an export", () => {
 
   it.each([
     ["signed out", null],
-    ["been followed by somebody else", sessionFor("AUDITOR")],
+    ["been followed by somebody else", sessionFor("FINANCE")],
   ])(
     "gives no file and says nothing when the person has %s",
     async (_, session) => {

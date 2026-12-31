@@ -104,6 +104,23 @@ export async function drawDocument(
   };
 }
 
+/**
+ * The PDF of one customer order's document as the set has it on its own day:
+ * the number and the dates are those that the app shows for the same order.
+ */
+export async function drawPaper(
+  dataset: SyntheticDataset,
+  orderNo: string,
+  kind: DocumentKind,
+): Promise<Uint8Array> {
+  const facts = buildFacts(dataset, orderNo, kind, "dataset");
+  const drawn = await drawDocument(facts, {
+    scanned: false,
+    uncertain: new Set(),
+  });
+  return drawn.bytes;
+}
+
 /** Renders one customer order's document of one kind. */
 export async function renderDocument(
   dataset: SyntheticDataset,

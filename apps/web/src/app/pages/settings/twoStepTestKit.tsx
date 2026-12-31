@@ -103,7 +103,7 @@ export function codesAnswer(status: TwoStepStatus = ON): Response {
 
 /** The card in a role. A password session is a real person; the default is a demo session. */
 export function renderCard({
-  role = "MANAGEMENT",
+  role = "APPROVER",
   demo = true,
 }: { role?: Role; demo?: boolean } = {}) {
   act(() => {

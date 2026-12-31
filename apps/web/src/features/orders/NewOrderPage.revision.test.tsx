@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
+import { held } from "@/test/held";
 import {
   answerWrite,
   draftDetail,
@@ -175,9 +176,10 @@ describe("the offer in the notice of a repeated PO number", () => {
   it("words an order that cannot be read as unknown, and one still being read as such", async () => {
     const user = userEvent.setup();
     serveRevision();
+    const { promise, release } = held();
     server.use(
       http.get("*/api/v1/orders/:orderNo", async () => {
-        await new Promise((resolve) => setTimeout(resolve, 150));
+        await promise;
         return HttpResponse.json(
           {
             error: {
@@ -197,6 +199,7 @@ describe("the offer in the notice of a repeated PO number", () => {
       `Checking whether ${EXISTING} can take a new PO version.`,
     );
     expect(reading).toHaveAttribute("aria-busy", "true");
+    release();
     expect(
       await screen.findByText(
         `${EXISTING} could not be read, so its state is not known. Open it to see it.`,

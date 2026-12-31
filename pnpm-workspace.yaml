@@ -96,32 +96,58 @@ overrides:
   # is right to refuse it. Drop this when @prisma/config depends on effect
   # 3.22.1 or later. Review: 2027-01-13.
   "effect@<3.22.1": 3.22.1
-  # No advisory asks for this entry any more. @sentry/bundler-plugins 11.26.0, for
-  # whose glob it was made, asks for ^14.0.6 itself, and GHSA-c6wh-w8c3-cv3g lists
-  # only 14.0.0 to 14.0.5 today (read on 2026-12-30). It stays for exceljs 4.4.0,
-  # its newest release, which reaches glob 7.2.3 through archiver-utils 2.1.0 and
-  # 3.0.4: npm marks that glob, and the inflight it brings, as no longer supported.
-  # archiver-utils calls only glob.sync, to expand file patterns, which 14.0.6
-  # still has and which ExcelJS never asks it to do; the browser runs ExcelJS's
-  # own prebuilt bundle (its browser field). Drop this when exceljs reaches a
-  # supported glob itself. Review: 2027-01-13.
-  "glob@<14.0.6": 14.0.6
-  # ESLint 10.16.0, @eslint/config-array 0.23.7 and glob 14.0.6 ask for minimatch
-  # ^11.0.5, and @typescript-eslint/typescript-estree 8.75.0 for ^11.0.1. Those
-  # ranges still let in versions with two advisories: GHSA-c859-jr93-m5j4
+  # @sentry/node 11.26.0 brings @sentry/bundler-plugins, which asks for glob ^14.0.6.
+  # Three moderate advisories, published on 2026-12-30, name versions in that range:
+  # GHSA-c2rc-mfgr-7g6v (up to 14.0.8) and GHSA-hp5p-9wvv-f553 (14.0.6 and 14.0.7),
+  # where an `ignore` pattern is dropped for a folder that has a backslash or braces
+  # in its name, and GHSA-ph72-6qx5-m2gq (10.4.0 up to 15.0.4), where the option
+  # `includeChildMatches: false` hides or shows the wrong files beside such a folder.
+  # Nothing here runs that plugin, and it would pass only an `ignore` of its own
+  # settings, but the scan is right to refuse it. 15.0.10 was published on 2026-12-22;
+  # it needs Node 20 or 22 and later, and still has the glob() that the plugin calls.
+  # The entry serves exceljs 4.4.0 too, its newest release, which reaches glob 7.2.3
+  # through archiver-utils 2.1.0 and 3.0.4: npm marks that glob, and the inflight it
+  # brings, as no longer supported. archiver-utils calls only glob.sync, to expand
+  # file patterns, which 15.0.10 still has and which ExcelJS never asks it to do; the
+  # browser runs ExcelJS's own prebuilt bundle (its browser field). Drop this when
+  # both ask for 15.0.5 or later. Review: 2027-01-13.
+  # A fourth one, GHSA-w4g8-mp59-hhc3, published on 2026-12-31 (a pattern that names a
+  # folder gets past an ignore rule for it), names 9.2.0 up to 15.0.13. 15.0.14 is past
+  # the 7-day window on 2027-01-02, so osv-scanner.toml accepts it until 2027-01-06. Move
+  # this entry to 15.0.14 or later then, and take the acceptance out.
+  "glob@<15.0.5": 15.0.10
+  # ESLint 10.16.0 and @eslint/config-array 0.23.7 ask for minimatch ^11.0.5, and
+  # @typescript-eslint/typescript-estree 8.75.0 for ^11.0.1.
+  # Those ranges still let in versions with four advisories: GHSA-c859-jr93-m5j4
   # (escape() returns a pattern that matches more or less than its input; fixed
-  # in 11.0.8) and GHSA-3924-r96c-gp9w (a key named after an object's prototype
-  # gets past the size weighting of the shared matcher cache; fixed in 11.0.10).
-  # The forced version is past both. The minimatch 3 and 5 that
-  # eslint-plugin-jsx-a11y and readdir-glob use are outside the affected ranges
-  # and stay.
-  # A third one, GHSA-p9q2-3w37-w9wr, published 2026-12-30 (a pattern made for it
+  # in 11.0.8), GHSA-3924-r96c-gp9w (a key named after an object's prototype
+  # gets past the size weighting of the shared matcher cache; fixed in 11.0.10),
+  # GHSA-2mvf-44v5-7m6v (such a key still reaches that cache through defaults();
+  # fixed in 11.0.11) and GHSA-49wm-jrhm-7jr8 (null, NaN and Infinity share one key
+  # of it; fixed in 11.0.12). The forced version is past the four, and it is the one
+  # that glob 15.0.10 asks for (^11.0.22), so there is one minimatch 11. The minimatch 3
+  # and 5 that eslint-plugin-jsx-a11y and readdir-glob use are outside the affected
+  # ranges and stay.
+  # A fifth one, GHSA-p9q2-3w37-w9wr, published 2026-12-30 (a pattern made for it
   # takes seconds to compile), affects 11.0.0 up to 11.0.24. Its first fixed
   # version came out on 2026-12-25 and is past the 7-day window on 2027-01-02, so
-  # osv-scanner.toml accepts it until 2027-01-06. Move this entry to 11.0.25 or
-  # later then, and take the acceptance out. Drop this when all four ask for a
-  # version past the three. Review: 2027-01-02.
-  "minimatch@>=7.0.0 <11.0.10": 11.0.10
+  # osv-scanner.toml accepts it until 2027-01-06. It does the same for a sixth one,
+  # GHSA-69rp-mmxg-f33g, published 2026-12-31 (names with many different characters
+  # outside ASCII fill the memory; fixed in 11.0.23, and in 1.1.11 of the
+  # @isaacs/nonrecursive-glob-match that it brings). Move this entry to 11.0.25 or
+  # later then, and take both acceptances out. Drop this when all four ask for a
+  # version past the six. Review: 2027-01-02.
+  "minimatch@>=7.0.0 <11.0.22": 11.0.22
+  # orval 8.52.0, whose newest release is no different, asks for exactly js-yaml 4.3.2.
+  # cosmiconfig 9.0.2 (under commitlint), and rc-config-loader 4.1.4 and
+  # @textlint/linter-formatter 15.8.0 (both under secretlint), ask for ranges that let
+  # it in. It has a high advisory (GHSA-2xrw-5p2q-h55j, published on 2026-12-30: a YAML
+  # document made for it uses up the memory; fixed in 4.3.3). Here it reads our own API
+  # document and the settings of the commit checks, and nothing a user sends, but the scan
+  # is right to refuse it. 4.3.3 was published on 2026-12-06. The js-yaml 5 that
+  # @nestjs/swagger pins is not affected. Drop this when orval asks for 4.3.3 or later.
+  # Review: 2027-01-13.
+  "js-yaml@>=4.0.0 <4.3.3": 4.3.3
   # exceljs 4.4.0, its newest release, asks for unzipper ^0.10.11, and every
   # unzipper up to 0.12.3 has a high advisory: GHSA-2756-j7rr-9464, published
   # 2026-12-07 (Zip Slip: a crafted archive writes outside the target folder

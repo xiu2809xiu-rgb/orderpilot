@@ -5,8 +5,12 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
+import type { DocumentsList200DataItemAmount } from './documentsList200DataItemAmount.ts';
 import type { DocumentsList200DataItemKind } from './documentsList200DataItemKind.ts';
+import type { DocumentsList200DataItemOrderLink } from './documentsList200DataItemOrderLink.ts';
 import type { DocumentsList200DataItemState } from './documentsList200DataItemState.ts';
+import type { DocumentsList200DataItemStoredBy } from './documentsList200DataItemStoredBy.ts';
+import type { DocumentsList200DataItemType } from './documentsList200DataItemType.ts';
 
 export type DocumentsList200DataItem = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
@@ -22,4 +26,33 @@ export type DocumentsList200DataItem = {
   state: DocumentsList200DataItemState;
   /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
   createdAt: string;
+  /** @nullable */
+  type: DocumentsList200DataItemType;
+  typeDecided: boolean;
+  /** @nullable */
+  company: string | null;
+  /** @nullable */
+  customerNo: string | null;
+  /** @nullable */
+  poNo: string | null;
+  /** @nullable */
+  documentNo: string | null;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
+  documentDate: string | null;
+  /** @nullable */
+  amount: DocumentsList200DataItemAmount;
+  /** @nullable */
+  currency: string | null;
+  valuesConfirmed: boolean;
+  /** @nullable */
+  orderNo: string | null;
+  /** @nullable */
+  orderLink: DocumentsList200DataItemOrderLink;
+  /** @nullable */
+  storedBy: DocumentsList200DataItemStoredBy;
+  /** @maxItems 3 */
+  foundParts: string[];
 };

@@ -2,12 +2,16 @@ import { Inject, Module, type OnModuleInit } from "@nestjs/common";
 import { AuditModule } from "../../audit/audit.module.js";
 import { AppConfig } from "../../config/app-config.js";
 import { QueueModule } from "../../queue/queue.module.js";
+import { UsersModule } from "../../users/users.module.js";
 import { AiModule } from "../ai/ai.module.js";
 import { MockScriptRegistry } from "../ai/providers/mock-scripts.js";
 import { GovernanceModule } from "../governance/governance.module.js";
 import { MasterDataModule } from "../master-data/master-data.module.js";
 import { DocumentAuditor } from "./document-auditor.js";
+import { DocumentCabinetRepository } from "./document-cabinet.repository.js";
+import { DocumentCabinetService } from "./document-cabinet.service.js";
 import { DocumentClock, SystemDocumentClock } from "./document-clock.js";
+import { DocumentCloseRepository } from "./document-close.repository.js";
 import { DocumentDeleteAuditor } from "./document-delete-auditor.js";
 import { DocumentEraseService } from "./document-erase.service.js";
 import { DocumentEvents } from "./document-events.js";
@@ -17,6 +21,8 @@ import { DocumentFieldsReviewService } from "./document-fields-review.service.js
 import { DocumentFieldsService } from "./document-fields.service.js";
 import { DocumentFileService } from "./document-file.service.js";
 import { DocumentOrderSource } from "./document-order-source.service.js";
+import { DocumentPackRepository } from "./document-pack.repository.js";
+import { DocumentPackService } from "./document-pack.service.js";
 import { DocumentPayeeAuditor } from "./document-payee-auditor.js";
 import { DocumentPayeeController } from "./document-payee.controller.js";
 import { DocumentPayeeRepository } from "./document-payee.repository.js";
@@ -81,6 +87,8 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     AiModule,
     GovernanceModule,
     MasterDataModule,
+    // The cabinet says the role of the person who stored a document.
+    UsersModule,
   ],
   controllers: [DocumentsController, DocumentPayeeController],
   providers: [
@@ -88,6 +96,9 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     DocumentRepository,
     DocumentFilingRepository,
     DocumentFilingService,
+    DocumentCabinetRepository,
+    DocumentCloseRepository,
+    DocumentCabinetService,
     DocumentAuditor,
     DocumentReviewAuditor,
     DocumentDeleteAuditor,
@@ -97,6 +108,8 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     DocumentUploadService,
     DocumentReadService,
     DocumentFileService,
+    DocumentPackRepository,
+    DocumentPackService,
     DocumentFieldsReadService,
     DocumentSparkAuditor,
     DocumentSparkReadService,
@@ -156,7 +169,8 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
   ],
   // Spark reads a person's own uploads through DocumentSparkReadService, and the orders module
   // reads a confirmed PO and links an order to it through DocumentOrderSource: nothing else of the module.
-  exports: [DocumentSparkReadService, DocumentOrderSource],
+  // An audit pack takes the papers of its scope through DocumentPackService.
+  exports: [DocumentSparkReadService, DocumentOrderSource, DocumentPackService],
 })
 export class DocumentsModule implements OnModuleInit {
   constructor(

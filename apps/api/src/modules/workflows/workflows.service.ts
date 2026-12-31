@@ -243,6 +243,7 @@ export class WorkflowsService {
     if (!flow) throw new NotFoundError(`Order ${orderNo}`);
     const view = await this.orders?.statusOf(orderNo);
     if (!view) return flow;
+    const moves = (await this.orders?.movesOf(orderNo)) ?? [];
     const payments = (await this.payments?.forOrder(orderNo)) ?? [];
     const due = (await this.orders?.prepaymentDueOf(orderNo)) ?? null;
     const sent = (await this.pis?.sentOf(orderNo)) ?? null;
@@ -256,7 +257,10 @@ export class WorkflowsService {
         }
       : null;
     const stockCheck = (await this.stockChecks?.of(orderNo)) ?? null;
-    return { ...runningFlowOf(flow, view, payments, due, pi), stockCheck };
+    return {
+      ...runningFlowOf(flow, view, moves, payments, due, pi),
+      stockCheck,
+    };
   }
 
   /**

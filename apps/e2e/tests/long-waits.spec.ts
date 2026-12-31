@@ -266,8 +266,9 @@ test.describe("A purchase order whose page is left while it is on its way", () =
     await expect(heading).toBeVisible();
     expect(new URL(page.url()).searchParams.has("document")).toBe(false);
     await page.goto("/documents");
+    // Once it is read the document goes by its number: its file's name stays the tooltip.
     await expect(
-      page.getByRole("link", { name: "customer order.pdf", exact: true }),
+      page.getByTitle("customer order.pdf", { exact: true }),
     ).toBeVisible();
   });
 });

@@ -18,6 +18,7 @@ import { LiveModule } from "./live/live.module.js";
 import { AiModule } from "./modules/ai/ai.module.js";
 import { AnalyticsModule } from "./modules/analytics/analytics.module.js";
 import { AuditViewerModule } from "./modules/audit/audit-viewer.module.js";
+import { AuditPacksModule } from "./modules/audit-packs/audit-packs.module.js";
 import { AvailabilityModule } from "./modules/availability/availability.module.js";
 import { ChecksModule } from "./modules/checks/checks.module.js";
 import { InsightsModule } from "./modules/insights/insights.module.js";
@@ -98,6 +99,7 @@ export class AppModule {
         DraftsModule,
         SparkModule,
         DocumentsModule,
+        AuditPacksModule,
       ],
       // The order is the rule: throttle, then who are you, then is the
       // request really from our page, then may you. Every route is covered;

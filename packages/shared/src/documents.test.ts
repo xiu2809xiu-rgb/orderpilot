@@ -21,8 +21,6 @@ import {
   DOCUMENT_KIND_IDS,
   DOCUMENT_STATES,
   LISTED_DOCUMENT_STATUSES,
-  documentListQuerySchema,
-  documentListRowSchema,
   documentStateOf,
   statusesInState,
   documentKindOf,
@@ -436,38 +434,9 @@ describe("the six states of the Documents page", () => {
     expect(statusesInState("failed")).toEqual(["FAILED"]);
   });
 
-  it("takes page 1 and 25 by default, and refuses page 0, a page size of 201, NEEDS_REVIEW and DELETED as a state", () => {
-    expect(documentListQuerySchema.parse({})).toEqual({
-      page: 1,
-      pageSize: 25,
-    });
-    expect(documentListQuerySchema.safeParse({ page: "0" }).success).toBe(
-      false,
-    );
-    expect(documentListQuerySchema.safeParse({ pageSize: "201" }).success).toBe(
-      false,
-    );
-    for (const state of ["NEEDS_REVIEW", "DELETED"]) {
-      expect(documentListQuerySchema.safeParse({ state }).success, state).toBe(
-        false,
-      );
-    }
-  });
-
   it("names every kind of DOCUMENT_KINDS in the kind schema", () => {
     expect([...DOCUMENT_KIND_IDS].sort()).toEqual(
       Object.keys(DOCUMENT_KINDS).sort(),
     );
-  });
-
-  it("gives a list row exactly id, name, kind, byteSize, state and createdAt", () => {
-    expect(Object.keys(documentListRowSchema.shape).sort()).toEqual([
-      "byteSize",
-      "createdAt",
-      "id",
-      "kind",
-      "name",
-      "state",
-    ]);
   });
 });

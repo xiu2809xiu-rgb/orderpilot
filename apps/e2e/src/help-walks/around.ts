@@ -140,7 +140,8 @@ export const AROUND_WALKS = {
     },
   },
   "two-step-on": {
-    as: "LOGISTICS",
+    // Not Logistics or Finance: another test turns theirs on for a while.
+    as: "WAREHOUSE",
     async go(w) {
       await w.settings("Account");
       await w.see("Two-step verification", "Turn on");
@@ -186,7 +187,7 @@ export const AROUND_WALKS = {
     },
   },
   "my-access": {
-    as: "AUDITOR",
+    as: "SYSTEM_ADMIN",
     async go(w) {
       await w.settings("Account");
       await w.see("What you can do", "See what every role can do");

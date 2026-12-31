@@ -66,6 +66,9 @@ test.describe("Messages to the customer", () => {
     for (const badge of ["AI draft", "Mock AI", "Requires approval"]) {
       await expect(card.getByText(badge, { exact: true })).toBeVisible();
     }
+    // It says where the order stands to a customer, in whole sentences.
+    await expect(card).toContainText(/(Your order|We have|We are) .+\./);
+    await expect(card).not.toContainText(/\d{4}-\d{2}-\d{2}/);
     await expectAccessible(page, "article");
 
     const subject = `Browser test message ${randomUUID()}`;

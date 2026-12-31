@@ -16,9 +16,7 @@ import type {
 // A perfect reader's answer for a demo PO, made from its ground-truth file and
 // the pages of its text layer. Step 8 of plan #486 reuses it, so the accuracy
 // check has a ceiling to compare a real model with. The demo files are read
-// from the web app's folder: the API does not depend on
-// packages/synthetic-documents, and adding that would break the Docker deps
-// stage.
+// from the web app's folder, because those are the ones a person downloads.
 
 export const DEMO_DIRECTORY = resolve(
   import.meta.dirname,

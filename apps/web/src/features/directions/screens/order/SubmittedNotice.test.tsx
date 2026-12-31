@@ -9,9 +9,9 @@ import {
   it,
   vi,
 } from "vitest";
-import type { Role } from "@orderpilot/shared";
+import type { Role, Session } from "@orderpilot/shared";
 import { useSessionStore } from "@/stores/session";
-import { sessionFor } from "@/test/fixtures";
+import { sessionFor, sessionWith } from "@/test/fixtures";
 import {
   loadNamespaces,
   nth,
@@ -40,9 +40,14 @@ const open = (spec: OrderSpec = TYPED, query = "") =>
 const notice = () =>
   screen.findByRole("region", { name: "Submitted. No team has a task for it" });
 
-function signIn(role: Role) {
-  useSessionStore.setState({ status: "active", session: sessionFor(role) });
+function signIn(who: Role | Session) {
+  useSessionStore.setState({
+    status: "active",
+    session: typeof who === "string" ? sessionFor(who) : who,
+  });
 }
+/** Support, who may read the audit trail as well. */
+const READS_THE_AUDIT_TRAIL = sessionWith("SUPPORT", "audit.read");
 
 beforeAll(loadNamespaces);
 
@@ -89,7 +94,7 @@ describe("the notice of a submitted order", () => {
       ),
     ).toBeVisible();
     view.unmount();
-    signIn("AUDITOR");
+    signIn("WAREHOUSE");
     stubApi({ specs: [TYPED] });
     open();
     const reader = await notice();
@@ -149,7 +154,7 @@ describe("the notice of a submitted order", () => {
   });
 
   it("offers the audit trail of the order to a role that may read it, and not to one that may not", async () => {
-    signIn("AUDITOR");
+    signIn(READS_THE_AUDIT_TRAIL);
     stubApi({ specs: [TYPED] });
     const view = open();
     const region = await notice();
@@ -169,7 +174,7 @@ describe("the notice of a submitted order", () => {
   });
 
   it("gives the audit link the same touch height as the activity link beside it", async () => {
-    signIn("AUDITOR");
+    signIn(READS_THE_AUDIT_TRAIL);
     stubApi({ specs: [TYPED] });
     open();
     const region = await notice();
@@ -180,7 +185,7 @@ describe("the notice of a submitted order", () => {
   });
 
   it("colours both links with the notice's info colour, as its other words, and not with the teal of a link", async () => {
-    signIn("AUDITOR");
+    signIn(READS_THE_AUDIT_TRAIL);
     stubApi({ specs: [TYPED] });
     open();
     const region = await notice();
@@ -299,7 +304,7 @@ describe("the notice of a submitted order a team holds (prompt 020)", () => {
     expect(region).not.toHaveTextContent(/OrderPilot cannot cancel it/);
     view.unmount();
 
-    signIn("AUDITOR");
+    signIn("WAREHOUSE");
     stubApi({ specs: [HELD] });
     markSubmittedFocus(NO);
     open(HELD);

@@ -113,8 +113,8 @@ function varianceOf(row: CheckException): string {
 }
 
 /**
- * The exceptions queue's merged discrepancy cell: the impact and variance
- * share the subject line, with the exact comparison below.
+ * The exceptions queue's merged discrepancy cell: the impact shares the
+ * subject line, with the exact comparison and variance below.
  */
 export function DiscrepancyCell({
   row,
@@ -145,17 +145,17 @@ export function DiscrepancyCell({
         <Badge variant="outline" className={`shrink-0 px-1 py-0 ${impactTone}`}>
           {impactLabel}
         </Badge>
+      </div>
+      <div className="flex min-w-0 items-center gap-s2">
+        <p className="min-w-0 truncate text-xs text-muted-foreground">
+          {detail}
+        </p>
         <Badge
           variant="outline"
           className="ml-auto shrink-0 font-mono tabular-nums"
         >
           {varianceOf(row)}
         </Badge>
-      </div>
-      <div className="flex min-w-0 items-center gap-s2">
-        <p className="min-w-0 truncate text-xs text-muted-foreground">
-          {detail}
-        </p>
       </div>
     </div>
   );

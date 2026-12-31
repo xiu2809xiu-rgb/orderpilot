@@ -74,6 +74,7 @@ The named patterns used in the code, where each one lives, and why it earns its 
 | Shared store                | `app/shell/panelCollapsedStore.ts`, `app/shell/useSignOut.tsx`                     | The bar and Settings change the side panel and sign out through one store and one hook, so they agree                     | #349  |
 | Mutual exclusion            | `apps/web/src/lib/api/one-tab.ts` (`oneTabAtATime`)                                | A refresh token works once, so on https one tab of a browser renews at a time, and the next one sees that it was done     | #706  |
 | Registry (kept lists)       | `apps/web/src/lib/keptLists.ts` (`onForgetKeptLists`)                              | A change of role empties lists it does not know, so the first bundle need not load them                                   | #706  |
+| Observer (a tab taken over) | `lib/api/adopt-session.ts` (`onTakenOver`), `app/shell/useTakenOver.ts`            | The API client learns that a tab is somebody else's now and the shell draws it anew, and neither imports the other        | #715  |
 | Release pointer, rollback   | `infra/deploy/deploy.sh`                                                           | The previous tag is started again on a failure; not blue-green                                                            | P-24  |
 | Turns (a lock on a folder)  | `infra/deploy/deploy.sh`, `backup.sh` (`flock`)                                    | A release, a copy and a reset each stop, start or save what another one changes, so one waits for the other               | #731  |
 | Guard with two witnesses    | `apps/api/src/database/demo-reset/demo-only.ts`                                    | Settings can be copied to the wrong server, so the database itself must also say that it is the demo's                    | #731  |
@@ -283,6 +284,7 @@ The first screen (the sign-in page or a role's home page) waits for the entry ch
 | ---------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | State machine, as data | `workflows/domain/order-state-machine.ts`                       | One table says what can follow what and who may do it, so the routes, the jobs and the screens cannot disagree about an order's status | C-2   |
 | Rule for every status  | `goodsLeftOf` in `workflows/domain/order-state-machine.ts`      | A table says what is left to do with an order's goods at a status, so a new status does not compile before somebody has decided it     | #738  |
+| Rule for every move    | `STEPS_OF_MOVE` in `workflows/domain/finishing-moves.ts`        | A table says which step a move finishes or opens again, so a new kind of move does not compile before somebody has decided it          | #803  |
 | Small shared module    | `workflows/order-status.module.ts`                              | Master data asks where an order stands, and area 2's module imports master data. A module that imports neither keeps out a cycle       | #773  |
 | Optimistic lock        | `workflows/order-workflow.repository.ts`                        | A save counts only if nobody moved the order since it was read, so two decisions at one moment cannot both win                         | C-2   |
 | Idempotency key        | `workflows/command-replay.service.ts`                           | A command sent twice with one key runs once, and the repeat gets the first answer instead of an error                                  | C-2   |
@@ -694,7 +696,7 @@ The decision is recorded in [ADR 0092](../adr/0092-spark-reads-a-persons-own-upl
 
 ## The Documents page (#524)
 
-The decision is recorded in [ADR 0094](../adr/0094-the-documents-page-lists-a-persons-own-uploads.md).
+The decision is recorded in [ADR 0094](../adr/0094-the-documents-page-lists-a-persons-own-uploads.md), and what a row says and how it is searched in [ADR 0130](../adr/0130-how-the-document-cabinet-is-searched.md) (#230).
 
 | Pattern                                               | Where                                                  | Why                                                                                                            |
 | ----------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
@@ -702,6 +704,8 @@ The decision is recorded in [ADR 0094](../adr/0094-the-documents-page-lists-a-pe
 | One read rule for one document and for a page of them | `document-read.service.ts`, `domain/document-scope.ts` | The list filters on the same scope string and tombstone rule as `GET /:id`, so the two cannot disagree         |
 | A link only where the page opens                      | `DocumentsPage.tsx`, `demoParts.ts`                    | Never a link to a refusal or a missing page, and never a record row for a page that is not a record            |
 | A delete forgets every cached page that showed it     | `DeleteUpload.tsx`                                     | One key prefix removes the list's pages and no other document's                                                |
+| A name worked out in one place                        | `documentNames.ts`                                     | The row, its menu and an export say the same of a document, and none knows how it is found out                 |
+| Words that stay with the rows they are about          | `useNearNotice.ts`, `ListNotice.tsx`                   | The rows of the last answer show until the next is there. A new question draws the words anew, to be heard     |
 
 ## The type of a document (#64)
 
@@ -754,7 +758,7 @@ The decision is recorded in [ADR 0099](../adr/0099-an-order-from-a-confirmed-po.
 
 ## The filing record of a document (P-92)
 
-The decision is recorded in [ADR 0109](../adr/0109-a-filing-record-for-every-document.md). The code is under `apps/api/src/modules/documents/`.
+The decisions are recorded in [ADR 0109](../adr/0109-a-filing-record-for-every-document.md) (the record) and [ADR 0130](../adr/0130-how-the-document-cabinet-is-searched.md) (its search). The code is under `apps/api/src/modules/documents/`.
 
 | Pattern                                | Where                                                                     | Why                                                                                                                                           |
 | -------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -764,6 +768,28 @@ The decision is recorded in [ADR 0109](../adr/0109-a-filing-record-for-every-doc
 | Write only when different              | `DocumentFilingRepository.save`                                           | A rebuild changes no row that is already right, so `updatedAt` means the facts changed and the refile script is safe to run again             |
 | Drift test from scratch                | `test/support/document-filing-drift.ts`, `documents-filing-drift.test.ts` | Facts are read through the repositories, not the writer's loader, and each flow also states literal values                                    |
 | Trigram index declared in the schema   | `DocumentFiling` and `DocumentFilingPart` in `ai.prisma`                  | `ops: raw("gin_trgm_ops")` keeps the index in Prisma's own model, so `migrate dev` never drops it                                             |
+| Rule as data, apart from the database  | `searchWays` in `domain/cabinet-search.ts`                                | What was typed becomes lists of terms with no SQL in them, so every rule about words is tested in a millisecond                               |
+| Exact first, near only after           | `DocumentCabinetService.find`                                             | The total of one step decides about the next, so a near hit never stands beside a real one and the answer can say which it is                 |
+| Hand-written SQL in one class          | `document-close.repository.ts`                                            | Prisma has no words for trigrams: its statements stand apart from the typed reads, and documents are only looked for in one scope             |
+| A `SELECT` for each way                | `documentsCloseTo` in `document-close.repository.ts`                      | Each way to come close is a branch of a `UNION ALL` and can use the index of its column. One condition over all of them could use none        |
+| One rule, two searches                 | `common/word-forms.ts`                                                    | The lists of master data and the cabinet read a plural in the same way                                                                        |
+
+## Audit packs (P-94)
+
+The decision is recorded in [ADR 0131](../adr/0131-an-audit-pack-is-made-while-it-is-sent.md). The code is under `apps/api/src/modules/audit-packs/` and `apps/web/src/features/audit-packs/`, and the stored papers come from `document-pack.service.ts` in `apps/api/src/modules/documents/`.
+
+| Pattern                                  | Where                                                               | Why                                                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Plan first, then make                    | `pack-planner.ts`, `pack-build.ts`                                  | What a pack holds is worked out before a file is read, and the question and the download ask the same planner         |
+| A generator as a stream                  | `PackBuild.pieces()`                                                | A piece is made when the last one was taken, so one stored file is held at a time, and only what was taken is counted |
+| The record before the last piece         | `pack-build.ts`                                                     | A pack that arrives whole always has its audit row, and so has one that broke off after something had left            |
+| A place that comes with its return       | `domain/pack-slots.ts`                                              | `take` answers with the function that gives the place back, so nobody can give back one that they do not have         |
+| A list that must be complete             | `domain/pack-history.ts`, `documents/domain/vendor-account-rule.ts` | A new move of the workflow or a new kind of paper does not compile until somebody gives it its words or its rule      |
+| A narrow reader of another area's record | `OrderRecordReader` in `modules/workflows`                          | The pack gets an order's moves as data, and area 2's tables stay area 2's                                             |
+| A cache that goes with its source        | `sample-papers.ts`                                                  | The drawings hang on the day's set in a `WeakMap`: when the set changes, they go with it                              |
+| A file that says whether it is whole     | `arrivingFiles.ts`                                                  | The archive names the length of each file, so the page can count them as they come and never saves one that broke off |
+| A limit on silence, none on the whole    | `ApiClient.take` in `apps/web/src/lib/api/client.ts`                | Nobody knows before how long a pack takes, so the time limit is on silence: 65 seconds without a byte                 |
+| A signal that goes with the person       | `gone` of `startWork` in `components/common/longWork.ts`            | What somebody asked for ends when they sign out, and never reaches whoever comes next                                 |
 
 ## Who a proforma invoice asks to be paid (#633)
 

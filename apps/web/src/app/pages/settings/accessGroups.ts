@@ -37,6 +37,9 @@ const GROUPS: readonly GroupDef[] = [
       "documents.delete",
     ],
   },
+  // A group of its own, not a verb of the documents: a pack also holds other
+  // people's papers, which "view documents" does not promise (ADR 0131).
+  { id: "packs", style: "phrases", permissions: ["auditPacks.build"] },
   {
     id: "tracking",
     style: "phrases",

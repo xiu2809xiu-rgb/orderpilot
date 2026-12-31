@@ -1,6 +1,12 @@
 import type { Role } from "@orderpilot/shared";
 import type { Page, Response } from "@playwright/test";
-import { expect, expectNoAxeFaults, signInAs, test } from "../src/index.js";
+import {
+  expect,
+  expectNoAxeFaults,
+  signInAs,
+  test,
+  wordsAreCut,
+} from "../src/index.js";
 
 // Layout pass 1, part B (issue #541): the eight list pages share one head and
 // one toolbar row, Export and Print sit in a More menu, and the controls are
@@ -80,7 +86,7 @@ const PAGES: readonly ListPage[] = [
   {
     name: "Audit",
     path: "/audit",
-    role: "AUDITOR",
+    role: "SYSTEM_ADMIN",
     list: /\/api\/v1\/audit\/events(\?|$)/,
     pill: true,
     more: false,
@@ -281,6 +287,38 @@ test.describe("The same, on touch at 390 px", () => {
       }
     });
   }
+
+  // The headings of this list are wider than a phone, and so is a cell across all of them.
+  test("Vendors: what a search did not find is said in full, and stays when the table is scrolled", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/master-data/vendors?search=nothing+like+this");
+    const words = page.getByText(
+      "Change or clear the search and filters to see more.",
+    );
+    await expect(words).toBeVisible();
+    const table = page.getByRole("region", { name: /, scrollable table$/ });
+    expect(
+      await table.evaluate((frame) => frame.scrollWidth - frame.clientWidth),
+    ).toBeGreaterThan(20);
+    // The grey rows it loads with are wider: their room is given back, so
+    // nobody can scroll past the last column.
+    await expect
+      .poll(() =>
+        table.evaluate(
+          (frame) =>
+            frame.scrollWidth -
+            (frame.querySelector("table")?.offsetWidth ?? 0),
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+    expect(await wordsAreCut(words)).toBe(false);
+    await table.evaluate((frame) => {
+      frame.scrollLeft = frame.scrollWidth;
+    });
+    expect(await wordsAreCut(words)).toBe(false);
+  });
 });
 
 // Under 1200px the bar sits higher (the toasts go under it), and on a phone it

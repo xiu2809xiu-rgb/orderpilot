@@ -1,5 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { call } from "../support/auth.js";
+import {
+  SYNTHETIC_SOURCE,
+  type DatasetSource,
+} from "../../src/common/synthetic-source.js";
 import { DraftOrderReader } from "../../src/modules/drafts/draft-order.reader.js";
 import { OrdersService } from "../../src/modules/orders/orders.service.js";
 import { WorkflowOrderStatusReader } from "../../src/modules/workflows/workflow-order-status-reader.js";
@@ -141,12 +145,13 @@ describe("the draft of an order the person cannot open", () => {
           factory: (
             orders: OrdersService,
             workflow: WorkflowOrderStatusReader,
+            samples: DatasetSource,
           ) => {
-            const real = new DraftOrderReader(orders, workflow);
+            const real = new DraftOrderReader(orders, workflow, samples);
             real.canOpen = () => Promise.resolve(!hidden);
             return real;
           },
-          inject: [OrdersService, WorkflowOrderStatusReader],
+          inject: [OrdersService, WorkflowOrderStatusReader, SYNTHETIC_SOURCE],
         }),
     });
   }, 90_000);

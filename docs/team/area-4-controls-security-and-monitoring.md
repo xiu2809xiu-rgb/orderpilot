@@ -373,7 +373,7 @@ await authorisation.enforce(
 
 **The matrix's own refusals are audited (#378).** A locked cell (one the system admin never holds, or one a role always keeps, such as the system admin's `roles.manage`) and a copy of a role onto itself still answer 409 with the same words, and now leave a row: `governance.permission.refused` for one cell, `governance.role.copy.refused` for a copy, each with its `rule` (`locked-cell` or `same-role`) and, for a locked cell, the permission and its `lock`. The rules throw `MatrixRuleRefusedError` (`matrix-rules.ts`), and `matrix.service.ts` records it after the transaction has rolled back, so the row stays. Tests: `governance-domain.test.ts` and `test/http/governance.test.ts`.
 
-**E2E #3 in a browser** is in `apps/e2e/tests/governance.spec.ts`. A script calls the SPR approval route as Warehouse, with no page involved, and gets the 403 envelope with its trace ID. The auditor then opens the audit viewer, filtered to that route and role, and the newest row's details must show that trace ID. A refusal's record is the route pattern, not the SPR number, so the trace ID is what proves the row is this call's. This covers the direct call and its audit row. F-9 adds the masking step, a refusal read as the system admin and as the auditor ([Audit viewer polish](#audit-viewer-polish-f-9)). The self-approval step of E2E #3 is not in it.
+**E2E #3 in a browser** is in `apps/e2e/tests/governance.spec.ts`. A script calls the SPR approval route as Warehouse, with no page involved, and gets the 403 envelope with its trace ID. The system admin then opens the audit viewer, filtered to that route and role, and the newest row's details must show that trace ID. A refusal's record is the route pattern, not the SPR number, so the trace ID is what proves the row is this call's. This covers the direct call and its audit row. F-9 adds a refusal's reason, which the system admin reads in full ([Audit viewer polish](#audit-viewer-polish-f-9)). The self-approval step of E2E #3 is not in it.
 
 ## What's yours to build
 
@@ -426,7 +426,7 @@ await authorisation.enforce(
 
 Two of F-1's loose ends, settled in [ADR 0053](../adr/0053-revocations-survive-the-seed-and-the-masking-sample-reads-the-matrix.md).
 
-**A revoked permission stays revoked.** Revoking on the matrix, by a switch or by copying a role, records the pair in `RevokedRolePermission` (`governance.prisma`) in the same transaction as the change and its audit event, and granting it again forgets it. `MatrixService` is the only writer. The seed's role permissions step calls `seedRolePermissions` (`modules/governance/role-permission-seed.ts`), which adds `pairsToSeed(DEFAULT_ROLE_PERMISSIONS, revoked)`: every default pair except those rows. A default pair that is missing with no row is still added, so a permission a later story brings reaches an existing database, and the seed's line says how many default pairs stay out.
+**A revoked permission stays revoked.** Revoking on the matrix, by a switch or by copying a role, records the pair in `RevokedRolePermission` (`governance.prisma`) in the same transaction as the change and its audit event, and granting it again forgets it. `MatrixService` is the only writer. The seed's role permissions step calls `seedRolePermissions` (`modules/governance/role-permission-seed.ts`), which adds `pairsToSeed(DEFAULT_ROLE_PERMISSIONS, revoked)`: every default pair except those rows. A default pair that is missing with no row is still added, so a permission a later story brings reaches an existing database, and the seed's line says how many default pairs stay out. A release of the server does not seed, so it runs that one step by itself (`apps/api/src/database/permissions/`, #804). It holds off changes of the matrix meanwhile, and writes one `governance.permission.granted` event, by the system, for each pair it adds. Only the empty matrix of a new server is filled without them.
 
 - **The limit:** a revocation made before F-8 has no row, so it comes back once on the next seed. Revoke it again on the matrix and it stays out.
 - **Tests:** `pairsToSeed` in `governance-domain.test.ts`, and `test/http/governance.test.ts` runs the real seed against the real database.
@@ -457,7 +457,7 @@ F-9's criteria 1, 4 and 5, and the walkthrough's gaps A3 and A11, settled in [AD
 
 **A broken chain and the events around it.** `around=<sequence>` on the list returns the events within five sequences either side (`AROUND_RADIUS`), with the other filters. When the chain check finds a break, `ChainCheckCard.tsx` links to "Open event N", which opens the event over its neighbours, and to "Show the events around it". The centred row is marked Centre, a chip clears it, and a sequence that is not a whole number above zero is not sent: `auditQuery.ts` says why.
 
-**The fifth criterion in a browser** is in `governance.spec.ts`. A script refuses a Warehouse call to the SPR reject route. The system admin filters to refusals with the pickers, opens the newest, and sees the reason masked with "Why is this hidden?". The auditor opens the same view and sees it in full. The criterion asks for an auditor who sees a masked value, but every masking rule for audit events shows its field to the auditor, so the masked side is the system admin's. [ADR 0058](../adr/0058-seven-roles-six-teams-and-an-administrator.md) changes both halves: its step 4 gives the unmasked view to the system admin, and its step 5 stops signing in as the auditor. No masking rule is added for an SPR's amount, because whoever reads the trail needs the amounts.
+**The fifth criterion in a browser** is in `governance.spec.ts`. A script refuses a Warehouse call to the SPR reject route. The system admin filters to refusals with the pickers, opens the newest, and reads the reason in full, because step 4 of [ADR 0058](../adr/0058-seven-roles-six-teams-and-an-administrator.md) made it an unmasked reader. The criterion asks for an auditor who sees a masked value. No default role reads the trail masked, and a spec may not grant one, because the specs run side by side. So the masked side is in `audit-viewer.test.ts`: Warehouse is given `audit.read` for one block and gets the reason masked, with why. Step 5 stopped signing in as the auditor (#682). No masking rule is added for an SPR's amount, because whoever reads the trail needs the amounts.
 
 **The matrix filter** lists `masking.customerNote` under its own group, Masking, instead of Other (`matrixFilter.ts`).
 
@@ -511,7 +511,7 @@ The system admin can change its own role, and from ADR 0058's step 6 it is the o
   - **Read state** is per person, and marking one read is audited once (`governance.notice.read`).
   - **On screen:** the bell adds the unread notices to its count and lists them first, each with "Mark as read". Its name holds the number on its badge, then both counts: "Notifications: 10 (8 reminders, 2 notices)". A mark that fails says the server's reason and its trace ID in a toast, as the Users tab does, and the notice stays unread. The section is `features/governance/notices/AdminNotices.tsx`, and the bell calls `useAdminNotices` only for a role that decides approvals.
 - **The approver keeps `approvals.decide`,** locked on, so the administrator cannot take it away to hide its notices. A copy onto the approver role from a role without it is refused too.
-- **The seed repairs a broken lock:** a never-cell held, or an always-cell missing, from a script or an older database. Each repair has its own audit row by the seed, and a second run records nothing (`repairLockedCells` in `role-permission-seed.ts`, `lockRepairs` in `matrix-rules.ts`).
+- **The seed repairs a broken lock:** a never-cell held, or an always-cell missing, from a script or an older database. Each repair has its own audit row by the seed, and a second run records nothing (`repairLockedCells` in `role-permission-seed.ts`, `lockRepairs` in `matrix-rules.ts`). A release runs the same step (#804), so it repairs one too, also under the seed's name.
 - **No route changes an account's role.** The Users tab only disables and enables. A test pins this, so a story that adds a role change has to think about the notice.
 - **Code:** `governance-notice.repository.ts`, `governance-notice.service.ts`, `governance-notice.controller.ts`, and `tellApprovers` in `matrix.service.ts`. The contract is `packages/shared/src/governance/notices.ts`.
 - **Tests:** `test/http/governance-admin-notices.test.ts` (ten cases, including a grant that does not commit and leaves no notice, and a copy refused by each new lock), `governance-controls.test.ts` (the two locks at the guard and the policy), `governance-domain.test.ts` (the lock repairs), `AdminNotices.test.tsx` and `Notifications.test.tsx`.
@@ -534,6 +534,16 @@ At 03:30 Singapore time the live demo goes back to its sample data ([ADR 0126](.
 - **Accounts, two-step, profile pictures and the role matrix** are as the seed makes them, every morning.
 - **What real AI providers were asked stays** in `AiUsageRecord`, because the daily limit counts it. The mock's rows go.
 - **A new table of yours** is emptied with the others, and you have nothing to add. If it names a stored file, call the field `objectKey`, as the others do, and add the table to `DemoResetRepository.fileKeys()`. A test finds the field and fails until you do.
+
+## Audit packs (#232)
+
+Area 1's audit packs take many papers out in one download ([ADR 0131](../adr/0131-an-audit-pack-is-made-while-it-is-sent.md)). Angelyn reviews three things:
+
+- **The permission,** `auditPacks.build`: Support and Finance by default, and locked against the System admin in `NEVER_FOR_SYSTEM_ADMIN`. Both routes also ask for `orders.read`, `documents.read` and `workflows.read`. The pages offer a pack to whoever has all four (`useMayBuildPack.ts`), and the server decides again.
+- **The rule for a vendor's bank account.** `documents/domain/vendor-account-rule.ts` asks the masking rule of `vendor.bankAccountNo`, so whoever sees the number in the vendor's record gets a paper that may print it, and nobody else gets a colleague's.
+- **The audit row,** `audit-pack.built`: the scope, the orders, the files, the papers without one, the size, the SHA-256 of the file, how long it took and whether it was a demo sign-in. `audit-pack.broken-off` says what had left of a pack that did not arrive whole.
+
+The tests are `test/http/audit-packs.test.ts`, `audit-pack.auditor.test.ts` and `vendor-account-rule.test.ts`.
 
 ## Task and flow amounts (#275)
 

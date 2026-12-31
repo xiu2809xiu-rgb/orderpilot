@@ -1,4 +1,4 @@
-import type { Role } from "@orderpilot/shared";
+import type { Permission, Role } from "@orderpilot/shared";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
@@ -7,6 +7,7 @@ import { errorBody } from "@/test/fixtures";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
 import {
+  HOLDING,
   holdBack,
   loadHomeNamespaces,
   makeTask,
@@ -33,33 +34,50 @@ const parts = () =>
 describe("Home while its first list is on its way", () => {
   const TIMELINE = ["My timeline", false];
   const STEPS = ["Orders in each step", true];
-  it.each<[Role, (string | boolean)[][]]>([
-    ["SUPPORT", [TIMELINE, ["Upload a PO", true], STEPS]],
-    ["APPROVER", [TIMELINE, ["Overdue orders", true], STEPS]],
-    ["WAREHOUSE", [TIMELINE, STEPS]],
-    ["MANAGEMENT", [["Overdue orders", false], STEPS]],
-    ["AUDITOR", [["Refused actions", false], STEPS]],
+  type Parts = (string | boolean)[][];
+  it.each<[string, Parts, Role, (readonly Permission[])?]>([
+    ["Support", [TIMELINE, ["Upload a PO", true], STEPS], "SUPPORT"],
+    ["approver", [TIMELINE, ["Overdue orders", true], STEPS], "APPROVER"],
+    ["Warehouse", [TIMELINE, STEPS], "WAREHOUSE"],
+    // The system admin has no inbox. With fewer permissions than theirs, one
+    // of two other lists comes first.
+    [
+      "no inbox, and reads the tracker",
+      [["Overdue orders", false], STEPS],
+      "SYSTEM_ADMIN",
+      HOLDING.tracker,
+    ],
+    [
+      "no inbox, and reads the audit trail",
+      [["Refused actions", false], STEPS],
+      "SYSTEM_ADMIN",
+      HOLDING.auditOnly,
+    ],
     // The health of the services has one height, so the rules under it wait for
     // nothing. How many lines they need themselves is not known.
     [
-      "SYSTEM_ADMIN",
+      "system admin",
       [
         ["System health", false],
         ["Business rules", false],
         ["Refused actions", true],
       ],
+      "SYSTEM_ADMIN",
     ],
-  ])("keeps back what stands under it: %s", async (role, expected) => {
-    server.use(
-      http.get("*/api/v1/*", async () => {
-        await delay("infinite");
-        return HttpResponse.json({});
-      }),
-    );
-    renderHome(role);
-    await screen.findByRole("heading", { level: 1 });
-    expect(parts().slice(1)).toEqual(expected);
-  });
+  ])(
+    "keeps back what stands under it: %s",
+    async (_, expected, role, permissions) => {
+      server.use(
+        http.get("*/api/v1/*", async () => {
+          await delay("infinite");
+          return HttpResponse.json({});
+        }),
+      );
+      renderHome(role, permissions && { permissions });
+      await screen.findByRole("heading", { level: 1 });
+      expect(parts().slice(1)).toEqual(expected);
+    },
+  );
 
   it("says that there is nothing in the box of a line, so that the part's name stays where it was", async () => {
     serveHome({ refused: [] });

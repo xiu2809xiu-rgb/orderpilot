@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { cn } from "@/lib/utils";
 
 export interface Choice<T extends string> {
   value: T;
@@ -17,12 +18,15 @@ export function ChoiceGroup<T extends string>({
   value,
   onChange,
   options,
+  className,
 }: {
   /** The group's accessible name. */
   label: string;
   value: T;
   onChange: (value: T) => void;
   options: readonly Choice<T>[];
+  /** Where a row that breaks by itself would break badly. */
+  className?: string;
 }) {
   return (
     <RadioGroup
@@ -32,7 +36,7 @@ export function ChoiceGroup<T extends string>({
         const chosen = options.find((option) => option.value === next);
         if (chosen) onChange(chosen.value);
       }}
-      className="flex flex-wrap gap-s2"
+      className={cn("flex flex-wrap gap-s2", className)}
     >
       {options.map(({ value: optionValue, label: optionLabel, icon: Icon }) => (
         <RadioGroupItem

@@ -7,6 +7,9 @@ export interface ScopeActor {
   readonly sessionId: string;
 }
 
+/** How the scope of every password sign-in begins. */
+export const STAFF_SCOPE = "user:";
+
 /**
  * Whose documents a person's own are: their own account's, or, in a demo
  * session, only the ones of that sign-in. A demo account is shared by every
@@ -18,7 +21,9 @@ export interface ScopeActor {
  * sign-in and a demo sign-in of one account never share a scope.
  */
 export function dedupeScopeOf(actor: ScopeActor): string {
-  return actor.demo ? `family:${actor.sessionId}` : `user:${actor.userId}`;
+  return actor.demo
+    ? `family:${actor.sessionId}`
+    : `${STAFF_SCOPE}${actor.userId}`;
 }
 
 /** The sign-in family a row keeps, for a demo session only. */
@@ -32,4 +37,19 @@ export function isInScope(
   actor: ScopeActor,
 ): boolean {
   return document.dedupeScope === dedupeScopeOf(actor);
+}
+
+/**
+ * True when the document may go into an audit pack of the caller's (ADR 0131).
+ * Whoever builds one stands for the company, so a password sign-in packs what
+ * any colleague uploaded. A demo sign-in is a visitor: it packs only its own,
+ * and its own goes into nobody else's.
+ */
+export function isInPackScope(
+  document: { readonly dedupeScope: string },
+  actor: ScopeActor,
+): boolean {
+  return actor.demo
+    ? isInScope(document, actor)
+    : document.dedupeScope.startsWith(STAFF_SCOPE);
 }

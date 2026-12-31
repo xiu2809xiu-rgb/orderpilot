@@ -276,9 +276,9 @@ describe("the demo role switcher", () => {
     renderApp("/", { session: sessionFor("SUPPORT"), demoMode: true });
     await screen.findByRole("heading", { name: greeting("Mei") });
     await user.click(await screen.findByRole("button", { name: "Demo role" }));
-    await user.click(await screen.findByRole("menuitem", { name: /Auditor/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /Finance/ }));
     expect(
-      await screen.findByRole("heading", { name: greeting("Lucas") }),
+      await screen.findByRole("heading", { name: greeting("Grace") }),
     ).toBeInTheDocument();
   });
 

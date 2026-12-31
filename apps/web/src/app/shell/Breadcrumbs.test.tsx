@@ -173,7 +173,7 @@ describe("the trail of the top bar", () => {
   });
 
   it("shows Insights as one word", () => {
-    expect(trailAt("/insights", "MANAGEMENT")).toEqual(["Insights"]);
+    expect(trailAt("/insights", "APPROVER")).toEqual(["Insights"]);
   });
 
   it("drops a crumb whose page the role has no menu entry for", () => {

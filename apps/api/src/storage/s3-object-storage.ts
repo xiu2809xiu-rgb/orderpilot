@@ -12,6 +12,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  Optional,
   type OnApplicationShutdown,
   type OnModuleInit,
 } from "@nestjs/common";
@@ -23,6 +24,14 @@ import {
   type PutOptions,
   type StoredObject,
 } from "./object-storage.js";
+
+/**
+ * A store that says nothing for this long is given up. A request is tried twice,
+ * and both tries end before nginx stops waiting for our answer, after 60 s.
+ */
+const SILENCE_MS = 20_000;
+/** Lets a test wait milliseconds instead of seconds. */
+export const STORAGE_SILENCE_MS = Symbol("STORAGE_SILENCE_MS");
 
 /** S3 says "not found" in two ways, depending on the call and the server. */
 function isMissing(error: unknown): boolean {
@@ -48,7 +57,10 @@ export class S3ObjectStorage
   private readonly client: S3Client;
   private readonly bucket: string;
 
-  constructor(@Inject(AppConfig) private readonly config: AppConfig) {
+  constructor(
+    @Inject(AppConfig) private readonly config: AppConfig,
+    @Optional() @Inject(STORAGE_SILENCE_MS) silenceMs: number = SILENCE_MS,
+  ) {
     super();
     const { storage } = config;
     this.bucket = storage.bucket;
@@ -60,8 +72,10 @@ export class S3ObjectStorage
         accessKeyId: storage.accessKeyId,
         secretAccessKey: storage.secretAccessKey,
       },
-      // A dead store must fail a request in seconds, not hang it.
-      requestHandler: { connectionTimeout: 3_000, requestTimeout: 30_000 },
+      // A dead store must fail a request in seconds, not hang it. The client's
+      // `requestTimeout` would not do: it only logs a warning, and it no longer
+      // counts once the answer has begun, so a file that stops half way hangs.
+      requestHandler: { connectionTimeout: 3_000, socketTimeout: silenceMs },
       maxAttempts: 2,
     });
   }

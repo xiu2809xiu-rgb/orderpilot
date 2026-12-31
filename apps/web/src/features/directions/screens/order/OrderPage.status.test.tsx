@@ -163,7 +163,15 @@ describe("the status card", () => {
 describe("the latest act", () => {
   it("shows who did what and when, with the way to the order's steps", async () => {
     stubApi();
-    stubFlow(() => flowOf("SO-0001", { timeline: [PACKED, REMINDER] }));
+    // A sample's story opens the next task a day later. Nobody has acted since.
+    const task = entry(
+      9,
+      "2026-11-21T01:00:00.000Z",
+      "task.created",
+      { kind: "system", name: "OrderPilot" },
+      "Task for Support: Invoiced",
+    );
+    stubFlow(() => flowOf("SO-0001", { timeline: [PACKED, task, REMINDER] }));
     open("SO-0001");
     const line = await screen.findByText(
       "Latest: Hafiz Rahman marked Packed as done, 20 Nov at 06:10",
@@ -374,7 +382,7 @@ describe("the Documents tab", () => {
     expect(link.getAttribute("rel")).toContain("noopener");
     const po = screen.getByText("Customer PO").closest("li");
     if (!po) throw new Error("no row");
-    expect(within(po).getByText("No file in the demo set")).toBeVisible();
+    expect(within(po).getByText("No file to open here")).toBeVisible();
     expect(within(po).queryByRole("link")).toBeNull();
   });
 
@@ -399,7 +407,7 @@ describe("the Documents tab", () => {
     const awb = (await screen.findByText("Air waybill")).closest("li");
     if (!awb) throw new Error("no row");
     expect(within(awb).getByText("Expected by 23 Nov 2026")).toBeVisible();
-    expect(within(awb).queryByText("No file in the demo set")).toBeNull();
+    expect(within(awb).queryByText("No file to open here")).toBeNull();
   });
 
   it("says a document matches the PO in plain words", async () => {

@@ -31,6 +31,7 @@ COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY apps/api/package.json apps/api/
 COPY packages/shared/package.json packages/shared/
 COPY packages/synthetic-data/package.json packages/synthetic-data/
+COPY packages/synthetic-documents/package.json packages/synthetic-documents/
 COPY packages/tsconfig/package.json packages/tsconfig/
 RUN --mount=type=cache,id=orderpilot-pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter "@orderpilot/api..." --ignore-scripts
@@ -39,6 +40,7 @@ FROM deps AS build
 COPY packages/tsconfig packages/tsconfig
 COPY packages/shared packages/shared
 COPY packages/synthetic-data packages/synthetic-data
+COPY packages/synthetic-documents packages/synthetic-documents
 COPY apps/api apps/api
 # The install skipped scripts because the root one wires Git hooks. Prisma's
 # own steps run here: the engines for migrate, the client, then the compile.

@@ -19,7 +19,7 @@ allowBuilds:
   esbuild: true
 
 # Forced versions, each with a reason and a review date, as in the main workspace.
-# Rechecked on 2026-12-30 (#761): every entry is still needed.
+# Rechecked on 2026-12-31 (#791): every entry is still needed.
 overrides:
   # promptfoo 0.128.0 takes natural 8.2.6, which takes mongoose 9.13.4 for keeping its
   # data in MongoDB. It has a moderate advisory (GHSA-5cx5-32j5-vrmm, published on
@@ -42,10 +42,25 @@ overrides:
   # 7.1.2 was published on 2026-11-29, so it is past the 7-day window. Drop this when
   # promptfoo depends on cross-spawn 7.1.1 or later. Review: 2027-01-13.
   "cross-spawn@>=7.0.0 <7.1.1": 7.1.2
-  # promptfoo's socket.io-client takes engine.io-client, which takes ws 8.21.x. It has a
-  # high advisory (unbounded automatic pong responses, fixed in 8.23.0). promptfoo opens
-  # that socket only to share results, which no script here does. 8.23.1 was published
-  # on 2026-11-27, past the 7-day window. Drop this when the lockfile holds an
-  # engine.io-client that asks for ws 8.23.0 or later, as 6.6.9 does.
+  # promptfoo, its socket.io packages and @libsql/isomorphic-ws ask for ranges of ws 8 that
+  # let in versions with five high advisories: unbounded automatic pong responses (fixed in
+  # 8.23.0); GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr, published on 2026-12-30: the other
+  # side of a socket can use up the memory or end the process (fixed in 8.23.2); and
+  # GHSA-25qv-j4h4-x525 and GHSA-8862-65x6-997w, published on 2026-12-31: it can keep the
+  # program busy for seconds (fixed in 8.23.4). promptfoo opens that socket only to share
+  # results, which no script here does. 8.23.4 was published on 2026-12-18, past the 7-day
+  # window. Drop this when each asks for ws 8.23.4 or later. Review: 2027-01-13.
+  "ws@>=8.0.0 <8.23.4": 8.23.4
+  # promptfoo 0.128.0 asks for exactly glob 14.0.7, which has three moderate advisories, all
+  # published on 2026-12-30. With GHSA-c2rc-mfgr-7g6v and GHSA-hp5p-9wvv-f553 an ignore pattern
+  # is dropped for a folder that has a backslash or braces in its name (fixed in 14.0.9), and
+  # with GHSA-ph72-6qx5-m2gq the option `includeChildMatches: false` hides or shows the wrong
+  # files beside such a folder (fixed in 15.0.5). promptfoo uses neither option, and our runs
+  # read files of this repository only, but the scan is right to refuse it. promptfoo calls
+  # globSync, hasMagic and escape, which 15.0.10 still has. That one was published on
+  # 2026-12-22, past the 7-day window. Drop this when promptfoo asks for glob 15.0.5 or later.
   # Review: 2027-01-13.
-  "ws@>=8.0.0 <8.23.0": 8.23.1
+  # A fourth one, GHSA-w4g8-mp59-hhc3, is accepted in osv-scanner.toml until 2027-01-06, because
+  # its fix, 15.0.14, is past the window only on 2027-01-02. So are two against minimatch 11.
+  # Move this entry to 15.0.14 or later then, and minimatch to 11.0.25 or later.
+  "glob@<15.0.5": 15.0.10

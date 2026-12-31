@@ -12,7 +12,7 @@ import {
 import { todayInSingapore } from "@/lib/format";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
-import { sessionFor } from "@/test/fixtures";
+import { sessionFor, sessionWithout } from "@/test/fixtures";
 import {
   loadNamespaces,
   nth,
@@ -43,6 +43,14 @@ afterEach(() => {
 
 /** SO-0001 waits for payment: the fourth step. */
 const PAID = "SO-0001";
+/** SO-0003 has its papers checked: the sixth step. */
+const CHECKED = "SO-0003";
+
+/** An hour that is the same day in Singapore and in UTC, so whole days do not hang on when the test runs. */
+const daysAgo = (days: number): string =>
+  new Date(
+    Date.parse(`${todayInSingapore()}T12:00:00.000Z`) - days * 86_400_000,
+  ).toISOString();
 
 describe("the order page", () => {
   it("heads the page with the number, the customer, its stage and its facts", async () => {
@@ -114,13 +122,10 @@ describe("the order page", () => {
     // The workflow finished its last step six days ago; the tracker's own
     // current event is fourteen days old here, and on the sample data it is
     // always today, which is why the record's time is the one shown.
-    const sixDaysAgo = new Date(
-      Date.parse(`${todayInSingapore()}T12:00:00.000Z`) - 6 * 86_400_000,
-    ).toISOString();
     stubFlow(() =>
       flowOf(PAID, {
         steps: [
-          { ...step("pi-sent", "done"), completedAt: sixDaysAgo },
+          { ...step("pi-sent", "done"), completedAt: daysAgo(6) },
           step("payment-confirmed", "current"),
         ],
       }),
@@ -134,6 +139,29 @@ describe("the order page", () => {
       await within(now).findByText("Waiting 6d \u00b7 ~4d avg"),
     ).toBeVisible();
     expect(within(now).queryByText(/Waiting 14d/)).toBeNull();
+  });
+
+  it("does not begin the wait again when a customer on credit terms pays", async () => {
+    stubApi();
+    stubFlow(() =>
+      flowOf(CHECKED, {
+        prepaymentPercent: "0",
+        steps: [
+          {
+            ...step("payment-confirmed", "done", "FINANCE"),
+            completedAt: daysAgo(1),
+          },
+          { ...step("packed", "done", "WAREHOUSE"), completedAt: daysAgo(6) },
+          step("invoiced", "current"),
+        ],
+      }),
+    );
+    open(CHECKED);
+    const rail = await screen.findByRole("list", {
+      name: "Sales order journey",
+    });
+    const now = nth(within(rail).getAllByRole("listitem"), 5);
+    expect(await within(now).findByText(/^Waiting 6d/)).toBeVisible();
   });
 
   it("names the expected ship day as a compact estimate, with a tone pill beside it", async () => {
@@ -333,7 +361,7 @@ describe("the order page", () => {
   it("tells a role with no tasks nothing about one", async () => {
     useSessionStore.setState({
       status: "active",
-      session: sessionFor("MANAGEMENT"),
+      session: sessionWithout("SUPPORT", "tasks.complete"),
     });
     stubApi();
     open(PAID);

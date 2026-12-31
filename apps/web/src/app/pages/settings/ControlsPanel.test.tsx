@@ -1,13 +1,14 @@
-import type { Role } from "@orderpilot/shared";
+import type { Session } from "@orderpilot/shared";
 import { screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
+import { sessionFor, sessionWithout } from "@/test/fixtures";
 import { ControlsPanel } from "./ControlsPanel";
 import { loadSettingsWords, renderSettings } from "./settingsTestKit";
 
 beforeAll(loadSettingsWords);
 
-function rows(role: Role) {
-  renderSettings(<ControlsPanel />, { role });
+function rows(session: Session) {
+  renderSettings(<ControlsPanel />, { session });
   return within(screen.getByRole("list"))
     .getAllByRole("listitem")
     .map((row) => row.querySelector("p")?.textContent);
@@ -15,7 +16,7 @@ function rows(role: Role) {
 
 describe("the controls section", () => {
   it("gives the system admin the pages for people, roles, the audit log and monitoring", () => {
-    expect(rows("SYSTEM_ADMIN")).toEqual([
+    expect(rows(sessionFor("SYSTEM_ADMIN"))).toEqual([
       "People",
       "Roles and access",
       "Audit log",
@@ -23,16 +24,16 @@ describe("the controls section", () => {
     ]);
   });
 
-  it("gives the auditor the roles, the audit log and monitoring, but not people", () => {
-    expect(rows("AUDITOR")).toEqual([
+  it("gives the roles, the audit log and monitoring, but not people, to whoever may not read them", () => {
+    expect(rows(sessionWithout("SYSTEM_ADMIN", "users.read"))).toEqual([
       "Roles and access",
       "Audit log",
       "Monitoring",
     ]);
   });
 
-  it("gives management monitoring only", () => {
-    expect(rows("MANAGEMENT")).toEqual(["Monitoring"]);
+  it("gives the management approver monitoring only", () => {
+    expect(rows(sessionFor("APPROVER"))).toEqual(["Monitoring"]);
   });
 
   it("opens each page by its address, and names the page in the link", () => {

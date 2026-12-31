@@ -1,4 +1,8 @@
-import { AI_PROVIDER_SETTINGS, DATA_ORIGINS } from "@orderpilot/shared";
+import {
+  AI_PROVIDER_SETTINGS,
+  DATA_ORIGINS,
+  documentTypeSchema,
+} from "@orderpilot/shared";
 import { z } from "zod";
 import { isMailpitHost } from "../modules/mail/domain/mail-destination.js";
 import {
@@ -73,6 +77,19 @@ const booleanFlagWhenSet = z.preprocess(
   unsetWhenEmpty,
   z.enum(["true", "false"]).default("false"),
 );
+
+/**
+ * Kinds of paper: "CUSTOMER_PO,AWB/BILL_OF_LADING". A comma stands between two
+ * that are both asked for, and a slash between two of which one is enough.
+ */
+const paperList = z
+  .string()
+  .transform((value) =>
+    value
+      .split(",")
+      .map((entry) => entry.split("/").map((kind) => kind.trim())),
+  )
+  .pipe(z.array(z.array(documentTypeSchema)));
 
 function boundedInt(min: number, max: number, fallback: number) {
   return z.preprocess(
@@ -363,6 +380,14 @@ export const envSchema = z
     // a sales order waits for no approver before its PI goes out. "on" makes it
     // wait for one; any other value is refused.
     SALES_APPROVAL: z.enum(["off", "on"]).default("off"),
+    // What Spectra's auditors ask for with each invoice (A-57). An audit pack's
+    // index says which of these an invoiced order has not.
+    AUDIT_PACK_PAPERS: z.preprocess(
+      unsetWhenEmpty,
+      paperList.prefault(
+        "CUSTOMER_PO,PROFORMA_INVOICE,SALES_INVOICE,PACKING_LIST,AWB/BILL_OF_LADING,PAYMENT_ADVICE",
+      ),
+    ),
     // The AI gateway (P-17). The default is the offline mock: no key, no
     // network. Only synthetic data may be sent to any other provider, and a
     // free-tier provider may keep and use what it is sent.

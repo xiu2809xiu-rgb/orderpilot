@@ -1,0 +1,64 @@
+{
+  "dialog": {
+    "title": "Audit pack",
+    "titleOf": "Audit pack of {{name}}",
+    "about": "The papers in one ZIP file, with an index that says when each came in and who checked it.",
+    "cancel": "Cancel",
+    "download": "Download",
+    "running": "A pack is on its way. The next one can follow when it is here."
+  },
+  "kind": {
+    "label": "Papers of",
+    "month": "Month",
+    "customer": "Customer",
+    "vendor": "Vendor",
+    "order": "Order"
+  },
+  "choose": {
+    "month": "Choose a month",
+    "customer": "Name or number",
+    "vendor": "Name or number",
+    "order": "Order number, PO or customer"
+  },
+  "contents": {
+    "looking": "Looking for the papers",
+    "papers_one": "{{count, number}} paper",
+    "papers_other": "{{count, number}} papers",
+    "orders_one": "{{count, number}} order",
+    "orders_other": "{{count, number}} orders",
+    "both": "{{papers}}, {{orders}}",
+    "indexOnly": "The index alone",
+    "withoutFile_one": "{{count, number}} more is in the index without a file",
+    "withoutFile_other": "{{count, number}} more are in the index without a file",
+    "allWithoutFile_one": "{{count, number}} paper is in the index without a file",
+    "allWithoutFile_other": "{{count, number}} papers are in the index without a file"
+  },
+  "why": {
+    "NO_FILE": "No file is kept here",
+    "OTHER_SIGN_IN": "Stored under another sign-in",
+    "PRICES": "Shows prices, which your role does not see",
+    "BANK_DETAILS": "May show a vendor's bank account: Finance can pack it",
+    "NOT_READ": "Not readable yet",
+    "DAMAGED": "The file is missing or was changed"
+  },
+  "empty": {
+    "month": "No order and no paper in {{title}}.",
+    "customer": "No order and no paper of {{title}} yet.",
+    "vendor": "No paper of {{title}} yet.",
+    "vendorNote": "A paper is a vendor's once somebody has named the vendor on it.",
+    "order": "No paper of {{title}} yet."
+  },
+  "tooLarge": {
+    "month": "This is more than one pack holds. Choose one customer or one order instead.",
+    "customer": "This is more than one pack holds. Choose one month or one order instead, under More on Orders.",
+    "vendor": "This is more than one pack holds. Choose one month instead, under More on Orders.",
+    "order": "This is more than one pack holds. The order's Documents tab lists its papers."
+  },
+  "making": "Making the audit pack",
+  "done": "The audit pack was downloaded.",
+  "failed": {
+    "title": "The audit pack failed.",
+    "notWhole": "It did not arrive whole. Try again.",
+    "busy": "Another pack is being made. Try again when it is done."
+  }
+}

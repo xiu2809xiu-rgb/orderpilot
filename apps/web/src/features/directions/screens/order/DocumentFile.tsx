@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 /**
  * The file of a document: a link that opens the PDF in a new tab when the demo
- * set has one, and the plain words "No file in the demo set" when it has none.
+ * set has one, and the plain words "No file to open here" when it has none.
  * Never a control that does nothing. A file that prints prices is not offered
  * to a role whose prices are masked: the masked mark with the server's reason
  * stands in its place, because the PDF would show what the page hides.

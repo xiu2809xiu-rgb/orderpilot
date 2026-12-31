@@ -242,6 +242,9 @@
           "title": "Documents",
           "noun": "documents"
         },
+        "packs": {
+          "title": "Audit packs"
+        },
         "tracking": {
           "title": "Tracking"
         },
@@ -287,6 +290,9 @@
           "upload": "upload",
           "review": "check what was read from",
           "delete": "delete"
+        },
+        "auditPacks": {
+          "build": "download the documents of an order, a customer, a vendor or a month in one file"
         },
         "tracker": {
           "read": "follow orders in the tracker"

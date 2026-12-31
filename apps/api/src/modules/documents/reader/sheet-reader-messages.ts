@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { RawGridPage } from "../domain/grid-layer.js";
-import { READER_REFUSALS } from "./reader-messages.js";
+import { fileText, READER_REFUSALS } from "./reader-messages.js";
 
 /** The caps the spreadsheet child works to. All are counts; a file over one is refused, never cut. */
 export interface SheetReaderLimits {
@@ -18,7 +18,7 @@ export interface SheetReaderLimits {
 const cellSchema = z.object({
   row: z.int().min(0),
   col: z.int().min(0),
-  text: z.string(),
+  text: fileText,
   hidden: z.boolean(),
 });
 

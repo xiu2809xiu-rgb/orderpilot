@@ -64,15 +64,16 @@ describe("the New order page started from a confirmed PO", () => {
   });
 
   it("draws a loading state while the seed is on its way", async () => {
-    // The seed answers after a pause, so the loading state can be seen.
+    const seed = held();
     server.use(
       http.get("*/api/v1/orders/from-document/:id", async () => {
-        await new Promise((done) => setTimeout(done, 150));
+        await seed.promise;
         return HttpResponse.json({ data: seedOf() });
       }),
     );
     renderOrders(PATH);
     expect(await screen.findByText("Loading")).toBeInTheDocument();
+    seed.release();
     expect(await screen.findByText("From the PO")).toBeInTheDocument();
   });
 

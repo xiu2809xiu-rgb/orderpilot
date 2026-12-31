@@ -228,6 +228,84 @@ describe("a finished step dated after the current step began", () => {
   });
 });
 
+// An order that was entered here has no events of the tracker. The workflow's
+// record says who finished each step, and which one is still to come.
+describe("an order with a record of its own", () => {
+  const PACKED = {
+    actor: "Hafiz Rahman",
+    at: new Date("2026-11-10T08:00:00.000Z"),
+  };
+  // Paid on credit terms, a week after the goods were packed.
+  const PAID = {
+    actor: "Grace Ong",
+    at: new Date("2026-11-17T08:00:00.000Z"),
+  };
+  const steps = (
+    given: Pick<Parameters<typeof buildJourney>[0], "finished" | "open">,
+  ) =>
+    buildJourney({
+      current: 6,
+      events: EVENTS,
+      stepTimes: STEP_TIMES.sales,
+      today: "2026-11-20",
+      since: PACKED.at,
+      ...given,
+    })?.steps ?? [];
+
+  it("says who finished a step as the record has it, also one that was done after the current step began", () => {
+    const done = steps({
+      finished: new Map([
+        [4, PAID],
+        [5, PACKED],
+      ]),
+    });
+    expect(done.map(({ doneBy }) => doneBy)).toEqual([
+      // The tracker's events are not asked where there is a record.
+      null,
+      null,
+      null,
+      PAID,
+      PACKED,
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("keeps a step to come that the order went on without, and says no day for it", () => {
+    const all = steps({
+      finished: new Map([
+        [4, PAID],
+        [5, PACKED],
+      ]),
+      open: new Set([4, 7, 8, 9]),
+    });
+    expect(all.map(({ state }) => state)).toEqual([
+      "done",
+      "done",
+      "done",
+      "later",
+      "done",
+      "now",
+      "later",
+      "later",
+      "later",
+    ]);
+    expect(all[3]).toMatchObject({
+      doneBy: null,
+      usual: null,
+      expectedOn: null,
+    });
+    // One that lies ahead keeps its usual time.
+    expect(all[6]?.usual).not.toBeNull();
+  });
+
+  it("is at its current step whatever else is said of that one", () => {
+    expect(steps({ open: new Set([6]) })[5]?.state).toBe("now");
+  });
+});
+
 // `today` is Singapore's date, so the moment a step began is read on the same
 // calendar. Read as a UTC date it was a day behind from midnight to 8 am in
 // Singapore, and the page said one day too many for those eight hours.

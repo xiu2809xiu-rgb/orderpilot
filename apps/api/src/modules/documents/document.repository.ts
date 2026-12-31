@@ -30,7 +30,6 @@ import type {
 } from "../../generated/prisma/client.js";
 import { classificationOf } from "./document-classification.repository.js";
 import type {
-  DocumentListRecord,
   DocumentRecord,
   NewClassification,
   NewDocument,
@@ -346,42 +345,6 @@ export class DocumentRepository {
       include: RECORD_INCLUDE,
     });
     return rows.map((row) => this.recordOf(row));
-  }
-
-  /**
-   * One page of a scope's uploads in the given statuses, newest first, and how
-   * many there are in all. The (dedupeScope, createdAt) index serves the scope
-   * and the createdAt order only; the status filter and the id, which breaks a tie of two uploads in one millisecond, so a
-   * page never repeats or skips a row. Six columns, no join, no content.
-   */
-  async pageInScope(
-    dedupeScope: string,
-    statuses: readonly DocumentRecord["status"][],
-    page: { readonly page: number; readonly pageSize: number },
-  ): Promise<{
-    readonly rows: readonly DocumentListRecord[];
-    readonly total: number;
-  }> {
-    // One where for both statements, so the total cannot disagree with the rows.
-    const where = { dedupeScope, status: { in: [...statuses] } };
-    const [rows, total] = await Promise.all([
-      this.database.client.document.findMany({
-        where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip: (page.page - 1) * page.pageSize,
-        take: page.pageSize,
-        select: {
-          id: true,
-          fileName: true,
-          byteSize: true,
-          objectKey: true,
-          status: true,
-          createdAt: true,
-        },
-      }),
-      this.database.client.document.count({ where }),
-    ]);
-    return { rows, total };
   }
 
   /** Throws DocumentAlreadyStoredError when the partial unique index refuses the row. */

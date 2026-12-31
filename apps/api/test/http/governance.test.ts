@@ -77,14 +77,23 @@ describe("governance: the role-permission matrix over HTTP", () => {
       }
     });
 
-    it("lets an auditor read but not change it", async () => {
-      expect((await call(t, as("AUDITOR"), "get", MATRIX)).status).toBe(200);
-      const res = await put(
-        "AUDITOR",
-        `${MATRIX}/SUPPORT/permissions/orders.read`,
-        { granted: false },
-      );
-      expect(res.status).toBe(403);
+    it("lets a role that may read the matrix, but not manage it, read but not change it", async () => {
+      // No role left after ADR 0058's cut reads the matrix without managing
+      // it, so Finance is given the read for this test. Not Warehouse: the
+      // direct call below expects Warehouse to be refused the matrix.
+      const roles = t.app.get(RolePermissionRepository);
+      await roles.grant("FINANCE", "roles.read");
+      try {
+        expect((await call(t, as("FINANCE"), "get", MATRIX)).status).toBe(200);
+        const res = await put(
+          "FINANCE",
+          `${MATRIX}/SUPPORT/permissions/orders.read`,
+          { granted: false },
+        );
+        expect(res.status).toBe(403);
+      } finally {
+        await roles.revoke("FINANCE", "roles.read");
+      }
     });
   });
 
@@ -577,7 +586,7 @@ describe("governance: the role-permission matrix over HTTP", () => {
     it("lists a rule for every provider, synthetic data only", async () => {
       const res = await call(
         t,
-        as("AUDITOR"),
+        as("SYSTEM_ADMIN"),
         "get",
         `${API}/governance/ai-destinations`,
       );

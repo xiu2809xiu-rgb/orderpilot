@@ -1,14 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
-import {
-  DOCUMENT_STATES,
-  type DocumentListRow,
-  type DocumentState,
-  type Role,
-} from "@orderpilot/shared";
+import { DOCUMENT_STATES } from "@orderpilot/shared";
 import {
   afterEach,
   beforeAll,
@@ -22,124 +16,196 @@ import i18n from "@/i18n";
 import { DeleteUpload } from "@/features/directions/screens/upload/DeleteUpload";
 import { apiClient } from "@/lib/api/instance";
 import { loadRecordTabs } from "@/lib/loadRecordTabs";
-import { useSessionStore } from "@/stores/session";
+import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
 import { choose } from "@/test/choose";
-import { errorBody, sessionFor } from "@/test/fixtures";
+import {
+  errorBody,
+  passwordSessionFor,
+  sessionFor,
+  sessionWithout,
+} from "@/test/fixtures";
 import { pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
-import DocumentsPage from "./DocumentsPage";
+import {
+  answer,
+  confirmedPo,
+  documentPage,
+  documentRow,
+  documentsAt,
+  ID,
+  LIST,
+  MASKED,
+  newClient,
+  offer,
+  PAGE_WORDS,
+  readInvoice,
+  renderDocuments,
+  rowOf,
+  signIn,
+  whereItIs,
+} from "./documentsTestKit";
 
-const LIST = "*/api/v1/documents";
-const ID = (n: number) =>
-  `0192b2b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
+const FILE = "synthetic order 0001.pdf";
 
-function document_(
-  n: number,
-  state: DocumentState = "needs_review",
-  over: Partial<DocumentListRow> = {},
-): DocumentListRow {
-  return {
-    id: ID(n),
-    name: `synthetic order ${String(n).padStart(4, "0")}.pdf`,
-    kind: "pdf",
-    byteSize: 86_016,
-    state,
-    createdAt: new Date(Date.now() - n * 60_000).toISOString(),
-    ...over,
-  };
-}
+/** The columns of the page for a person who has chosen none. */
+const SHOWN = [
+  "Document",
+  "Company",
+  "State",
+  "Document date",
+  "Amount",
+  "Order",
+  "Row actions",
+];
 
-function page(rows: DocumentListRow[], total = rows.length) {
-  return { data: rows, meta: { page: 1, pageSize: 25, total } };
-}
+const headings = () =>
+  screen.getAllByRole("columnheader").map((head) => head.textContent);
 
 beforeAll(async () => {
-  await i18n.loadNamespaces([
-    "documents",
-    "common",
-    "components",
-    "list-page",
-    "directions-intake",
-  ]);
+  await i18n.loadNamespaces([...PAGE_WORDS, "directions-intake"]);
 });
 
 beforeEach(() => {
   document.cookie = "op_csrf=csrf-token-1";
   apiClient.markSessionStarted();
+  offer();
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
   apiClient.reset();
+  // The columns that a test chose.
+  localStorage.clear();
 });
 
-function Where() {
-  const location = useLocation();
-  return <p data-testid="where">{location.pathname + location.search}</p>;
-}
-
-function signIn(role: Role, demo = true) {
-  useSessionStore.setState({
-    status: "active",
-    session: { ...sessionFor(role), demo },
-  });
-}
-
-function tree(path: string, client: QueryClient) {
-  return (
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/documents" element={<DocumentsPage />} />
-          <Route path="/upload" element={<Where />} />
-        </Routes>
-        <Where />
-      </MemoryRouter>
-    </QueryClientProvider>
-  );
-}
-
-const newClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
-function renderAt(path = "/documents", role: Role = "SUPPORT", demo = true) {
-  signIn(role, demo);
-  return render(tree(path, newClient()));
-}
-
-function answer(rows: DocumentListRow[], total = rows.length) {
-  const seen: string[] = [];
-  server.use(
-    http.get(LIST, ({ request }) => {
-      seen.push(new URL(request.url).search);
-      return HttpResponse.json(page(rows, total));
-    }),
-  );
-  return seen;
-}
-
 describe("the Documents page", () => {
-  it("lists each document with its name, state, time, kind and size, the name linking to its review page", async () => {
-    answer([document_(1), document_(2, "confirmed")]);
-    const view = renderAt();
-    const link = await screen.findByRole("link", {
-      name: "synthetic order 0001.pdf",
-    });
-    expect(link).toHaveAttribute("href", `/upload?document=${ID(1)}`);
-    const row = link.closest("tr");
-    if (!row) throw new Error("the link is in no row");
-    expect(within(row).getByText("Needs review")).toBeVisible();
-    expect(within(row).getByText("PDF")).toBeVisible();
-    expect(within(row).getByText("84 KB")).toBeVisible();
-    expect(within(row).getByText(/ago|minute/)).toBeVisible();
+  it("tells one document from the next: its number, what it is, whose, where it stands, its date, its amount and its order", async () => {
+    answer([confirmedPo(1), readInvoice(2), documentRow(3)]);
+    const view = renderDocuments();
+    const cellsOf = async (title: string) =>
+      within(await rowOf(title))
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent);
+    expect(await cellsOf("PO-4500123")).toEqual([
+      "PO-4500123Customer PO",
+      "Quillon TradingC-0036",
+      "Confirmed",
+      "17 Dec 2026",
+      "USD 7,862.10",
+      "SO-20261202-0001",
+      "",
+    ]);
+    expect(await cellsOf("PI-7731")).toEqual([
+      "PI-7731Proforma invoice for PO 4500124",
+      "Barrow Components",
+      "Needs reviewRead by AI",
+      "18 Dec 2026",
+      "SGD 1,200.00",
+      "",
+      "",
+    ]);
+    expect(await cellsOf("synthetic order 0003.pdf")).toEqual([
+      "synthetic order 0003.pdf",
+      "",
+      "Needs review",
+      "",
+      "",
+      "",
+      "",
+    ]);
     expect(await axeViolations(view.container)).toEqual([]);
   });
 
+  it("links a document to its review page, with the name of its file as the tooltip", async () => {
+    answer([confirmedPo(1)]);
+    renderDocuments();
+    const link = await screen.findByRole("link", { name: "PO-4500123" });
+    expect(link).toHaveAttribute("href", `/upload?document=${ID(1)}`);
+    expect(link).toHaveAttribute("title", FILE);
+  });
+
+  it("links the order for a person who may read orders, and only names it for one who may not", async () => {
+    answer([confirmedPo(1)]);
+    const view = renderDocuments();
+    expect(
+      await screen.findByRole("link", { name: "SO-20261202-0001" }),
+    ).toHaveAttribute("href", "/orders/SO-20261202-0001");
+    view.unmount();
+
+    renderDocuments("/documents", sessionWithout("SUPPORT", "orders.read"));
+    expect(await screen.findByText("SO-20261202-0001")).toBeVisible();
+    expect(screen.queryByRole("link", { name: /^SO-/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "PO-4500123" })).toBeVisible();
+  });
+
+  it("hides an amount that the server kept back, and says why", async () => {
+    answer([confirmedPo(1, { amount: MASKED })]);
+    const view = renderDocuments("/documents", "WAREHOUSE");
+    const row = await rowOf("PO-4500123");
+    expect(within(row).getByRole("img", { name: "Hidden" })).toBeVisible();
+    await userEvent.click(
+      within(row).getByRole("button", { name: "Why is this hidden?" }),
+    );
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Prices are hidden unless your role works with pricing.",
+    );
+    expect(await axeViolations(view.container)).toEqual([]);
+  });
+
+  it("shows when it came in, the file, its kind and who stored it once a person asks for them under Columns", async () => {
+    answer([confirmedPo(1)]);
+    renderDocuments();
+    await rowOf("PO-4500123");
+    expect(headings()).toEqual(SHOWN);
+    await userEvent.click(screen.getByRole("button", { name: "Columns" }));
+    // What a document goes by cannot be taken away.
+    expect(screen.queryByRole("checkbox", { name: "Document" })).toBeNull();
+    for (const name of [
+      "Uploaded",
+      "PO number",
+      "File",
+      "Kind",
+      "Size",
+      "Stored by",
+    ]) {
+      await userEvent.click(screen.getByRole("checkbox", { name }));
+    }
+    await userEvent.keyboard("{Escape}");
+    const cells = within(await rowOf("SO-20261202-0001")).getAllByRole("cell");
+    expect(cells.slice(6, 12).map((cell) => cell.textContent)).toEqual([
+      "1 minute ago",
+      "PO-4500123",
+      FILE,
+      "PDF",
+      "84 KB",
+      "Support",
+    ]);
+  });
+
+  it("starts with its own columns for a person who chose some in the list that this page had before", async () => {
+    localStorage.setItem(
+      `op.table.documents.${sessionFor("SUPPORT").user.id}`,
+      JSON.stringify({ hidden: ["size"], order: null, saved: [] }),
+    );
+    answer([confirmedPo(1)]);
+    renderDocuments();
+    await rowOf("PO-4500123");
+    expect(headings()).toEqual(SHOWN);
+  });
+
+  it("names the menu of a row by the document's number", async () => {
+    answer([confirmedPo(1)]);
+    renderDocuments();
+    expect(
+      await screen.findByRole("button", { name: "Actions for PO-4500123" }),
+    ).toBeVisible();
+  });
+
   it("says each of the six states in its own words", async () => {
-    answer(DOCUMENT_STATES.map((state, i) => document_(i + 1, state)));
-    renderAt();
-    await screen.findByRole("link", { name: "synthetic order 0001.pdf" });
+    answer(DOCUMENT_STATES.map((state, i) => documentRow(i + 1, state)));
+    renderDocuments();
+    await screen.findByRole("link", { name: FILE });
     const words = [
       "Uploaded",
       "Reading",
@@ -160,7 +226,7 @@ describe("the Documents page", () => {
 
   it("names the next step on an empty page for a person who may upload, with a link to upload", async () => {
     answer([]);
-    const view = renderAt();
+    const view = renderDocuments();
     expect(await screen.findByText("No documents yet")).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Upload a document" }),
@@ -170,7 +236,7 @@ describe("the Documents page", () => {
 
   it("tells a role that does not upload why its page is empty, with no upload link", async () => {
     answer([]);
-    renderAt("/documents", "WAREHOUSE");
+    renderDocuments("/documents", "WAREHOUSE");
     expect(await screen.findByText("No documents yet")).toBeVisible();
     expect(
       screen.getByText(/Your role does not upload documents/),
@@ -181,61 +247,49 @@ describe("the Documents page", () => {
   });
 
   it("gives no link and no row menu where the session cannot open the review page", async () => {
-    answer([document_(1)]);
-    const { unmount } = renderAt("/documents", "WAREHOUSE");
-    expect(await screen.findByText("synthetic order 0001.pdf")).toBeVisible();
-    expect(screen.queryByRole("link", { name: /synthetic order/ })).toBeNull();
+    answer([confirmedPo(1, { orderNo: null })]);
+    const { unmount } = renderDocuments("/documents", "WAREHOUSE");
+    expect(await screen.findByText("PO-4500123")).toHaveAttribute(
+      "title",
+      FILE,
+    );
+    expect(screen.queryByRole("link", { name: "PO-4500123" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Actions for/ })).toBeNull();
     unmount();
 
     // A password sign-in on a production build has no upload page either.
     vi.stubEnv("DEV", false);
-    renderAt("/documents", "SUPPORT", false);
-    expect(await screen.findByText("synthetic order 0001.pdf")).toBeVisible();
-    expect(screen.queryByRole("link", { name: /synthetic order/ })).toBeNull();
+    renderDocuments("/documents", passwordSessionFor("SUPPORT"));
+    expect(await screen.findByText("PO-4500123")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "PO-4500123" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Actions for/ })).toBeNull();
   });
 
   it("sends the state in the address to the server, and a state picked goes to the address and to page 1", async () => {
-    const seen = answer([document_(1)]);
-    renderAt("/documents?state=needs_review&page=2");
-    await screen.findByText("synthetic order 0001.pdf");
-    expect(seen[0]).toContain("state=needs_review");
-    expect(seen[0]).toContain("page=2");
+    const asked = answer([documentRow(1)]);
+    renderDocuments("/documents?state=needs_review&page=2");
+    await screen.findByText(FILE);
+    expect(asked[0]?.get("state")).toBe("needs_review");
+    expect(asked[0]?.get("page")).toBe("2");
     await choose(
       userEvent,
       screen.getByRole("combobox", { name: "State" }),
       "Failed",
     );
     await waitFor(() => {
-      expect(seen.at(-1)).toContain("state=failed");
+      expect(asked.at(-1)?.get("state")).toBe("failed");
     });
-    expect(seen.at(-1)).toContain("page=1");
-    expect(screen.getAllByTestId("where")[0]).toHaveTextContent("state=failed");
-  });
-
-  it("drops a state the address cannot hold", async () => {
-    const seen = answer([document_(1)]);
-    renderAt("/documents?state=DELETED");
-    await screen.findByText("synthetic order 0001.pdf");
-    expect(seen.every((search) => !search.includes("state="))).toBe(true);
-  });
-
-  it("ignores a search in the address: no Search chip, no search in the request, and an empty list says No documents yet", async () => {
-    const seen = answer([]);
-    renderAt("/documents?search=x");
-    expect(await screen.findByText("No documents yet")).toBeVisible();
-    expect(screen.queryByText(/Search: x/)).toBeNull();
-    expect(seen.every((search) => !search.includes("search="))).toBe(true);
+    expect(asked.at(-1)?.get("page")).toBe("1");
+    expect(whereItIs()).toHaveTextContent("state=failed");
   });
 
   it("asks for page 2 from the pagination", async () => {
-    const seen = answer([document_(1)], 60);
-    renderAt();
-    await screen.findByText("synthetic order 0001.pdf");
+    const asked = answer([documentRow(1)], { total: 60 });
+    renderDocuments();
+    await screen.findByText(FILE);
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
     await waitFor(() => {
-      expect(seen.at(-1)).toContain("page=2");
+      expect(asked.at(-1)?.get("page")).toBe("2");
     });
   });
 
@@ -247,10 +301,10 @@ describe("the Documents page", () => {
     server.use(
       http.get(LIST, async () => {
         await gate;
-        return HttpResponse.json(page([document_(1)]));
+        return HttpResponse.json(documentPage([documentRow(1)]));
       }),
     );
-    renderAt();
+    renderDocuments();
     expect(await screen.findByRole("table")).toHaveAttribute(
       "aria-busy",
       "true",
@@ -267,10 +321,10 @@ describe("the Documents page", () => {
           ? HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-docs-1"), {
               status: 500,
             })
-          : HttpResponse.json(page([document_(1)])),
+          : HttpResponse.json(documentPage([documentRow(1)])),
       ),
     );
-    const view = renderAt();
+    const view = renderDocuments();
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("trace-docs-1")).toBeInTheDocument();
     expect(await axeViolations(view.container)).toEqual([]);
@@ -290,16 +344,16 @@ describe("the Documents page", () => {
           ? HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-docs-2"), {
               status: 500,
             })
-          : HttpResponse.json(page([document_(1)])),
+          : HttpResponse.json(documentPage([documentRow(1)])),
       ),
     );
     signIn("SUPPORT");
     const client = newClient();
-    const first = render(tree("/documents", client));
+    const first = render(documentsAt("/documents", client));
     await screen.findByText("synthetic order 0001.pdf");
     first.unmount();
     fail = true;
-    render(tree("/documents", client));
+    render(documentsAt("/documents", client));
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("trace-docs-2")).toBeInTheDocument();
     expect(screen.queryByText("synthetic order 0001.pdf")).toBeNull();
@@ -310,6 +364,22 @@ describe("the Documents page", () => {
     expect(await screen.findByText("synthetic order 0001.pdf")).toBeVisible();
   });
 
+  it("asks for the list and for the filters' choices again at every visit, however short the way was", async () => {
+    const asked = answer([documentRow(1)]);
+    const offered = offer();
+    signIn("SUPPORT");
+    // As the app keeps an answer: for half a minute, unless a page says otherwise.
+    const client = createQueryClient();
+    const first = render(documentsAt("/documents", client));
+    await screen.findByText(FILE);
+    first.unmount();
+    render(documentsAt("/documents", client));
+    await screen.findByText(FILE);
+    await waitFor(() => {
+      expect([asked.length, offered.length]).toEqual([2, 2]);
+    });
+  });
+
   it("says permission denied when the server refuses the role", async () => {
     server.use(
       http.get(LIST, () =>
@@ -318,22 +388,15 @@ describe("the Documents page", () => {
         }),
       ),
     );
-    renderAt();
+    renderDocuments();
     expect(
       await screen.findByText("You do not have access to this"),
     ).toBeVisible();
   });
 
-  it("says Unknown for a kind it does not know", async () => {
-    answer([document_(1, "unsupported", { kind: null })]);
-    renderAt();
-    await screen.findByText("synthetic order 0001.pdf");
-    expect(screen.getByText("Unknown")).toBeVisible();
-  });
-
   it("opens the review page from View in the row menu, and a click on another cell of the row stays on the list", async () => {
-    answer([document_(1)]);
-    renderAt();
+    answer([documentRow(1)]);
+    renderDocuments();
     await screen.findByText("synthetic order 0001.pdf");
     const row = screen
       .getByRole("link", { name: "synthetic order 0001.pdf" })
@@ -348,7 +411,7 @@ describe("the Documents page", () => {
     await act(async () => {
       await loadRecordTabs();
     });
-    expect(screen.getAllByTestId("where")[0]).toHaveTextContent("/documents");
+    expect(whereItIs()).toHaveTextContent("/documents");
     await userEvent.click(
       screen.getByRole("button", {
         name: "Actions for synthetic order 0001.pdf",
@@ -357,9 +420,7 @@ describe("the Documents page", () => {
     const menu = await screen.findByRole("menu");
     await userEvent.click(within(menu).getByRole("menuitem", { name: "View" }));
     await waitFor(() => {
-      expect(screen.getAllByTestId("where")[0]).toHaveTextContent(
-        `/upload?document=${ID(1)}`,
-      );
+      expect(whereItIs()).toHaveTextContent(`/upload?document=${ID(1)}`);
     });
   });
 });
@@ -379,7 +440,7 @@ describe("a delete on the review page", () => {
           listAnswers += 1;
           if (hold) await hold;
           return HttpResponse.json(
-            page(listAnswers === 1 ? [document_(1)] : []),
+            documentPage(listAnswers === 1 ? [documentRow(1)] : []),
           );
         }),
         http.delete(`*/api/v1/documents/${ID(1)}`, () =>
@@ -392,7 +453,7 @@ describe("a delete on the review page", () => {
       );
       signIn("SUPPORT");
       const client = newClient();
-      const first = render(tree("/documents", client));
+      const first = render(documentsAt("/documents", client));
       await screen.findByText("synthetic order 0001.pdf");
       first.unmount();
 
@@ -421,7 +482,7 @@ describe("a delete on the review page", () => {
       hold = new Promise<void>((resolve) => {
         release = resolve;
       });
-      render(tree("/documents", client));
+      render(documentsAt("/documents", client));
       // The cache holds nothing of the deleted upload: the first draw is the skeleton.
       expect(await screen.findByRole("table")).toHaveAttribute(
         "aria-busy",

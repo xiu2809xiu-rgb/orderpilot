@@ -8,6 +8,7 @@ import {
   useUrlQuery,
   type DataTableColumn,
   type FilterSpec,
+  type TableQuery,
 } from "@/components/common";
 import { useToastStore } from "@/components/common/toast";
 import i18n from "@/i18n";
@@ -17,10 +18,11 @@ import { axeViolations } from "@/test/axe";
 import { choose } from "@/test/choose";
 import { sessionFor } from "@/test/fixtures";
 import { headBlocks } from "@/test/headBlocks";
+import { must } from "@/test/must";
 import { pressOnce } from "@/test/pressTwice";
-import { ListPage } from "./ListPage";
+import { ListPage, type ListPageProps } from "./ListPage";
 import { printer } from "./printDocument";
-import type { ListAction, ListFilter, ListResult } from "./types";
+import type { ListAction, ListFilter, ListResult, RowsNotice } from "./types";
 
 interface Row {
   no: string;
@@ -120,6 +122,8 @@ interface HarnessProps {
   loadRows?: () => Promise<readonly Row[]>;
   filters?: ListFilter[];
   spec?: FilterSpec;
+  /** What else the list says of itself. */
+  more?: Partial<ListPageProps<Row>>;
 }
 
 function Harness({
@@ -128,6 +132,7 @@ function Harness({
   loadRows,
   filters = FILTERS,
   spec = URL_FILTERS,
+  more = {},
 }: HarnessProps) {
   const [query, setQuery] = useUrlQuery(spec, { pageSize: 25 });
   return (
@@ -145,6 +150,7 @@ function Harness({
       actions={actions}
       searchDebounceMs={0}
       exportOptions={{ fileName: "items", ...(loadRows ? { loadRows } : {}) }}
+      {...more}
     />
   );
 }
@@ -175,6 +181,71 @@ beforeAll(async () => {
 
 afterEach(() => {
   useToastStore.setState({ items: [] });
+});
+
+describe("what a list says about its rows", () => {
+  const list = (notice?: RowsNotice | null) => (
+    <MemoryRouter initialEntries={["/items"]}>
+      <Harness more={notice === undefined ? {} : { notice }} />
+    </MemoryRouter>
+  );
+  const CLOSE = { text: "These only come close.", about: "4500132" };
+
+  it("comes into a place that a screen reader knows already, and goes again", () => {
+    useSessionStore.getState().setSession(sessionFor("SUPPORT"));
+    const { rerender } = render(list(null));
+    const empty = screen
+      .getAllByRole("status")
+      .filter((place) => place.textContent === "");
+    rerender(list(CLOSE));
+    const words = screen.getByText(CLOSE.text);
+    const place = must(words.closest('[role="status"]'));
+    expect(empty).toContain(place);
+    expect(place).not.toHaveClass("sr-only");
+    rerender(list(null));
+    expect(place).toBeEmptyDOMElement();
+    expect(place).toHaveClass("sr-only");
+  });
+
+  it("draws the same words anew for another question, and leaves them alone for the same one", () => {
+    useSessionStore.getState().setSession(sessionFor("SUPPORT"));
+    const { rerender } = render(list(CLOSE));
+    const words = screen.getByText(CLOSE.text);
+    rerender(list({ ...CLOSE }));
+    expect(screen.getByText(CLOSE.text)).toBe(words);
+    // A screen reader says nothing of words that stay as they are.
+    rerender(list({ ...CLOSE, about: "4500133" }));
+    expect(screen.getByText(CLOSE.text)).not.toBe(words);
+  });
+
+  it("takes no place in a list that never says anything", () => {
+    useSessionStore.getState().setSession(sessionFor("SUPPORT"));
+    const { rerender } = render(list());
+    const before = screen.getAllByRole("status").length;
+    rerender(list(null));
+    expect(screen.getAllByRole("status")).toHaveLength(before + 1);
+  });
+});
+
+describe("the search of a list", () => {
+  it("says what it finds, and asks for no less than its API takes", async () => {
+    const onQueryChange = vi.fn<(query: TableQuery) => void>();
+    renderList({
+      more: {
+        searchPlaceholder: "Number or name",
+        searchMin: 2,
+        onQueryChange,
+      },
+    });
+    const box = screen.getByPlaceholderText("Number or name");
+    await userEvent.type(box, "I-");
+    await waitFor(() => {
+      expect(onQueryChange).toHaveBeenCalled();
+    });
+    expect(onQueryChange.mock.calls.map(([query]) => query.search)).toEqual([
+      "I-",
+    ]);
+  });
 });
 
 describe("the action bar", () => {
@@ -227,6 +298,28 @@ describe("the action bar", () => {
   it("draws nothing when the screen declares no actions", () => {
     renderList({ actions: [] });
     expect(screen.queryByRole("group", { name: "Actions" })).toBeNull();
+  });
+
+  it("offers under More only what the role may take away", async () => {
+    const kept: ListAction<Row> = {
+      id: "export",
+      kind: "export",
+      permission: "settings.manage",
+    };
+    const print: ListAction<Row> = {
+      id: "print",
+      kind: "print",
+      permission: "orders.read",
+    };
+    const view = renderList({ actions: [kept, print] });
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(
+      screen.getAllByRole("menuitem").map((item) => item.textContent),
+    ).toEqual(["Print"]);
+    view.unmount();
+
+    renderList({ actions: [kept] });
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
   });
 
   it("orders the bar Edit, Void, batch, the view tools, Import and More (Export, Print) and keeps New in the head as the one primary button", async () => {
@@ -341,6 +434,32 @@ describe("the action bar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     expect(onRun).toHaveBeenCalledWith([FIRST]);
   });
+
+  it.each(["export", "print"])(
+    "keeps Export and Print in the menu, off and with the screen's reason, when it has one against %s",
+    async (kind) => {
+      const reason = "Only exact matches can be exported or printed.";
+      const loadRows = vi.fn().mockResolvedValue(ROWS);
+      renderList({
+        loadRows,
+        actions: READ.map((action) =>
+          action.kind === kind
+            ? { ...action, enabledFor: () => reason }
+            : action,
+        ),
+      });
+      await userEvent.click(screen.getByRole("button", { name: "More" }));
+      for (const name of ["Export as CSV", "Export as Excel", "Print"]) {
+        const item = screen.getByRole("menuitem", { name });
+        expect(item).toHaveAttribute("aria-disabled", "true");
+        expect(item).toHaveAccessibleDescription(reason);
+      }
+      await userEvent.click(
+        screen.getByRole("menuitem", { name: "Export as CSV" }),
+      );
+      expect(loadRows).not.toHaveBeenCalled();
+    },
+  );
 
   it("asks for a reason before a Void, refuses an empty one and ends with a toast", async () => {
     const run = vi.fn().mockResolvedValue(undefined);

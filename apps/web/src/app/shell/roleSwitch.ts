@@ -44,8 +44,8 @@ export function onStay(listener: StayListener): () => void {
  * After a sign-in as another role, what the page kept beside the live queries
  * goes too: the possible-match lists, which live for a minute, and what the
  * given client only holds. What is on screen is not touched here. The sign-in
- * answer empties and asks again before the store holds the new person (`begin`
- * in `lib/api/auth.ts`), the one place that can promise no render pairs the
+ * answer empties and asks again before the store holds the new person (`adoptSession`
+ * in `lib/api/adopt-session.ts`), the one place that can promise no render pairs the
  * new name with the old figures. It does only synchronous work now, and stays
  * promise-shaped so the callers that await it (the role menu, and Upload's
  * switch to Support in screens/upload) keep working unchanged.
@@ -54,4 +54,25 @@ export function startAsNewRole(client: QueryClient): Promise<void> {
   forgetKeptLists();
   client.removeQueries({ type: "inactive" });
   return Promise.resolve();
+}
+
+/** What `landAs` needs of the page it is called from. */
+export interface Landing {
+  client: QueryClient;
+  /** The address the tab shows now. */
+  pathname: string;
+  navigate: (to: string) => void | Promise<void>;
+}
+
+/** Takes the tab, which is the new person's now, to where they begin. */
+export async function landAs(
+  session: Session,
+  { client, pathname, navigate }: Landing,
+): Promise<void> {
+  // The new session has emptied the query cache already; this drops what is kept beside it.
+  await startAsNewRole(client);
+  const landing = landingAfterSwitch(pathname, session);
+  // Staying put needs no navigation: that reset already redraws the page.
+  if (landing !== pathname) await navigate(landing);
+  else announceStay(pathname);
 }

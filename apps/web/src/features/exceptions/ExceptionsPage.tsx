@@ -123,9 +123,9 @@ export default function ExceptionsPage() {
         id: "customer",
         header: t("list.columns.customer"),
         cell: (row) => (
-          <span className="inline-flex max-w-[10rem] items-baseline gap-1">
-            <span className="min-w-0 truncate">{row.customerName}</span>
-            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+          <span className="block max-w-[10rem]">
+            <span className="block truncate">{row.customerName}</span>
+            <span className="block font-mono text-xs text-muted-foreground">
               {row.customerNo}
             </span>
           </span>
