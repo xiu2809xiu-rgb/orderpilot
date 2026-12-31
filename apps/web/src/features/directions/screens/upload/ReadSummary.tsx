@@ -45,6 +45,7 @@ export function ReadSummary({
         <PageView
           documentId={document.id}
           name={document.name}
+          total={document.counts.pages}
           initialPage={startPage}
         />
       )}

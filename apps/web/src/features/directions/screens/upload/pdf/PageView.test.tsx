@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakePdf, fakePdfjsModule } from "@/test/fakePdfjs";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
 import { server } from "@/test/server";
@@ -10,6 +10,7 @@ import { PDF_OPTIONS } from "./pdfjs";
 import {
   canvas,
   drawn,
+  letCanvasesCopy,
   loadPageViewWords,
   mountView,
   outlines,
@@ -285,7 +286,12 @@ describe("the page's size and sharpness", () => {
 });
 
 describe("drawing again when the width changes", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("draws again once the width has been still for 150 ms and moved 8 px, and not for less", async () => {
+    letCanvasesCopy();
     mountView();
     await drawn();
     expect(fakePdf.renders).toHaveLength(1);
@@ -302,10 +308,9 @@ describe("drawing again when the width changes", () => {
       vi.useRealTimers();
     }
     await waitFor(() => {
-      expect(fakePdf.renders).toHaveLength(2);
+      expect(canvas().width).toBe(520);
     });
-    await drawn();
-    expect(canvas().width).toBe(520);
+    expect(fakePdf.renders).toHaveLength(2);
   });
 
   it("asks for the file only once however often the width changes", async () => {

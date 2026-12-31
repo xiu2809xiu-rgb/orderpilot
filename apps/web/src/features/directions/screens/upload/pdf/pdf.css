@@ -7,6 +7,39 @@
   background-color: var(--paper-white);
 }
 
+/* The paper in its frame. The room is what 100 % is as wide as, so that a scroll
+   bar in the frame takes nothing from the page. Zoomed, the page scrolls in the
+   frame, and the frame is no taller than the window leaves it: where one thing
+   scrolls inside another, a person has to see the inner one whole. */
+.dx-paper-room {
+  container-type: inline-size;
+}
+
+.dx-paper-frame {
+  overflow: hidden;
+  border-radius: var(--radius-control);
+}
+
+.dx-paper {
+  width: calc(var(--zoom, 1) * 100cqw);
+}
+
+.dx-paper-frame[data-zoomed="true"] {
+  max-height: 70dvh;
+  overflow: auto;
+  /* A drag past the left or right edge must not become the browser's "back".
+     Past the top or bottom it goes on to the page around it, on purpose. */
+  overscroll-behavior-x: contain;
+}
+
+/* Beside the fields the frame stands under the top bar, the page's own padding
+   and the row of its controls: 10rem with the room under it. */
+@media (min-width: 64rem) {
+  .dx-paper-frame[data-zoomed="true"] {
+    max-height: calc(100dvh - 10rem);
+  }
+}
+
 .dx-pdf-outline {
   position: absolute;
   box-sizing: border-box;

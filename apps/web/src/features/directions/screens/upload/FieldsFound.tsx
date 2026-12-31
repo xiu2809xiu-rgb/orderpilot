@@ -124,7 +124,7 @@ export function FieldsFound({
           <FoundPage
             documentId={document.id}
             name={document.name}
-            sheets={document.counts.pages}
+            total={document.counts.pages}
             result={result}
             page={page}
             onPage={setPage}

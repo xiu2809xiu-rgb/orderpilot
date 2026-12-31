@@ -115,6 +115,7 @@ export function TypeFound({
             <PageView
               documentId={document.id}
               name={document.name}
+              total={document.counts?.pages}
               page={page}
               onPage={setPage}
               layer={(pageNo) => (

@@ -297,6 +297,18 @@
     "status": "Page {{page}} of {{total}}",
     "previous": "Previous page",
     "next": "Next page",
+    "zoom": {
+      "label": "Zoom",
+      "in": "Zoom in",
+      "out": "Zoom out",
+      "level": "Zoom {{percent}}",
+      "back": "Zoom {{percent}}, back to {{whole}}"
+    },
+    "rail": {
+      "label": "Pages",
+      "page": "Page {{page}}"
+    },
+    "enlarged": "Page {{page}}, enlarged",
     "drawing": "Drawing page {{page}}",
     "canvasLabel": "Page {{page}} of {{name}}",
     "found_one": "{{count}} piece of text was found on this page by the server's checks.",

@@ -20,6 +20,7 @@ import {
   loadPageViewWords,
   mountView,
   outlines,
+  pageRenders,
   sheet,
 } from "./pageViewHarness";
 import { pdfjsModule } from "./pdfjsModule";
@@ -233,18 +234,18 @@ describe("leaving, and changing page", () => {
     expect(sheet()).toHaveAttribute("data-drawn", "false");
     expect(sheet().style.aspectRatio).toBe("612 / 792");
     await waitFor(() => {
-      expect(fakePdf.renders).toHaveLength(2);
+      expect(pageRenders()).toHaveLength(2);
     });
     await userEvent.click(
       screen.getByRole("button", { name: "Previous page" }),
     );
     // Page 2's drawing was still going: it is cancelled, and page 1 is drawn again.
-    expect(fakePdf.renders[1]?.cancel).toHaveBeenCalledTimes(1);
+    expect(pageRenders()[1]?.cancel).toHaveBeenCalledTimes(1);
     await waitFor(() => {
-      expect(fakePdf.renders).toHaveLength(3);
+      expect(pageRenders()).toHaveLength(3);
     });
     expect(outlines()).toHaveLength(0);
-    fakePdf.renders[2]?.finish();
+    pageRenders()[2]?.finish();
     await drawn();
     expect(outlines()).toHaveLength(1);
     expect(fakePdf.renders.every((r) => !r.onDestroyedDocument)).toBe(true);

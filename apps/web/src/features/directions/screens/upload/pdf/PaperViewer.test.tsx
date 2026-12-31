@@ -1,0 +1,352 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { axeViolations } from "@/test/axe";
+import { fakePdf } from "@/test/fakePdfjs";
+import { FakeResizeObserver } from "@/test/fakeResizeObserver";
+import { serveFile, servePages } from "../uploadHarness";
+import {
+  canvas,
+  drawn,
+  frame,
+  letCanvasesCopy,
+  loadPageViewWords,
+  mountView,
+  outlines,
+  pageRenders,
+  sheet,
+  smallRenders,
+  windowThat,
+} from "./pageViewHarness";
+
+loadPageViewWords();
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const zoomIn = () => screen.getByRole("button", { name: "Zoom in" });
+const zoomOut = () => screen.getByRole("button", { name: "Zoom out" });
+/** How large the page stands, from the page and not from the buttons. */
+const zoom = () => Number(sheet().style.getPropertyValue("--zoom"));
+
+/** A document of this many pages, each with one piece of text. */
+function pagesOf(count: number) {
+  fakePdf.pages = Array.from({ length: count }, () => ({
+    width: 595.28,
+    height: 841.89,
+  }));
+  servePages(
+    Array.from({ length: count }, () => ({
+      segments: [{ box: [0.1, 0.1, 0.2, 0.02] as const }],
+    })),
+  );
+}
+
+describe("the zoom of a page", () => {
+  it("makes the page larger in a frame of the page's own shape, which takes a tab stop and a name while it scrolls", async () => {
+    const user = userEvent.setup();
+    mountView();
+    await drawn();
+    expect(zoom()).toBe(1);
+    expect(frame()).toHaveAttribute("data-zoomed", "false");
+    expect(frame()).toHaveAttribute("tabindex", "-1");
+    expect(frame()).not.toHaveAttribute("role");
+
+    await user.click(zoomIn());
+    expect(zoom()).toBe(1.5);
+    expect(frame().style.aspectRatio).toBe("595.28 / 841.89");
+    const region = screen.getByRole("region", { name: "Page 1, enlarged" });
+    expect(region).toBe(frame());
+    expect(region).toHaveAttribute("data-zoomed", "true");
+    expect(region).toHaveAttribute("tabindex", "0");
+
+    await user.click(zoomOut());
+    expect(zoom()).toBe(1);
+    expect(frame()).toHaveAttribute("tabindex", "-1");
+    expect(frame()).not.toHaveAttribute("role");
+    expect(frame()).not.toHaveAttribute("aria-label");
+  });
+
+  it("answers + - and 0 while the focus is in the viewer, and leaves them alone everywhere else", async () => {
+    const user = userEvent.setup();
+    mountView();
+    await drawn();
+    const elsewhere = document.createElement("input");
+    document.body.append(elsewhere);
+    elsewhere.focus();
+    await user.keyboard("+=-0+");
+    expect(elsewhere.value).toBe("+=-0+");
+    expect(zoom()).toBe(1);
+
+    // A press on the paper is enough to be in it.
+    await user.click(canvas());
+    expect(frame()).toHaveFocus();
+    await user.keyboard("+");
+    expect(zoom()).toBe(1.5);
+    await user.keyboard("=");
+    expect(zoom()).toBe(2);
+    await user.keyboard("-");
+    expect(zoom()).toBe(1.5);
+    await user.keyboard("+++");
+    expect(zoom()).toBe(4);
+    await user.keyboard("0");
+    expect(zoom()).toBe(1);
+    // The focus never moved, though the frame no longer scrolls.
+    expect(frame()).toHaveFocus();
+    elsewhere.remove();
+  });
+
+  it("answers the keys with the focus on one of its buttons too", async () => {
+    const user = userEvent.setup();
+    mountView();
+    await drawn();
+    await user.click(zoomIn());
+    await user.keyboard("+");
+    expect(zoom()).toBe(2);
+    expect(zoomIn()).toHaveFocus();
+  });
+
+  it("leaves Ctrl with + - and 0 to the browser", async () => {
+    const user = userEvent.setup();
+    mountView();
+    await drawn();
+    await user.click(canvas());
+    await user.keyboard("{Control>}+-0{/Control}");
+    expect(zoom()).toBe(1);
+  });
+
+  it("keeps the drawing, and what lies on it, while the larger one is drawn, and draws it once however fast a person presses", async () => {
+    letCanvasesCopy();
+    const user = userEvent.setup();
+    mountView({ layer: () => <p data-testid="layer" /> });
+    await drawn();
+    fakePdf.holdRenders = true;
+    await user.click(zoomIn());
+    FakeResizeObserver.resize(720);
+    await user.click(zoomIn());
+    FakeResizeObserver.resize(960);
+    await waitFor(() => {
+      expect(pageRenders()).toHaveLength(2);
+    });
+    expect(pageRenders()[1]?.width).toBeCloseTo(960);
+    expect(pageRenders()[1]?.canvas).not.toBe(canvas());
+    expect(sheet()).toHaveAttribute("data-drawn", "true");
+    expect(canvas()).toHaveAttribute("data-drawn", "true");
+    expect(canvas().width).toBe(480);
+    expect(screen.getByTestId("layer")).toBeInTheDocument();
+    expect(screen.queryByText("Drawing page 1")).toBeNull();
+    pageRenders()[1]?.finish();
+    await waitFor(() => {
+      expect(canvas().width).toBe(960);
+    });
+  });
+
+  it("stays when the page turns, and the new page starts at its top, as far to the side as before", async () => {
+    pagesOf(2);
+    const user = userEvent.setup();
+    mountView();
+    await drawn();
+    await user.click(zoomIn());
+    frame().scrollTop = 120;
+    frame().scrollLeft = 30;
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await screen.findByText("Page 2 of 2");
+    expect(zoom()).toBe(1.5);
+    expect([frame().scrollLeft, frame().scrollTop]).toEqual([30, 0]);
+    expect(
+      screen.getByRole("region", { name: "Page 2, enlarged" }),
+    ).toBeVisible();
+  });
+
+  it("works the same on a photo or a scan, which has one page and no small ones", async () => {
+    const user = userEvent.setup();
+    servePages([{ segments: [], readBy: "MODEL" }]);
+    serveFile({ type: "image/png" });
+    mountView({ name: "scan.png" });
+    const picture = await screen.findByRole("img", {
+      name: /^Page 1 of scan\.png/u,
+    });
+    expect(sheet()).toContainElement(picture);
+    await user.click(zoomIn());
+    expect(zoom()).toBe(1.5);
+    expect(
+      screen.getByRole("region", { name: "Page 1, enlarged" }),
+    ).toContainElement(picture);
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+  });
+
+  it("is not there while the page cannot be drawn, and its keys do nothing then", async () => {
+    const user = userEvent.setup();
+    fakePdf.renderError = new Error("the page broke");
+    mountView();
+    await screen.findByText("This page could not be drawn");
+    expect(screen.queryByRole("group", { name: "Zoom" })).toBeNull();
+    fakePdf.renderError = undefined;
+    screen.getByRole("button", { name: "Try again" }).focus();
+    await user.keyboard("++{Enter}");
+    await drawn();
+    expect(zoom()).toBe(1);
+    expect(screen.getByRole("group", { name: "Zoom" })).toBeVisible();
+  });
+
+  it("has no accessibility violations while the page is larger", async () => {
+    pagesOf(3);
+    const user = userEvent.setup();
+    const view = mountView();
+    await drawn();
+    await user.click(zoomIn());
+    expect(await axeViolations(view.container)).toEqual([]);
+  });
+});
+
+describe("what a person looks at while the page grows", () => {
+  /** A frame of 400 by 600 at the top of the window, and the page in it as large and as far scrolled as it is. */
+  function layOut(chosen?: DOMRect) {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const box = this.closest<HTMLElement>('[data-slot="page-frame"]');
+        if (!box) return new DOMRect();
+        if (box === this) return new DOMRect(0, 0, 400, 600);
+        if (this.dataset.selected) return chosen ?? new DOMRect();
+        const times = Number(this.style.getPropertyValue("--zoom"));
+        return new DOMRect(
+          -box.scrollLeft,
+          -box.scrollTop,
+          400 * times,
+          600 * times,
+        );
+      },
+    );
+    for (const [side, size] of [
+      ["clientWidth", 400],
+      ["clientHeight", 600],
+    ] as const) {
+      vi.spyOn(HTMLElement.prototype, side, "get").mockReturnValue(size);
+    }
+    vi.stubGlobal("innerHeight", 900);
+  }
+
+  it("stays in the middle: the middle of the page at first, and then wherever they scrolled to", async () => {
+    layOut();
+    const user = userEvent.setup();
+    mountView();
+    await drawn();
+    await user.click(zoomIn());
+    // 600 by 900 in 400 by 600: half of what does not fit, each way.
+    expect([frame().scrollLeft, frame().scrollTop]).toEqual([100, 150]);
+    frame().scrollLeft = 200;
+    frame().scrollTop = 0;
+    await user.click(zoomIn());
+    // The middle was (400, 300) of 600 by 900: two thirds across, one third down.
+    expect(frame().scrollLeft).toBeCloseTo((2 / 3) * 800 - 200);
+    expect(frame().scrollTop).toBeCloseTo((1 / 3) * 1200 - 300);
+  });
+
+  it("is the chosen box when it is in view", async () => {
+    layOut(new DOMRect(300, 400, 40, 20));
+    const user = userEvent.setup();
+    mountView({ layer: () => <span data-selected="true" /> });
+    await drawn();
+    await user.click(zoomIn());
+    expect(frame().scrollLeft).toBeCloseTo((320 / 400) * 600 - 200);
+    expect(frame().scrollTop).toBeCloseTo((410 / 600) * 900 - 300);
+  });
+});
+
+describe("the small pages", () => {
+  it("stand under the page in a narrow window, and before it in a wide one, in the order of the tab key too", async () => {
+    pagesOf(3);
+    const narrow = mountView();
+    await drawn();
+    const after = () =>
+      frame().compareDocumentPosition(screen.getByRole("radiogroup")) &
+      Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(after()).toBeTruthy();
+    expect(screen.getByRole("radiogroup")).toHaveAttribute(
+      "aria-orientation",
+      "horizontal",
+    );
+    narrow.unmount();
+
+    windowThat((query) => query.includes("min-width: 64rem"));
+    mountView();
+    await drawn();
+    expect(after()).toBeFalsy();
+    expect(screen.getByRole("radiogroup")).toHaveAttribute(
+      "aria-orientation",
+      "vertical",
+    );
+  });
+
+  it("turn the page, and the row of the page says so", async () => {
+    pagesOf(3);
+    const user = userEvent.setup();
+    mountView();
+    await drawn();
+    await user.click(screen.getByRole("radio", { name: "Page 3" }));
+    expect(await screen.findByText("Page 3 of 3")).toBeVisible();
+    await waitFor(() => {
+      expect(pageRenders().at(-1)?.pageNo).toBe(3);
+    });
+  });
+
+  it("are not there for one page", async () => {
+    mountView();
+    await drawn();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+  });
+
+  it("are drawn after the page itself, which goes first", async () => {
+    pagesOf(2);
+    fakePdf.holdRenders = true;
+    mountView();
+    await waitFor(() => {
+      expect(pageRenders()).toHaveLength(1);
+    });
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
+    expect(smallRenders()).toHaveLength(0);
+    fakePdf.holdRenders = false;
+    pageRenders()[0]?.finish();
+    await waitFor(() => {
+      expect(smallRenders().map((one) => one.pageNo)).toEqual([1, 2]);
+    });
+  });
+});
+
+describe("the words under the page", () => {
+  const words = () => {
+    const found = document.getElementById(
+      canvas().getAttribute("aria-describedby") ?? "",
+    );
+    if (!found) throw new Error("the page has no description");
+    return found;
+  };
+
+  it("keep the count of the pieces of text for somebody who cannot see the page", async () => {
+    mountView();
+    await drawn();
+    expect(words()).toHaveTextContent(/^3 pieces of text were found/u);
+    expect(words()).toHaveClass("sr-only");
+    expect(outlines()).toHaveLength(3);
+  });
+
+  it("say to everybody that a page has no text, or that a model placed its boxes", async () => {
+    servePages([{ segments: [] }]);
+    const empty = mountView();
+    await drawn();
+    expect(words()).toHaveTextContent("No text was found on this page.");
+    expect(words()).not.toHaveClass("sr-only");
+    empty.unmount();
+
+    servePages([
+      { readBy: "MODEL", segments: [{ box: [0.1, 0.1, 0.2, 0.02] }] },
+    ]);
+    mountView();
+    await drawn();
+    expect(words()).toHaveTextContent(
+      "The AI read 1 line from the picture of this page, so each box is approximate.",
+    );
+    expect(words()).not.toHaveClass("sr-only");
+  });
+});

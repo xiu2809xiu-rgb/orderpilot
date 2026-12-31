@@ -127,7 +127,11 @@ export function ReadingOutcome({
           sheets={document.counts.pages}
         />
       ) : (
-        <PageView documentId={document.id} name={document.name} />
+        <PageView
+          documentId={document.id}
+          name={document.name}
+          total={document.counts.pages}
+        />
       )}
     </div>
   ) : (
