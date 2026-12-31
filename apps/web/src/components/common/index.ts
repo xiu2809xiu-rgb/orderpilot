@@ -43,6 +43,7 @@ export type {
   TableSort,
   ToggleFilter,
 } from "./data-table/types";
+export { BackToList } from "./BackToList";
 export { DemoBadge, type DemoBadgeKind } from "./DemoBadge";
 export { MaskedColumnHeader } from "./MaskedColumnHeader";
 export { MaskedMoney } from "./MaskedMoney";

@@ -295,6 +295,43 @@ describe("the side panel", () => {
     ]);
   });
 
+  it("tells the approver how many SPRs wait, and opens those", async () => {
+    serve({ tasks: 0, exceptions: 0 });
+    const asked: string[] = [];
+    server.use(
+      http.get("*/api/v1/sprs", ({ request }) => {
+        asked.push(new URL(request.url).search);
+        return list(2);
+      }),
+    );
+    renderIn("APPROVER");
+    expect(
+      await screen.findByRole("link", { name: /^SPRs\s*2\s*waiting$/ }),
+    ).toHaveAttribute("href", "/sprs?state=with-approvers");
+    expect(asked).toEqual(["?state=with-approvers&source=stored&pageSize=1"]);
+  });
+
+  it.each<Role>(["PRODUCT_MANAGER", "SUPPORT", "MANAGEMENT", "AUDITOR"])(
+    "gives %s the whole list of SPRs, and asks for no number",
+    async (role) => {
+      serve({ tasks: 0, exceptions: 0 });
+      let asked = 0;
+      server.use(
+        http.get("*/api/v1/sprs", () => {
+          asked += 1;
+          return list(2);
+        }),
+      );
+      renderIn(role);
+      expect(screen.getByRole("link", { name: "SPRs" })).toHaveAttribute(
+        "href",
+        "/sprs",
+      );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(asked).toBe(0);
+    },
+  );
+
   it("keeps the menu up when a count fails", async () => {
     server.use(
       http.get("*/api/v1/workflows/tasks", () =>

@@ -28,11 +28,11 @@ beforeAll(async () => {
 const MASTER_DATA = ["Customers", "Vendors", "Items"];
 const INBOX = ["Home", "My tasks"];
 
-// What the default matrix gives each role. Purchasing, Warehouse and Finance
-// are empty on purpose: no screen exists in them yet, and an empty
-// module is not shown. Warehouse and Approver have short menus for that reason,
-// not by mistake. Orders is the one Sales screen, and every role that may read
-// orders gets it.
+// What the default matrix gives each role. Warehouse and Finance are empty on
+// purpose: no screen exists in them yet, and an empty module is not shown.
+// Warehouse has a short menu for that reason, not by mistake. Orders is the one
+// Sales screen, and every role that may read orders gets it. The SPRs are the
+// one Purchasing screen, for the five roles that may read an SPR.
 const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   SYSTEM_ADMIN: {
     home: ["Home"],
@@ -41,6 +41,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   PRODUCT_MANAGER: {
     home: INBOX,
     sales: ["Orders"],
+    purchasing: ["SPRs"],
     masterData: MASTER_DATA,
     reports: ["KPIs"],
   },
@@ -49,6 +50,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   APPROVER: {
     home: INBOX,
     sales: ["Orders"],
+    purchasing: ["SPRs"],
     masterData: MASTER_DATA,
     reports: ["Exceptions", "KPIs"],
     system: ["Monitoring"],
@@ -56,6 +58,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   SUPPORT: {
     home: INBOX,
     sales: ["Orders"],
+    purchasing: ["SPRs"],
     documents: ["Documents"],
     masterData: MASTER_DATA,
     reports: ["Exceptions"],
@@ -81,6 +84,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   MANAGEMENT: {
     home: ["Home"],
     sales: ["Orders"],
+    purchasing: ["SPRs"],
     masterData: MASTER_DATA,
     reports: ["Exceptions", "KPIs"],
     system: ["Monitoring"],
@@ -88,6 +92,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   AUDITOR: {
     home: ["Home"],
     sales: ["Orders"],
+    purchasing: ["SPRs"],
     masterData: MASTER_DATA,
     reports: ["Exceptions", "KPIs"],
     system: ["Roles", "Audit log", "Monitoring"],
@@ -154,6 +159,20 @@ describe("menus by role", () => {
       "WAREHOUSE",
       "FINANCE",
       "LOGISTICS",
+    ]);
+  });
+
+  it("shows whoever may read an SPR all of them, and the approver those that wait", () => {
+    const entries = ROLES.flatMap((role) => {
+      const entry = menuFor(sessionFor(role)).find((e) => e.id === "sprs.sprs");
+      return entry ? [[role, entry.to, entry.count !== undefined]] : [];
+    });
+    expect(entries).toEqual([
+      ["PRODUCT_MANAGER", "/sprs", false],
+      ["APPROVER", "/sprs?state=with-approvers", true],
+      ["SUPPORT", "/sprs", false],
+      ["MANAGEMENT", "/sprs", false],
+      ["AUDITOR", "/sprs", false],
     ]);
   });
 
@@ -235,17 +254,19 @@ describe("menu entries", () => {
     const counted = entries.filter((e) => e.count).map((e) => e.id);
     expect(counted.sort()).toEqual([
       "exceptions.exceptions",
+      "sprs.sprs",
       "workflows.myTasks",
     ]);
   });
 
   it("count the list they open, with its filters and without the samples", () => {
     const counted = entries.flatMap((entry) =>
-      entry.count ? [[entry.to, entry.count.api]] : [],
+      entry.count ? [[entry.count.to ?? entry.to, entry.count.api]] : [],
     );
     expect(Object.fromEntries(counted)).toEqual({
       "/workflows": "/workflows/tasks?source=stored",
       "/exceptions?state=OPEN": "/exceptions?state=OPEN&source=stored",
+      "/sprs?state=with-approvers": "/sprs?state=with-approvers&source=stored",
     });
   });
 

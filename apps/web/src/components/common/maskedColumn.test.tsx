@@ -79,6 +79,12 @@ describe("an amount the server may have kept back", () => {
     expect(amountOf(SHOWN)).toBe("USD 1,250.50");
   });
 
+  it("shows it in the record's own currency", () => {
+    render(<MaskedMoney field={SHOWN} currency="SGD" />);
+    expect(screen.getByText("SGD 1,250.50")).toBeInTheDocument();
+    expect(amountOf(SHOWN, "SGD")).toBe("SGD 1,250.50");
+  });
+
   it("shows the mask, never a figure, when it may not", () => {
     render(<MaskedMoney field={PRICE} />);
     expect(

@@ -2,7 +2,12 @@ import { FilePlus2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import type { CustomerDetail } from "@orderpilot/shared";
-import { DemoBadge, maskedColumnReason, PageHeader } from "@/components/common";
+import {
+  BackToList,
+  DemoBadge,
+  maskedColumnReason,
+  PageHeader,
+} from "@/components/common";
 import { Fold } from "@/components/parts/Fold";
 import { AuditPackButton } from "@/features/audit-packs/AuditPackButton";
 import { useMayBuildPack } from "@/features/audit-packs/useMayBuildPack";
@@ -17,7 +22,7 @@ import { KeyFacts } from "./pieces";
 import { RecordFolds } from "./RecordFolds";
 import { RecordList } from "./RecordList";
 import { RecordNumber } from "./RecordNumber";
-import { BackToList, RecordSheet, RecordState } from "./RecordState";
+import { RecordSheet, RecordState } from "./RecordState";
 
 /** Whether the person may enter an order, which gives the page its button. */
 function useMayOrder(): boolean {

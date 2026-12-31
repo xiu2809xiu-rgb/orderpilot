@@ -144,7 +144,7 @@
       "status": "Status",
       "order": "Order",
       "requestedBy": "Requested by",
-      "needBy": "Need by",
+      "needBy": "Needed by",
       "quantity": "Quantity",
       "navisionNo": "Purchase order",
       "line": "for {{order}}, requested by {{person}}, needed by {{date}}",

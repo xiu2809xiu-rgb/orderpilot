@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import type { VendorDetail } from "@orderpilot/shared";
 import {
+  BackToList,
   DemoBadge,
   MaskedMoney,
   maskedColumnReason,
@@ -17,7 +18,7 @@ import { KeyFacts } from "./pieces";
 import { RecordFolds } from "./RecordFolds";
 import { RecordList } from "./RecordList";
 import { RecordNumber } from "./RecordNumber";
-import { BackToList, RecordSheet, RecordState } from "./RecordState";
+import { RecordSheet, RecordState } from "./RecordState";
 import { SideFigure } from "./SideFigure";
 import { VendorBank } from "./VendorBank";
 import { purchaseOrderColumns, purchaseOrderPhoneText } from "./vendorColumns";

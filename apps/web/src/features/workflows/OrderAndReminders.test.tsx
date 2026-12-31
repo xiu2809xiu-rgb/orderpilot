@@ -618,7 +618,7 @@ describe("reminders", () => {
     });
     expect(
       await screen.findByRole("link", { name: "SPR-20261109-0003" }),
-    ).toHaveAttribute("href", "/workflows/sprs/SPR-20261109-0003");
+    ).toHaveAttribute("href", "/sprs/SPR-20261109-0003");
     // What it would buy, as the task row says it.
     expect(screen.getByText("90 × Vertiv Rack Rail Kit")).toBeInTheDocument();
     expect(screen.getByText("Under a month of stock")).toBeInTheDocument();

@@ -3,8 +3,10 @@ import { formatMoney } from "@/lib/format";
 import type { MaskReason } from "./MaskedValue";
 
 /** An amount as text, or null when the server kept it back. */
-export function amountOf(field: MaskedField): string | null {
-  return field.masked || field.value === null ? null : formatMoney(field.value);
+export function amountOf(field: MaskedField, currency?: string): string | null {
+  return field.masked || field.value === null
+    ? null
+    : formatMoney(field.value, currency);
 }
 
 /**

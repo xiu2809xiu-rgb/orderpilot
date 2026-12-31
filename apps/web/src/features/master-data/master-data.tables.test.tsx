@@ -203,7 +203,7 @@ describe("what is on order for an item, cell by cell", () => {
         "Status",
         "Order",
         "Requested by",
-        "Need by",
+        "Needed by",
         "Purchase order",
         "Quantity",
       ],

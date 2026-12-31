@@ -2,6 +2,7 @@ import { SearchX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import {
+  BackToList,
   PageHeader,
   SectionCard,
   StatePanel,
@@ -10,7 +11,6 @@ import {
 import { useWorkflowsSpr } from "@/lib/api/generated/endpoints/workflows/workflows";
 import { ApiError } from "@/lib/api/errors";
 import { hasPermission, useSessionStore } from "@/stores/session";
-import { BackToInbox } from "./BackToInbox";
 import { formatDate } from "./format";
 import { MockBadges } from "./MockBadges";
 import { QueryBoundary } from "./QueryBoundary";
@@ -36,10 +36,12 @@ export default function SprApprovalPage() {
     );
   const canDecide = hasPermission(session, "approvals.decide") && inGroup;
 
+  const back = <BackToList to="/sprs" label={t("spr.back")} />;
+
   if (query.error instanceof ApiError && query.error.status === 404) {
     return (
       <div className="dx-sheet dx-page">
-        <BackToInbox />
+        {back}
         <StatePanel
           icon={SearchX}
           title={t("spr.notFoundTitle")}
@@ -51,7 +53,7 @@ export default function SprApprovalPage() {
 
   return (
     <div className="dx-sheet dx-page">
-      <BackToInbox />
+      {back}
       <PageHeader
         title={t("spr.heading", { recordNo })}
         description={

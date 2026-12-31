@@ -1,0 +1,32 @@
+{
+  "title": "SPRs",
+  "description": "Stock purchase requisitions",
+  "menu": { "sprs": "SPRs" },
+  "actions": { "waiting": "SPRs waiting for approval" },
+  "searchPlaceholder": "SPR, item or vendor",
+  "columns": {
+    "recordNo": "SPR",
+    "item": "Item",
+    "state": "Status",
+    "quantity": "Quantity",
+    "amount": "Amount",
+    "needBy": "Needed by",
+    "vendor": "Vendor",
+    "brand": "Brand",
+    "requestedBy": "Requested by",
+    "requestedAt": "Requested on"
+  },
+  "heldSince": "{{team}} since {{date}}",
+  "filters": {
+    "state": "Status",
+    "allStates": "Any status",
+    "brand": "Brand",
+    "allBrands": "All brands",
+    "vendor": "Vendor",
+    "allVendors": "All vendors"
+  },
+  "empty": {
+    "title": "No SPRs yet",
+    "description": "An SPR appears here as soon as stock runs short."
+  }
+}
