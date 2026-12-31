@@ -1,0 +1,60 @@
+### Area 1: audit packs (P-94, ADR 0131). A pack is one ZIP file with every paper of an order, a
+### customer, a vendor or a month, and an index PDF that says what each paper is, when it came in
+### and who checked it. It is made while it is sent, and nothing of it is kept.
+### Sign in first (requests/auth.http) as Support or Finance, then paste the op_csrf cookie value below.
+### Both routes need auditPacks.build and also orders.read, documents.read and workflows.read,
+### because a pack shows what those open. Every other role gets 403, audited as a permission refusal.
+### The scope is a Business Central number, an order's number or a month, never a name.
+@baseUrl = http://localhost:3000
+@csrf = paste the op_csrf cookie value here after signing in
+@orderNo = SO-0006
+@month = 2026-12
+
+### What the pack of an order would hold: how many files, how many papers have no file in it and
+### why, and whether it can be made. It writes no audit row, because nothing leaves.
+GET {{baseUrl}}/api/v1/audit-packs/contents?kind=order&value={{orderNo}}
+
+### The same for a customer: its orders, and the papers filed under its number that hang on none of them.
+GET {{baseUrl}}/api/v1/audit-packs/contents?kind=customer&value=C-0006
+
+### For a vendor: the papers that a person said are this vendor's.
+### On sample data nobody has said that of one yet, so state is "empty".
+GET {{baseUrl}}/api/v1/audit-packs/contents?kind=vendor&value=V-0003
+
+### For a month: every order of it with all its papers, and the papers that came in for none.
+GET {{baseUrl}}/api/v1/audit-packs/contents?kind=month&value={{month}}
+
+### The pack itself. The answer is binary: save it to a file (REST Client: "Save Response Body",
+### a JetBrains IDE: add  >> pack.zip  under the body). It leaves one row in the audit trail,
+### audit-pack.built, with the scope, the counts, the SHA-256 of the file and how long it took.
+### Ten a minute at most, two at once on one server, and one at a time for each sign-in (429).
+POST {{baseUrl}}/api/v1/audit-packs
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "kind": "order", "value": "{{orderNo}}" }
+
+### A whole month. The first one of a day draws every sample paper and takes some seconds.
+POST {{baseUrl}}/api/v1/audit-packs
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "kind": "month", "value": "{{month}}" }
+
+### Refused (400): a name is not a number.
+GET {{baseUrl}}/api/v1/audit-packs/contents?kind=customer&value=Quillon%20Trading
+
+### Refused (400): there is no such month.
+GET {{baseUrl}}/api/v1/audit-packs/contents?kind=month&value=2026-13
+
+### Refused (404): a number that nobody has.
+GET {{baseUrl}}/api/v1/audit-packs/contents?kind=vendor&value=V-9999
+
+### Refused (409): there is nothing to put into this one. details says "empty".
+### A draft or a void order is refused with "order_not_submitted", and a pack of more than
+### 3,000 files or 300 MiB with "too_large".
+POST {{baseUrl}}/api/v1/audit-packs
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "kind": "vendor", "value": "V-0003" }

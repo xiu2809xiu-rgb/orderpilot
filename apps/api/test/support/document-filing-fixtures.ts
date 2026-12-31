@@ -2,13 +2,14 @@ import { createHash, randomUUID } from "node:crypto";
 import type { DbClient } from "../../src/database/database.js";
 
 export const FILING_USER = "00000000-0000-4000-8000-0000000000f1";
+const FAMILY = "family:";
 
 /** A live document row of the synthetic set. The hash is unique per name, so two names of one scope never collide on the unfinished-file index. */
 export async function makeDocument(
   client: DbClient,
   name: string,
   over: {
-    status?: "NEEDS_REVIEW" | "CONFIRMED" | "DELETED";
+    status?: "NEEDS_REVIEW" | "CONFIRMED" | "DELETED" | "REFUSED";
     /** For a test of an order that must not hang on chance. */
     id?: string;
     dedupeScope?: string;
@@ -16,6 +17,7 @@ export async function makeDocument(
 ): Promise<string> {
   const id = over.id ?? randomUUID();
   const deleted = over.status === "DELETED";
+  const dedupeScope = over.dedupeScope ?? `user:${FILING_USER}`;
   await client.document.create({
     data: {
       id,
@@ -26,7 +28,11 @@ export async function makeDocument(
       status: over.status ?? "NEEDS_REVIEW",
       attested: false,
       uploadedById: FILING_USER,
-      dedupeScope: over.dedupeScope ?? `user:${FILING_USER}`,
+      dedupeScope,
+      // The database holds a document of a demo sign-in to its family.
+      ...(dedupeScope.startsWith(FAMILY)
+        ? { sessionFamilyId: dedupeScope.slice(FAMILY.length) }
+        : {}),
       ...(deleted
         ? {
             deletedAt: new Date("2026-12-25T00:00:00.000Z"),
