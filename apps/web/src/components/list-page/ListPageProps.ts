@@ -11,6 +11,7 @@ import type {
   ListResult,
   LoadPage,
   OperationLogSpec,
+  RowsNotice,
 } from "./types";
 
 /** What a screen declares to get a list page. */
@@ -62,7 +63,7 @@ export interface ListPageProps<Row> {
    * they only come close to what was searched. Null while there is nothing to say:
    * a screen reader hears the words when they come.
    */
-  notice?: string | null;
+  notice?: RowsNotice | null;
   pageSizes?: readonly number[];
   searchDebounceMs?: number;
 }

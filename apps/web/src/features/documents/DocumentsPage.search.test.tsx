@@ -7,6 +7,7 @@ import i18n from "@/i18n";
 import { apiClient } from "@/lib/api/instance";
 import { axeViolations } from "@/test/axe";
 import { choose, rowsOf } from "@/test/choose";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
 import {
   answer,
@@ -22,6 +23,7 @@ import {
 } from "./documentsTestKit";
 
 const CLOSE = "No exact match. These come close.";
+const CLOSE_WITHIN = "No exact match within these filters. These come close.";
 
 beforeAll(async () => {
   await i18n.loadNamespaces(PAGE_WORDS);
@@ -72,6 +74,21 @@ describe("searching the documents", () => {
     expect(asked.map((each) => each.get("search"))).not.toContain("4");
   });
 
+  it("takes the search back when one character is left, and leaves that in the box", async () => {
+    const asked = answer([confirmedPo(1)]);
+    renderDocuments();
+    await rowOf("PO-4500123");
+    await userEvent.type(searchBox(), "ab");
+    await waitFor(() => {
+      expect(asked.at(-1)?.get("search")).toBe("ab");
+    });
+    await userEvent.type(searchBox(), "{Backspace}");
+    await waitFor(() => {
+      expect(asked.at(-1)?.has("search")).toBe(false);
+    });
+    expect(searchBox()).toHaveValue("a");
+  });
+
   it("names the part numbers it found a document by", async () => {
     answer([confirmedPo(1, { foundParts: ["HX-MK-750B"] })]);
     renderDocuments("/documents?search=hx-mk");
@@ -115,12 +132,47 @@ describe("a search that nothing matches exactly", () => {
   it("does not say that there is none where a filter may have left it out", async () => {
     answer([confirmedPo(1)], { close: true });
     renderDocuments("/documents?search=4500132&state=confirmed");
-    expect(
-      await screen.findByText(
-        "No exact match within these filters. These come close.",
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText(CLOSE_WITHIN)).toBeVisible();
     expect(screen.queryByText(CLOSE)).toBeNull();
+  });
+
+  it("keeps the words with the rows that they are about, until the next answer is there", async () => {
+    const next = held();
+    server.use(
+      http.get(LIST, async ({ request }) => {
+        const asked = new URL(request.url).searchParams;
+        if (!asked.has("state")) await next.promise;
+        return HttpResponse.json(
+          documentPage([confirmedPo(1)], { close: true }),
+        );
+      }),
+    );
+    renderDocuments("/documents?search=4500132&state=confirmed");
+    const words = await screen.findByText(CLOSE_WITHIN);
+    await choose(
+      userEvent,
+      screen.getByRole("combobox", { name: "State" }),
+      "All states",
+    );
+    await waitFor(() => {
+      expect(whereItIs()).not.toHaveTextContent("state=");
+    });
+    // The filter has gone, and the rows it let through are still on the screen.
+    expect(words).toBeInTheDocument();
+    next.release();
+    expect(await screen.findByText(CLOSE)).toBeVisible();
+    expect(words).not.toBeInTheDocument();
+  });
+
+  it("says the same words anew for the next search, to be heard again", async () => {
+    answer([confirmedPo(1)], { close: true });
+    renderDocuments("/documents?search=4500132");
+    const words = await screen.findByText(CLOSE);
+    await userEvent.type(searchBox(), "9");
+    await waitFor(() => {
+      expect(words).not.toBeInTheDocument();
+    });
+    expect(screen.getByText(CLOSE)).toBeVisible();
   });
 });
 

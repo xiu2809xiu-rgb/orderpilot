@@ -11,7 +11,8 @@ export function documentTitle(row: DocumentListRow): string {
   return number ?? row.name;
 }
 
-const SAYS_PO = /^po(?!\p{L})/iu;
+/** "PO-4500123", "po 4500123", "P.O. 4500123" and "P/O 4500123", and not "Portland-12". */
+const SAYS_PO = /^p[./]?o(?!\p{L})/iu;
 
 /** What paper it is, and for which PO: "Proforma invoice for PO-4500123". Null while nobody has read it. */
 export function documentType(
@@ -25,7 +26,7 @@ export function documentType(
   return t("documents:typeForPo", { type, po });
 }
 
-/** The name and what it is, on one line, for an export and for the row's menu. */
+/** The name and what it is on one line, for an export. */
 export function documentInWords(t: TFunction, row: DocumentListRow): string {
   return [documentTitle(row), documentType(t, row)].filter(Boolean).join(", ");
 }
@@ -51,6 +52,10 @@ export function amountOf(row: DocumentListRow): string | null {
   return value === null ? null : formatMoney(value, row.currency ?? "").trim();
 }
 
+/** A text without its blanks and marks: the search finds "scan-0031" by "#0031" and "scan 0031" too. */
+const bare = (text: string) =>
+  text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
 /**
  * Why a search brought the document up, when nothing else in its row says it:
  * the part numbers it was found by, or the name of its file.
@@ -67,18 +72,15 @@ export function foundBy(
       parts: parts.join(", "),
     });
   }
-  const shown = [
-    documentInWords(t, row),
-    row.company,
-    row.customerNo,
-    row.orderNo,
-  ]
-    .join(" ")
-    .toLowerCase();
-  const name = row.name.toLowerCase();
+  const shown = bare(
+    [documentInWords(t, row), row.company, row.customerNo, row.orderNo].join(
+      " ",
+    ),
+  );
+  const name = bare(row.name);
   const said = search
-    .toLowerCase()
-    .split(/\s+/)
+    .split(/[\s#:;,]+/)
+    .map(bare)
     .filter((word) => word.length >= DOCUMENT_SEARCH_MIN)
     .some((word) => name.includes(word) && !shown.includes(word));
   return said ? row.name : null;

@@ -99,7 +99,7 @@ export const readInvoice = (n: number, over: Partial<DocumentListRow> = {}) =>
     poNo: "4500124",
     documentNo: "PI-7731",
     documentDate: "2026-12-18",
-    amount: amount("1200"),
+    amount: amount("1200.00"),
     currency: "SGD",
     ...over,
   });

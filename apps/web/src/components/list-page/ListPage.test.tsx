@@ -22,7 +22,7 @@ import { must } from "@/test/must";
 import { pressOnce } from "@/test/pressTwice";
 import { ListPage, type ListPageProps } from "./ListPage";
 import { printer } from "./printDocument";
-import type { ListAction, ListFilter, ListResult } from "./types";
+import type { ListAction, ListFilter, ListResult, RowsNotice } from "./types";
 
 interface Row {
   no: string;
@@ -184,11 +184,12 @@ afterEach(() => {
 });
 
 describe("what a list says about its rows", () => {
-  const list = (notice?: string | null) => (
+  const list = (notice?: RowsNotice | null) => (
     <MemoryRouter initialEntries={["/items"]}>
       <Harness more={notice === undefined ? {} : { notice }} />
     </MemoryRouter>
   );
+  const CLOSE = { text: "These only come close.", about: "4500132" };
 
   it("comes into a place that a screen reader knows already, and goes again", () => {
     useSessionStore.getState().setSession(sessionFor("SUPPORT"));
@@ -196,14 +197,25 @@ describe("what a list says about its rows", () => {
     const empty = screen
       .getAllByRole("status")
       .filter((place) => place.textContent === "");
-    rerender(list("These only come close."));
-    const words = screen.getByText("These only come close.");
+    rerender(list(CLOSE));
+    const words = screen.getByText(CLOSE.text);
     const place = must(words.closest('[role="status"]'));
     expect(empty).toContain(place);
     expect(place).not.toHaveClass("sr-only");
     rerender(list(null));
     expect(place).toBeEmptyDOMElement();
     expect(place).toHaveClass("sr-only");
+  });
+
+  it("draws the same words anew for another question, and leaves them alone for the same one", () => {
+    useSessionStore.getState().setSession(sessionFor("SUPPORT"));
+    const { rerender } = render(list(CLOSE));
+    const words = screen.getByText(CLOSE.text);
+    rerender(list({ ...CLOSE }));
+    expect(screen.getByText(CLOSE.text)).toBe(words);
+    // A screen reader says nothing of words that stay as they are.
+    rerender(list({ ...CLOSE, about: "4500133" }));
+    expect(screen.getByText(CLOSE.text)).not.toBe(words);
   });
 
   it("takes no place in a list that never says anything", () => {
@@ -400,6 +412,32 @@ describe("the action bar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     expect(onRun).toHaveBeenCalledWith([FIRST]);
   });
+
+  it.each(["export", "print"])(
+    "keeps Export and Print in the menu, off and with the screen's reason, when it has one against %s",
+    async (kind) => {
+      const reason = "Only exact matches can be exported or printed.";
+      const loadRows = vi.fn().mockResolvedValue(ROWS);
+      renderList({
+        loadRows,
+        actions: READ.map((action) =>
+          action.kind === kind
+            ? { ...action, enabledFor: () => reason }
+            : action,
+        ),
+      });
+      await userEvent.click(screen.getByRole("button", { name: "More" }));
+      for (const name of ["Export as CSV", "Export as Excel", "Print"]) {
+        const item = screen.getByRole("menuitem", { name });
+        expect(item).toHaveAttribute("aria-disabled", "true");
+        expect(item).toHaveAccessibleDescription(reason);
+      }
+      await userEvent.click(
+        screen.getByRole("menuitem", { name: "Export as CSV" }),
+      );
+      expect(loadRows).not.toHaveBeenCalled();
+    },
+  );
 
   it("asks for a reason before a Void, refuses an empty one and ends with a toast", async () => {
     const run = vi.fn().mockResolvedValue(undefined);

@@ -18,7 +18,9 @@ export function DocumentTitle({ row, href, search }: DocumentTitleProps) {
   const type = documentType(t, row);
   const found = foundBy(t, row, search);
   return (
-    <div className="flex max-w-64 min-w-44 flex-col gap-0.5 break-words whitespace-normal max-md:max-w-[60vw] max-md:min-w-0">
+    // Anywhere, not only between words: the name of a file can be one long word,
+    // and a link that a finger presses is a box of its own, which would not break it.
+    <div className="flex max-w-64 min-w-44 flex-col gap-0.5 wrap-anywhere whitespace-normal max-md:max-w-[60vw]">
       {href === undefined ? (
         <span title={row.name} className="font-semibold">
           {title}

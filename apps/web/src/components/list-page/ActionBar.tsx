@@ -81,9 +81,10 @@ export function ActionBar<Row>({
   const right = actions.filter(
     (a) => !LEFT_KINDS.includes(a.kind) && !TAKE_AWAY.includes(a.kind),
   );
-  const printAction = actions.find((a) => a.kind === "print");
+  const takeAway = actions.filter((a) => TAKE_AWAY.includes(a.kind));
+  const printAction = takeAway.find((a) => a.kind === "print");
   const hasExport =
-    Boolean(exportOptions) && actions.some((a) => a.kind === "export");
+    Boolean(exportOptions) && takeAway.some((a) => a.kind === "export");
   const hasMore = hasExport || printAction !== undefined;
   return (
     <div
@@ -104,6 +105,9 @@ export function ActionBar<Row>({
               columns={columns}
               rows={rows}
               exportOptions={hasExport ? exportOptions : undefined}
+              blocked={takeAway
+                .map((action) => blockedReason(action, selection, t))
+                .find((reason) => reason !== undefined)}
               print={
                 printAction
                   ? {

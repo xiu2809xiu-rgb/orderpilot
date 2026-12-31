@@ -115,7 +115,9 @@ export function ListPage<Row>(props: ListPageProps<Row>) {
         onRetry={() => void list.refetch()}
         {...(props.partialNotice ? { partialNotice: props.partialNotice } : {})}
         applied={
-          props.notice === undefined ? null : <ListNotice text={props.notice} />
+          props.notice === undefined ? null : (
+            <ListNotice notice={props.notice} />
+          )
         }
         {...(props.empty ? { empty: props.empty } : {})}
         {...(props.pageSizes ? { pageSizes: props.pageSizes } : {})}

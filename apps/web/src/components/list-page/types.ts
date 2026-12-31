@@ -78,13 +78,21 @@ export interface ListAction<Row> {
    * Says why the selected rows cannot take this action, already translated, or
    * returns undefined when they can: for example "Only SPRs waiting for
    * approval can be approved." The button then stays reachable and gives the
-   * reason, as it does when nothing is selected.
+   * reason, as it does when nothing is selected. Export and Print take the same
+   * rows away, so a reason against one of them holds for both.
    */
   enabledFor?: (rows: readonly Row[]) => string | undefined;
   /** Runs the action with the selected rows, or with the one row of a row menu. */
   onRun?: (rows: readonly Row[]) => void;
   /** For Void and Disable: the template asks for a reason, then runs this. */
   reasoned?: ReasonedAction<Row>;
+}
+
+/** A line over the rows about all of them, such as that they only come close to what was searched. */
+export interface RowsNotice {
+  text: string;
+  /** The question that the rows answer. The same words about another one are drawn anew, to be heard again. */
+  about: string;
 }
 
 /**

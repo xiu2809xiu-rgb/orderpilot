@@ -18,7 +18,12 @@ import { apiClient } from "@/lib/api/instance";
 import { loadRecordTabs } from "@/lib/loadRecordTabs";
 import { axeViolations } from "@/test/axe";
 import { choose } from "@/test/choose";
-import { errorBody, passwordSessionFor, sessionWithout } from "@/test/fixtures";
+import {
+  errorBody,
+  passwordSessionFor,
+  sessionFor,
+  sessionWithout,
+} from "@/test/fixtures";
 import { pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
 import {
@@ -41,6 +46,21 @@ import {
 } from "./documentsTestKit";
 
 const FILE = "synthetic order 0001.pdf";
+
+/** The columns of the page for a person who has chosen none. */
+const SHOWN = [
+  "Document",
+  "Company",
+  "State",
+  "Document date",
+  "Amount",
+  "Order",
+  "Uploaded",
+  "Row actions",
+];
+
+const headings = () =>
+  screen.getAllByRole("columnheader").map((head) => head.textContent);
 
 beforeAll(async () => {
   await i18n.loadNamespaces([...PAGE_WORDS, "directions-intake"]);
@@ -137,18 +157,7 @@ describe("the Documents page", () => {
     answer([confirmedPo(1)]);
     renderDocuments();
     await rowOf("PO-4500123");
-    const headings = () =>
-      screen.getAllByRole("columnheader").map((head) => head.textContent);
-    expect(headings()).toEqual([
-      "Document",
-      "Company",
-      "State",
-      "Document date",
-      "Amount",
-      "Order",
-      "Uploaded",
-      "Row actions",
-    ]);
+    expect(headings()).toEqual(SHOWN);
     await userEvent.click(screen.getByRole("button", { name: "Columns" }));
     for (const name of ["PO number", "File", "Kind", "Size", "Stored by"]) {
       await userEvent.click(screen.getByRole("checkbox", { name }));
@@ -162,6 +171,25 @@ describe("the Documents page", () => {
       "84 KB",
       "Support",
     ]);
+  });
+
+  it("starts with its own columns for a person who chose some in the list that this page had before", async () => {
+    localStorage.setItem(
+      `op.table.documents.${sessionFor("SUPPORT").user.id}`,
+      JSON.stringify({ hidden: ["size"], order: null, saved: [] }),
+    );
+    answer([confirmedPo(1)]);
+    renderDocuments();
+    await rowOf("PO-4500123");
+    expect(headings()).toEqual(SHOWN);
+  });
+
+  it("names the menu of a row by the document's number", async () => {
+    answer([confirmedPo(1)]);
+    renderDocuments();
+    expect(
+      await screen.findByRole("button", { name: "Actions for PO-4500123" }),
+    ).toBeVisible();
   });
 
   it("says each of the six states in its own words", async () => {

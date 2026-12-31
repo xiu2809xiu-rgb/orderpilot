@@ -56,6 +56,8 @@ describe("what paper it is", () => {
     const forPo = (poNo: string) => documentType(t, readInvoice(1, { poNo }));
     expect(forPo("PO-4500123")).toBe("Proforma invoice for PO-4500123");
     expect(forPo("po 4500123")).toBe("Proforma invoice for po 4500123");
+    expect(forPo("P.O. 4500123")).toBe("Proforma invoice for P.O. 4500123");
+    expect(forPo("P/O 4500123")).toBe("Proforma invoice for P/O 4500123");
     expect(forPo("4500123")).toBe("Proforma invoice for PO 4500123");
     expect(forPo("Portland-12")).toBe("Proforma invoice for PO Portland-12");
   });
@@ -142,11 +144,22 @@ describe("why a search found it", () => {
     );
   });
 
-  it("is the name of its file, when a typed word stands only there", () => {
-    const name = "March order.pdf";
-    expect(found({ name }, "march")).toBe(name);
-    expect(found({ name }, "  MARCH  quillon ")).toBe(name);
-  });
+  it.each([
+    "march",
+    "  MARCH  quillon ",
+    "#0031",
+    "0031,",
+    "(March)",
+    "no.:0031",
+    "Ma-rch",
+    "scan-0031",
+  ])(
+    "is the name of its file, when a typed word stands only there: %s",
+    (typed) => {
+      const name = "March scan_0031.pdf";
+      expect(found({ name }, typed)).toBe(name);
+    },
+  );
 
   it("is not said when the row says it already", () => {
     const name = "quillon po-4500123 c-0036 so-20261202-0001 customer.pdf";
@@ -155,8 +168,11 @@ describe("why a search found it", () => {
       "PO-4500123",
       "c-0036",
       "SO-20261202-0001",
+      "SO202612020001",
       "customer",
+      "#4500123",
       "nothing",
+      "--",
       "",
     ]) {
       expect(found({ name }, word)).toBeNull();

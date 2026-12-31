@@ -1,6 +1,6 @@
 {
   "title": "Documents",
-  "description": "Your own uploads, newest first. Only you see them.",
+  "description": "Your own uploads. Only you see them.",
   "menu": { "documents": "Documents" },
   "caption": "Your documents",
   "searchPlaceholder": "PO number, company or part",
@@ -43,7 +43,8 @@
   "foundParts_other": "Parts {{parts}}",
   "close": {
     "all": "No exact match. These come close.",
-    "filters": "No exact match within these filters. These come close."
+    "filters": "No exact match within these filters. These come close.",
+    "output": "Only exact matches can be exported or printed."
   },
   "kinds": {
     "pdf": "PDF",

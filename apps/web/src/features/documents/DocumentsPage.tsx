@@ -21,14 +21,19 @@ import {
   documentFilters,
 } from "./documentFilters";
 import { documentTitle } from "./documentNames";
+import { useNearNotice } from "./useNearNotice";
 
 // The order is fixed, newest first, so no column sorts.
 const SORTABLE: readonly string[] = [];
 
-const OUTPUTS = [
-  { id: "export", kind: "export", permission: "documents.read" },
-  { id: "print", kind: "print", permission: "documents.read" },
-] as const satisfies readonly ListAction<DocumentListRow>[];
+/** Export and Print. Given a reason, they wait and say it. */
+const outputs = (reason: string | undefined): ListAction<DocumentListRow>[] =>
+  (["export", "print"] as const).map((kind) => ({
+    id: kind,
+    kind,
+    permission: "documents.read",
+    enabledFor: () => reason,
+  }));
 
 const toReview = (row: DocumentListRow) => reviewPath(UPLOAD_PATH, row.id);
 
@@ -58,6 +63,10 @@ export default function DocumentsPage() {
   });
   const choices = useDocumentsFilters({ query: { staleTime: 0 } }).data?.data;
   const { search, filters: applied } = query;
+  const near = useNearNotice(t, list, query);
+  // Nothing may act on what only comes close (ADR 0130): in a file or on paper
+  // nobody could tell it from a match.
+  const waits = near === null ? undefined : t("close.output");
   const columns = useMemo(
     () =>
       documentColumns(t, {
@@ -85,16 +94,23 @@ export default function DocumentsPage() {
                 if (row) void navigate(toReview(row));
               },
             },
-            ...OUTPUTS,
+            ...outputs(waits),
           ]
-        : OUTPUTS,
-    [opens, navigate],
+        : outputs(waits),
+    [opens, navigate, waits],
   );
-  const within = Object.keys(applied).length > 0 ? "filters" : "all";
+  const loadMatches = async (page: number) => {
+    const answer = await documentsList({ ...params, page, pageSize: 200 });
+    // An export can start while the rows of the last answer are still shown.
+    if (answer.meta.close) throw new Error("Nothing matches exactly");
+    return answer;
+  };
 
   return (
     <ListPage
-      tableId="documents"
+      // Not "documents": columns that somebody chose for the list this page had
+      // before would switch on those that are meant to wait behind Columns.
+      tableId="document-cabinet"
       title={t("title")}
       description={t("description")}
       caption={t("caption")}
@@ -108,8 +124,8 @@ export default function DocumentsPage() {
       searchPlaceholder={t("searchPlaceholder")}
       searchMin={DOCUMENT_SEARCH_MIN}
       filters={filters}
-      notice={list.data?.meta.close ? t(`close.${within}`) : null}
-      loadPage={(page) => documentsList({ ...params, page, pageSize: 200 })}
+      notice={near}
+      loadPage={loadMatches}
       exportOptions={{ fileName: "documents" }}
       empty={{
         title: t("empty.title"),
