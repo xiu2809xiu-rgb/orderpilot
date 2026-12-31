@@ -29,7 +29,9 @@
     "both": "{{papers}}, {{orders}}",
     "indexOnly": "The index alone",
     "withoutFile_one": "{{count, number}} more is in the index without a file",
-    "withoutFile_other": "{{count, number}} more are in the index without a file"
+    "withoutFile_other": "{{count, number}} more are in the index without a file",
+    "allWithoutFile_one": "{{count, number}} paper is in the index without a file",
+    "allWithoutFile_other": "{{count, number}} papers are in the index without a file"
   },
   "why": {
     "NO_FILE": "No file is kept here",
@@ -46,7 +48,12 @@
     "vendorNote": "A paper is a vendor's once somebody has named the vendor on it.",
     "order": "No paper of {{title}} yet."
   },
-  "tooLarge": "This is more than one pack holds. Choose something smaller, such as one month or one order.",
+  "tooLarge": {
+    "month": "This is more than one pack holds. Choose one customer or one order instead.",
+    "customer": "This is more than one pack holds. Choose one month or one order instead, under More on Orders.",
+    "vendor": "This is more than one pack holds. Choose one month instead, under More on Orders.",
+    "order": "This is more than one pack holds. Open the papers one by one on the order's Documents tab."
+  },
   "making": "Making the audit pack",
   "done": "The audit pack was downloaded.",
   "failed": {

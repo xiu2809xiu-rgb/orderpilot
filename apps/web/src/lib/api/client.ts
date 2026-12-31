@@ -80,6 +80,8 @@ export interface TakeOptions {
   signal?: AbortSignal;
   /** Gets each piece as it comes in. Something it throws ends the download, and is what the caller gets. */
   onPiece?: (piece: Uint8Array) => void;
+  /** Asked once nothing more comes, because a download can break off in a way that nobody reports. */
+  isWhole?: () => boolean;
   /** How long nothing may come, before the first piece as between two. */
   silenceMs?: number;
 }
@@ -640,7 +642,12 @@ export class ApiClient {
             cause,
           });
         });
-        if (piece.done) return new Blob(pieces, { type: options.mediaType });
+        if (piece.done) {
+          if (options.isWhole?.() === false) {
+            throw new NetworkError("The file broke off.", traceId);
+          }
+          return new Blob(pieces, { type: options.mediaType });
+        }
         size += piece.value.byteLength;
         try {
           if (size > options.maxBytes) {

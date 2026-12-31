@@ -126,6 +126,27 @@ describe("the dialog of one record", () => {
     expect(asked).toHaveLength(1);
   });
 
+  it("offers nothing to download beside an error, though it was answered before", async () => {
+    servePackContents();
+    const { show } = open(THE_ORDER);
+    await screen.findByText("4 papers");
+    show(null);
+    server.use(
+      http.get(CONTENTS, () =>
+        HttpResponse.json(errorBody("FORBIDDEN"), { status: 403 }),
+      ),
+    );
+    show(<AuditPackDialog subject={THE_ORDER} onClose={onClose} />);
+    // The last answer stands until the new one is here.
+    expect(screen.getByText("4 papers")).toBeVisible();
+    expect(isOff()).toBe(false);
+    await screen.findByRole("button", { name: "Try again" });
+    expect(screen.queryByText("4 papers")).toBeNull();
+    expect(isOff()).toBe(true);
+    await user.click(download());
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("has a button that closes it, and Escape", async () => {
     servePackContents();
     open(THE_ORDER);
@@ -278,18 +299,20 @@ describe("what the pack would hold", () => {
     );
   });
 
-  it("is the index alone when no paper has a file", async () => {
-    servePackContents({
-      files: 0,
-      leftOut: [{ why: "OTHER_SIGN_IN", papers: 1 }],
-    });
-    open(THE_ORDER);
-    expect(await screen.findByText("The index alone")).toBeVisible();
-    expect(
-      screen.getByText("1 more is in the index without a file"),
-    ).toBeVisible();
-    expect(isOff()).toBe(false);
-  });
+  it.each([
+    [1, 0, "The index alone", "1 paper is in the index without a file"],
+    [2, 0, "The index alone", "2 papers are in the index without a file"],
+    [1, 1, "1 paper", "1 more is in the index without a file"],
+  ])(
+    "says of %i without a file beside %i with one: %s",
+    async (papers, files, headline, line) => {
+      servePackContents({ files, leftOut: [{ why: "OTHER_SIGN_IN", papers }] });
+      open(THE_ORDER);
+      expect(await screen.findByText(headline)).toBeVisible();
+      expect(screen.getByText(line)).toBeVisible();
+      expect(isOff()).toBe(false);
+    },
+  );
 
   it.each([
     [
@@ -327,18 +350,32 @@ describe("what the pack would hold", () => {
     },
   );
 
+  // A record's page has nothing to choose, so each says where to go instead.
   it.each([
-    ["customer", "C-0001"],
-    ["vendor", "V-0003"],
-  ] as const)("can be more than one pack holds, of a %s", async (of, value) => {
-    servePackContents({ files: 3200, orders: 900, state: "too_large" });
-    open({ scope: { kind: of, value }, name: "Quillon" });
-    expect(
-      await screen.findByText(/^This is more than one pack holds\./),
-    ).toBeVisible();
-    expect(dialog()).not.toHaveTextContent(/3,200|once somebody has named/);
-    expect(isOff()).toBe(true);
-  });
+    ["month", "2026-12", "Choose one customer or one order instead."],
+    [
+      "customer",
+      "C-0001",
+      "Choose one month or one order instead, under More on Orders.",
+    ],
+    ["vendor", "V-0003", "Choose one month instead, under More on Orders."],
+    [
+      "order",
+      "SO-0006",
+      "Open the papers one by one on the order's Documents tab.",
+    ],
+  ] as const)(
+    "can be more than one pack holds (%s), and says what to do then",
+    async (of, value, instead) => {
+      servePackContents({ files: 3200, orders: 900, state: "too_large" });
+      open({ scope: { kind: of, value }, name: "Quillon" });
+      expect(
+        await screen.findByText(`This is more than one pack holds. ${instead}`),
+      ).toBeVisible();
+      expect(dialog()).not.toHaveTextContent(/3,200|once somebody has named/);
+      expect(isOff()).toBe(true);
+    },
+  );
 
   it("says why it could not be read, and asks again", async () => {
     server.use(
@@ -364,6 +401,8 @@ it("waits while another pack is on its way, and says so", async () => {
   const line = "A pack is on its way. The next one can follow when it is here.";
   expect(screen.getByText(line)).toBeVisible();
   expect(isOff()).toBe(true);
+  // Whoever only hears the button hears why it is off.
+  expect(download()).toHaveAccessibleDescription(line);
   await user.click(download());
   expect(onClose).not.toHaveBeenCalled();
   act(() => {
@@ -371,4 +410,5 @@ it("waits while another pack is on its way, and says so", async () => {
   });
   expect(screen.queryByText(line)).toBeNull();
   expect(isOff()).toBe(false);
+  expect(download()).not.toHaveAttribute("aria-describedby");
 });

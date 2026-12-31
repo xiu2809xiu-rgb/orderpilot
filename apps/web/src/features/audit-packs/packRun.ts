@@ -26,9 +26,7 @@ export const usePackRun = create<{ running: boolean }>()(() => ({
   running: false,
 }));
 
-/** It broke off, or its end is missing. */
-class NotWholeError extends Error {}
-
+/** What the person can do about it, and the trace id that finds it in the server's log. */
 function whyItFailed(
   error: unknown,
   /** Whether some of it was here already. */
@@ -36,16 +34,19 @@ function whyItFailed(
   t: TFunction<"audit-packs">,
   tc: TFunction,
 ): string {
-  if (error instanceof ApiError && error.code === "RATE_LIMITED") {
+  // Only the limit on requests says how long to wait. This is the other
+  // refusal: the person or the server has a pack under way.
+  if (
+    error instanceof ApiError &&
+    error.code === "RATE_LIMITED" &&
+    error.retryAfterSeconds === null
+  ) {
     return t("failed.busy");
   }
-  if (
-    error instanceof NotWholeError ||
-    (begun && error instanceof NetworkError)
-  ) {
-    return t("failed.notWhole");
-  }
-  return describeError(error, tc).message;
+  const { message, traceId } = describeError(error, tc);
+  const why =
+    begun && error instanceof NetworkError ? t("failed.notWhole") : message;
+  return traceId ? `${why} ${tc("errors.traceId")}: ${traceId}` : why;
 }
 
 /**
@@ -78,11 +79,11 @@ export async function makePack(
           // index alone, and then there is nothing to count.
           if (files > 0) work.tell(Math.min(arriving.count, files), files);
         },
+        isWhole: () => arriving.isWhole,
       },
     );
     // Whoever has signed in since did not ask for it, and may not see all of it.
     if (work.isOver()) return;
-    if (!arriving.isWhole) throw new NotWholeError();
     const name = auditPackFileName(scope);
     downloadFile(name, pack, AUDIT_PACK_MEDIA_TYPE);
     toast.done(t("done"), { description: name });

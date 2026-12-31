@@ -1,5 +1,6 @@
 import type { AuditPackScope } from "@orderpilot/shared";
 import { Download } from "lucide-react";
+import { useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel } from "@/components/common";
@@ -50,7 +51,9 @@ export function AuditPackDialog({
   });
   const contents = query.data?.data;
   const running = usePackRun((state) => state.running);
-  const ready = contents?.state === "ready" && !running;
+  const runningId = useId();
+  // After an error the last answer is still at hand, and it may not be true any more.
+  const ready = !query.isError && contents?.state === "ready" && !running;
 
   return (
     <Dialog
@@ -82,7 +85,9 @@ export function AuditPackDialog({
           )}
         </div>
         {running ? (
-          <p className="fs-14 text-muted-foreground">{t("dialog.running")}</p>
+          <p id={runningId} className="fs-14 text-muted-foreground">
+            {t("dialog.running")}
+          </p>
         ) : null}
         <DialogFooter>
           <Button
@@ -97,6 +102,7 @@ export function AuditPackDialog({
             type="button"
             className="aria-disabled:cursor-not-allowed pointer-coarse:h-11"
             aria-disabled={!ready || undefined}
+            aria-describedby={running ? runningId : undefined}
             onClick={() => {
               if (!ready) return;
               void makePack(contents, t, tc);

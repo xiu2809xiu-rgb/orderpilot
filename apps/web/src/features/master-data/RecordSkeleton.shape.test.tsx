@@ -93,6 +93,17 @@ describe("a record's page waits in the shape it will have", () => {
     expect(before).toMatchObject({ buttons: 1, line: false, folds: 3 });
   });
 
+  it("for a vendor, with no button for a role that may build no pack", async () => {
+    const { before, after } = await bothOf(
+      "/master-data/vendors/V-0001",
+      "master-data/vendors/V-0001",
+      vendorRecord(),
+      "WAREHOUSE",
+    );
+    expect(before).toEqual(after);
+    expect(before.buttons).toBeNull();
+  });
+
   it("for an item with something on its way, with the line under its name", async () => {
     const { before, after } = await bothOf(
       "/master-data/items/I-0004",

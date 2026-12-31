@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { HEADERS } from "@orderpilot/shared";
 import { useToastStore } from "@/components/common/toast";
 import { Toaster } from "@/components/common/Toaster";
 import i18n from "@/i18n";
@@ -72,6 +73,9 @@ const messages = () =>
       description,
     ]);
 const isRunning = () => usePackRun.getState().running;
+/** What finds the last request in the server's log. */
+const traceId = () =>
+  must(new Headers(fetched.mock.lastCall?.[1].headers).get(HEADERS.requestId));
 
 describe("an audit pack on its way", () => {
   it("is none when the app opens", () => {
@@ -211,7 +215,9 @@ describe("an audit pack that fails", () => {
     breakOff(file);
     await ended;
     expect(saved).toEqual([]);
-    expect(messages()).toEqual(failed("It did not arrive whole. Try again."));
+    expect(messages()).toEqual(
+      failed(`It did not arrive whole. Try again. Trace ID: ${traceId()}`),
+    );
     expect(isRunning()).toBe(false);
   });
 
@@ -225,13 +231,26 @@ describe("an audit pack that fails", () => {
     expect(isRunning()).toBe(false);
   });
 
-  it("says that another one is being made", async () => {
-    fetched.mockResolvedValue(
+  it("says that another one is being made, and nothing of one when too many were asked for", async () => {
+    fetched.mockResolvedValueOnce(
       Response.json(errorBody("RATE_LIMITED"), { status: 429 }),
     );
     await make();
     expect(messages()).toEqual(
       failed("Another pack is being made. Try again when it is done."),
+    );
+    // The limit on requests names the seconds to wait. A pack under way cannot.
+    fetched.mockResolvedValueOnce(
+      Response.json(errorBody("RATE_LIMITED"), {
+        status: 429,
+        headers: { "Retry-After": "37" },
+      }),
+    );
+    await make();
+    expect(messages()[1]).toEqual(
+      failed(
+        "Too many attempts. Wait a moment and try again. Trace ID: trace-test-1",
+      )[0],
     );
   });
 
@@ -243,8 +262,8 @@ describe("an audit pack that fails", () => {
     fetched.mockRejectedValueOnce(new TypeError("offline"));
     await make();
     expect(messages().map(([, , description]) => description)).toEqual([
-      "Someone else changed this first. Reload and try again.",
-      "OrderPilot could not reach the server. Check your connection and try again.",
+      "Someone else changed this first. Reload and try again. Trace ID: trace-test-1",
+      `OrderPilot could not reach the server. Check your connection and try again. Trace ID: ${traceId()}`,
     ]);
     expect(saved).toEqual([]);
     expect(isRunning()).toBe(false);

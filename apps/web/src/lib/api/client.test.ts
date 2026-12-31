@@ -1408,6 +1408,34 @@ describe("ApiClient.take, for a file that is made while it is sent", () => {
     expect(traceIdOf(error)).toBe("req-1");
   });
 
+  it("is a NetworkError when it ends as if it were done and is not whole", async () => {
+    const short = fileInPieces();
+    const full = fileInPieces();
+    const { client } = setup([() => short.answer(), () => full.answer()]);
+    const isWhole = vi.fn(() => false);
+    const cutOff = client
+      .take(route, scope, { ...options, isWhole })
+      .catch((error: unknown) => error);
+    short.send(bytes(1, 2));
+    await vi.waitFor(() => {
+      expect(short.taken()).toBe(true);
+    });
+    // Only its end can say so.
+    expect(isWhole).not.toHaveBeenCalled();
+    short.end();
+    const error = await cutOff;
+    expect(error).toBeInstanceOf(NetworkError);
+    expect(traceIdOf(error)).toBe("req-1");
+
+    const whole = client.take(route, scope, {
+      ...options,
+      isWhole: () => true,
+    });
+    full.send(bytes(1, 2));
+    full.end();
+    expect((await whole).size).toBe(2);
+  });
+
   it("ends with the caller's signal", async () => {
     const file = fileInPieces();
     const client = taking(file.answer);
