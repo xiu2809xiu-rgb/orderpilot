@@ -23,6 +23,21 @@ export const HOME_ENTRY: MenuEntry = {
 };
 
 /**
+ * An entry as this person gets it. A count that is theirs brings the page it
+ * counts, so the number and the rows behind it are one list. For anybody else
+ * the entry has no number at all.
+ */
+function entryFor(session: Session, entry: MenuEntry): MenuEntry {
+  const { count, ...plain } = entry;
+  if (!count) return entry;
+  const theirs = (count.permissions ?? []).every((permission) =>
+    hasPermission(session, permission),
+  );
+  if (!theirs) return plain;
+  return count.to ? { ...entry, to: count.to } : entry;
+}
+
+/**
  * The menu for this session, in module order and then registry order. An entry
  * needs its feature's permission and its own, so no link lands on a refusal.
  */
@@ -34,7 +49,9 @@ export function menuFor(
   const entries = [
     HOME_ENTRY,
     ...featuresFor(session, list).flatMap((feature) =>
-      feature.menu.filter((entry) => hasPermission(session, entry.permission)),
+      feature.menu
+        .filter((entry) => hasPermission(session, entry.permission))
+        .map((entry) => entryFor(session, entry)),
     ),
   ];
   return MODULES.flatMap((module) =>

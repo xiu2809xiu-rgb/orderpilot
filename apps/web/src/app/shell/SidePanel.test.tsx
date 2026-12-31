@@ -251,7 +251,7 @@ describe("the side panel", () => {
     expect(calls.exceptions).toBe(0);
   });
 
-  it("makes no request when the role may not read the counted list", async () => {
+  it("makes no request for an entry without a count", async () => {
     const calls = serve({ tasks: 9, exceptions: 9 });
     renderIn(
       "SUPPORT",
@@ -262,14 +262,13 @@ describe("the side panel", () => {
           label: "common:nav.home",
           to: "/exceptions",
           icon: Inbox,
-          count: { api: "/exceptions", permission: "audit.read" },
         }}
         current={false}
         collapsed={false}
       />,
     );
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(calls.exceptions).toBe(0);
+    expect(calls).toEqual({ tasks: 0, exceptions: 0 });
   });
 
   it("asks for the stored records alone, so a sample is never counted as work (#703)", async () => {

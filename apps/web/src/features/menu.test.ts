@@ -1,8 +1,11 @@
 import { ROLES, type Role } from "@orderpilot/shared";
+import { Inbox } from "lucide-react";
+import { lazy } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { sessionFor } from "@/test/fixtures";
-import { MODULES } from "./define";
+import { must } from "@/test/must";
+import { defineFeature, MODULES, type MenuCount } from "./define";
 import {
   featuresFor,
   groupedMenu,
@@ -163,6 +166,57 @@ describe("menus by role", () => {
     const labels = menuFor(withoutUsers).map((e) => en(e.label));
     expect(labels).toContain("Roles");
     expect(labels).not.toContain("Users");
+  });
+});
+
+describe("the count of an entry", () => {
+  /** A list that every role with orders may read, whose rows wait for somebody. */
+  const entryOf = (role: Role, count: MenuCount) => {
+    const feature = defineFeature({
+      id: "a-list",
+      namespace: "common",
+      path: "a-list",
+      permission: "orders.read",
+      menu: [
+        {
+          id: "a-list.a-list",
+          module: "sales",
+          label: "common:nav.home",
+          to: "/a-list",
+          icon: Inbox,
+          count,
+        },
+      ],
+      Page: lazy(() => Promise.resolve({ default: () => null })),
+    });
+    return must(menuFor(sessionFor(role), [feature]).at(-1));
+  };
+  const waiting = { api: "/a-list?state=waiting", to: "/a-list?state=waiting" };
+
+  it("is everybody's who sees the entry, unless it asks for more", () => {
+    const { count, to } = entryOf("WAREHOUSE", { api: "/a-list" });
+    expect(count).toEqual({ api: "/a-list" });
+    expect(to).toBe("/a-list");
+  });
+
+  it("needs every permission it names, not one of them", () => {
+    const deciders = {
+      ...waiting,
+      permissions: ["approvals.decide", "tasks.complete"],
+    } as const;
+    // Management may decide and has no inbox. Support has an inbox and may not decide.
+    const counted = ROLES.filter(
+      (role) =>
+        sessionFor(role).permissions.includes("orders.read") &&
+        entryOf(role, deciders).count !== undefined,
+    );
+    expect(counted).toEqual(["APPROVER"]);
+  });
+
+  it("leads to the rows it counts, and leaves everybody else the whole list", () => {
+    const count = { ...waiting, permissions: ["approvals.decide"] } as const;
+    expect(entryOf("APPROVER", count).to).toBe("/a-list?state=waiting");
+    expect(entryOf("SUPPORT", count).to).toBe("/a-list");
   });
 });
 
