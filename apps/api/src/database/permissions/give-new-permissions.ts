@@ -1,5 +1,5 @@
-// Gives the roles the permissions that are new with this version, and touches
-// nothing else. The live server's `migrate` step runs it after the migrations.
+// Gives the roles the default permissions they lack, which is the one step of the
+// seed that a release needs. The live server's `migrate` runs it after the migrations.
 import { AppConfig } from "../../config/app-config.js";
 import { ConfigError } from "../../config/config-error.js";
 import {

@@ -137,8 +137,7 @@ const DEPLOY = "node_modules/.bin/prisma migrate deploy";
 const MARKERS = "node dist/database/markers/record-migration-markers.js";
 const PERMISSIONS = "node dist/database/permissions/give-new-permissions.js";
 const STEPS = [DEPLOY, MARKERS, PERMISSIONS].join(" && ");
-const MIGRATE =
-  "migrate must run prisma migrate deploy, then dist/database/markers/record-migration-markers.js, then dist/database/permissions/give-new-permissions.js";
+const MIGRATE = `migrate must run exactly "${STEPS}"`;
 
 test("a migrate command without one of its three steps is refused", () => {
   for (const kept of [
@@ -161,5 +160,18 @@ test("a migrate command with its steps in another order is refused", () => {
     const broken = real.replace(STEPS, order.join(" && "));
     assert.notEqual(broken, real);
     assert.deepEqual(checkCompose(broken), [MIGRATE], order.join(" && "));
+  }
+});
+
+test("a migrate command that goes on after a step has failed is refused", () => {
+  for (const command of [
+    `${DEPLOY}; ${MARKERS} && ${PERMISSIONS}`,
+    `${DEPLOY} && ${MARKERS}; ${PERMISSIONS}`,
+    `${DEPLOY} || true && ${MARKERS} && ${PERMISSIONS}`,
+    `${STEPS} || true`,
+  ]) {
+    const broken = real.replace(STEPS, command);
+    assert.notEqual(broken, real);
+    assert.deepEqual(checkCompose(broken), [MIGRATE], command);
   }
 });

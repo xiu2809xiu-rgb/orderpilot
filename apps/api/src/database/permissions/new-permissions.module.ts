@@ -6,6 +6,7 @@ import { ConfigModule } from "../../config/config.module.js";
 import { HealthModule } from "../../health/health.module.js";
 import { RevokedPermissionRepository } from "../../modules/governance/revoked-permission.repository.js";
 import { DatabaseModule } from "../database.module.js";
+import { MatrixLockRepository } from "./matrix-lock.repository.js";
 
 /**
  * Only what giving a role its new permissions needs. As in `MarkersModule`
@@ -23,7 +24,11 @@ export class NewPermissionsModule {
         DatabaseModule,
         AuditModule,
       ],
-      providers: [RolePermissionRepository, RevokedPermissionRepository],
+      providers: [
+        MatrixLockRepository,
+        RolePermissionRepository,
+        RevokedPermissionRepository,
+      ],
     };
   }
 }

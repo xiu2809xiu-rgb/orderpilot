@@ -11,8 +11,10 @@
 // 5. The migrate service runs `prisma migrate deploy`, then
 //    `dist/database/markers/record-migration-markers.js` and then
 //    `dist/database/permissions/give-new-permissions.js`. So a release records the
-//    audit events of what its migrations changed (#466), and the permissions that
-//    are new with it reach the roles, because it never runs the seed (#804).
+//    audit events of what its migrations changed (#466), and a new default
+//    permission reaches the roles, because it never runs the seed (#804). Each runs
+//    only if the one before it worked, or the new version would start on a database
+//    whose migration failed.
 // 6. Redis runs as its own user. With every capability dropped, root cannot write
 //    to /data, so Redis restarts for ever and the api never starts.
 // 7. The daily AI limits and the prices reach the containers. A name that is not
@@ -43,12 +45,12 @@ const NOT_COPIED = [
   "orderpilot-backup.timer",
 ];
 
-/** What a release does to the database, in this order. */
-const MIGRATE_STEPS = [
-  "prisma migrate deploy",
-  "dist/database/markers/record-migration-markers.js",
-  "dist/database/permissions/give-new-permissions.js",
-];
+/** What a release does to the database. It stops at a step that fails. */
+const MIGRATE = [
+  "node_modules/.bin/prisma migrate deploy",
+  "node dist/database/markers/record-migration-markers.js",
+  "node dist/database/permissions/give-new-permissions.js",
+].join(" && ");
 
 const AI_LIMITS = [
   "AI_DAILY_CALL_LIMIT",
@@ -136,10 +138,9 @@ export function checkCompose(text) {
       "a postgres or minio service: the database is Neon, documents are in a bucket",
     );
   }
-  const migrate = migrateCommand(lines);
-  const steps = MIGRATE_STEPS.map((step) => migrate.indexOf(step));
-  if (steps.some((at, i) => at < 0 || at < (steps[i - 1] ?? 0))) {
-    problems.push(`migrate must run ${MIGRATE_STEPS.join(", then ")}`);
+  // With its quotes, so that nothing stands before or after it.
+  if (!migrateCommand(lines).includes(`"${MIGRATE}"`)) {
+    problems.push(`migrate must run exactly "${MIGRATE}"`);
   }
   return problems;
 }

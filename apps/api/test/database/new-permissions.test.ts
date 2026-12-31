@@ -1,6 +1,15 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   DEFAULT_ROLE_PERMISSIONS,
   type Permission,
@@ -107,6 +116,80 @@ describe("the permissions that are new with a release (#804)", () => {
     );
     expect(await held()).not.toContain("SUPPORT:auditPacks.build");
     expect(await written()).toEqual([]);
+  });
+
+  // The version before still serves while the step runs, so somebody can be
+  // revoking a permission in that moment.
+  it("leave out what is being revoked while they are given", async () => {
+    const waiting = async () => {
+      const [row] = await client().$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+      return row?.n;
+    };
+    // The release comes from outside the transaction that revokes.
+    const fromOutside = AsyncLocalStorage.snapshot();
+    const release = await t.app.get(Database).transaction(
+      async () => {
+        await lack("SUPPORT", "auditPacks.build");
+        await client().revokedRolePermission.create({
+          data: { role: "SUPPORT", permission: "auditPacks.build" },
+        });
+        const said = fromOutside(() => runNewPermissions(testConfig()));
+        await vi.waitFor(
+          async () => {
+            expect(await fromOutside(waiting)).toBe(1);
+          },
+          { timeout: 20_000, interval: 25 },
+        );
+        return { said };
+      },
+      { timeoutMs: 25_000 },
+    );
+    await expect(release.said).resolves.toMatch(
+      /, and 1 revoked on purpose stays out$/,
+    );
+    expect(await held()).not.toContain("SUPPORT:auditPacks.build");
+    expect(await written()).toEqual([]);
+  }, 40_000);
+
+  it("are given with their audit events or not at all", async () => {
+    await lack("SUPPORT", "auditPacks.build");
+    const record = vi
+      .spyOn(AuditService.prototype, "record")
+      .mockRejectedValueOnce(new Error("the trail is closed"));
+    try {
+      await expect(runNewPermissions(testConfig())).rejects.toThrow(
+        "the trail is closed",
+      );
+    } finally {
+      record.mockRestore();
+    }
+    expect(await held()).not.toContain("SUPPORT:auditPacks.build");
+
+    await runNewPermissions(testConfig());
+    expect(await held()).toContain("SUPPORT:auditPacks.build");
+    expect(await written()).toHaveLength(1);
+  });
+
+  it("come with the repair of a locked cell, under the seed's name", async () => {
+    await client().rolePermission.create({
+      data: { role: "SYSTEM_ADMIN", permission: "approvals.decide" },
+    });
+    await expect(runNewPermissions(testConfig())).resolves.toBe(
+      `the matrix holds all ${String(DEFAULTS.length)} default pairs; repaired 1 locked cell`,
+    );
+    expect((await held()).sort()).toEqual(DEFAULTS);
+    const events = await client().auditEvent.findMany({
+      where: { entityType: "RolePermission" },
+    });
+    expect(events.map((e) => [e.action, e.actorLabel, e.entityId])).toEqual([
+      [
+        "governance.permission.revoked",
+        "seed",
+        "SYSTEM_ADMIN:approvals.decide",
+      ],
+    ]);
   });
 
   it("fill a new server's empty matrix without a word in the audit trail, and its first seed follows", async () => {

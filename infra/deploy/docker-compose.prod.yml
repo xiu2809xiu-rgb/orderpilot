@@ -194,11 +194,11 @@ services:
 
   # One shot, run by deploy.sh before the new api starts. It applies the
   # migrations, then writes the audit events of the markers they left (#466), then
-  # gives the roles the permissions that are new with this version (#804). Each is
-  # safe on every deploy: a stamped marker writes nothing, and what somebody
-  # revoked stays revoked. The seed is a runbook step, run once by hand, so a
-  # deploy never touches the demo's data. The reset of the demo runs in this image
-  # too, but only from reset-demo.sh.
+  # gives the roles the default permissions they lack (#804). Each is safe on every
+  # deploy: a stamped marker writes nothing, and what somebody revoked stays
+  # revoked. A step runs only if the one before it worked. The seed is a runbook
+  # step, run once by hand, so a deploy never touches the demo's data. The reset of
+  # the demo runs in this image too, but only from reset-demo.sh.
   # DIRECT_URL is Neon's direct host, because migrate takes advisory locks that
   # Neon's pooler breaks.
   migrate:
