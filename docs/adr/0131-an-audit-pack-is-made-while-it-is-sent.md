@@ -52,8 +52,8 @@
 - **The rule for bank details goes by what people said of a paper.** A vendor's invoice that somebody files as a sales invoice and attaches to a sales order would go into Support's pack.
 - **The history is read from area 2's events,** which the code only ever adds to, but which no trigger protects. The audit trail stays the record that shows tampering.
 - **A pack asked for twice is two files with two hashes,** because the index says when it was made. Two rows then say so.
-- Support and Finance get the new permission with the seed of the release that brings it, as with every new default ([ADR 0053](0053-revocations-survive-the-seed-and-the-masking-sample-reads-the-matrix.md)).
-- The order's steps page still shows the timeline with the moments of the last change. Mending it is a story of its own in area 2.
+- Support and Finance have the new permission by default. The seed adds a new default, and so does a release since [#804](https://github.com/xiu2809xiu-rgb/orderpilot/issues/804). The API of this ADR went live before that, so on the live site both roles were refused at first.
+- The order's steps page still shows the timeline with the moments of the last change. Mending it is [#803](https://github.com/xiu2809xiu-rgb/orderpilot/issues/803).
 
 ## Alternatives rejected
 

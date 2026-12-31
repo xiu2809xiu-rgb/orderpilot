@@ -656,6 +656,8 @@ Each row is a case some test must cover. The story is the one that brings the te
 | L12 | Somebody goes back to the release before by hand                 | It runs again, and the record says that the two changed places                          | Script | Today (#731) |
 | L13 | The release before does not start, or there is none              | An error that says so. The tag in use stays in `.env`                                   | Script | Today (#731) |
 | L14 | The tests of these scripts run on a Mac                          | What needs Linux's own tools is skipped and says why. A missing tool fails a test in CI | Script | Today (#772) |
+| L15 | A release brings a permission that is new with its version       | Its default roles have it, each with an audit event. What somebody revoked stays out    | API    | Today (#804) |
+| L16 | The production file leaves out one of the three migration steps  | Refused, naming the three in their order. So is another order                           | Script | Today (#804) |
 
 ### The demo starts fresh every night (platform, #731)
 
