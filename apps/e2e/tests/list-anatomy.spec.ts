@@ -302,6 +302,17 @@ test.describe("The same, on touch at 390 px", () => {
     expect(
       await table.evaluate((frame) => frame.scrollWidth - frame.clientWidth),
     ).toBeGreaterThan(20);
+    // The grey rows it loads with are wider: their room is given back, so
+    // nobody can scroll past the last column.
+    await expect
+      .poll(() =>
+        table.evaluate(
+          (frame) =>
+            frame.scrollWidth -
+            (frame.querySelector("table")?.offsetWidth ?? 0),
+        ),
+      )
+      .toBeLessThanOrEqual(1);
     expect(await wordsAreCut(words)).toBe(false);
     await table.evaluate((frame) => {
       frame.scrollLeft = frame.scrollWidth;
