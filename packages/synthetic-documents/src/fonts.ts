@@ -106,6 +106,23 @@ export function layoutText(id: FontId, text: string) {
   return { placed, advance };
 }
 
+/**
+ * A text as the font can draw it. The words of a synthetic paper are ours, but
+ * an audit pack's index prints what people typed and what a page said: a
+ * character that the font lacks becomes a question mark, where the PDF would
+ * otherwise hold an empty box that nobody can search for, and a control
+ * character becomes a blank.
+ */
+export function drawable(id: FontId, text: string): string {
+  const { face } = loadFont(id);
+  return Array.from(text.normalize("NFC"), (character) => {
+    if (/^[\s\p{C}]$/u.test(character)) return " ";
+    return face.hasGlyphForCodePoint(character.codePointAt(0) ?? 0)
+      ? character
+      : "?";
+  }).join("");
+}
+
 /** The width of a string in points. */
 export function textWidth(id: FontId, text: string, size: number): number {
   return layoutText(id, text).advance * size;

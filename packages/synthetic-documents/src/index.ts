@@ -12,7 +12,7 @@ export type { GeneratedFile } from "./files.js";
 // audit pack is drawn with it (ADR 0131).
 export { Canvas, PAGE } from "./canvas.js";
 export type { Color, TextStyle } from "./canvas.js";
-export { textWidth } from "./fonts.js";
+export { drawable, textWidth } from "./fonts.js";
 export { writeTextPdf } from "./pdf.js";
 export type { PdfMeta } from "./pdf.js";
 export { layoutForCustomer } from "./facts-data.js";

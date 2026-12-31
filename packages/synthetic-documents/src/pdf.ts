@@ -1,3 +1,4 @@
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { PDFDocument, rgb, type PDFFont } from "pdf-lib";
 import { PAGE, type Color, type DrawOp } from "./canvas.js";
 import { faceOf, loadFont, type FontId } from "./fonts.js";
@@ -56,7 +57,9 @@ export async function writeTextPdf(
     }
     return font;
   };
-  for (const ops of pages) {
+  for (const [index, ops] of pages.entries()) {
+    // A hundred pages take a server a second or more, and it has others to answer meanwhile.
+    if (index > 0) await nextTurn();
     const page = doc.addPage([PAGE.width, PAGE.height]);
     for (const op of ops) {
       if (op.kind === "text") {
