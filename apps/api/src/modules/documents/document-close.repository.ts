@@ -22,7 +22,7 @@ const CLOSEST_MAX = 500;
 /**
  * What comes close to a search that found nothing (P-92 step 2, ADR 0130), by
  * the trigrams that pg_trgm cuts a word into. Prisma has no words for them, so
- * these statements are written by hand. The scope is in both reads.
+ * these two statements are written by hand. The scope is in both.
  */
 @Injectable()
 export class DocumentCloseRepository {
@@ -37,20 +37,18 @@ export class DocumentCloseRepository {
       terms.flatMap((term, at) => measuresOf(dedupeScope, term, at)),
       " UNION ALL ",
     );
-    const rows = await this.database.transaction(async () => {
-      await this.setLimits();
-      return this.database.client.$queryRaw<{ id: string }[]>`
-        SELECT best.id
-        FROM (
-          SELECT measured.term, measured.id, max(measured.closeness) AS closeness
-          FROM (${measured}) AS measured
-          GROUP BY measured.term, measured.id
-        ) AS best
-        GROUP BY best.id
-        HAVING count(*) = ${terms.length}
-        ORDER BY sum(best.closeness) DESC, best.id DESC
-        LIMIT ${CLOSEST_MAX}`;
-    });
+    const rows = await this.database.client.$queryRaw<{ id: string }[]>`
+      SELECT best.id
+      FROM (
+        SELECT measured.term, measured.id, max(measured.closeness) AS closeness
+        FROM (${measured}) AS measured
+        WHERE measured.closeness >= 1
+        GROUP BY measured.term, measured.id
+      ) AS best
+      GROUP BY best.id
+      HAVING count(*) = ${terms.length}
+      ORDER BY sum(best.closeness) DESC, best.id DESC
+      LIMIT ${CLOSEST_MAX}`;
     return rows.map((row) => row.id);
   }
 
@@ -74,66 +72,56 @@ export class DocumentCloseRepository {
       ORDER BY GREATEST(${closest}) DESC, p."partKey"`;
     return partsByDocument(rows);
   }
-
-  /**
-   * The limits that the operators below go by. Only the operators can use the
-   * trigram indexes, and they take no limit of their own. `true` ends the
-   * setting with the transaction, so the next user of the connection never
-   * meets it.
-   */
-  private async setLimits(): Promise<void> {
-    await this.database.client.$queryRaw`
-      SELECT set_config('pg_trgm.word_similarity_threshold', ${String(CLOSE_LABEL)}, true),
-             set_config('pg_trgm.strict_word_similarity_threshold', ${String(CLOSE_NUMBER)}, true),
-             set_config('pg_trgm.similarity_threshold', ${String(CLOSE_NUMBER)}, true)`;
-  }
 }
 
 /**
  * Every way in which a filing can come close to one term, a statement each, so
- * that each is answered from an index of its own. Each says how close, where 1
- * is just close enough.
+ * that each can use an index of its own. Each says how close, where 1 is just
+ * close enough. `%>` and `%` are the operators that the trigram indexes answer.
+ * They go by limits of pg_trgm's own, 0.6 and 0.3, which let through all that
+ * ours do.
  */
 function measuresOf(
   dedupeScope: string,
   { texts: [text], key, type }: CabinetTerm,
   term: number,
 ): readonly Prisma.Sql[] {
-  const filings = (closeness: Prisma.Sql, isClose: Prisma.Sql): Prisma.Sql =>
+  const filings = (closeness: Prisma.Sql, narrowed = Prisma.empty) =>
     Prisma.sql`
       SELECT ${term}::int AS term, f."documentId" AS id, ${closeness} AS closeness
       FROM "DocumentFiling" f
-      WHERE f."dedupeScope" = ${dedupeScope} AND ${isClose}`;
+      WHERE f."dedupeScope" = ${dedupeScope} ${narrowed}`;
   const measures = [
     filings(
       Prisma.sql`word_similarity(${text}, f."searchText") / ${CLOSE_LABEL}::float8`,
-      Prisma.sql`f."searchText" %> ${text}`,
+      Prisma.sql`AND f."searchText" %> ${text}`,
     ),
   ];
   // "4500723" for "PO-4500123": people leave the "PO" out, and the key of the
-  // PO number begins with it. In the labels the number is a word of its own.
+  // PO number begins with it. In the labels the number is a word of its own. No
+  // index here: numbers begin alike, so it would name nearly every document of
+  // everybody, and these are the caller's own.
   if (DIGIT.test(text)) {
     measures.push(
       filings(
         Prisma.sql`strict_word_similarity(${text}, f."searchText") / ${CLOSE_NUMBER}::float8`,
-        Prisma.sql`f."searchText" %>> ${text}`,
       ),
     );
   }
   if (type !== null) {
     measures.push(
-      filings(Prisma.sql`1::float8`, Prisma.sql`f."docType" = ${type}`),
+      filings(Prisma.sql`1::float8`, Prisma.sql`AND f."docType" = ${type}`),
     );
   }
   if (key !== null) {
     measures.push(
       filings(
         Prisma.sql`similarity(${key}, f."poKey") / ${CLOSE_NUMBER}::float8`,
-        Prisma.sql`f."poKey" % ${key}`,
+        Prisma.sql`AND f."poKey" % ${key}`,
       ),
       filings(
         Prisma.sql`similarity(${key}, f."documentNoKey") / ${CLOSE_NUMBER}::float8`,
-        Prisma.sql`f."documentNoKey" % ${key}`,
+        Prisma.sql`AND f."documentNoKey" % ${key}`,
       ),
       Prisma.sql`
         SELECT ${term}::int, p."documentId", similarity(${key}, p."partKey") / ${CLOSE_NUMBER}::float8
