@@ -1,0 +1,105 @@
+import { expect, type Page } from "@playwright/test";
+
+/** The most pixels that the app gives one canvas (apps/web, canvasScale.ts), at four bytes each. */
+const MOST_PIXELS = 16_777_216;
+
+/** What the viewer of a paper shows. All of it is read at one moment. */
+export interface PaperSight {
+  /** How many times the page is as wide as its place. */
+  readonly zoom: number;
+  /** The drawing has a pixel for each of the screen, or as many as a canvas may have: it is no smaller one made larger. */
+  readonly sharp: boolean;
+  /** The pixels of the page and of all small pages together. */
+  readonly pixels: number;
+  /** How much of the window's height the frame takes, from 0 to 1. */
+  readonly tall: number;
+  /** How many pixels of the app lie past the right edge of the screen. */
+  readonly past: number;
+  /** How far the page has moved in its frame, and the app's own page under the bar. */
+  readonly moved: {
+    readonly left: number;
+    readonly top: number;
+    readonly screen: number;
+  };
+  /** Whether the box that somebody chose lies whole in the part of the frame that is on the screen. Null when none is chosen. */
+  readonly chosen: boolean | null;
+  /** What the focus is on: its name, or its place in the viewer when it has none. */
+  readonly focus: string;
+}
+
+export function paperSight(page: Page): Promise<PaperSight> {
+  return page.evaluate((most) => {
+    const one = (selector: string, inside: ParentNode = document) => {
+      const element = inside.querySelector<HTMLElement>(selector);
+      if (!element) throw new Error(`There is no ${selector} on the page.`);
+      return element;
+    };
+    const main = one("#main");
+    const frame = one('[data-slot="page-frame"]');
+    const sheet = one('[data-slot="page-sheet"]', frame);
+    const viewer = frame.closest("section");
+    if (!viewer || !frame.parentElement) throw new Error("No viewer is open.");
+
+    const wide = sheet.getBoundingClientRect().width;
+    const drawing = sheet.querySelector("canvas");
+    const ratio = Math.min(2, window.devicePixelRatio);
+    const picture = sheet.querySelector("img");
+    const area = (canvas: HTMLCanvasElement) => canvas.width * canvas.height;
+
+    const inFrame = frame.getBoundingClientRect();
+    const onScreen = main.getBoundingClientRect();
+    const box = sheet
+      .querySelector('[data-selected="true"]')
+      ?.getBoundingClientRect();
+    const active = document.activeElement;
+
+    return {
+      zoom:
+        Math.round(
+          (wide / frame.parentElement.getBoundingClientRect().width) * 100,
+        ) / 100,
+      sharp: drawing
+        ? Math.abs(drawing.width - Math.floor(wide * ratio)) <= 1 ||
+          area(drawing) > most * 0.99
+        : picture !== null && picture.complete && picture.naturalWidth > 0,
+      pixels: [...viewer.querySelectorAll("canvas")].reduce(
+        (sum, canvas) => sum + area(canvas),
+        0,
+      ),
+      tall: inFrame.height / window.innerHeight,
+      past: Math.max(
+        document.documentElement.scrollWidth - window.innerWidth,
+        main.scrollWidth - main.clientWidth,
+      ),
+      moved: {
+        left: frame.scrollLeft,
+        top: frame.scrollTop,
+        screen: main.scrollTop,
+      },
+      chosen: box
+        ? box.left >= inFrame.left &&
+          box.right <= inFrame.right &&
+          box.top >= Math.max(inFrame.top, onScreen.top) &&
+          box.bottom <= Math.min(inFrame.bottom, onScreen.bottom)
+        : null,
+      focus:
+        active?.getAttribute("aria-label") ??
+        active?.getAttribute("data-slot") ??
+        active?.textContent.trim() ??
+        "",
+    };
+  }, MOST_PIXELS);
+}
+
+/** Waits until the page stands so many times as wide as its place, and is drawn for that. */
+export async function expectPageAt(page: Page, zoom: number): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const sight = await paperSight(page);
+        return { zoom: sight.zoom, sharp: sight.sharp };
+      },
+      { message: "the page is drawn at this size", timeout: 20_000 },
+    )
+    .toEqual({ zoom, sharp: true });
+}

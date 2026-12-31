@@ -49,18 +49,18 @@ test("Support stores a demo PDF sent under another name, and sees it read", asyn
   await expect(read).toBeEnabled();
   await read.click();
 
-  // The server stores the file, reads its text, then its fields: the counts.
+  // The server stores the file, reads its text, then its fields: how many.
   // How the page shows that meanwhile is long-waits.spec.ts's.
-  await expect(
-    page.getByText(/^Read \d+ pages? and \d+ pieces? of text$/),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^Found \d+ fields\./)).toBeVisible({
+    timeout: 30_000,
+  });
   await expectItsFields(page);
   // The document is in the address, so a reload follows it again, to the same fields.
   await expect(page).toHaveURL(/[?&]document=[0-9a-f-]{36}/);
   await page.reload();
-  await expect(
-    page.getByText(/^Read \d+ pages? and \d+ pieces? of text$/),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^Found \d+ fields\./)).toBeVisible({
+    timeout: 30_000,
+  });
   await expectItsFields(page);
   await expect(
     page.getByRole("heading", { name: "Review what Spark read" }),
@@ -72,19 +72,28 @@ test("Support stores a demo PDF sent under another name, and sees it read", asyn
 
 /**
  * The fields of po-table-so-0115 as the Mock AI reads them: one known value in
- * the list, its box on the page where the text is printed, and the two plain
- * sentences that nothing is confirmed and that confidence is not an accuracy.
+ * the list, its box on the page where the text is printed, that nothing is
+ * confirmed, and, one press away, who read it and what its confidence is not.
  */
 async function expectItsFields(page: Page) {
   const fields = page.getByRole("group", { name: "Fields found" });
   await expect(fields).toBeVisible({ timeout: 30_000 });
   await expect(
-    page.getByText("Read by: Mock AI, by fixed rules", { exact: true }),
-  ).toBeVisible();
-  await expect(
     page.getByText("Nothing is confirmed yet, and no order is made.", {
       exact: true,
     }),
+  ).toBeVisible();
+  const reader = page.getByText("Read by: Mock AI, by fixed rules", {
+    exact: true,
+  });
+  await expect(reader).toBeHidden();
+  await page.getByText("How this was read", { exact: true }).click();
+  await expect(reader).toBeVisible();
+  await expect(
+    page.getByText(/^Read \d+ pages? and \d+ pieces? of text$/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/It is not a measured accuracy\.$/),
   ).toBeVisible();
   const row = fields.getByRole("button", { name: /^PO number/ });
   await expect(row).toContainText("PO-BD-4898");
@@ -95,21 +104,22 @@ async function expectItsFields(page: Page) {
     exact: true,
   });
   await expect(box).toBeVisible({ timeout: 30_000 });
-  const sheet = page.locator('[data-slot="page-sheet"][data-drawn="true"]');
-  const sheetBox = await sheet.boundingBox();
-  const fieldBox = await box.boundingBox();
-  expect(sheetBox).not.toBeNull();
-  expect(fieldBox).not.toBeNull();
-  if (sheetBox && fieldBox) {
-    expect(fieldBox.x).toBeGreaterThanOrEqual(sheetBox.x - 4);
-    expect(fieldBox.y).toBeGreaterThanOrEqual(sheetBox.y - 4);
-    expect(fieldBox.x + fieldBox.width).toBeLessThanOrEqual(
-      sheetBox.x + sheetBox.width + 4,
+  // Both are read at one moment: the page can move between two.
+  const outside = await box.evaluate((element) => {
+    const sheet = element.closest(
+      '[data-slot="page-sheet"][data-drawn="true"]',
     );
-    expect(fieldBox.y + fieldBox.height).toBeLessThanOrEqual(
-      sheetBox.y + sheetBox.height + 4,
+    if (!sheet) throw new Error("The box is on no drawn page.");
+    const on = sheet.getBoundingClientRect();
+    const field = element.getBoundingClientRect();
+    return Math.max(
+      on.left - field.left,
+      on.top - field.top,
+      field.right - on.right,
+      field.bottom - on.bottom,
     );
-  }
+  });
+  expect(outside).toBeLessThanOrEqual(4);
   await row.click();
   await expect(box).toHaveAttribute("data-selected", "true");
   await expect(row).toHaveAttribute("aria-pressed", "true");

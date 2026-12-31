@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { decideTheFields } from "./decide-fields.js";
 import { chooseOrder } from "./long-waits.js";
+import { madePdf, type PdfLine } from "./made-pdf.js";
 
 // Documents that are stored and read, so that a test can open the page they
 // lead to. Each returns its address. One sign-in may send ten files an hour.
@@ -63,7 +64,8 @@ export async function storeOrderToStart(page: Page): Promise<string> {
 }
 
 /** A number of its own each time: a file sent twice would come back as already stored. */
-const numberOf = (kind: "PL" | "PI") => `${kind}-${randomUUID().slice(0, 8)}`;
+const numberOf = (kind: "PL" | "PI" | "PO") =>
+  `${kind}-${randomUUID().slice(0, 8)}`;
 
 /** A file as a file field of a page takes it. */
 export interface FileToSend {
@@ -83,6 +85,64 @@ export async function demoPaper(
     name,
     mimeType: "application/pdf",
     buffer: Buffer.concat([original, tail]),
+  };
+}
+
+/** The columns of an order's item table, in points from the left edge. */
+const COLUMNS = [56, 150, 340, 420, 500] as const;
+const rowOf = (...cells: readonly string[]): PdfLine =>
+  COLUMNS.map((x, at) => ({ x, words: cells[at] ?? "" }));
+
+/**
+ * A customer's purchase order of as many pages as asked: the order on the
+ * first, and the buyer's terms on the others. The AI reads the fields of six
+ * pages at most; the server keeps up to twenty.
+ */
+export function longOrder(
+  pages: number,
+  name = "customer order with terms.pdf",
+): FileToSend {
+  const order: PdfLine[] = [
+    "PURCHASE ORDER",
+    "Synthetic demo data",
+    "",
+    [
+      { x: 56, words: "PO Number:" },
+      { x: 150, words: numberOf("PO") },
+    ],
+    [
+      { x: 56, words: "Customer:" },
+      { x: 150, words: "Vellamar Network Stores" },
+    ],
+    [
+      { x: 56, words: "Currency:" },
+      { x: 150, words: "USD" },
+    ],
+    "",
+    rowOf("Part Number", "Description", "Quantity", "Unit Price", "Amount"),
+    rowOf("SYN-KB-1", "Synthetic keyboard", "10", "5.00", "50.00"),
+    rowOf("SYN-MS-2", "Synthetic mouse", "20", "3.00", "60.00"),
+    rowOf("SYN-HB-3", "Synthetic hub", "30", "7.00", "210.00"),
+    ...Array.from({ length: 20 }, () => ""),
+    [
+      { x: 420, words: "Total:" },
+      { x: 500, words: "320.00" },
+    ],
+  ];
+  const terms = Array.from({ length: pages - 1 }, (_, at): PdfLine[] => [
+    `Terms of the buyer, sheet ${String(at + 2)} of ${String(pages)}`,
+    "Synthetic demo data",
+    "",
+    ...Array.from(
+      { length: 24 },
+      (__, line) =>
+        `${String(at + 1)}.${String(line + 1)} The goods are packed as agreed, and each box names its order.`,
+    ),
+  ]);
+  return {
+    name,
+    mimeType: "application/pdf",
+    buffer: madePdf([order, ...terms]),
   };
 }
 

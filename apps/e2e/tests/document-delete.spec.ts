@@ -44,9 +44,9 @@ test("Support deletes their own upload after reading it, and the page leaves it"
     .getByRole("radio", { name: "Synthetic demo data: I made this file" })
     .click();
   await page.getByRole("button", { name: "Read with Spark" }).click();
-  await expect(
-    page.getByText(/^Read \d+ pages? and \d+ pieces? of text$/),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^Found \d+ fields\./)).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(page).toHaveURL(/[?&]document=[0-9a-f-]{36}/);
   const address = page.url();
 

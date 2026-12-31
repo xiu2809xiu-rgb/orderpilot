@@ -5,6 +5,7 @@ import type { Locator, Page } from "@playwright/test";
 import {
   checkPage,
   expect,
+  expectPageAt,
   expectRefused,
   signInAs,
   test,
@@ -13,7 +14,8 @@ import {
 // P-18, steps 3 and 5 (#490, #503): a Support user's own PDF is drawn on the
 // Upload page, a page at a time. Once its fields are read, a box lies over each
 // field found, and the faint outlines of plain text are left out; the checks
-// below hold that every box (or outline, where there is none) lies over ink.
+// below hold that every box (or outline, where there is none) lies over ink,
+// on the whole page and on one made twice as large (P-93, #231).
 // The two-page demo PO is sent under another file name, so the page's two
 // scripted samples do not take it. The bytes get a comment after the end
 // marker, which a PDF reader ignores, so each run sends a file the server has
@@ -210,9 +212,9 @@ async function drawsOwnPdf(page: Page) {
     .getByRole("radio", { name: "Synthetic demo data: I made this file" })
     .click();
   await page.getByRole("button", { name: "Read with Spark" }).click();
-  await expect(
-    page.getByText(/^Read \d+ pages? and \d+ pieces? of text$/),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^Found \d+ fields\./)).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(drawnBox(page)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Page 1 of 2")).toBeVisible();
   // The fields are read after the text: the boxes come with them.
@@ -240,6 +242,15 @@ async function drawsOwnPdf(page: Page) {
   expect(file?.headers.etag).toBeUndefined();
 
   expectDrawnWell(await measure(page), "page 1");
+
+  // Larger, it is drawn again and not stretched, and the marks grow with it.
+  const zoomIn = page.getByRole("button", { name: "Zoom in" });
+  await zoomIn.click();
+  await zoomIn.click();
+  await expectPageAt(page, 2);
+  expectDrawnWell(await measure(page), "page 1 at 200 %");
+  await page.getByRole("button", { name: "Zoom 200%, back to 100%" }).click();
+  await expectPageAt(page, 1);
 
   await page.getByRole("button", { name: "Next page" }).click();
   await expect(page.getByText("Page 2 of 2")).toBeVisible();

@@ -54,6 +54,7 @@ export {
   sightOf,
   watchFill,
 } from "./page-fills.js";
+export { expectPageAt, paperSight, type PaperSight } from "./paper-sight.js";
 export { untilQuiet } from "./quiet.js";
 export {
   chooseAttachment,
@@ -72,6 +73,7 @@ export { signInAs, type SignInOptions } from "./session.js";
 export { cameAgain, cardsMoved, wordsMoved } from "./sights.js";
 export {
   demoPaper,
+  longOrder,
   packingListSheet,
   storeDemoInvoice,
   storeOrder,

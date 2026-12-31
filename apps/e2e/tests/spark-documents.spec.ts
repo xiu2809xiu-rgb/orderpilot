@@ -37,9 +37,9 @@ async function uploadAndWait(page: Page): Promise<void> {
     .getByRole("radio", { name: "Synthetic demo data: I made this file" })
     .click();
   await page.getByRole("button", { name: "Read with Spark" }).click();
-  await expect(
-    page.getByText(/^Read \d+ pages? and \d+ pieces? of text$/),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^Found \d+ fields\./)).toBeVisible({
+    timeout: 30_000,
+  });
 }
 
 test("Support asks Spark about their upload, sees the page it read, and follows it with Spark still open", async ({
