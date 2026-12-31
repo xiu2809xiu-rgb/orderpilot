@@ -134,6 +134,16 @@ function harness() {
             `${API_BASE_PATH}/master-data/items/${itemNo}`,
           ),
         ).data;
+        // Its own SPRs, each of them, and none of another item.
+        expect(
+          item.sprs.map((spr) => spr.recordNo).toSorted(),
+          `the SPRs of ${itemNo}`,
+        ).toEqual(
+          [...rows.values()]
+            .filter((each) => each.item.no === itemNo)
+            .map((each) => each.recordNo)
+            .toSorted(),
+        );
         const onItem = item.sprs.find((spr) => spr.recordNo === recordNo);
         expect(onItem, `${recordNo} on ${itemNo}`).toMatchObject({
           state: row?.state,
