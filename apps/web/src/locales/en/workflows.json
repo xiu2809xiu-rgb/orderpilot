@@ -254,7 +254,7 @@
     "handedNoPermission": "Your role cannot decide this yet, so it stays waiting until an administrator gives it the permission.",
     "notFoundTitle": "This request is not in the sample data",
     "notFoundDescription": "Check the number, or go back to the SPRs.",
-    "back": "Back to SPRs",
+    "back": "SPRs",
     "order": "Sales order",
     "dueOn": "Due {{date}}",
     "overdueSince": "Overdue since {{date}}",

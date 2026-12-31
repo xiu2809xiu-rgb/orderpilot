@@ -182,7 +182,7 @@ describe("the SPR approval page", () => {
 
   it("leads back to the list of SPRs, also from a number that nobody has", async () => {
     server.use(getWorkflowsSprMockHandler(spr(null)));
-    const back = () => screen.getByRole("link", { name: "Back to SPRs" });
+    const back = () => screen.getByRole("link", { name: "SPRs" });
     const { unmount } = open("APPROVER");
     await screen.findByText("Overdue since 3 Nov 2026");
     expect(back()).toHaveAttribute("href", "/sprs");

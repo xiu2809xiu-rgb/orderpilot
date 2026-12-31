@@ -90,7 +90,11 @@ test("says of each SPR where it stands and since when, the longest wait first, a
       .getByRole("navigation", { name: "Breadcrumb" })
       .getByRole("link", { name: "SPRs", exact: true }),
   ).toHaveAttribute("href", "/sprs");
-  await page.getByRole("link", { name: "Back to SPRs", exact: true }).click();
+  // The side panel and the path above the page have a link of this name too.
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "SPRs", exact: true })
+    .click();
   await expect(page).toHaveURL(/\/sprs$/);
 
   // The address that the page of an SPR had before this list.
