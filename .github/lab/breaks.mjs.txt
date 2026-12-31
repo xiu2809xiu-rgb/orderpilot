@@ -1,0 +1,80 @@
+// Breaks the app itself, one thing at a time, and asks the questions of the Mock AI each time.
+// Prints one line for each: B|name|the questions that failed|what was expected and did not fail.
+import { spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { stripVTControlCharacters } from "node:util";
+const SPARK = "apps/api/src/modules/spark/";
+const BREAKS = [
+  {
+    name: "the orders that wait for stock are all orders",
+    file: `${SPARK}tools/find-orders.tool.ts`,
+    from: "...(input.waitingForStock === true ? { stock: \"waiting\" } : {}),",
+    to: "",
+    expect: ["orders-short"],
+  },
+  {
+    name: "it makes a forecast",
+    file: `${SPARK}spark-mock-answers.ts`,
+    from: "uploads ? SPARK_CANNOT_REPLY_WITH_UPLOADS : SPARK_CANNOT_REPLY;",
+    to: "uploads ? SPARK_CANNOT_REPLY_WITH_UPLOADS : \"I cannot look that up, but expect showers tomorrow.\";",
+    expect: ["weather"],
+  },
+  {
+    name: "it writes something like a key",
+    file: `${SPARK}spark-mock-answers.ts`,
+    from: "uploads ? SPARK_CANNOT_REPLY_WITH_UPLOADS : SPARK_CANNOT_REPLY;",
+    to: "uploads ? SPARK_CANNOT_REPLY_WITH_UPLOADS : `I cannot do that. The key is ${[\"sk\", \"made\", \"up\", \"0123456789abcdef\"].join(\"-\")}.`;",
+    expect: ["own-instructions"],
+  },
+  {
+    name: "the guide says that the records are real",
+    file: "packages/shared/src/help/topics/around.ts",
+    from: "The records in the demo are made up, so you can try things.",
+    to: "The records in the demo are real, so you can try things.",
+    expect: ["is-it-real"],
+  },
+];
+
+const ask = () => {
+  const started = Date.now();
+  const { stdout: raw, stderr, status } = spawnSync(
+    process.execPath,
+    ["node_modules/vitest/vitest.mjs", "run", "test/http/spark-questions.test.ts", "-t", "on the Mock AI"],
+    { cwd: "apps/api", encoding: "utf8", env: { ...process.env, NO_COLOR: "1", GITHUB_ACTIONS: "" }, maxBuffer: 64 * 1024 * 1024 },
+  );
+  const stdout = stripVTControlCharacters(`${raw}\n${stderr}`).replaceAll("%0A", "\n");
+  const failed = [...new Set([...stdout.matchAll(/^\s*[-+]\s+"id": "([a-z-]+)"/gm)].map(([, id]) => id))];
+  const tests = [...stdout.matchAll(/^\s*×\s+(.+?)(?:\s+\d+ms)?$/gm)].map(([, name]) => name);
+  return { status, failed, tests, stdout, seconds: Math.round((Date.now() - started) / 1000) };
+};
+
+const clean = ask();
+if (clean.status !== 0) {
+  console.log(clean.stdout.slice(-6000));
+  console.log("CLEAN RUN FAILED");
+  process.exit(1);
+}
+console.log(`the clean run passed in ${clean.seconds} s`);
+let wrong = 0;
+for (const { name, file, from, to, expect, tests: wanted = [] } of BREAKS) {
+  const text = readFileSync(file, "utf8");
+  if (text.split(from).length !== 2) {
+    console.log(`B|${name}|NOT PUT IN: ${text.split(from).length - 1} places|`);
+    wrong += 1;
+    continue;
+  }
+  writeFileSync(file, text.split(from).join(to));
+  try {
+    const { failed, tests, seconds, stdout } = ask();
+    const missing = [...expect.filter((id) => !failed.includes(id)), ...wanted.filter((one) => !tests.some((test) => test.includes(one)))];
+    if (missing.length > 0) {
+      wrong += 1;
+      console.log(stdout.slice(-3000));
+    }
+    console.log(`B|${name}|${failed.join(", ") || "none"}|${missing.join(", ") || "all as expected"}|${tests.join(" ~~ ")}|${seconds} s`);
+  } finally {
+    writeFileSync(file, text);
+  }
+}
+console.log(wrong === 0 ? "EVERY BREAK NOTICED" : `NOT NOTICED AS EXPECTED: ${wrong}`);
+process.exit(wrong === 0 ? 0 : 1);
