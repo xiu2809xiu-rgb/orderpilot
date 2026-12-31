@@ -238,6 +238,8 @@ export const DOCUMENT_TOPICS = [
       "find a document by its PO number",
       "find an invoice by a part number",
       "look for all papers of a company that I uploaded",
+      "find an upload again",
+      "find all packing lists that I uploaded",
     ],
     roles: UPLOADERS,
     page: "documents",
