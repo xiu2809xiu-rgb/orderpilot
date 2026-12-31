@@ -2,7 +2,16 @@ import { SPR_STATES, type Role } from "@orderpilot/shared";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { PHONE } from "@/components/common/data-table/cells";
 import i18n from "@/i18n";
 import { listCountQuery } from "@/lib/useListCount";
 import { axeViolations } from "@/test/axe";
@@ -134,6 +143,47 @@ describe("the SPR list", () => {
     ]);
     renderSprs();
     expect((await cellsOf(1))[1]).toBe("I-0999");
+  });
+});
+
+describe("the SPR list on a phone", () => {
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === PHONE,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("says in one cell which SPR it is, for what and where it stands, and has no column beside it", async () => {
+    answer(EVERY_STATE);
+    const view = renderSprs();
+    expect((await cellsOf(1))[0]).toBe(
+      `${NUMBER(1)}Asus Monitor 24-inchI-0064Waiting for approvalManagement approver since 20 Dec 2026`,
+    );
+    // Those of the item and the status are in that one cell, and hidden by style.
+    expect(headings()).toEqual(["SPR", "Item", "Status", "Row actions"]);
+    expect(await axeViolations(view.container)).toEqual([]);
+  });
+
+  it("shows the quantity as well when it is chosen under Columns", async () => {
+    answer(EVERY_STATE);
+    renderSprs();
+    await rowOf(1);
+    await userEvent.click(screen.getByRole("button", { name: "Columns" }));
+    const box = await screen.findByRole("checkbox", { name: "Quantity" });
+    expect(box).not.toBeChecked();
+    await userEvent.click(box);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(headings()).toContain("Quantity");
+    });
+    expect(await cellsOf(1)).toContain("18");
   });
 });
 

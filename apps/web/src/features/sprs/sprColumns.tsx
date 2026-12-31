@@ -32,12 +32,15 @@ const two = (first: string, second: string) => (
 /**
  * Six columns: which SPR, for what, and where it stands, those three first,
  * because they are what a phone shows of a row. Then how much, what it costs
- * and by when. What is asked for now and then waits behind Columns. A role that
- * sees no amounts reads why once, in the head, and cannot sort by them.
+ * and by when. What is asked for now and then waits behind Columns. On a phone
+ * those last three wait there too: beside the one cell of a row there is room
+ * for part of a column only. A role that sees no amounts reads why once, in the
+ * head, and cannot sort by them.
  */
 export function sprColumns(
   t: TFunction,
   amountReason: MaskReason | null,
+  onPhone: boolean,
 ): DataTableColumn<SprRow>[] {
   return [
     {
@@ -80,6 +83,7 @@ export function sprColumns(
       exportValue: (row) => Number(row.quantity),
       kind: "number",
       sortable: true,
+      defaultHidden: onPhone,
     },
     {
       id: "amount",
@@ -97,6 +101,7 @@ export function sprColumns(
         amountOf(row.amount, row.currencyCode) ?? t("components:masked.hidden"),
       kind: "money",
       sortable: amountReason === null,
+      defaultHidden: onPhone,
     },
     {
       id: "needBy",
@@ -105,6 +110,7 @@ export function sprColumns(
       exportValue: (row) => row.needBy,
       kind: "date",
       sortable: true,
+      defaultHidden: onPhone,
     },
     {
       id: "vendor",

@@ -89,7 +89,9 @@ export default function SprApprovalPage() {
       />
       <QueryBoundary query={query}>
         {spr ? (
-          <div className="grid gap-s3 lg:grid-cols-[3fr_2fr]">
+          // One column that may be narrower than what stands in it: the table of
+          // fields scrolls in its card, and the page keeps a phone's width.
+          <div className="grid grid-cols-1 gap-s3 lg:grid-cols-[3fr_2fr]">
             <div className="space-y-s3">
               <SectionCard title={t("spr.summaryHeading")}>
                 <div className="space-y-s2">

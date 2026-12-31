@@ -64,20 +64,28 @@ for (const { size, use } of SIZES) {
       await picture(`sprs-waiting-approver-${size}`);
     });
 
-    test("why an amount is hidden, and the filters under More", async ({
-      page,
-      picture,
-    }) => {
-      await openAs(page, "SUPPORT", "/sprs");
+    test("the filters under More", async ({ page, picture }) => {
+      await openAs(page, "PRODUCT_MANAGER", "/sprs");
+      // A phone keeps all the filters behind one button.
+      const all = page.getByRole("button", { name: /^Filters/ });
+      if (await all.isVisible()) await all.click();
       await page.getByRole("button", { name: /^More filters/ }).click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await picture(`sprs-more-filters-${size}`);
-      await page.keyboard.press("Escape");
+    });
+
+    test("why an amount is hidden", async ({ page, picture }) => {
+      await openAs(page, "SUPPORT", "/sprs");
       const why = page.getByRole("button", { name: "Why is Amount hidden?" });
-      if (await why.isVisible()) {
-        await why.click();
-        await picture(`sprs-hidden-${size}`);
+      // On a phone the amounts wait behind Columns.
+      if (!(await why.isVisible())) {
+        await page.getByRole("button", { name: "Columns" }).click();
+        await page.getByRole("checkbox", { name: "Amount" }).click();
+        await picture(`sprs-columns-${size}`);
+        await page.keyboard.press("Escape");
       }
+      await why.click();
+      await picture(`sprs-hidden-${size}`);
     });
 
     test("a search that finds none", async ({ page, picture }) => {

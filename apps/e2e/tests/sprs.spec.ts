@@ -264,5 +264,39 @@ test.describe("on a phone", () => {
         /(?:Suggested|Waiting for approval)\s*(?:Product manager|Management approver) since \d{1,2} \w+ \d{4}/,
       );
     }
+    // One cell and the row's menu fill the width: no column stands cut off beside them.
+    await expect(page.locator("main thead th:visible")).toHaveText([
+      /^SPR/,
+      "Row actions",
+    ]);
+    const list = page.getByRole("region", {
+      name: "Stock purchase requisitions, scrollable table",
+      exact: true,
+    });
+    expect(
+      await list.evaluate((frame) => frame.scrollWidth - frame.clientWidth),
+    ).toBeLessThanOrEqual(1);
+  });
+
+  test("the page of an SPR is no wider than the screen", async ({ page }) => {
+    await signInAs(page, "APPROVER");
+    await page.goto("/sprs");
+    await page.locator("main tbody").getByRole("link").first().click();
+    await expect(
+      page.getByRole("heading", { name: "Why this SPR", exact: true }),
+    ).toBeVisible();
+    await untilQuiet(page);
+    // The shell scrolls inside `main`, so `checkPage`, which measures the
+    // document, does not see it.
+    const { across, right } = await page.locator("main").evaluate((main) => ({
+      across: main.scrollWidth - main.clientWidth,
+      right: Math.max(
+        ...[...main.querySelectorAll("section")].map(
+          (card) => card.getBoundingClientRect().right,
+        ),
+      ),
+    }));
+    expect(across).toBeLessThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(390);
   });
 });

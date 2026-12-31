@@ -8,11 +8,13 @@ import {
   type MaskReason,
   type TableQuery,
 } from "@/components/common";
+import { PHONE } from "@/components/common/data-table/cells";
 import { ListPage, type ListAction } from "@/components/list-page";
 import { useMasterDataFilters } from "@/lib/api/generated/endpoints/master-data/master-data";
 import { sprsList, useSprsList } from "@/lib/api/generated/endpoints/sprs/sprs";
 import type { SprsListParams } from "@/lib/api/generated/model";
 import { useCountInStep } from "@/lib/useCountInStep";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { sprPath, WAITING_SPRS_API } from "./addresses";
 import { sprColumns } from "./sprColumns";
@@ -69,7 +71,11 @@ export default function SprsPage() {
   const choices = useMasterDataFilters({
     query: { enabled: hasPermission(session, "orders.read") },
   }).data?.data;
-  const columns = useMemo(() => sprColumns(t, amountReason), [t, amountReason]);
+  const onPhone = useMediaQuery(PHONE);
+  const columns = useMemo(
+    () => sprColumns(t, amountReason, onPhone),
+    [t, amountReason, onPhone],
+  );
   const filters = useMemo(() => sprFilters(t, choices), [t, choices]);
 
   return (

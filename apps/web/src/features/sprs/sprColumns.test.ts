@@ -8,13 +8,38 @@ beforeAll(async () => {
   await i18n.loadNamespaces(PAGE_WORDS);
 });
 
+const columnsOf = (onPhone: boolean) =>
+  sprColumns(i18n.getFixedT("en", "sprs"), null, onPhone);
+
 /** What an export writes for a row, by the heading of each column. */
-function written(row: SprRow) {
-  const columns = sprColumns(i18n.getFixedT("en", "sprs"), null);
-  return Object.fromEntries(
-    columns.map(({ header, exportValue }) => [header, exportValue?.(row)]),
+const written = (row: SprRow) =>
+  Object.fromEntries(
+    columnsOf(false).map(({ header, exportValue }) => [
+      header,
+      exportValue?.(row),
+    ]),
   );
-}
+
+describe("the columns of the SPRs", () => {
+  /** Which columns are there before a person has chosen any. */
+  const shown = (onPhone: boolean) =>
+    columnsOf(onPhone)
+      .filter((column) => !column.defaultHidden)
+      .map((column) => column.header);
+
+  it("are six, and three on a phone, with the rest behind Columns", () => {
+    expect(shown(false)).toEqual([
+      "SPR",
+      "Item",
+      "Status",
+      "Quantity",
+      "Amount",
+      "Needed by",
+    ]);
+    expect(shown(true)).toEqual(["SPR", "Item", "Status"]);
+    expect(columnsOf(true)).toHaveLength(columnsOf(false).length);
+  });
+});
 
 describe("an export of the SPRs", () => {
   it("writes everything in words, and the days so that a sheet can sort them", () => {
