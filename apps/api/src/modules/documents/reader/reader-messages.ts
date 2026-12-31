@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { storableText } from "../../../common/storable-text.js";
 import type { RawPage } from "../domain/text-layer.js";
 
 /** What the reader may be asked to give up on, besides a refusal found in the file. */
@@ -34,11 +35,14 @@ export interface ReaderLimits {
   readonly maxImagePixels: number;
 }
 
+/** Text out of a file. A font or a cell may say that a letter of it is the NUL character. */
+export const fileText = z.string().transform(storableText);
+
 const finite = z.number().refine(Number.isFinite);
 const matrix = z.tuple([finite, finite, finite, finite, finite, finite]);
 
 const itemSchema = z.object({
-  text: z.string(),
+  text: fileText,
   transform: matrix,
   width: finite,
   ascent: finite,

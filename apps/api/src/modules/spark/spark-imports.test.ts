@@ -59,6 +59,8 @@ const ALLOWED_OUTSIDE: Readonly<Record<string, string>> = {
   "common/domain-error.js": "the error base classes",
   "common/openapi.js": "documents a route from its zod schema",
   "common/request-id.js": "the request id, for the trace id of an audit row",
+  "common/storable-text.js":
+    "changes one character in a text, so that PostgreSQL can store it",
   "common/zod-validation.pipe.js": "parses a request with its zod schema",
   "auth/auth-context.js": "the shape of a signed-in user",
   "auth/decorators.js": "marks who may call a route; the guards decide",
