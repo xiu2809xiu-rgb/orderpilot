@@ -1,0 +1,83 @@
+diff --git b/apps/api/src/common/zod-validation.pipe.ts a/apps/api/src/common/zod-validation.pipe.ts
+index 15ac3793a..6d05585d6 100644
+--- b/apps/api/src/common/zod-validation.pipe.ts
++++ a/apps/api/src/common/zod-validation.pipe.ts
+@@ -3,40 +3,6 @@ import type { FieldIssue } from "@orderpilot/shared";
+ import type { z } from "zod";
+ import { ValidationFailedError } from "./domain-error.js";
+ 
+-export type ParsedInput<T> =
+-  | { readonly success: true; readonly data: T }
+-  | { readonly success: false; readonly issues: FieldIssue[] };
+-
+-/**
+- * What a request brought, parsed with a zod schema. A text that holds a NUL
+- * character is refused whatever the schema says of it: PostgreSQL stores no such
+- * text, and its refusal would be answered as a fault of ours.
+- */
+-export function parseInput<S extends z.ZodType>(
+-  schema: S,
+-  value: unknown,
+-): ParsedInput<z.output<S>> {
+-  const parsed = schema.safeParse(value);
+-  if (!parsed.success) {
+-    return { success: false, issues: toFieldIssues(parsed.error) };
+-  }
+-  const path = pathToNul(parsed.data);
+-  if (path === null) return { success: true, data: parsed.data };
+-  const message = "This holds a character that cannot be stored";
+-  return { success: false, issues: [{ path, message }] };
+-}
+-
+-/** Where the first NUL character stands, as in "lines.0.itemNo", or null. */
+-function pathToNul(value: unknown): string | null {
+-  if (typeof value === "string") return value.includes("\0") ? "" : null;
+-  if (typeof value !== "object" || value === null) return null;
+-  for (const [key, inner] of Object.entries<unknown>({ ...value })) {
+-    const rest = pathToNul(inner);
+-    if (rest !== null) return rest === "" ? key : `${key}.${rest}`;
+-  }
+-  return null;
+-}
+-
+ /**
+  * Parses a body, query or param with a zod schema. Nothing crosses the
+  * boundary until it has passed. Use it per argument:
+@@ -53,9 +19,9 @@ export class ZodValidationPipe<S extends z.ZodType> implements PipeTransform<
+   constructor(private readonly schema: S) {}
+ 
+   transform(value: unknown): z.output<S> {
+-    const parsed = parseInput(this.schema, value);
+-    if (parsed.success) return parsed.data;
+-    throw new ValidationFailedError(parsed.issues);
++    const result = this.schema.safeParse(value);
++    if (result.success) return result.data;
++    throw new ValidationFailedError(toFieldIssues(result.error));
+   }
+ }
+ 
+diff --git b/apps/api/src/modules/governance/bank-hold-clearance.service.ts a/apps/api/src/modules/governance/bank-hold-clearance.service.ts
+index 5c7805ebd..d9028e643 100644
+--- b/apps/api/src/modules/governance/bank-hold-clearance.service.ts
++++ a/apps/api/src/modules/governance/bank-hold-clearance.service.ts
+@@ -8,7 +8,7 @@ import {
+   ValidationFailedError,
+ } from "../../common/domain-error.js";
+ import type { Page } from "../../common/repository.js";
+-import { parseInput } from "../../common/zod-validation.pipe.js";
++import { toFieldIssues } from "../../common/zod-validation.pipe.js";
+ import { Database } from "../../database/database.js";
+ import {
+   AuthorisationService,
+@@ -101,9 +101,9 @@ export class BankHoldClearanceService {
+     raw: unknown,
+     { action, id, user, info }: HoldStep,
+   ): Promise<z.output<S>> {
+-    const parsed = parseInput(schema, raw);
++    const parsed = schema.safeParse(raw);
+     if (parsed.success) return parsed.data;
+-    const { issues } = parsed;
++    const issues = toFieldIssues(parsed.error);
+     if (issues.some((issue) => issue.path === "reason")) {
+       const { vendorNo } = await this.holds.getById(id);
+       await this.policy.recordRefusal(
