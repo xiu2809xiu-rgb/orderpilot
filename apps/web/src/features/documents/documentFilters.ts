@@ -30,9 +30,9 @@ const asTheyAre = (values: readonly string[]) =>
   values.map((value) => ({ value, label: value }));
 
 /**
- * The state and the type in the bar, because most looks need no more, and the
- * rest under More filters. Who stored a document is asked only where there is a
- * choice: today a person sees their own uploads alone.
+ * The state in the bar, because it says what is left to do, and the rest under
+ * More filters. Who stored a document is asked only where there is a choice:
+ * today a person sees their own uploads alone.
  */
 export function documentFilters(
   t: TFunction,
@@ -54,6 +54,7 @@ export function documentFilters(
       id: "type",
       label: t("filters.type"),
       allLabel: t("filters.allTypes"),
+      more: true,
       options: CLASSIFIED_DOCUMENT_TYPES.map((type) => ({
         value: type,
         label: t(`types.${type}`),

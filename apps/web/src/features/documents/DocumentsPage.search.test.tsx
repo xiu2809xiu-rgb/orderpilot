@@ -47,10 +47,7 @@ describe("searching the documents", () => {
     const asked = answer([confirmedPo(1)]);
     renderDocuments("/documents?page=2");
     await rowOf("PO-4500123");
-    expect(searchBox()).toHaveAttribute(
-      "placeholder",
-      "PO number, company or part",
-    );
+    expect(searchBox()).toHaveAttribute("placeholder", "PO, company or part");
     await userEvent.type(searchBox(), "PO 4500123");
     await waitFor(() => {
       expect(asked.at(-1)?.get("search")).toBe("PO 4500123");
@@ -97,10 +94,13 @@ describe("searching the documents", () => {
   });
 
   it("names the file, where the words it was searched for stand only there", async () => {
-    answer([confirmedPo(1, { name: "from Barrow in March.pdf" })]);
-    renderDocuments("/documents?search=march");
+    const name = "from Barrow in March.pdf";
+    answer([confirmedPo(1, { name })]);
+    renderDocuments();
     const row = await rowOf("PO-4500123");
-    expect(within(row).getByText("from Barrow in March.pdf")).toBeVisible();
+    expect(within(row).queryByText(name)).toBeNull();
+    await userEvent.type(searchBox(), "march");
+    expect(await within(row).findByText(name)).toBeVisible();
   });
 });
 
@@ -177,13 +177,17 @@ describe("a search that nothing matches exactly", () => {
 });
 
 describe("the filters of the documents", () => {
-  it("offers the types beside the states", async () => {
+  it("keeps the state in view, and offers the types under More filters", async () => {
     const asked = answer([confirmedPo(1)]);
     renderDocuments();
     await rowOf("PO-4500123");
+    expect(screen.getByRole("combobox", { name: "State" })).toBeVisible();
+    expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
+    await userEvent.click(moreFilters());
+    const panel = await screen.findByRole("dialog");
     await choose(
       userEvent,
-      screen.getByRole("combobox", { name: "Type" }),
+      within(panel).getByRole("combobox", { name: "Type" }),
       "Proforma invoice",
     );
     await waitFor(() => {
@@ -230,6 +234,32 @@ describe("the filters of the documents", () => {
     ).toBeNull();
   });
 
+  it.each([
+    ["Company", ["Barrow Components", "Quillon Trading"], "quil"],
+    ["PO number", ["PO-4500124", "PO-4500123"], "0123"],
+  ])(
+    "finds a %s in its list by a few letters of it",
+    async (name, values, typed) => {
+      offer(name === "Company" ? { companies: values } : { poNumbers: values });
+      answer([confirmedPo(1)]);
+      renderDocuments();
+      await rowOf("PO-4500123");
+      await userEvent.click(moreFilters());
+      const panel = await screen.findByRole("dialog");
+      const field = within(panel).getByRole("combobox", { name });
+      expect((await rowsOf(userEvent, field)).slice(1)).toEqual(values);
+      await userEvent.type(
+        screen.getByPlaceholderText(`Search ${name}`),
+        typed,
+      );
+      await waitFor(() => {
+        expect(
+          screen.getAllByRole("option").map((option) => option.textContent),
+        ).toEqual([values[1]]);
+      });
+    },
+  );
+
   it("takes every filter from the address, and says each in words", async () => {
     const asked = answer([readInvoice(1)]);
     renderDocuments(
@@ -272,13 +302,16 @@ describe("the filters of the documents", () => {
     });
   });
 
-  it("keeps a company's name of any length that the server takes", async () => {
-    const company = "Quillon ".repeat(40).slice(0, DOCUMENT_FILTER_MAX);
-    const asked = answer([confirmedPo(1)]);
-    renderDocuments(`/documents?company=${encodeURIComponent(company)}xyz`);
-    await rowOf("PO-4500123");
-    expect(asked[0]?.get("company")).toBe(company);
-  });
+  it.each(["company", "poNo"])(
+    "keeps a %s in the address of any length that the server takes",
+    async (filter) => {
+      const words = "Quillon ".repeat(40).slice(0, DOCUMENT_FILTER_MAX);
+      const asked = answer([confirmedPo(1)]);
+      renderDocuments(`/documents?${filter}=${encodeURIComponent(words)}xyz`);
+      await rowOf("PO-4500123");
+      expect(asked[0]?.get(filter)).toBe(words);
+    },
+  );
 
   it("asks who stored a document only where there is a choice", async () => {
     offer({ storedBy: ["SUPPORT", "FINANCE"] });

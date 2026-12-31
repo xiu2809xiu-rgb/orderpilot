@@ -300,6 +300,28 @@ describe("the action bar", () => {
     expect(screen.queryByRole("group", { name: "Actions" })).toBeNull();
   });
 
+  it("offers under More only what the role may take away", async () => {
+    const kept: ListAction<Row> = {
+      id: "export",
+      kind: "export",
+      permission: "settings.manage",
+    };
+    const print: ListAction<Row> = {
+      id: "print",
+      kind: "print",
+      permission: "orders.read",
+    };
+    const view = renderList({ actions: [kept, print] });
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(
+      screen.getAllByRole("menuitem").map((item) => item.textContent),
+    ).toEqual(["Print"]);
+    view.unmount();
+
+    renderList({ actions: [kept] });
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+  });
+
   it("orders the bar Edit, Void, batch, the view tools, Import and More (Export, Print) and keeps New in the head as the one primary button", async () => {
     const onRun = vi.fn();
     const mk = (

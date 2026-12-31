@@ -153,6 +153,8 @@ describe("why a search found it", () => {
     "no.:0031",
     "Ma-rch",
     "scan-0031",
+    // Two letters are the fewest that the search looks for.
+    "31",
   ])(
     "is the name of its file, when a typed word stands only there: %s",
     (typed) => {

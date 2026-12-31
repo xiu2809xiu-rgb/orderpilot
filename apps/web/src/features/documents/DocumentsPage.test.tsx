@@ -16,6 +16,7 @@ import i18n from "@/i18n";
 import { DeleteUpload } from "@/features/directions/screens/upload/DeleteUpload";
 import { apiClient } from "@/lib/api/instance";
 import { loadRecordTabs } from "@/lib/loadRecordTabs";
+import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
 import { choose } from "@/test/choose";
 import {
@@ -55,7 +56,6 @@ const SHOWN = [
   "Document date",
   "Amount",
   "Order",
-  "Uploaded",
   "Row actions",
 ];
 
@@ -94,7 +94,6 @@ describe("the Documents page", () => {
       "17 Dec 2026",
       "USD 7,862.10",
       "SO-20261202-0001",
-      "1 minute ago",
       "",
     ]);
     expect(await cellsOf("PI-7731")).toEqual([
@@ -104,7 +103,6 @@ describe("the Documents page", () => {
       "18 Dec 2026",
       "SGD 1,200.00",
       "",
-      "2 minutes ago",
       "",
     ]);
     expect(await cellsOf("synthetic order 0003.pdf")).toEqual([
@@ -114,7 +112,6 @@ describe("the Documents page", () => {
       "",
       "",
       "",
-      "3 minutes ago",
       "",
     ]);
     expect(await axeViolations(view.container)).toEqual([]);
@@ -147,24 +144,37 @@ describe("the Documents page", () => {
     const view = renderDocuments("/documents", "WAREHOUSE");
     const row = await rowOf("PO-4500123");
     expect(within(row).getByRole("img", { name: "Hidden" })).toBeVisible();
-    expect(
+    await userEvent.click(
       within(row).getByRole("button", { name: "Why is this hidden?" }),
-    ).toBeVisible();
+    );
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Prices are hidden unless your role works with pricing.",
+    );
     expect(await axeViolations(view.container)).toEqual([]);
   });
 
-  it("shows the file, its kind and who stored it once a person asks for them under Columns", async () => {
+  it("shows when it came in, the file, its kind and who stored it once a person asks for them under Columns", async () => {
     answer([confirmedPo(1)]);
     renderDocuments();
     await rowOf("PO-4500123");
     expect(headings()).toEqual(SHOWN);
     await userEvent.click(screen.getByRole("button", { name: "Columns" }));
-    for (const name of ["PO number", "File", "Kind", "Size", "Stored by"]) {
+    // What a document goes by cannot be taken away.
+    expect(screen.queryByRole("checkbox", { name: "Document" })).toBeNull();
+    for (const name of [
+      "Uploaded",
+      "PO number",
+      "File",
+      "Kind",
+      "Size",
+      "Stored by",
+    ]) {
       await userEvent.click(screen.getByRole("checkbox", { name }));
     }
     await userEvent.keyboard("{Escape}");
     const cells = within(await rowOf("SO-20261202-0001")).getAllByRole("cell");
-    expect(cells.slice(7, 12).map((cell) => cell.textContent)).toEqual([
+    expect(cells.slice(6, 12).map((cell) => cell.textContent)).toEqual([
+      "1 minute ago",
       "PO-4500123",
       FILE,
       "PDF",
@@ -237,18 +247,21 @@ describe("the Documents page", () => {
   });
 
   it("gives no link and no row menu where the session cannot open the review page", async () => {
-    answer([documentRow(1)]);
+    answer([confirmedPo(1, { orderNo: null })]);
     const { unmount } = renderDocuments("/documents", "WAREHOUSE");
-    expect(await screen.findByText("synthetic order 0001.pdf")).toBeVisible();
-    expect(screen.queryByRole("link", { name: /synthetic order/ })).toBeNull();
+    expect(await screen.findByText("PO-4500123")).toHaveAttribute(
+      "title",
+      FILE,
+    );
+    expect(screen.queryByRole("link", { name: "PO-4500123" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Actions for/ })).toBeNull();
     unmount();
 
     // A password sign-in on a production build has no upload page either.
     vi.stubEnv("DEV", false);
     renderDocuments("/documents", passwordSessionFor("SUPPORT"));
-    expect(await screen.findByText("synthetic order 0001.pdf")).toBeVisible();
-    expect(screen.queryByRole("link", { name: /synthetic order/ })).toBeNull();
+    expect(await screen.findByText("PO-4500123")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "PO-4500123" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Actions for/ })).toBeNull();
   });
 
@@ -349,6 +362,22 @@ describe("the Documents page", () => {
       within(alert).getByRole("button", { name: "Try again" }),
     );
     expect(await screen.findByText("synthetic order 0001.pdf")).toBeVisible();
+  });
+
+  it("asks for the list and for the filters' choices again at every visit, however short the way was", async () => {
+    const asked = answer([documentRow(1)]);
+    const offered = offer();
+    signIn("SUPPORT");
+    // As the app keeps an answer: for half a minute, unless a page says otherwise.
+    const client = createQueryClient();
+    const first = render(documentsAt("/documents", client));
+    await screen.findByText(FILE);
+    first.unmount();
+    render(documentsAt("/documents", client));
+    await screen.findByText(FILE);
+    await waitFor(() => {
+      expect([asked.length, offered.length]).toEqual([2, 2]);
+    });
   });
 
   it("says permission denied when the server refuses the role", async () => {

@@ -111,20 +111,23 @@ export function documentPage(
   return { data: rows, meta: { page: 1, pageSize: 25, total, close } };
 }
 
-/** Answers what the filters can offer. A test that says nothing offers nothing. */
-export function offer(choices: Partial<DocumentChoices> = {}) {
+/** Answers what the filters can offer, and keeps the questions. A test that says nothing offers nothing. */
+export function offer(choices: Partial<DocumentChoices> = {}): Request[] {
+  const asked: Request[] = [];
   server.use(
-    http.get(CHOICES, () =>
-      HttpResponse.json({
+    http.get(CHOICES, ({ request }) => {
+      asked.push(request);
+      return HttpResponse.json({
         data: {
           companies: [],
           poNumbers: [],
           storedBy: ["SUPPORT"],
           ...choices,
         } satisfies DocumentChoices,
-      }),
-    ),
+      });
+    }),
   );
+  return asked;
 }
 
 /** Answers every question for the list with these rows, and keeps the questions. */

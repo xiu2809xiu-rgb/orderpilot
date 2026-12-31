@@ -1,9 +1,9 @@
 {
   "title": "Documents",
-  "description": "Your own uploads. Only you see them.",
+  "description": "Your own uploads, newest first. Only you see them.",
   "menu": { "documents": "Documents" },
   "caption": "Your documents",
-  "searchPlaceholder": "PO number, company or part",
+  "searchPlaceholder": "PO, company or part",
   "columns": {
     "name": "Document",
     "company": "Company",

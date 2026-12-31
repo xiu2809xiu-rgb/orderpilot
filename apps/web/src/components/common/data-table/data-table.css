@@ -288,6 +288,21 @@
   }
 }
 
+/* ---- What stands in place of the rows: nothing found, an error ----
+   On a phone the columns are wider than the screen, and so is a cell across all
+   of them. The words are as wide as what is in view, and stay there when the
+   table is scrolled sideways, so none of them is cut. */
+.dt > .sr-region {
+  container-type: inline-size;
+}
+
+.dt-state {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  padding: var(--space-3);
+}
+
 /* ---- The foot: what is shown, the page size and the pages ---- */
 .dt-foot {
   display: flex;

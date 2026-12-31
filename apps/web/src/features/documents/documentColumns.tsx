@@ -31,11 +31,17 @@ const TITLE_BLOCKS = [
   "h-6 w-18 rounded-(--radius-pill) md:hidden",
 ];
 
+/** A column that says the same on the page and in an export. */
+const asShown = (value: (row: DocumentListRow) => string | null) => ({
+  cell: value,
+  exportValue: value,
+});
+
 /**
- * Seven columns that tell one document from the next, the title, the company and
- * the state first, because those three are what a phone shows of a row. What is
- * asked for now and then (the PO number apart, the file and who stored it) waits
- * behind Columns.
+ * Six columns that tell one document from the next, the title, the company and
+ * the state first, because those three are what a phone shows of a row. They fit
+ * a laptop 1366 px wide. What is asked for now and then (when it came in, the PO
+ * number apart, the file and who stored it) waits behind Columns.
  */
 export function documentColumns(
   t: TFunction,
@@ -96,12 +102,12 @@ export function documentColumns(
       kind: "date",
       cell: (row) => <RelativeTime value={row.createdAt} />,
       exportValue: (row) => singaporeDate(new Date(row.createdAt)),
+      defaultHidden: true,
     },
     {
       id: "poNo",
       header: t("columns.poNo"),
-      cell: (row) => row.poNo,
-      exportValue: (row) => row.poNo,
+      ...asShown((row) => row.poNo),
       defaultHidden: true,
     },
     {
@@ -118,23 +124,20 @@ export function documentColumns(
     {
       id: "kind",
       header: t("columns.kind"),
-      cell: (row) => t(`kinds.${row.kind ?? "unknown"}`),
-      exportValue: (row) => t(`kinds.${row.kind ?? "unknown"}`),
+      ...asShown((row) => t(`kinds.${row.kind ?? "unknown"}`)),
       defaultHidden: true,
     },
     {
       id: "size",
       header: t("columns.size"),
       kind: "number",
-      cell: (row) => sizeText(t, row.byteSize),
-      exportValue: (row) => sizeText(t, row.byteSize),
+      ...asShown((row) => sizeText(t, row.byteSize)),
       defaultHidden: true,
     },
     {
       id: "storedBy",
       header: t("columns.storedBy"),
-      cell: (row) => row.storedBy && t(`common:roles.${row.storedBy}`),
-      exportValue: (row) => row.storedBy && t(`common:roles.${row.storedBy}`),
+      ...asShown((row) => row.storedBy && t(`common:roles.${row.storedBy}`)),
       defaultHidden: true,
     },
   ];

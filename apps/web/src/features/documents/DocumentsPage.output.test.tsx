@@ -72,11 +72,7 @@ const item = (name: string) => screen.getByRole("menuitem", { name });
 describe("taking the documents away", () => {
   it("exports what the search and the filters find, 200 at a time, in the words of the page", async () => {
     const { made, names } = watchFiles();
-    const createdAt = "2026-12-30T17:00:00.000Z";
-    const asked = answer([
-      confirmedPo(1, { createdAt }),
-      readInvoice(2, { createdAt }),
-    ]);
+    const asked = answer([confirmedPo(1), readInvoice(2)]);
     renderDocuments("/documents?search=4500&state=needs_review&page=2");
     await rowOf("PO-4500123");
     await openMore();
@@ -96,9 +92,9 @@ describe("taking the documents away", () => {
     });
     const file = must(made.mock.calls[0])[0] as Blob;
     expect((await file.text()).replace(/^\uFEFF/, "").split("\r\n")).toEqual([
-      "Document,Company,State,Document date,Amount,Order,Uploaded",
-      '"PO-4500123, Customer PO",C-0036 Quillon Trading,Confirmed,2026-12-17,"USD 7,862.10",SO-20261202-0001,2026-12-31',
-      '"PI-7731, Proforma invoice for PO 4500124",Barrow Components,"Needs review, read by AI",2026-12-18,"SGD 1,200.00",,2026-12-31',
+      "Document,Company,State,Document date,Amount,Order",
+      '"PO-4500123, Customer PO",C-0036 Quillon Trading,Confirmed,2026-12-17,"USD 7,862.10",SO-20261202-0001',
+      '"PI-7731, Proforma invoice for PO 4500124",Barrow Components,"Needs review, read by AI",2026-12-18,"SGD 1,200.00",',
     ]);
   });
 
