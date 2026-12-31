@@ -26425,7 +26425,7 @@
             }
           }
         },
-        "summary": "Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload",
+        "summary": "Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing that the filters let through holds what was typed, it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload",
         "tags": ["Documents"]
       }
     },

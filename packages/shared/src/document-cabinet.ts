@@ -89,8 +89,9 @@ export const documentListSchema = z.object({
   data: z.array(documentListRowSchema),
   meta: pageMetaSchema.extend({
     /**
-     * True when no document holds what was typed and these only come close to
-     * it. The page has to say so: a PO number that is one digit off is another PO.
+     * True when nothing that the filters let through holds what was typed, and
+     * these only come close to it. The page has to say so: a PO number that is
+     * one digit off is another PO.
      */
     close: z.boolean(),
   }),

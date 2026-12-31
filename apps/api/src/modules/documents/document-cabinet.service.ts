@@ -25,7 +25,7 @@ import type { FoundParts } from "./domain/found-parts.js";
 /** A page of the cabinet, and how the search came to it. */
 interface Found extends CabinetPage {
   readonly parts: FoundParts;
-  /** True when no document holds what was typed and these only come close. */
+  /** True when nothing that the filters let through holds what was typed, and these only come close. */
   readonly close: boolean;
 }
 
@@ -89,8 +89,8 @@ export class DocumentCabinetService {
 
   /**
    * What holds what was typed, in one piece and then word by word, and only when
-   * nothing does, what comes close to it (ADR 0130). The total decides, so every
-   * page of a search is found in the same way.
+   * nothing does, what comes close to it (ADR 0130). All of it within the
+   * filters. The total decides, so every page of a search is found in the same way.
    */
   private async find(
     filter: CabinetFilter,

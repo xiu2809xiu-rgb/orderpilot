@@ -212,9 +212,9 @@ describe("the document cabinet's statements", () => {
     });
 
     it("are none when no term is long enough to mean a number", async () => {
-      const id = await file({ name: "single letters", parts }, newScope());
-      const terms = wordsOf("c d");
-      expect(terms.map((term) => term.key)).toEqual([null, null]);
+      const id = await file({ name: "marks alone", parts }, newScope());
+      const terms = wordsOf("--");
+      expect(terms.map((term) => term.key)).toEqual([null]);
       const close = t.app.get(DocumentCloseRepository);
       const cabinet = t.app.get(DocumentCabinetRepository);
       expect(await close.partsCloseTo([id], terms)).toEqual(new Map());

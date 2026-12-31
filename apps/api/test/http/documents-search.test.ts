@@ -5,6 +5,7 @@ import {
   documentPath,
   errorEnvelopeSchema,
   ROLES,
+  type Role,
 } from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -94,7 +95,7 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
   let t: TestApp;
   let me: Visitor;
 
-  const accountOf = async (role: "LOGISTICS") =>
+  const accountOf = async (role: Role) =>
     prismaOf(t).user.findFirstOrThrow({
       where: { email: await emailForRole(role) },
     });
@@ -102,7 +103,7 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
   /** A new visitor with these documents, the first one the newest. */
   async function visitorWith(
     documents: readonly CabinetDocument[],
-    role: "SUPPORT" | "WAREHOUSE" = "SUPPORT",
+    role: Role = "SUPPORT",
   ): Promise<Visitor> {
     const visitor = await visitorOf(t, role);
     for (const [at, document] of documents.entries()) {
@@ -195,8 +196,14 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
   describe("what holds what was typed", () => {
     it.each<[string, string, readonly string[]]>([
       ["a file name", "december", ["december.pdf"]],
+      [
+        "a file name with a mark that it does not have",
+        "Decem-ber",
+        ["december.pdf"],
+      ],
       ["a company", "Quillon Trading Pte", ["scan_0031.pdf", "proforma.pdf"]],
       ["a customer number", "c-0036", ["scan_0031.pdf"]],
+      ["a customer number without its mark", "C0036", ["scan_0031.pdf"]],
       [
         "a PO number, on the PI that quotes it too",
         "4500123",
@@ -214,6 +221,7 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
         ["scan-0031.pdf"],
       ],
       ["an order", "so-20261202-0001", ["scan_0031.pdf"]],
+      ["an order without its marks", "SO202612020001", ["scan_0031.pdf"]],
       ["the word for a type", "packing list", ["scan-0031.pdf"]],
       ["a part number", "HX-MS-310", ["scan_0031.pdf"]],
       [
@@ -247,11 +255,25 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
         ["december.pdf"],
       ],
       ["by the short name of a type", "PI 4500123", ["proforma.pdf"]],
+      ["by the same with dots", "P.I. 4500123", ["proforma.pdf"]],
+      ["by the short name of several", "PLs Barrow", ["scan-0031.pdf"]],
+      ["with an apostrophe", "Quillon's PI", ["proforma.pdf"]],
       [
         "by the word before a number",
         "PO number 4500123",
         ["scan_0031.pdf", "proforma.pdf"],
       ],
+      [
+        "by that word with dots",
+        "P.O. 4500123",
+        ["scan_0031.pdf", "proforma.pdf"],
+      ],
+      [
+        "by the same with no blank before the number",
+        "PO No.4500123",
+        ["scan_0031.pdf", "proforma.pdf"],
+      ],
+      ["by the word order, for a PO", "Quillon orders", ["scan_0031.pdf"]],
       ["by a type nobody reads fields of", "air waybill", ["618-55512345.pdf"]],
     ])("finds the words %s", async (_, typed, names) => {
       const page = await search(typed);
@@ -273,6 +295,28 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
       expect((await search("pi")).names).toEqual(["proforma.pdf"]);
       expect((await search("ship")).names).toEqual(["shipping costs.pdf"]);
       expect((await search("mk")).meta.total).toBe(0);
+    });
+
+    it("takes two letters of a customer number only where it begins", async () => {
+      const visitor = await visitorWith([
+        {
+          fileName: "own.pdf",
+          type: "CUSTOMER_PO",
+          fields: { customerNumber: "SGX-0036" },
+          confirmed: true,
+        },
+      ]);
+      expect((await search("sg", visitor)).names).toEqual(["own.pdf"]);
+      expect((await search("gx", visitor)).meta.total).toBe(0);
+    });
+
+    it("does not find everything by a single character with a mark beside it", async () => {
+      for (const typed of ["q.", "#5"]) {
+        expect((await search(typed)).meta, typed).toMatchObject({
+          total: 0,
+          close: false,
+        });
+      }
     });
 
     it("knows where a word begins, whatever mark stands before it", async () => {
@@ -562,18 +606,23 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
   });
 
   describe("what a row may say", () => {
-    it("tells a role that never sees prices everything but the amount, on the bytes of the answer", async () => {
-      const warehouse = await visitorWith(CABINET.slice(0, 1), "WAREHOUSE");
-      const page = await search("4500123", warehouse);
-      expect(page.data[0]).toMatchObject({
-        company: QUILLON,
-        poNo: "PO-4500123",
-        amount: { masked: true, value: null },
-        currency: "USD",
-      });
-      expect(page.raw).not.toMatch(/12,?500/);
-      expect((await search("4500123")).data[0]?.amount?.value).toBe("12500.00");
-    });
+    it.each<Role>(["WAREHOUSE", "LOGISTICS"])(
+      "tells a role that never sees prices everything but the amount, on the bytes of the answer: %s",
+      async (role) => {
+        const visitor = await visitorWith(CABINET.slice(0, 1), role);
+        const page = await search("4500123", visitor);
+        expect(page.data[0]).toMatchObject({
+          company: QUILLON,
+          poNo: "PO-4500123",
+          amount: { masked: true, value: null },
+          currency: "USD",
+        });
+        expect(page.raw).not.toMatch(/12,?500/);
+        expect((await search("4500123")).data[0]?.amount?.value).toBe(
+          "12500.00",
+        );
+      },
+    );
 
     it("never says a scope, a key, a hash, a storage key or anybody's id", async () => {
       const page = await search("quillon");

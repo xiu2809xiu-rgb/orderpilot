@@ -22,7 +22,8 @@ const CLOSEST_MAX = 500;
 /**
  * What comes close to a search that found nothing (P-92 step 2, ADR 0130), by
  * the trigrams that pg_trgm cuts a word into. Prisma has no words for them, so
- * these two statements are written by hand. The scope is in both.
+ * these two statements are written by hand. Documents are looked for in one
+ * scope, and part numbers only in the documents that were found there.
  */
 @Injectable()
 export class DocumentCloseRepository {
@@ -75,7 +76,7 @@ export class DocumentCloseRepository {
 }
 
 /**
- * Every way in which a filing can come close to one term, a statement each, so
+ * Every way in which a filing can come close to one term, a SELECT each, so
  * that each can use an index of its own. Each says how close, where 1 is just
  * close enough. `%>` and `%` are the operators that the trigram indexes answer.
  * They go by limits of pg_trgm's own, 0.6 and 0.3, which let through all that

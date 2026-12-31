@@ -13,7 +13,7 @@ import type {
 } from "@orderpilot/shared";
 import type { ScopeActor } from "./domain/document-scope.js";
 
-/** What a list row is made of: six columns of the document and what is filed about it, no content. */
+/** What a list row is made of: a few columns of the document and what is filed about it, no content. */
 export interface DocumentListRecord {
   readonly id: string;
   readonly fileName: string;

@@ -66,7 +66,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload
+ * @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing that the filters let through holds what was typed, it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload
  */
 export const documentsList = (
     params?: DocumentsListParams,
@@ -113,7 +113,7 @@ export type DocumentsListQueryResult = NonNullable<Awaited<ReturnType<typeof doc
 export type DocumentsListQueryError = ErrorType<unknown>
 
 
-/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
+/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing that the filters let through holds what was typed, it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
 export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
  params: undefined |  DocumentsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -124,7 +124,7 @@ export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
+/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing that the filters let through holds what was typed, it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
 export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
  params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -135,12 +135,12 @@ export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
+/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing that the filters let through holds what was typed, it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
 export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
  params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
+/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing that the filters let through holds what was typed, it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
 export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
  params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>>, }
  , queryClient?: QueryClient

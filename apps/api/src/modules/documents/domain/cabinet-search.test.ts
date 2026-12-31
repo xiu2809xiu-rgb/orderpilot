@@ -2,16 +2,20 @@ import type { ClassifiedDocumentType } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { searchWays, type CabinetTerm } from "./cabinet-search.js";
 
-const term = (
-  text: string,
-  over: Partial<Omit<CabinetTerm, "texts">> = {},
-): CabinetTerm => ({
-  texts: [text],
-  key: text.replace(/[^\p{L}\p{N}]/gu, ""),
-  type: null,
-  atStart: false,
-  ...over,
-});
+/** A term as it is made of what was typed: with its letters and digits alone as another way to write it. */
+const term = (text: string, over: Partial<CabinetTerm> = {}): CabinetTerm => {
+  const key = text.replace(/[^\p{L}\p{N}]/gu, "");
+  return {
+    texts: key === text ? [text] : [text, key],
+    key,
+    type: null,
+    atStart: false,
+    ...over,
+  };
+};
+
+/** What has less than two letters or digits in it is looked for as it was typed, and is no number. */
+const marks = (typed: string) => term(typed, { texts: [typed], key: null });
 
 /** The words a way looks for, as they were typed. */
 const words = (typed: string) =>
@@ -39,14 +43,27 @@ describe("the ways to look for what was typed", () => {
   });
 
   it("splits a number from the marks people put before it", () => {
-    for (const typed of ["PO#4500123", "PO: 4500123", "po, 4500123"]) {
+    for (const typed of [
+      "PO#4500123",
+      "PO: 4500123",
+      "po, 4500123",
+      "PO.4500123",
+      "PO No.4500123",
+      "P.O.4500123",
+    ]) {
       expect(words(typed), typed).toEqual(["po", "4500123"]);
     }
+    expect(words("USB3.2 rev B.1")).toEqual(["usb3.2", "rev", "b", "1"]);
   });
 
   it("drops the marks around a word and keeps those inside it", () => {
     expect(words('"HX-MK-750B" (Quillon).')).toEqual(["hx-mk-750b", "quillon"]);
     expect(searchWays("(7731)")).toEqual([[term("(7731)")], [term("7731")]]);
+  });
+
+  it("takes the word before an apostrophe and an s", () => {
+    expect(words("Quillon's PO")).toEqual(["quillon", "po"]);
+    expect(words("PO\u2019s of Quillon\u2019s")).toEqual(["po", "quillon"]);
   });
 
   it("leaves out little words that say nothing about a document", () => {
@@ -78,7 +95,16 @@ describe("the ways to look for what was typed", () => {
   });
 
   it("has a way even for marks alone, which hold no word and no number", () => {
-    expect(searchWays("--")).toEqual([[term("--", { key: null })]]);
+    expect(searchWays("--")).toEqual([[marks("--")]]);
+  });
+
+  it("never looks for single characters alone, because they are in nearly every document", () => {
+    for (const typed of ["q.", "#5", "(b)"]) {
+      expect(searchWays(typed), typed).toEqual([[marks(typed)]]);
+    }
+    expect(searchWays("5 3")).toEqual([[term("5 3")]]);
+    // Beside a word one still counts: a document has to hold all that was typed.
+    expect(words("Quillon 5")).toEqual(["quillon", "5"]);
   });
 });
 
@@ -93,9 +119,39 @@ describe("one thing to look for", () => {
     ]);
   });
 
+  it.each<[string, string, readonly string[]]>([
+    [
+      "an order, whose number has a day in it",
+      "SO202612020001",
+      ["so202612020001", "so-202612020001", "so-20261202-0001"],
+    ],
+    [
+      "the beginning of such a number",
+      "so2026120200",
+      ["so2026120200", "so-2026120200", "so-20261202-00"],
+    ],
+    ["a day alone", "SO20261202", ["so20261202", "so-20261202"]],
+    ["a customer", "c0036", ["c0036", "c-0036"]],
+    [
+      "an order with a blank in its number",
+      "SO 0078",
+      ["so 0078", "so0078", "so-0078"],
+    ],
+    ["one that has its marks", "SO-0078", ["so-0078", "so0078"]],
+    ["one with no letters before it", "202612020001", ["202612020001"]],
+    ["one with letters after it too", "HX750B", ["hx750b"]],
+    ["a name and a year", "Quillon 2026", ["quillon 2026", "quillon2026"]],
+  ])(
+    "looks for a number with the marks that were left out: %s",
+    (_, typed, texts) => {
+      expect(searchWays(typed)[0]?.[0]?.texts).toEqual(texts);
+    },
+  );
+
   it("counts two letters only where a word or a number begins", () => {
     expect(searchWays("HP")[0]?.[0]?.atStart).toBe(true);
     expect(searchWays("b/l")[0]?.[0]?.atStart).toBe(true);
+    expect(searchWays("p.o.")[0]?.[0]?.atStart).toBe(true);
     // Two digits are how a number ends, and two Chinese characters are a name.
     for (const typed of ["23", "h2", "hpx", "华为"]) {
       expect(searchWays(typed)[0]?.[0]?.atStart, typed).toBe(false);
@@ -108,21 +164,49 @@ describe("one thing to look for", () => {
   });
 });
 
-describe("what Spectra's staff call a type", () => {
+describe("an abbreviation with a mark after each letter", () => {
+  it.each<[string, string, string]>([
+    ["P.O.", "po", "p.o"],
+    ["P.O", "po", "p.o"],
+    ["(A.W.B.)", "awb", "a.w.b"],
+    ["P/O", "po", "p/o"],
+    ["B/Ls", "bls", "b/ls"],
+  ])("%s is the word without them, and as it was typed", (typed, text, own) => {
+    const ways = searchWays(typed);
+    expect(ways).toHaveLength(1);
+    expect(ways[0]?.map((one) => one.texts)).toEqual([[text, own]]);
+    expect(ways[0]?.[0]?.key).toBe(text);
+  });
+
+  it("is one word among others, and the marks inside a name or a number are not its marks", () => {
+    expect(words("P.O. 4500123")).toEqual(["po", "4500123"]);
+    expect(words("P.O. No. 4500123")).toEqual(["po", "4500123"]);
+    expect(words("Trading S.K.")).toEqual(["trading", "sk"]);
+    expect(words("Pte.Ltd bc/2026/77")).toEqual(["pte.ltd", "bc/2026/77"]);
+  });
+});
+
+describe("what people call a type", () => {
   it.each<[string, ClassifiedDocumentType]>([
     ["purchase order", "CUSTOMER_PO"],
     ["Purchase Orders", "CUSTOMER_PO"],
+    ["orders", "CUSTOMER_PO"],
     ["POs", "CUSTOMER_PO"],
     ["PI", "PROFORMA_INVOICE"],
     ["PIs", "PROFORMA_INVOICE"],
+    ["P.I.", "PROFORMA_INVOICE"],
     ["commercial invoice", "SALES_INVOICE"],
     ["tax invoices", "SALES_INVOICE"],
     ["PL", "PACKING_LIST"],
+    ["PLs", "PACKING_LIST"],
     ["air waybill", "AWB"],
     ["airway bill", "AWB"],
+    ["airwaybill", "AWB"],
     ["waybills", "AWB"],
     ["BL", "BILL_OF_LADING"],
+    ["BLs", "BILL_OF_LADING"],
     ["B/L", "BILL_OF_LADING"],
+    ["B/Ls", "BILL_OF_LADING"],
     ["BOL", "BILL_OF_LADING"],
   ])("%s is one thing to look for, and a %s", (typed, type) => {
     expect(types(typed)).toEqual([type]);
@@ -151,6 +235,11 @@ describe("what Spectra's staff call a type", () => {
   });
 
   it("never reads a type into all that was typed in one piece", () => {
-    expect(searchWays("PI 7731")[0]).toEqual([term("pi 7731")]);
+    expect(searchWays("PI 7731")[0]?.map((one) => one.type)).toEqual([null]);
+    expect(searchWays("commercial invoice 7731")[0]).toEqual([
+      term("commercial invoice 7731", {
+        key: "commercialinvoice7731",
+      }),
+    ]);
   });
 });

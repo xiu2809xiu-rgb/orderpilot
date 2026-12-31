@@ -80,8 +80,9 @@ const ALPHABET = new Intl.Collator("en", { numeric: true });
 /**
  * The reads of the document cabinet (P-92 step 2, ADR 0130): a scope's
  * documents with what is filed about them, narrowed by filters and by what was
- * typed. The scope is in every statement, so nothing here can reach another
- * person's document. It writes nothing: DocumentFilingRepository does.
+ * typed. Every statement that looks for documents has the scope in it, and part
+ * numbers are read only of the documents that were found, so nothing here can
+ * reach another person's. It writes nothing: DocumentFilingRepository does.
  */
 @Injectable()
 export class DocumentCabinetRepository {
@@ -246,12 +247,7 @@ function holding(term: CabinetTerm): Prisma.DocumentFilingWhereInput {
   return {
     OR: [
       ...labelHolding(term).map((searchText) => ({ searchText })),
-      {
-        customerNo: {
-          contains: likeLiteral(term.texts[0]),
-          mode: "insensitive",
-        },
-      },
+      ...customerHolding(term).map((customerNo) => ({ customerNo })),
       ...(number === null
         ? []
         : [
@@ -274,6 +270,20 @@ function labelHolding({
     { startsWith: text },
     ...BEFORE_A_WORD.map((mark) => ({ contains: likeLiteral(mark) + text })),
   ]);
+}
+
+/** The customer number is filed as Business Central writes it, and it is no label. */
+function customerHolding({
+  texts,
+  atStart,
+}: CabinetTerm): readonly Prisma.StringNullableFilter[] {
+  return texts
+    .map(likeLiteral)
+    .map((text) =>
+      atStart
+        ? { startsWith: text, mode: "insensitive" }
+        : { contains: text, mode: "insensitive" },
+    );
 }
 
 /** A key holds letters and digits only, so LIKE reads it as it is. */
