@@ -1,78 +1,127 @@
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { COOKIES, DOCUMENT_HEADERS, HEADERS } from "@orderpilot/shared";
+import type { Locator, Page } from "@playwright/test";
 import {
-  apiUrl,
   checkPage,
+  demoPaper,
   expect,
+  expectNoAxeFaults,
   expectRefused,
+  packingListSheet,
+  putInCabinet,
   signInAs,
   test,
 } from "../src/index.js";
-import { ORIGIN } from "../src/env.js";
 
-// #524 (ADR 0094): the Documents page lists a person's own uploads, and only
-// theirs. The upload is sent from a fresh sign-in, so it counts against that
-// sign-in's own limit and never the stored Support session's 10 an hour that
-// the other document specs share.
+// The Documents page lists a person's own uploads and only theirs (#524, ADR
+// 0094), and finds one by what is on it (#230, ADR 0130). Every file is sent
+// from a fresh sign-in, so it counts against that sign-in's own limit and never
+// the stored Support session's 10 an hour that the other document specs share.
 
-const DEMO_PDF = path.resolve(
-  import.meta.dirname,
-  "../../web/public/demo-documents/po-boxed-so-0102.pdf",
-);
+/** A document in the list. It goes by its number once it was read, and the name of its file stays the tooltip. */
+const documentOf = (page: Page, file: string) =>
+  page.getByRole("main").getByTitle(file, { exact: true });
+
+const searchOf = (page: Page) =>
+  page.getByRole("searchbox", { name: "Search", exact: true });
 
 test("a Support visitor finds their own upload on the Documents page, opens its review page, and the next visitor does not see it", async ({
   page,
 }) => {
   test.setTimeout(120_000);
   const name = `end to end documents ${randomUUID()}.pdf`;
-  const original = await readFile(DEMO_PDF);
-  // A comment after the end marker makes the file one the server has not seen.
-  const body = Buffer.concat([
-    original,
-    Buffer.from(`\n% end-to-end documents page ${randomUUID()}\n`),
-  ]);
   await signInAs(page, "SUPPORT", { fresh: true });
-  const cookies = await page.context().cookies();
-  const csrf = cookies.find(({ name: n }) => n === COOKIES.csrf)?.value;
-  expect(csrf, "the sign-in sets the CSRF cookie").toBeTruthy();
-  const sent = await page.request.post(apiUrl("/documents"), {
-    data: body,
-    headers: {
-      Origin: ORIGIN,
-      [HEADERS.csrf]: csrf ?? "",
-      "Content-Type": "application/pdf",
-      [DOCUMENT_HEADERS.fileName]: encodeURIComponent(name),
-      [DOCUMENT_HEADERS.syntheticAttested]: "true",
-    },
-  });
-  expect(sent.status()).toBe(202);
+  const id = await putInCabinet(
+    page,
+    await demoPaper("po-boxed-so-0102.pdf", name),
+  );
 
   await page.goto("/documents");
-  const link = page.getByRole("link", { name, exact: true });
-  await expect(link).toBeVisible();
-  const row = page.getByRole("row").filter({ has: link });
-  await expect(row.getByText("PDF", { exact: true })).toBeVisible();
-  // Reading may still be running, so the state is any of the six words.
-  await expect(
-    row.getByText(
-      /^(Uploaded|Reading|Needs review|Confirmed|Unsupported|Failed)$/,
-    ),
-  ).toBeVisible();
+  const upload = documentOf(page, name);
+  await expect(upload).toHaveText("PO-IN-4807");
+  const row = page.getByRole("row").filter({ has: upload });
+  await expect(row).toContainText("Customer PO");
+  await expect(row).toContainText("Vellamar Network Stores");
+  await expect(row.getByText("Needs review", { exact: true })).toBeVisible();
+  await expect(row.getByText("Read by AI", { exact: true })).toBeVisible();
+  await expect(row.getByText("USD 7,862.10", { exact: true })).toBeVisible();
   await checkPage(page);
 
-  await link.click();
-  await page.waitForURL((url) => {
-    return url.pathname === "/upload" && url.searchParams.has("document");
-  });
+  await upload.click();
+  await expect(page).toHaveURL(`/upload?document=${id}`);
 
   // The next visitor of the same role has a sign-in of their own.
   await signInAs(page, "SUPPORT", { fresh: true });
   await page.goto("/documents");
   await expect(page.getByText("No documents yet")).toBeVisible();
-  await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0);
+  await expect(upload).toHaveCount(0);
   await checkPage(page);
+});
+
+test("a document is found by its PO number, its company or a part number, and what only comes close is said to be that", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const order = documentOf(page, "scan 0115.pdf");
+  const packed = documentOf(page, "packing list.csv");
+  const close = page.getByText("No exact match. These come close.");
+  /** Types a search, and expects one of the two papers and not the other. */
+  const find = async (words: string, found: Locator, other: Locator) => {
+    await searchOf(page).fill(words);
+    await expect(other).toHaveCount(0);
+    await expect(found).toBeVisible();
+  };
+
+  await signInAs(page, "SUPPORT", { fresh: true });
+  await page.goto("/documents");
+  await expect(page.getByText("No documents yet")).toBeVisible();
+
+  await test.step("the open list fills by itself", async () => {
+    await putInCabinet(
+      page,
+      await demoPaper("po-table-so-0115.pdf", "scan 0115.pdf"),
+    );
+    await putInCabinet(page, packingListSheet(), "PACKING_LIST");
+    await expect(order).toHaveText("PO-BD-4898");
+    await expect(packed).toHaveText(/^PL-/);
+  });
+
+  await test.step("by the number, the company or a part, as a person says them", async () => {
+    await find("po 4898", order, packed);
+    await find("4501", packed, order);
+    await find("meghora", order, packed);
+    await find("syn b2", packed, order);
+    await expect(
+      page.getByRole("row").filter({ has: packed }).getByText("Part SYN-B2"),
+    ).toBeVisible();
+    await expect(close).toHaveCount(0);
+  });
+
+  await test.step("a number with one digit wrong only comes close", async () => {
+    await find("PO-BD-4899", order, packed);
+    await expect(close).toBeVisible();
+    await checkPage(page);
+  });
+
+  await test.step("a number that nothing resembles finds nothing", async () => {
+    await searchOf(page).fill("XQ-77310055");
+    await expect(page.getByText("No results match")).toBeVisible();
+    await expect(order.or(packed)).toHaveCount(0);
+    await expect(close).toHaveCount(0);
+  });
+
+  await test.step("by a company of those on the papers, under More filters", async () => {
+    await searchOf(page).fill("");
+    await expect(order.or(packed)).toHaveCount(2);
+    await page.getByRole("button", { name: /^More filters/ }).click();
+    const more = page.getByRole("dialog");
+    await more.getByRole("combobox", { name: "Company" }).click();
+    await page
+      .getByRole("option", { name: "Meghora Distribution Ltd" })
+      .click();
+    await expect(packed).toHaveCount(0);
+    await expect(order).toBeVisible();
+    await expectNoAxeFaults(page, '[role="dialog"]');
+  });
 });
 
 test("the system admin is refused the page and the list", async ({ page }) => {
@@ -83,4 +132,5 @@ test("the system admin is refused the page and the list", async ({ page }) => {
   ).toBeVisible();
   await checkPage(page);
   await expectRefused("SYSTEM_ADMIN", "GET", "/documents");
+  await expectRefused("SYSTEM_ADMIN", "GET", "/documents/filters");
 });

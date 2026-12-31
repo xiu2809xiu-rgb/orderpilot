@@ -87,7 +87,7 @@ for (const { size, use } of [
       await expect(
         dialog
           .getByRole("list", { name: "Conversation with Spark" })
-          .getByText("Spark looked at no record for this answer."),
+          .getByText("Spark searched, and opened no record for this answer."),
       ).toBeVisible();
       await page.mouse.move(1, 1);
       await picture(`spark-neither-${size}`);
