@@ -208,12 +208,23 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
         ["december.pdf", "scan-0031.pdf"],
       ],
       ["the number of a document", "7731", ["proforma.pdf"]],
+      [
+        "the number of a document without its marks",
+        "pk5512",
+        ["scan-0031.pdf"],
+      ],
       ["an order", "so-20261202-0001", ["scan_0031.pdf"]],
       ["the word for a type", "packing list", ["scan-0031.pdf"]],
       ["a part number", "HX-MS-310", ["scan_0031.pdf"]],
       [
         "a part number without its marks, and only the start of it",
         "hxmk75",
+        ["scan_0031.pdf", "proforma.pdf"],
+      ],
+      ["the end of a part number", "750b", ["scan_0031.pdf", "proforma.pdf"]],
+      [
+        "the two letters that a part number begins with",
+        "hx",
         ["scan_0031.pdf", "proforma.pdf"],
       ],
     ])("finds a document by %s", async (_, typed, names) => {
@@ -258,9 +269,29 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
       ]);
     });
 
-    it("takes two letters only where a word begins: PI is no part of shipping", async () => {
+    it("takes two letters only where a word or a number begins: PI is no part of shipping, nor MK of HX-MK-750B", async () => {
       expect((await search("pi")).names).toEqual(["proforma.pdf"]);
       expect((await search("ship")).names).toEqual(["shipping costs.pdf"]);
+      expect((await search("mk")).meta.total).toBe(0);
+    });
+
+    it("knows where a word begins, whatever mark stands before it", async () => {
+      const files = [
+        "zq one.pdf",
+        "a zq.pdf",
+        "a-zq.pdf",
+        "a_zq.pdf",
+        "a.zq.pdf",
+        "a/zq.pdf",
+        "a(zq).pdf",
+        "a[zq].pdf",
+        "a#zq.pdf",
+        "a+zq.pdf",
+      ];
+      const visitor = await visitorWith(
+        [...files, "azq.pdf"].map((fileName) => ({ fileName })),
+      );
+      expect((await search("zq", visitor)).names).toEqual(files);
     });
 
     it("takes % and _ for the marks they are", async () => {
@@ -290,17 +321,38 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
       const byCompany = await search("quillon trading");
       expect(byCompany.data.map((row) => row.foundParts)).toEqual([[], []]);
     });
+
+    it("names three part numbers at most, by the alphabet", async () => {
+      const visitor = await visitorWith([
+        {
+          fileName: "many.pdf",
+          type: "CUSTOMER_PO",
+          parts: ["ZZ-30", "ZZ-10", "ZZ-40", "ZZ-20"],
+        },
+      ]);
+      expect((await search("zz-", visitor)).data[0]?.foundParts).toEqual([
+        "ZZ-10",
+        "ZZ-20",
+        "ZZ-30",
+      ]);
+    });
   });
 
   describe("what only comes close", () => {
-    it("finds a part number with one wrong character, says that it only comes close, and names the real one", async () => {
-      const page = await search("HX-MK-750D");
-      expect([...page.names].sort()).toEqual(["proforma.pdf", "scan_0031.pdf"]);
-      expect(page.meta).toMatchObject({ total: 2, close: true });
-      for (const row of page.data) {
-        expect(row.foundParts, row.name).toEqual(["HX-MK-750B"]);
-      }
-    });
+    it.each(["HX-MK-750D", "hx mk 750d"])(
+      "finds a part number with one wrong character, says that it only comes close, and names the real one: %s",
+      async (typed) => {
+        const page = await search(typed);
+        expect([...page.names].sort()).toEqual([
+          "proforma.pdf",
+          "scan_0031.pdf",
+        ]);
+        expect(page.meta).toMatchObject({ total: 2, close: true });
+        for (const row of page.data) {
+          expect(row.foundParts, row.name).toEqual(["HX-MK-750B"]);
+        }
+      },
+    );
 
     it.each<[string, string, readonly string[]]>([
       [
@@ -317,6 +369,16 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
         "the same without the PO before it",
         "4500723",
         ["proforma.pdf", "scan_0031.pdf"],
+      ],
+      [
+        "the same without the mark in it",
+        "PO4500723",
+        ["proforma.pdf", "scan_0031.pdf"],
+      ],
+      [
+        "a misspelt company beside the short name of a type, and no other of its documents",
+        "PI Quilon",
+        ["proforma.pdf"],
       ],
       [
         "a misspelt company beside a type that is right",
@@ -442,13 +504,15 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
       const visitor = await visitorWith([
         po("QUILLON TRADING", "PO 77/A"),
         po("Quillon Trading", "PO-77-A"),
-        // Longer than the filter takes, so it could never be chosen.
+        // As long as the filter takes, and longer, which could never be chosen.
+        po("R".repeat(200), "PO-79"),
         po("Q".repeat(201), "PO-78"),
       ]);
       const res = await call(t, visitor.browser, "get", FILTERS_PATH);
       const { data } = documentChoicesResponseSchema.parse(res.body);
-      expect(data.companies).toHaveLength(1);
-      expect(data.poNumbers).toHaveLength(2);
+      expect(data.companies).toHaveLength(2);
+      expect(data.companies).toContain("R".repeat(200));
+      expect(data.poNumbers).toHaveLength(3);
       const [company = ""] = data.companies;
       expect((await found(visitor, { company })).meta.total).toBe(2);
       const [poNo = ""] = data.poNumbers;
@@ -464,6 +528,7 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
       const many = Array.from({ length: 201 }, (_, at) => ({
         id: `0198f2c8-0000-7000-9000-${String(at).padStart(12, "0")}`,
         name: `Company ${String(at)}`,
+        poNo: `PO-${String(at)}`,
         filedAt: new Date(Date.UTC(2026, 10, 1, 0, at)),
       }));
       await prismaOf(t).document.createMany({
@@ -478,6 +543,8 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
         data: many.map((one) => ({
           documentId: one.id,
           companyName: one.name,
+          poNo: one.poNo,
+          poKey: one.poNo.replace("-", "").toLowerCase(),
           storedById: visitor.userId,
           dedupeScope: document.dedupeScope,
           searchText: one.name.toLowerCase(),
@@ -485,11 +552,12 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
         })),
       });
       const res = await call(t, visitor.browser, "get", FILTERS_PATH);
-      const { companies } = documentChoicesResponseSchema.parse(res.body).data;
-      expect(companies).toHaveLength(200);
-      expect(companies).not.toContain("Company 0");
-      expect(companies.slice(0, 2)).toEqual(["Company 1", "Company 2"]);
-      expect(companies.at(-1)).toBe("Company 200");
+      const { companies, poNumbers } = documentChoicesResponseSchema.parse(
+        res.body,
+      ).data;
+      const kept = Array.from({ length: 200 }, (_, at) => String(at + 1));
+      expect(companies).toEqual(kept.map((no) => `Company ${no}`));
+      expect(poNumbers).toEqual(kept.map((no) => `PO-${no}`));
     });
   });
 

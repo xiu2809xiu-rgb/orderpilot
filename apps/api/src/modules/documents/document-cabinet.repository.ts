@@ -160,14 +160,13 @@ export class DocumentCabinetRepository {
       filings.groupBy({
         by: ["companyName"],
         where: { dedupeScope, companyName: { not: null } },
-        _max: { filedAt: true },
         orderBy: { _max: { filedAt: "desc" } },
         take: DOCUMENT_CHOICES_MAX,
       }),
       filings.groupBy({
         by: ["poKey"],
         where: { dedupeScope, poKey: { not: null } },
-        _max: { filedAt: true, poNo: true },
+        _max: { poNo: true },
         orderBy: { _max: { filedAt: "desc" } },
         take: DOCUMENT_CHOICES_MAX,
       }),

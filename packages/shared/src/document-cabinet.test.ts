@@ -64,8 +64,8 @@ describe("what the document cabinet can be asked", () => {
     }
   });
 
-  it("takes a PO number in any script, because a customer writes its own", () => {
-    for (const poNo of ["4500123", "订单-77", "PO/2026/77"]) {
+  it("takes a PO number in any script and of any length, because a customer writes its own", () => {
+    for (const poNo of ["4500123", "订单-77", "PO/2026/77", "7"]) {
       expect(asked({ poNo }).success, poNo).toBe(true);
     }
   });
@@ -166,10 +166,8 @@ describe("what the document cabinet answers", () => {
     expect(documentListSchema.safeParse({ data: [row], meta }).success).toBe(
       false,
     );
-    expect(
-      documentListSchema.parse({ data: [row], meta: { ...meta, close: true } })
-        .meta.close,
-    ).toBe(true);
+    const page = { data: [row], meta: { ...meta, close: true } };
+    expect(documentListSchema.parse(page)).toEqual(page);
   });
 
   it("offers companies, PO numbers and roles to filter by", () => {

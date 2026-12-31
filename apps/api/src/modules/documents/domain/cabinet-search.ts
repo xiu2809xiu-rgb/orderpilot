@@ -94,8 +94,8 @@ const TWO_LETTERS = /^[a-z]{2}$/;
 export function searchWays(typed: string): readonly (readonly CabinetTerm[])[] {
   const text = typed.trim().toLowerCase().replace(/\s+/g, " ");
   const words = termsOf(wordsOf(text));
-  const [first, second] = words;
-  if (second === undefined && first?.texts[0] === text) return [words];
+  const [first] = words;
+  if (first?.texts[0] === text) return [words];
   const whole = [termOf([text], null)];
   return first === undefined ? [whole] : [whole, words];
 }

@@ -55,6 +55,14 @@ describe("the ways to look for what was typed", () => {
     expect(words("invoice number 7731")).toEqual(["invoice", "7731"]);
   });
 
+  it.each(
+    "a all an and by document documents file files for from in my no number of on the to with".split(
+      " ",
+    ),
+  )("asks nothing of a document by the little word %s", (little) => {
+    expect(words(`${little} quillon`)).toEqual(["quillon"]);
+  });
+
   it("still looks for a little word when nothing else was typed", () => {
     expect(searchWays("from")).toEqual([[term("from")]]);
     expect(searchWays("the file")).toEqual([[term("the file")]]);

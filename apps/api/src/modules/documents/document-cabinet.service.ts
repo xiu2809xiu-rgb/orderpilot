@@ -88,9 +88,9 @@ export class DocumentCabinetService {
   }
 
   /**
-   * What holds what was typed, one way and then the other, and only when nothing
-   * does, what comes close to it (ADR 0130). The total decides, so every page of
-   * a search is found in the same way.
+   * What holds what was typed, in one piece and then word by word, and only when
+   * nothing does, what comes close to it (ADR 0130). The total decides, so every
+   * page of a search is found in the same way.
    */
   private async find(
     filter: CabinetFilter,
@@ -106,7 +106,9 @@ export class DocumentCabinetService {
       const parts = await this.cabinet.partsHolding(idsOf(page), terms);
       return { ...page, parts, close: false };
     }
-    for (const terms of ways) {
+    // Its words first here, because in one piece a short word is lost: "PI
+    // Quilon" would come close to every document of Quillon.
+    for (const terms of ways.toReversed()) {
       const close = await this.close.documentsCloseTo(
         filter.dedupeScope,
         terms,

@@ -6,6 +6,7 @@ describe("singularOf", () => {
     ["monitors", "monitor"],
     ["invoices", "invoice"],
     ["lists", "list"],
+    ["hubs", "hub"],
     ["batteries", "battery"],
     ["switches", "switch"],
     ["brushes", "brush"],

@@ -267,7 +267,7 @@ describe("the search", () => {
     expect(list.meta).toMatchObject({ total: 2, close: false });
   });
 
-  it("asks for what comes close only when nothing holds it in any way, in the caller's own scope, and says so", async () => {
+  it("asks for what comes close only when nothing holds it in any way, word by word, in the caller's own scope, and says so", async () => {
     const { service, asked } = setup({
       closeTo: { "quilon + tradng": [stored(1)] },
     });
@@ -275,11 +275,23 @@ describe("the search", () => {
     expect(asked).toEqual([
       "holds: quilon tradng",
       "holds: quilon + tradng",
-      `close in ${MINE}: quilon tradng`,
       `close in ${MINE}: quilon + tradng`,
       "parts of 1 close to: quilon + tradng",
     ]);
     expect(list.data.map((row) => row.name)).toEqual(["document-1.pdf"]);
+    expect(list.meta).toMatchObject({ total: 1, close: true });
+  });
+
+  it("asks what comes close to it in one piece when not every word does, as in a number typed with blanks", async () => {
+    const { service, asked } = setup({
+      closeTo: { "hx mk 750d": [stored(1)] },
+    });
+    const list = await service.list(actorOf(false), search("HX MK 750D"));
+    expect(asked.slice(2)).toEqual([
+      `close in ${MINE}: hx + mk + 750d`,
+      `close in ${MINE}: hx mk 750d`,
+      "parts of 1 close to: hx mk 750d",
+    ]);
     expect(list.meta).toMatchObject({ total: 1, close: true });
   });
 

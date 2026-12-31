@@ -305,6 +305,10 @@ describe("document filing", () => {
       orderNo: order.orderNo,
       orderLinkKind: "ATTACHED",
     });
+    const list = await call(t, browser, "get", DOCUMENTS_PATH);
+    expect(documentListSchema.parse(list.body).data).toMatchObject([
+      { id, orderNo: order.orderNo, orderLink: "ATTACHED" },
+    ]);
     expect((await voidIt(browser, order)).status).toBe(200);
     expect(await expectFilingFresh(t, id)).toMatchObject({
       orderNo: null,
