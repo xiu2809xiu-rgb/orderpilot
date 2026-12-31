@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { decideTheFields } from "./decide-fields.js";
 import { chooseOrder } from "./long-waits.js";
@@ -7,6 +9,11 @@ import { chooseOrder } from "./long-waits.js";
 // lead to. Each returns its address. One sign-in may send ten files an hour.
 
 const READ_WITHIN_MS = 45_000;
+
+const DEMO_DOCUMENTS = path.resolve(
+  import.meta.dirname,
+  "../../web/public/demo-documents",
+);
 
 const pressRead = (page: Page) =>
   page.getByRole("button", { name: "Read with Spark" }).click();
@@ -58,29 +65,39 @@ export async function storeOrderToStart(page: Page): Promise<string> {
 /** A number of its own each time: a file sent twice would come back as already stored. */
 const numberOf = (kind: "PL" | "PI") => `${kind}-${randomUUID().slice(0, 8)}`;
 
-/** A spreadsheet. Its fields, which a person decided it has, wait for a decision. */
-async function storeSheet(
-  page: Page,
-  name: string,
-  rows: readonly (readonly string[])[],
-): Promise<string> {
-  await page.goto("/upload");
-  await page.locator('input[type="file"]').setInputFiles({
-    name,
-    mimeType: "text/csv",
-    buffer: Buffer.from(rows.map((row) => row.join(",")).join("\r\n")),
-  });
-  await page
-    .getByRole("radio", { name: "Synthetic demo data: I made this file" })
-    .click();
-  await pressRead(page);
-  await confirmType(page);
-  return addressOnceRead(page);
+/** A file as a file field of a page takes it. */
+export interface FileToSend {
+  readonly name: string;
+  readonly mimeType: string;
+  readonly buffer: Buffer;
 }
 
-/** A packing list in a spreadsheet. */
-export const storePackingList = (page: Page): Promise<string> =>
-  storeSheet(page, "packing list.csv", [
+/** A PDF of the demo folder under another name. Its tail makes it a new file each time. */
+export async function demoPaper(
+  fileName: string,
+  name: string,
+): Promise<FileToSend> {
+  const original = await readFile(path.join(DEMO_DOCUMENTS, fileName));
+  const tail = Buffer.from(`\n% end to end ${randomUUID()}\n`);
+  return {
+    name,
+    mimeType: "application/pdf",
+    buffer: Buffer.concat([original, tail]),
+  };
+}
+
+const sheetOf = (
+  name: string,
+  rows: readonly (readonly string[])[],
+): FileToSend => ({
+  name,
+  mimeType: "text/csv",
+  buffer: Buffer.from(rows.map((row) => row.join(",")).join("\r\n")),
+});
+
+/** A packing list for PO-4501 in a spreadsheet, with the parts SYN-A1 and SYN-B2. */
+export const packingListSheet = (name = "packing list.csv"): FileToSend =>
+  sheetOf(name, [
     ["PACKING LIST"],
     ["Packing list number", numberOf("PL")],
     ["PO number", "PO-4501"],
@@ -91,6 +108,29 @@ export const storePackingList = (page: Page): Promise<string> =>
     ["Total quantity", "17"],
   ]);
 
+/** A file whose type a person confirms as it was read. Its fields wait for a decision. */
+async function storeTyped(page: Page, file: FileToSend): Promise<string> {
+  await page.goto("/upload");
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await page
+    .getByRole("radio", { name: "Synthetic demo data: I made this file" })
+    .click();
+  await pressRead(page);
+  await confirmType(page);
+  return addressOnceRead(page);
+}
+
+/** A proforma invoice of the demo folder. Its name says nothing of whose paper it is, so the page has to. */
+export const storeDemoInvoice = async (
+  page: Page,
+  fileName: string,
+): Promise<string> =>
+  storeTyped(page, await demoPaper(fileName, "scan 0061.pdf"));
+
+/** A packing list in a spreadsheet. */
+export const storePackingList = (page: Page): Promise<string> =>
+  storeTyped(page, packingListSheet());
+
 /**
  * A proforma invoice in a spreadsheet that names neither who sent it nor who
  * gets it, so the page has to ask a person who gets paid.
@@ -99,13 +139,16 @@ export const storeProformaInvoice = (
   page: Page,
   name: string,
 ): Promise<string> =>
-  storeSheet(page, name, [
-    ["PROFORMA INVOICE"],
-    ["PI No", numberOf("PI")],
-    ["PO No", "PO-4502"],
-    ["Currency", "USD"],
-    ["Synthetic demo data"],
-    ["Part Number", "Description", "Quantity", "Unit Price", "Amount"],
-    ["SYN-KB-1", "Synthetic keyboard", "10", "5.00", "50.00"],
-    ["Total", "", "", "", "50.00"],
-  ]);
+  storeTyped(
+    page,
+    sheetOf(name, [
+      ["PROFORMA INVOICE"],
+      ["PI No", numberOf("PI")],
+      ["PO No", "PO-4502"],
+      ["Currency", "USD"],
+      ["Synthetic demo data"],
+      ["Part Number", "Description", "Quantity", "Unit Price", "Amount"],
+      ["SYN-KB-1", "Synthetic keyboard", "10", "5.00", "50.00"],
+      ["Total", "", "", "", "50.00"],
+    ]),
+  );

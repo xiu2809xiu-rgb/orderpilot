@@ -186,6 +186,106 @@ describe("the order workflow, against the real database and area 4's real policy
     ]);
   });
 
+  describe("the moves of an order, read back for an audit pack (ADR 0131)", () => {
+    const movesOf = (ref: string) =>
+      t.app.get(OrderWorkflowRepository).movesOf(ref);
+
+    it("have each its own moment, the person behind it, and what was said", async () => {
+      const ref = orderRef();
+      const { SUPPORT, PRODUCT_MANAGER } = actors;
+      const [submitted, checked, held] = [tick(), tick(), tick()];
+      await workflow.start(
+        ref,
+        { prepaymentDue: null, fieldsConfirmed: true },
+        // Area 1 passes on the person who submitted the order.
+        {
+          kind: "system",
+          name: "orders",
+          onBehalfOf: { userId: SUPPORT.userId, name: SUPPORT.name },
+        },
+        INFO,
+        submitted,
+      );
+      await workflow.apply(
+        ref,
+        { type: "STOCK_CHECKED", stockCoversOrder: true },
+        PRODUCT_MANAGER,
+        INFO,
+        checked,
+      );
+      await workflow.apply(
+        ref,
+        { type: "HOLD_RAISED", source: "check", reason: "Quantity differs" },
+        SYSTEM,
+        INFO,
+        held,
+      );
+      // A reminder of the sweep is an event and no move of the order.
+      const { id: instanceId } = await rows(ref);
+      await t.app.get(OrderWorkflowRepository).recordTaskEvent({
+        key: `reminder-${ref}`,
+        type: "reminder.sent",
+        instanceId,
+        actorName: "reminders",
+        summary: "A reminder",
+        data: { hours: 24 },
+        occurredAt: tick(),
+      });
+
+      const moves = await movesOf(ref);
+      expect(
+        moves.map(({ type, at, person, reason }) => [type, at, person, reason]),
+      ).toEqual([
+        ["ORDER_STARTED", submitted, "Test SUPPORT", null],
+        ["STOCK_CHECKED", checked, "Test PRODUCT_MANAGER", null],
+        ["HOLD_RAISED", held, null, "Quantity differs"],
+      ]);
+      expect(moves[1]?.data).toMatchObject({ stockCoversOrder: "true" });
+      expect(moves[2]?.data).toEqual({ source: "check" });
+    });
+
+    it("stand by their own time, and two of one moment in the order they were written", async () => {
+      const ref = orderRef();
+      const at = tick();
+      const facts = { prepaymentDue: null, fieldsConfirmed: true };
+      await workflow.start(ref, facts, actors.SUPPORT, INFO, at);
+      const checked = {
+        type: "STOCK_CHECKED",
+        stockCoversOrder: false,
+      } as const;
+      const held = {
+        type: "HOLD_RAISED",
+        source: "check",
+        reason: "Too few in stock",
+      } as const;
+      await workflow.apply(ref, checked, actors.PRODUCT_MANAGER, INFO, at);
+      await workflow.apply(ref, held, SYSTEM, INFO, at);
+      // A row that was written again stands last in the table, so nothing but the sort puts it right.
+      for (const [type, occurredAt] of [
+        ["STOCK_CHECKED", tick()],
+        ["STOCK_CHECKED", at],
+        ["ORDER_STARTED", tick()],
+      ] as const) {
+        const { count } = await database.client.workflowEvent.updateMany({
+          where: { type, instance: { orderRef: ref } },
+          data: { occurredAt },
+        });
+        expect(count).toBe(1);
+      }
+      expect((await movesOf(ref)).map(({ type }) => type)).toEqual([
+        "STOCK_CHECKED",
+        "HOLD_RAISED",
+        "ORDER_STARTED",
+      ]);
+    });
+
+    it("are none for a sample that nobody has moved, and for an order that is not there", async () => {
+      expect((await rows("SO-0001")).events).toHaveLength(1);
+      expect(await movesOf("SO-0001")).toEqual([]);
+      expect(await movesOf("SO-9999")).toEqual([]);
+    });
+  });
+
   it("carries the machine's facts from one transition to the next", async () => {
     const ref = orderRef();
     await workflow.start(

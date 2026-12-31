@@ -36,6 +36,7 @@ const ATTEMPT: Readonly<Record<Permission, string>> = {
   "drafts.read": "viewing a draft message",
   "drafts.edit": "writing a draft message",
   "drafts.send": "sending a draft message",
+  "auditPacks.build": "building an audit pack",
 };
 
 /** "Sophia Chen was refused acting on a task". */

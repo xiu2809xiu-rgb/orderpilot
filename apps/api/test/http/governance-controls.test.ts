@@ -1303,7 +1303,6 @@ describe("the bank-detail hold (F-5)", () => {
       ["approver", "APPROVER"],
       ["support", "SUPPORT"],
       ["warehouse", "WAREHOUSE"],
-      ["auditor", "AUDITOR"],
       ["admin", "SYSTEM_ADMIN"],
     ] as const) {
       const user = await users.findByEmail(await emailForRole(role));
@@ -1901,6 +1900,7 @@ describe("the bank-detail hold (F-5)", () => {
       { label: "empty", body: { reason: "" } },
       { label: "only spaces", body: { reason: "   " } },
       { label: "missing", body: { reason: undefined } },
+      { label: "with a NUL in it", body: { reason: "They said\u0000 yes" } },
     ])("a reason that is $label", ({ body }) => {
       const expectRefusedAndAudited = async (
         res: request.Response,
@@ -2044,7 +2044,7 @@ describe("the bank-detail hold (F-5)", () => {
     it("masks bank details by role with a reason, and still shows which field differs", async () => {
       const { holdId } = await heldVendor();
       expect((await verify("finance", holdId)).status).toBe(200);
-      for (const who of ["finance", "approver", "auditor"]) {
+      for (const who of ["finance", "approver"]) {
         const hold = await holdSeenBy(who, holdId);
         expect(hold.fields[0], who).toMatchObject({
           field: "bankAccountNo",
@@ -2112,7 +2112,7 @@ describe("the bank-detail hold (F-5)", () => {
       },
     );
 
-    it("shows the last four in the audit viewer to the auditor and the administrator (ADR 0058)", async () => {
+    it("shows the last four in the audit viewer to the administrator (ADR 0058)", async () => {
       const { holdId } = await heldVendor();
       const changesSeenBy = async (who: string) => {
         const res = await call(
@@ -2129,13 +2129,8 @@ describe("the bank-detail hold (F-5)", () => {
           (change) => change.field === "bankAccountNo",
         );
       };
-      expect(await changesSeenBy("auditor")).toMatchObject({
-        masked: false,
-        change: true,
-        before: "****9901",
-        after: "****7702",
-      });
-      // The administrator joined the unmasked readers at ADR 0058 step 4.
+      // The administrator joined the unmasked readers at ADR 0058 step 4, and
+      // is the one left when the auditor retires.
       expect(await changesSeenBy("admin")).toMatchObject({
         masked: false,
         change: true,
@@ -2228,7 +2223,7 @@ describe("the bank-detail hold (F-5)", () => {
       responses.push(
         await call(
           t,
-          as("auditor"),
+          as("admin"),
           "get",
           `${API}/audit/events?entityType=VendorBankHold&entityId=${holdId}`,
         ),
@@ -2490,7 +2485,7 @@ describe("task and flow amounts, masked by the caller's role (#275)", () => {
     for (const role of [
       "SUPPORT",
       "FINANCE",
-      "MANAGEMENT",
+      "APPROVER",
       ...NO_PRICES,
     ] as const) {
       sessions.set(role, await demoSignIn(t, role));
@@ -2561,7 +2556,7 @@ describe("task and flow amounts, masked by the caller's role (#275)", () => {
 
   it("masks with the role of the person asking, not the role whose inbox is read", async () => {
     const { rows } = await tasksOf(
-      "MANAGEMENT",
+      "APPROVER",
       `${API}/workflows/inboxes/WAREHOUSE/tasks?pageSize=200`,
     );
     const priced = rows.filter((row) => row.amount !== undefined);

@@ -17,7 +17,7 @@ import {
   type PoLayout,
 } from "./model.js";
 
-/** One of the twelve files the demo offers, and the order it is tied to. */
+/** One of the twelve demo files of customer orders, and the order it is tied to. */
 export interface DemoFile {
   /** The file name without its extension. */
   stem: string;
@@ -28,7 +28,7 @@ export interface DemoFile {
 }
 
 /**
- * The twelve demo files. Each is tied to an order in the synthetic set, picked
+ * The twelve demo files of customer orders. Each is tied to an order, picked
  * for the task or scenario it has by `pickDemoFiles`, which a test keeps equal
  * to this list, so a change to the data cannot leave a file behind. Lines, prices, customers and the PO, packing
  * list and invoice numbers read the same on any day. A file's dates and a PI's
@@ -377,7 +377,7 @@ export function groundTruth(
     layout: rendered.layout,
     readable: file.scanned ? "image" : "text",
     orderNo: file.orderNo,
-    customerNo: rendered.facts.customerNo,
+    customerNo: rendered.facts.partnerNo,
     purpose: file.purpose,
     pageCount: rendered.pageCount,
     page: { width: PAGE.width, height: PAGE.height },

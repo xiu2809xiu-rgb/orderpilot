@@ -7,6 +7,7 @@ import { helpWords } from "./help-words.js";
 import {
   HELP_ANSWERS,
   HELP_GROUPS,
+  HELP_IS_CLOSE,
   HELP_TOPICS,
   helpNames,
   helpParts,
@@ -67,6 +68,14 @@ describe("the help guide", () => {
     expect(searchHelp("uplo")).toEqual([]);
   });
 
+  it("offers no page that only has the time in common with a question", () => {
+    // Two pages are asked for with "last month". Sales are on none.
+    const offered = searchHelp(
+      "How have sales moved over the last 12 months?",
+    ).filter(({ score }) => score >= HELP_IS_CLOSE);
+    expect(offered.map(({ topic }) => topic.id)).toEqual([]);
+  });
+
   it("gives no two pages the same wording", () => {
     const owners = new Map<string, string>();
     const twice: string[] = [];
@@ -119,10 +128,10 @@ describe("the help guide", () => {
 
 describe("isHelpForRole", () => {
   it("is everybody's page, or one of the roles that it names", () => {
-    expect(isHelpForRole({ roles: "everyone" }, "AUDITOR")).toBe(true);
+    expect(isHelpForRole({ roles: "everyone" }, "WAREHOUSE")).toBe(true);
     const finance = { roles: ["FINANCE", "SUPPORT"] } as const;
     expect(isHelpForRole(finance, "SUPPORT")).toBe(true);
-    expect(isHelpForRole(finance, "AUDITOR")).toBe(false);
+    expect(isHelpForRole(finance, "WAREHOUSE")).toBe(false);
   });
 });
 

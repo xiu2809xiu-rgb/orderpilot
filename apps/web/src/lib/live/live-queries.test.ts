@@ -1,7 +1,11 @@
 import type { LiveList } from "@orderpilot/shared";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import { getDocumentsFieldsQueryKey } from "@/lib/api/generated/endpoints/documents/documents";
+import {
+  getDocumentsFieldsQueryKey,
+  getDocumentsFiltersQueryKey,
+  getDocumentsListQueryKey,
+} from "@/lib/api/generated/endpoints/documents/documents";
 import { getExceptionsListQueryKey } from "@/lib/api/generated/endpoints/exceptions/exceptions";
 import { getMasterDataItemQueryKey } from "@/lib/api/generated/endpoints/master-data/master-data";
 import { getMatrixReadQueryKey } from "@/lib/api/generated/endpoints/governance/governance";
@@ -25,9 +29,10 @@ import {
 import { listCountQuery } from "@/lib/useListCount";
 import {
   asksByItself,
+  broughtBy,
   isAbout,
+  isLive,
   looksTheSame,
-  waitsToBeAsked,
   whenChanged,
   type LiveMeta,
   type WhenChanged,
@@ -60,6 +65,18 @@ describe("what a query is about, by the address it reads", () => {
       getOrdersSeedQueryKey("d-1"),
       ["orders"],
       "tell",
+    ],
+    [
+      "a search of the documents",
+      getDocumentsListQueryKey({ search: "PO-4500123" }),
+      ["documents"],
+      "refresh",
+    ],
+    [
+      "what the filters of the documents offer",
+      getDocumentsFiltersQueryKey(),
+      ["documents"],
+      "refresh",
     ],
     [
       "the fields of a document",
@@ -125,7 +142,7 @@ describe("what a query is about, by the address it reads", () => {
     expect(isAbout(query, ["connectors"])).toBe(false);
     expect(isAbout(query, [])).toBe(false);
     expect(whenChanged(query)).toBe(then);
-    expect(waitsToBeAsked(query)).toBe(then === "tell");
+    expect(isLive(query)).toBe(true);
   });
 
   it("takes a name for itself, and not for the start of another", () => {
@@ -154,7 +171,7 @@ describe("what a query is about, by the address it reads", () => {
     const all: LiveList[] = ["orders", "documents", "workflows"];
     const options = queryFor(["auth", "options"]);
     expect(isAbout(options, all)).toBe(false);
-    expect(waitsToBeAsked(options)).toBe(false);
+    expect(isLive(options)).toBe(false);
     expect(isAbout(queryFor([{ orders: true }]), all)).toBe(false);
     // The start of the address counts, and not only its length.
     expect(isAbout(queryFor(["/api/v2/orders"]), all)).toBe(false);
@@ -165,6 +182,29 @@ describe("what a query is about, by the address it reads", () => {
   it("takes a query's own word before its address", () => {
     const query = queryFor(["/api/v1/orders/SO-2"], { whenChanged: "refresh" });
     expect(whenChanged(query)).toBe("refresh");
+  });
+});
+
+describe("a count that comes with the page it leads to", () => {
+  it("names it for as long as the page says so, whoever else shows the count", () => {
+    const { queryKey, meta } = listCountQuery("/workflows/tasks?source=stored");
+    const shown = (own?: LiveMeta) => {
+      const observer = new QueryObserver(client, {
+        queryKey,
+        enabled: false,
+        meta: { ...meta, ...own },
+      });
+      return observer.subscribe(() => undefined);
+    };
+    const closePage = shown({ broughtBy: "the page's list" });
+    // The menu, which was drawn last.
+    const closeMenu = shown();
+    const query = queryFor(queryKey);
+    expect(query.meta).toEqual(meta);
+    expect(broughtBy(query)).toBe("the page's list");
+    closePage();
+    expect(broughtBy(query)).toBeUndefined();
+    closeMenu();
   });
 });
 

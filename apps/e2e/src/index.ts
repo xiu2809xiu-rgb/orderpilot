@@ -1,7 +1,15 @@
 // Everything a spec needs, from one place. Import `test` and `expect` from
 // here, never from "@playwright/test", so every page is watched.
 export { callAs } from "./api.js";
+export {
+  closeHoldsOf,
+  keepTheRecord,
+  openHoldsOf,
+  vendorDenies,
+  type BankHold,
+} from "./bank-holds.js";
 export { axeFaults, expectNoAxeFaults } from "./axe.js";
+export { attachToOrder, putInCabinet, sendDocument } from "./cabinet.js";
 export { checkPage, SIZES } from "./check-page.js";
 export { wordsAreCut } from "./cut-words.js";
 export { decideTheFields } from "./decide-fields.js";
@@ -28,6 +36,11 @@ export { glideAt, holdGlides, letGlide, seenOf, type Place } from "./glides.js";
 export { HELP_WALKS } from "./help-walks/index.js";
 export { HelpWalker } from "./help-walker.js";
 export { testWithNetwork } from "./network.js";
+export {
+  keepWhoIsSignedInBack,
+  leaveAndComeBack,
+  signInAtAnotherTab,
+} from "./other-tab.js";
 export { holdAnswers, type HeldAnswers } from "./held-answers.js";
 export {
   BLOCKS,
@@ -46,6 +59,7 @@ export {
   chooseOrder,
   exportAsCsv,
   openItemsAndHoldTheRest,
+  slowDownloads,
   slowUploads,
   tellTheReading,
   WAITING_MOMENTS,
@@ -56,6 +70,9 @@ export { SMOKE_PAGES, type SmokePage } from "./roles.js";
 export { signInAs, type SignInOptions } from "./session.js";
 export { cameAgain, cardsMoved, wordsMoved } from "./sights.js";
 export {
+  demoPaper,
+  packingListSheet,
+  storeDemoInvoice,
   storeOrder,
   storeOrderToStart,
   storePackingList,

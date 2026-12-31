@@ -45,6 +45,8 @@ describe("describeAccess", () => {
     expect(sentences(DEFAULT_ROLE_PERMISSIONS.SUPPORT)).toEqual({
       Orders: "View, create and edit draft orders",
       Documents: "View, upload, check what was read from and delete documents",
+      "Audit packs":
+        "Download the documents of an order, a customer, a vendor or a month in one file",
       Tracking:
         "Follow orders in the tracker, check exceptions, see workflows and tasks and see stock purchase requests",
       "Tasks and approvals":

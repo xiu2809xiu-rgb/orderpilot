@@ -91,7 +91,7 @@ export const ORDER_WALKS = {
     },
   },
   "po-versions": {
-    as: "MANAGEMENT",
+    as: "APPROVER",
     async go(w) {
       await w.order(await reviseNewOrder());
       await w.tab("Versions");

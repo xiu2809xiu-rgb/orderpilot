@@ -68,8 +68,8 @@ describe("the panel menu in detail", () => {
     ]);
   });
 
-  it("puts the KPIs of Management under insights", () => {
-    const insights = panelMenu(sessionFor("MANAGEMENT")).find(
+  it("puts the KPIs of the management approver under insights", () => {
+    const insights = panelMenu(sessionFor("APPROVER")).find(
       (group) => group.id === "insights",
     );
     expect(insights?.rows.map((row) => row.entry.id)).toEqual([
@@ -91,7 +91,7 @@ describe("the panel menu in detail", () => {
   });
 
   it("names the group of the page a person is on, and none for a page outside the menu", () => {
-    const groups = panelMenu(sessionFor("MANAGEMENT"));
+    const groups = panelMenu(sessionFor("APPROVER"));
     expect(currentGroup(groups, at("/"))).toBe("work");
     expect(currentGroup(groups, at("/orders/SO-0001"))).toBe("work");
     expect(currentGroup(groups, at("/insights"))).toBe("insights");

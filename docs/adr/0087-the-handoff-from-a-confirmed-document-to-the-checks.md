@@ -1,6 +1,6 @@
 # ADR 0087: The handoff from a confirmed document to the checks
 
-- **Status:** Proposed on 17 Dec 2026 by the lead (area 1). Iok Teck (area 3) and Azri (area 2) to agree. Area 1's half, the two events, is built since 27 Dec ([ADR 0111](0111-domain-events-leave-through-an-outbox.md), and the note at the end).
+- **Status:** Proposed on 17 Dec 2026 by the lead (area 1). Iok Teck [agreed for area 3](https://github.com/xiu2809xiu-rgb/orderpilot/issues/560#issuecomment-8216865344) on 30 Dec 2026, and Azri (area 2) has not answered yet. Area 1's half, the two events, is built since 27 Dec ([ADR 0111](0111-domain-events-leave-through-an-outbox.md), and the notes at the end).
 - **Date:** 2026-12-17
 - **Story:** the order and event contract that all four owners review ([module-ownership.md](../team/module-ownership.md)), with [P-15](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30) (#30) for the outbox. It touches D-3 ([#43](https://github.com/xiu2809xiu-rgb/orderpilot/issues/43)), P-98 ([#236](https://github.com/xiu2809xiu-rgb/orderpilot/issues/236)), P-55 ([#150](https://github.com/xiu2809xiu-rgb/orderpilot/issues/150)), A-1 ([#64](https://github.com/xiu2809xiu-rgb/orderpilot/issues/64)) and A-2 ([#65](https://github.com/xiu2809xiu-rgb/orderpilot/issues/65)).
 - **Builds on:** [ADR 0049](0049-the-spr-process-the-client-described.md) (item 6, the four exact fields), [ADR 0078](0078-evidence-capped-confidence.md) (confidence) and [ADR 0084](0084-a-person-decides-what-the-ai-read-from-a-document.md) (a person decides what the AI read).
@@ -20,21 +20,21 @@ Four facts shape the handoff:
 
 1. **One event name, `document.confirmed`,** published through the outbox (P-15) in the same transaction that moves a document to CONFIRMED. Reopening publishes `document.reopened`. `document.reopened` and `check.completed` are added to `EVENT_NAMES`; `document.confirmed` was already there. The data of the first two is `documentConfirmedDataSchema` and `documentReopenedDataSchema` in `packages/shared/src/document-handoff.ts`; the data of `check.completed` stays `checkCompletedSchema` in `checks.ts`.
 2. **The data shape.** `documentId` (uuid), `documentType`, `documentVersion`, `confirmedAt`, `confirmedById`, `orderNo` (null until the document is linked to an order), `currency`, `lines` (`lineIndex`, `partNumber`, `itemNo` or null, `matchStatus`, `quantity`, `unitPrice`, `amount`) and `fields` (`id`, `key`, `finalValue`, `readValue`, `confidence`, `reviewStatus`, `page`, `box`). Quantities and money are decimal strings. Dropped lines are left out.
-   - **A packing list (proposed by [ADR 0096](0096-a-model-reads-the-fields-of-a-pi-an-invoice-and-a-packing-list.md)):** its lines would carry no unit price and no amount, and its `currency` would be null, because none is printed. Area 3 would read their absence as "does not apply", never as a pass or a fail. The schema allows this since 27 Dec 2026, and areas 2 and 3 can still change it. A consumer masks amounts with `maskAmount`.
+   - **A packing list (proposed by [ADR 0096](0096-a-model-reads-the-fields-of-a-pi-an-invoice-and-a-packing-list.md)):** its lines would carry no unit price and no amount, and its `currency` would be null, because none is printed. Area 3 would read their absence as "does not apply", never as a pass or a fail. The schema allows this since 27 Dec 2026. Area 3 agreed to it, and area 2 can still change it. A consumer masks amounts with `maskAmount`.
 3. **Only `finalValue` is a rule input.** `readValue`, `confidence` and `reviewStatus` travel as evidence, to show and to audit. No confidence score and no model output changes a pass or a fail.
-4. **Reopening makes results stale (proposed for area 3).** On `document.reopened`, area 3 would mark the results computed from that `documentVersion` as stale. The next `document.confirmed` brings the new values.
+4. **Reopening makes results stale (agreed for area 3).** On `document.reopened`, area 3 is to mark the results computed from that `documentVersion` as stale. The next `document.confirmed` brings the new values.
 5. **Who checks what.** A check inside one document (quantity times price, totals, the customer is Spectra) is area 1's, in the documents module, and can only lower confidence. A check across documents is area 3's.
-6. **The four exact fields (proposed for area 3).** Item No., quantity, unit price and currency would be compared as decimals, never with `Number()`, using `compareDecimal` from `packages/shared`. A line with no matched item No. would fail, and never pass.
-7. **Evidence (proposed for area 3).** An evidence reference would carry the document's uuid and area 1's field id, so the page and the box are found through area 1.
+6. **The four exact fields (agreed for area 3).** Item No., quantity, unit price and currency are to be compared as decimals, never with `Number()`, using `compareDecimal` from `packages/shared`. A line with no matched item No. is to fail, and never pass.
+7. **Evidence (agreed for area 3).** An evidence reference is to carry the document's uuid and area 1's field id, so the page and the box are found through area 1.
 8. **One explanation feature.** One "explain a check difference" feature in area 1's AI gateway serves D-3 (#43) and P-98 (#236). It returns one sentence, labelled as AI. The logs stay the source of truth.
-9. **One confidence threshold.** The line lives only in area 1's `confidence.ts` (`packages/shared/src/confidence.ts`). Area 3 would keep none (proposed).
+9. **One confidence threshold.** The line lives only in area 1's `confidence.ts` (`packages/shared/src/confidence.ts`). Area 3 keeps none (agreed).
 10. **`fieldValue` and `extractedOrderSchema` are deprecated,** not removed, with a pointer to the shapes above.
 
 ## Consequences
 
 - **P-55 (#150)** must not round a read price: an order holds prices to 2 decimals today, and the documents module reads them to 4. It keeps the link from the order to the document, and resolves each part number to an item No. as a `MasterMatch`.
 - **A-1 (#64) and A-2 (#65)** give the fields of a PI, an invoice and a packing list the PO's key names wherever they mean the same thing, so one rule can read two documents.
-- **Proposed for area 3 and area 2, not decided for them:**
+- **For area 3, which agreed on 30 Dec 2026, and area 2, which has not answered yet:**
   - wire area 2's `WorkflowCheckReporter` into `checks.module.ts` (it exists; nothing provides `CHECK_REPORTER` yet);
   - read stored orders through area 1's `OrderDirectory`, as well as the samples;
   - compare with `compareDecimal`;
@@ -42,7 +42,7 @@ Four facts shape the handoff:
   - give `EvidenceRef` a uuid `documentId` and the field id;
   - mask expected, actual and evidence by role (#291);
   - call area 1's explanation feature instead of writing a second prompt.
-- D-2 ([#42](https://github.com/xiu2809xiu-rgb/orderpilot/issues/42)) is closed and no class implements `CheckRule`, while P-91 (#229) and P-98 (#236) depend on it. Someone should ask for it to be reopened before either starts.
+- No class implements `CheckRule` yet, and P-91 (#229) and P-98 (#236) depend on D-2 ([#42](https://github.com/xiu2809xiu-rgb/orderpilot/issues/42)), which brings the first. It was closed when this ADR was written, and Iok Teck reopened it on 30 Dec 2026.
 - `document.confirmed` was only an audit action until P-15 built the outbox (27 Dec 2026). Nobody handles the event yet.
 
 ## Alternatives considered
@@ -57,10 +57,10 @@ Four facts shape the handoff:
 
 These were not confirmed in the code or the issues.
 
-- Does "part number must match exactly" (ADR 0049 item 6) mean the printed text, or the matched item No.? This ADR proposes the item No., with the printed text kept as evidence.
+- Does "part number must match exactly" (ADR 0049 item 6) mean the printed text, or the matched item No.? This ADR proposes the item No., with the printed text kept as evidence. **Answered for area 3 on 30 Dec 2026:** the item No. A look-alike shows as a possible match, and never passes a check.
 - Which price wins when the PO and the catalogue differ? Issue #253 says it is still open with the client. The mock catalogue check compares them exactly, and ADR 0049 item 6 says the PO's price is the agreed price.
 - Is every Business Central figure of the web Checks tab masked for a masked role? #457 is closed and #460 is merged, but this was not walked.
-- Where does `documentType` come from, while a document has no type column and nothing writes CLASSIFYING? A-1 (#64) plans it.
+- Where does `documentType` come from, while a document has no type column and nothing writes CLASSIFYING? A-1 (#64) plans it. **Answered on 22 Dec 2026** by [ADR 0095](0095-a-model-reads-the-type-of-a-document-before-its-fields.md): a model reads the type, and a person confirms or changes it.
 
 ## Note of 24 Dec 2026: P-55 built
 
@@ -74,3 +74,14 @@ These were not confirmed in the code or the issues.
 - **`document.reopened` carries no values:** the document, its type, the version that was reopened, its order, when and by whom. Decision 4 needs nothing else.
 
 Nobody handles either event yet, so areas 2 and 3 can still change both shapes. What this ADR proposes for them is still a proposal. How to write a handler is in [domain-events.md](../architecture/domain-events.md).
+
+## Note of 30 Dec 2026: area 3 agrees
+
+Iok Teck [agreed for area 3](https://github.com/xiu2809xiu-rgb/orderpilot/issues/560#issuecomment-8216865344) on [#560](https://github.com/xiu2809xiu-rgb/orderpilot/issues/560), with no objection to area 1's side. This ADR is therefore no longer a proposal for area 3, and its rules compare the item No. (the first open question above). Iok Teck named four changes to make:
+
+- make `CheckRuleContext.tolerance` optional (no rule uses it yet);
+- give `EvidenceRef` a uuid `documentId`, with a location such as `lines.quantity[1]`;
+- provide `CHECK_REPORTER` and an `OrderStatusReader` in `checks.module.ts` that reads stored orders through `OrderDirectory`, as well as the samples;
+- mark results as stale on `document.reopened`.
+
+The other points for area 3 under Consequences stand as well. None of them is built yet, and area 2 can still change its part.

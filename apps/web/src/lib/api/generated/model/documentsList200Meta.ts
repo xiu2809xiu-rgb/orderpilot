@@ -22,4 +22,5 @@ export type DocumentsList200Meta = {
      * @maximum 9007199254740991
      */
   total: number;
+  close: boolean;
 };

@@ -130,7 +130,8 @@ old=$(current_tag)
 [ -n "$old" ] || old=$(running_tag)
 [ -n "$old" ] || old=none
 
-# Until the start, only the tag in .env has changed. Starting the old version
+# Until the start, only the tag in .env has changed, and what the migrate step had
+# already done to the database, which nothing undoes. Starting the old version
 # again would restart it for nothing, with the new release's compose file.
 fail_before_start() {
   echo "Release $tag failed at: $1" >&2

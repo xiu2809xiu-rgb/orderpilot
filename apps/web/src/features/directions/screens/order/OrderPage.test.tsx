@@ -12,7 +12,7 @@ import {
 import { todayInSingapore } from "@/lib/format";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
-import { sessionFor } from "@/test/fixtures";
+import { sessionFor, sessionWithout } from "@/test/fixtures";
 import {
   loadNamespaces,
   nth,
@@ -333,7 +333,7 @@ describe("the order page", () => {
   it("tells a role with no tasks nothing about one", async () => {
     useSessionStore.setState({
       status: "active",
-      session: sessionFor("MANAGEMENT"),
+      session: sessionWithout("SUPPORT", "tasks.complete"),
     });
     stubApi();
     open(PAID);

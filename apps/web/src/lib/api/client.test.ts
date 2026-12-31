@@ -1,4 +1,6 @@
 import {
+  AUDIT_PACKS_PATH,
+  auditPackScopeSchema,
   authRoutes,
   DOCUMENT_FILE_MEDIA_TYPE,
   DOCUMENT_LIMITS,
@@ -6,11 +8,18 @@ import {
   HEADERS,
   pictureRoutes,
 } from "@orderpilot/shared";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fileInPieces } from "@/test/fileInPieces";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { must } from "@/test/must";
 import { ApiClient, type ApiClientOptions } from "./client";
-import { ApiError, ContractError, NetworkError, traceIdOf } from "./errors";
+import {
+  AnotherPersonError,
+  ApiError,
+  ContractError,
+  NetworkError,
+  traceIdOf,
+} from "./errors";
 
 function reply(status: number, body: unknown, headers: HeadersInit = {}) {
   return new Response(JSON.stringify(body), { status, headers });
@@ -332,7 +341,10 @@ describe("ApiClient when a renewal does not work", () => {
     expect(traceIdOf(failed.outcome === "failed" ? failed.error : null)).toBe(
       "trace-500",
     );
-    expect(await client.refresh()).toEqual({ outcome: "ended" });
+    expect(await client.refresh()).toMatchObject({
+      outcome: "ended",
+      error: { code: "SESSION_EXPIRED" },
+    });
   });
 });
 
@@ -476,13 +488,22 @@ describe("ApiClient.catchUp, for what asks by itself", () => {
     expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
   });
 
-  it("ends the session when another tab signed out", async () => {
-    const { client, cookies, onSessionEnded } = signedIn([
-      () => reply(401, errorBody("SESSION_EXPIRED")),
-    ]);
+  it("ends the session when another tab signed out, and asks no more until somebody signs in", async () => {
+    const { client, fetchMock, cookies, onSessionEnded, onSessionRefreshed } =
+      signedIn([
+        () => reply(401, errorBody("SESSION_EXPIRED")),
+        () => reply(200, { data: other }),
+      ]);
     delete cookies.op_csrf;
     expect(await client.catchUp()).toBe(false);
+    expect(await client.catchUp()).toBe(false);
+    expect(asked(fetchMock)).toEqual(["/auth/refresh"]);
     expect(onSessionEnded).toHaveBeenCalledOnce();
+
+    cookies.op_csrf = "theirs";
+    expect(await client.catchUp()).toBe(true);
+    expect(asked(fetchMock)).toEqual(["/auth/refresh", "/auth/me"]);
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
   });
 
   it("has nothing to catch up with once this tab has signed out", async () => {
@@ -492,6 +513,375 @@ describe("ApiClient.catchUp, for what asks by itself", () => {
     expect(await client.catchUp()).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+});
+
+describe("ApiClient, for a page that may be somebody else's by now", () => {
+  const other = sessionFor("FINANCE");
+  const ok = () => reply(200, { data: { ok: true } });
+  const me = (who: typeof session) => () => reply(200, { data: who });
+  const over = () => reply(401, errorBody("SESSION_EXPIRED"));
+  const lost = () => Promise.reject<Response>(new TypeError("Failed to fetch"));
+
+  /** Support's tab, and the cookies every tab of the browser shares. */
+  function supportsTab(responses: (() => Response | Promise<Response>)[]) {
+    const cookies: Record<string, string> = { op_csrf: "supports" };
+    const made = setup(responses, cookies);
+    made.client.markSessionStarted(session.user.id);
+    return { ...made, cookies };
+  }
+
+  const press = (client: ApiClient) =>
+    client.request({
+      method: "POST",
+      url: "/api/v1/orders/SO-0006/cancel",
+      body: { reason: "Synthetic" },
+    });
+
+  it("asks nothing extra while the session is the one this tab knows", async () => {
+    const { client, fetchMock } = supportsTab([ok]);
+    await press(client);
+    expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel"]);
+  });
+
+  it("goes on for the same person, and spends no refresh token on asking", async () => {
+    const { client, fetchMock, cookies, onSessionRefreshed } = supportsTab([
+      me(session),
+      ok,
+      ok,
+    ]);
+    cookies.op_csrf = "renewed";
+    await press(client);
+    expect(asked(fetchMock)).toEqual(["/auth/me", "/orders/SO-0006/cancel"]);
+    expect(sentHeaders(fetchMock, 1)[HEADERS.csrf]).toBe("renewed");
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(session);
+    // Known from now on.
+    await press(client);
+    expect(asked(fetchMock)).toHaveLength(3);
+  });
+
+  it("sends nothing for another person, and tells the app who is signed in now", async () => {
+    const { client, fetchMock, cookies, onSessionRefreshed } = supportsTab([
+      me(other),
+      ok,
+    ]);
+    cookies.op_csrf = "theirs";
+    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+    // The page is theirs now, and so is what is pressed in it.
+    await press(client);
+    expect(asked(fetchMock)).toEqual(["/auth/me", "/orders/SO-0006/cancel"]);
+  });
+
+  it.each([
+    ["an answer", (client: ApiClient) => client.call(authRoutes.me)],
+    [
+      "a file",
+      (client: ApiClient) =>
+        client.download("/api/v1/documents/1/file", {
+          mediaType: DOCUMENT_FILE_MEDIA_TYPE,
+          maxBytes: 10,
+        }),
+    ],
+    [
+      "live news",
+      (client: ApiClient) =>
+        client.stream("/api/v1/live", {
+          mediaType: "text/event-stream",
+          signal: new AbortController().signal,
+        }),
+    ],
+    [
+      "a file it sends",
+      (client: ApiClient) =>
+        client.upload(pictureRoutes.upload, new Blob(["x"])),
+    ],
+  ])("does not ask as another person either: %s", async (_what, ask) => {
+    const { client, fetchMock, cookies } = supportsTab([me(other)]);
+    cookies.op_csrf = "theirs";
+    await expect(ask(client)).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+  });
+
+  it("asks once for all that is pressed or asked at the same time", async () => {
+    const { client, fetchMock, cookies } = supportsTab([me(other)]);
+    cookies.op_csrf = "theirs";
+    const outcomes = await Promise.allSettled([
+      press(client),
+      client.call(authRoutes.me),
+      press(client),
+    ]);
+    expect(outcomes.map(({ status }) => status)).toEqual([
+      "rejected",
+      "rejected",
+      "rejected",
+    ]);
+    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+  });
+
+  it("sends nothing while nobody says who is signed in, and finds out at the next press", async () => {
+    const { client, fetchMock, cookies, onSessionEnded } = supportsTab([
+      lost,
+      me(session),
+      ok,
+    ]);
+    cookies.op_csrf = "renewed";
+    await expect(press(client)).rejects.toBeInstanceOf(NetworkError);
+    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+    await press(client);
+    expect(asked(fetchMock)).toEqual([
+      "/auth/me",
+      "/auth/me",
+      "/orders/SO-0006/cancel",
+    ]);
+  });
+
+  it("sends nothing when the other session is over as well, and says so", async () => {
+    const { client, fetchMock, cookies, onSessionEnded } = supportsTab([
+      over,
+      over,
+    ]);
+    cookies.op_csrf = "theirs";
+    await expect(press(client)).rejects.toMatchObject({
+      code: "SESSION_EXPIRED",
+    });
+    expect(asked(fetchMock)).toEqual(["/auth/me", "/auth/refresh"]);
+    expect(onSessionEnded).toHaveBeenCalledOnce();
+  });
+
+  it("leaves it to the server to refuse when another tab signed out", async () => {
+    const { client, fetchMock, cookies, onSessionEnded } = supportsTab([
+      () => reply(401, errorBody("UNAUTHENTICATED", "trace-first")),
+      () => reply(403, errorBody("CSRF_INVALID")),
+    ]);
+    delete cookies.op_csrf;
+    // The words are those of the first refusal: they fit what has happened.
+    await expect(press(client)).rejects.toMatchObject({
+      code: "UNAUTHENTICATED",
+      traceId: "trace-first",
+    });
+    expect(asked(fetchMock)).toEqual([
+      "/orders/SO-0006/cancel",
+      "/auth/refresh",
+    ]);
+    expect(onSessionEnded).toHaveBeenCalledOnce();
+  });
+
+  describe("whose own session is over", () => {
+    /** The server says no, and takes the cookies back, as it does. */
+    async function endedTab(next: (() => Response | Promise<Response>)[]) {
+      const tab = supportsTab([over, over, ...next]);
+      await expect(press(tab.client)).rejects.toMatchObject({
+        code: "SESSION_EXPIRED",
+      });
+      delete tab.cookies.op_csrf;
+      expect(tab.onSessionEnded).toHaveBeenCalledOnce();
+      tab.fetchMock.mockClear();
+      return tab;
+    }
+
+    it("sends nothing as somebody who has signed in at another tab since", async () => {
+      const { client, fetchMock, cookies, onSessionRefreshed } = await endedTab(
+        [me(other)],
+      );
+      cookies.op_csrf = "theirs";
+      await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+      expect(asked(fetchMock)).toEqual(["/auth/me"]);
+      expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+    });
+
+    it("goes on when it is the same person who has", async () => {
+      const { client, fetchMock, cookies, onSessionRefreshed } = await endedTab(
+        [me(session), ok],
+      );
+      cookies.op_csrf = "supports again";
+      await press(client);
+      expect(asked(fetchMock)).toEqual(["/auth/me", "/orders/SO-0006/cancel"]);
+      expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(session);
+      expect(client.hasSession()).toBe(true);
+    });
+
+    it("leaves it to the server to refuse while nobody has", async () => {
+      const { client, fetchMock, onSessionEnded } = await endedTab([over]);
+      await expect(press(client)).rejects.toMatchObject({
+        code: "SESSION_EXPIRED",
+      });
+      // No second try to renew what is over.
+      expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel"]);
+      expect(onSessionEnded).toHaveBeenCalledOnce();
+    });
+  });
+
+  it("asks again when somebody signs in while it learns who is there", async () => {
+    const { client, fetchMock, cookies } = supportsTab([
+      () => {
+        cookies.op_csrf = "theirs";
+        return reply(200, { data: session });
+      },
+      me(other),
+    ]);
+    cookies.op_csrf = "renewed";
+    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(asked(fetchMock)).toEqual(["/auth/me", "/auth/me"]);
+  });
+
+  it("does not take their cookies for its own when they sign in as the page opens", async () => {
+    const cookies = { op_csrf: "supports" };
+    const { client, fetchMock } = setup(
+      [
+        () => {
+          cookies.op_csrf = "theirs";
+          return reply(200, { data: session });
+        },
+        me(other),
+      ],
+      cookies,
+    );
+    expect(await client.me()).toEqual(session);
+    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(asked(fetchMock)).toEqual(["/auth/me", "/auth/me"]);
+  });
+
+  it("names the session it was checked for, should the cookies change as it goes out", async () => {
+    const { client, fetchMock, cookies } = supportsTab([ok]);
+    await client.request({
+      method: "POST",
+      url: "/api/v1/orders/SO-0006/cancel",
+      body: {
+        // Written out after the check, and before the request leaves.
+        get reason() {
+          cookies.op_csrf = "theirs";
+          return "Synthetic";
+        },
+      },
+    });
+    expect(sentHeaders(fetchMock, 0)[HEADERS.csrf]).toBe("supports");
+  });
+
+  it("does not send a refused request again when somebody else signed in while it was away", async () => {
+    const { client, fetchMock, cookies, onSessionRefreshed } = supportsTab([
+      () => {
+        cookies.op_csrf = "theirs";
+        return over();
+      },
+      me(other),
+    ]);
+    await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+    expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel", "/auth/me"]);
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+  });
+
+  it.each([
+    ["while this session was open", () => undefined],
+    [
+      "after this session had ended",
+      (client: ApiClient) => {
+        client.markSessionEnded();
+      },
+    ],
+  ])(
+    "does not send it again either when they signed in at this very tab, %s",
+    async (_when, before) => {
+      const { client, fetchMock, cookies } = supportsTab([
+        () => {
+          // The answer of their sign-in was here before the refusal.
+          cookies.op_csrf = "theirs";
+          client.markSessionStarted(other.user.id);
+          return over();
+        },
+        me(other),
+      ]);
+      before(client);
+      await expect(press(client)).rejects.toBeInstanceOf(AnotherPersonError);
+      expect(asked(fetchMock)).toEqual(["/orders/SO-0006/cancel", "/auth/me"]);
+    },
+  );
+
+  describe("with a file that took a while", () => {
+    /** Support's tab, once all of the file is here and before it is handed over. */
+    async function fileIsHere(
+      then: (cookies: Record<string, string>) => void,
+      ...next: (() => Response | Promise<Response>)[]
+    ) {
+      const file = fileInPieces();
+      const tab = supportsTab([() => file.answer(), ...next]);
+      const taken = tab.client
+        .take(
+          { path: AUDIT_PACKS_PATH, request: auditPackScopeSchema },
+          { kind: "order", value: "SO-0006" },
+          { mediaType: "application/zip", maxBytes: 10 },
+        )
+        .catch((error: unknown) => error);
+      file.send(new Uint8Array([1, 2, 3]));
+      await vi.waitFor(() => {
+        expect(file.taken()).toBe(true);
+      });
+      then(tab.cookies);
+      file.end();
+      return { ...tab, outcome: await taken };
+    }
+
+    it("asks nothing more while nobody else has signed in", async () => {
+      const { outcome, fetchMock } = await fileIsHere(() => undefined);
+      expect(outcome).toBeInstanceOf(Blob);
+      expect(asked(fetchMock)).toEqual(["/audit-packs"]);
+    });
+
+    it("hands it over when another tab has only renewed the session", async () => {
+      const { outcome, fetchMock } = await fileIsHere((cookies) => {
+        cookies.op_csrf = "renewed";
+      }, me(session));
+      expect(outcome).toBeInstanceOf(Blob);
+      expect(asked(fetchMock)).toEqual(["/audit-packs", "/auth/me"]);
+    });
+
+    it("gives it to nobody when somebody else has signed in at another tab", async () => {
+      const { outcome, onSessionRefreshed } = await fileIsHere((cookies) => {
+        cookies.op_csrf = "theirs";
+      }, me(other));
+      expect(outcome).toBeInstanceOf(AnotherPersonError);
+      expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+    });
+
+    it("gives it to nobody when the person has signed out at another tab, and says that the session is over", async () => {
+      const { outcome, fetchMock, onSessionEnded } = await fileIsHere(
+        (cookies) => {
+          delete cookies.op_csrf;
+        },
+        over,
+      );
+      expect(outcome).toMatchObject({ code: "SESSION_EXPIRED" });
+      expect(asked(fetchMock)).toEqual(["/audit-packs", "/auth/refresh"]);
+      expect(onSessionEnded).toHaveBeenCalledOnce();
+    });
+  });
+
+  it.each([
+    [
+      "a sign-in",
+      "/auth/demo-login",
+      me(session),
+      (client: ApiClient) =>
+        client.call(authRoutes.demoLogin, { role: "SUPPORT" }),
+    ],
+    [
+      "a sign-out",
+      "/auth/logout",
+      ok,
+      (client: ApiClient) => client.call(authRoutes.logout),
+    ],
+  ])(
+    "never holds back %s, whoever is signed in",
+    async (_what, path, answer, send) => {
+      const { client, fetchMock, cookies } = supportsTab([answer]);
+      cookies.op_csrf = "theirs";
+      await send(client);
+      expect(asked(fetchMock)).toEqual([path]);
+      // The server lets it pass: it names the session that is open now.
+      expect(sentHeaders(fetchMock, 0)[HEADERS.csrf]).toBe("theirs");
+    },
+  );
 });
 
 describe("ApiClient raw bodies", () => {
@@ -920,5 +1310,270 @@ describe("ApiClient downloads", () => {
     const error = await client.download(path, options).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(NetworkError);
     expect(traceIdOf(error)).toBe("req-9");
+  });
+});
+
+describe("ApiClient.take, for a file that is made while it is sent", () => {
+  const route = { path: AUDIT_PACKS_PATH, request: auditPackScopeSchema };
+  const scope = { kind: "order", value: "SO-0006" } as const;
+  const options = { mediaType: "application/zip", maxBytes: 8 };
+  const bytes = (...values: number[]) => new Uint8Array(values);
+  /** A client whose request gets this answer, which its signal can break off. */
+  const taking = (
+    answer: (init: RequestInit) => Response | Promise<Response>,
+  ) =>
+    new ApiClient({
+      fetch: ((_url: string, init: RequestInit) =>
+        Promise.resolve(answer(init))) as typeof fetch,
+      readCookie: () => undefined,
+      newRequestId: () => "req-take",
+    });
+  const contentOf = async (file: Blob) =>
+    new Uint8Array(await file.arrayBuffer());
+
+  it("sends what it is about with the CSRF token, and hands over each piece and then the whole", async () => {
+    const file = fileInPieces();
+    const { client, fetchMock } = setup([() => file.answer()], {
+      op_csrf: "tok-1",
+    });
+    const pieces: number[] = [];
+    const whole = client.take(route, scope, {
+      ...options,
+      onPiece: (piece) => pieces.push(piece.byteLength),
+    });
+    file.send(bytes(1, 2, 3));
+    file.send(bytes(4, 5));
+    file.end();
+    const taken = await whole;
+    expect(taken.type).toBe("application/zip");
+    expect(await contentOf(taken)).toEqual(bytes(1, 2, 3, 4, 5));
+    expect(pieces).toEqual([3, 2]);
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls[0]?.[0]).toBe("/api/v1/audit-packs");
+    expect(calls[0]?.[1].method).toBe("POST");
+    expect(calls[0]?.[1].body).toBe(JSON.stringify(scope));
+    expect(sentHeaders(fetchMock)).toMatchObject({
+      Accept: "application/zip",
+      "Content-Type": "application/json",
+      [HEADERS.csrf]: "tok-1",
+      [HEADERS.requestId]: "req-1",
+    });
+  });
+
+  it("sends nothing that the shared schema refuses", async () => {
+    const { client, fetchMock } = setup([]);
+    await expect(
+      client.take(route, { kind: "order", value: "SO 6" }, options),
+    ).rejects.toBeInstanceOf(ContractError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refreshes once after a 401 and asks again with the new token", async () => {
+    const cookies: Record<string, string> = { op_csrf: "tok-1" };
+    const file = fileInPieces();
+    const { client, fetchMock } = setup(
+      [
+        () => reply(401, errorBody("SESSION_EXPIRED")),
+        () => {
+          cookies.op_csrf = "tok-2";
+          return reply(200, { data: session });
+        },
+        () => file.answer(),
+      ],
+      cookies,
+    );
+    client.markSessionStarted(session.user.id);
+    const whole = client.take(route, scope, options);
+    file.send(bytes(7));
+    file.end();
+    expect(await contentOf(await whole)).toEqual(bytes(7));
+    expect(asked(fetchMock)).toEqual([
+      "/audit-packs",
+      "/auth/refresh",
+      "/audit-packs",
+    ]);
+    expect(sentHeaders(fetchMock, 2)[HEADERS.csrf]).toBe("tok-2");
+  });
+
+  it("turns a refusal into an ApiError with its trace id", async () => {
+    const { client } = setup([
+      () => reply(429, errorBody("RATE_LIMITED", "trace-busy")),
+    ]);
+    await expect(client.take(route, scope, options)).rejects.toMatchObject({
+      code: "RATE_LIMITED",
+      status: 429,
+      traceId: "trace-busy",
+    });
+  });
+
+  it("refuses a 200 that is another kind of file, and does not keep it open", async () => {
+    const page = fileInPieces("text/html");
+    const { client } = setup([() => page.answer()]);
+    const error = await client
+      .take(route, scope, options)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ContractError);
+    expect(traceIdOf(error)).toBe("req-1");
+    expect(page.cancelled).toHaveBeenCalledOnce();
+  });
+
+  it("takes as much as is allowed and not a byte more", async () => {
+    const exact = fileInPieces();
+    const more = fileInPieces();
+    const { client } = setup([() => exact.answer(), () => more.answer()]);
+    const whole = client.take(route, scope, options);
+    exact.send(new Uint8Array(8));
+    exact.end();
+    expect((await whole).size).toBe(8);
+
+    const told = vi.fn();
+    const refused = client.take(route, scope, { ...options, onPiece: told });
+    more.send(new Uint8Array(8));
+    more.send(new Uint8Array(1));
+    await expect(refused).rejects.toBeInstanceOf(ContractError);
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(more.cancelled).toHaveBeenCalledOnce();
+  });
+
+  it("ends when the caller cannot use a piece, and gives back what the caller threw", async () => {
+    const file = fileInPieces();
+    const { client } = setup([() => file.answer()]);
+    const wrong = new Error("not what I asked for");
+    const whole = client.take(route, scope, {
+      ...options,
+      onPiece: () => {
+        throw wrong;
+      },
+    });
+    file.send(bytes(1));
+    await expect(whole).rejects.toBe(wrong);
+    expect(file.cancelled).toHaveBeenCalledOnce();
+  });
+
+  it("is a NetworkError when it breaks off half way", async () => {
+    const file = fileInPieces();
+    const { client } = setup([() => file.answer()]);
+    const whole = client
+      .take(route, scope, options)
+      .catch((error: unknown) => error);
+    file.send(bytes(1, 2));
+    // Broken once the first piece is taken: an error throws away what waits.
+    await vi.waitFor(() => {
+      expect(file.taken()).toBe(true);
+    });
+    file.snap();
+    const error = await whole;
+    expect(error).toBeInstanceOf(NetworkError);
+    expect(traceIdOf(error)).toBe("req-1");
+  });
+
+  it("is a NetworkError when it ends as if it were done and is not whole", async () => {
+    const short = fileInPieces();
+    const full = fileInPieces();
+    const { client } = setup([() => short.answer(), () => full.answer()]);
+    const isWhole = vi.fn(() => false);
+    const cutOff = client
+      .take(route, scope, { ...options, isWhole })
+      .catch((error: unknown) => error);
+    short.send(bytes(1, 2));
+    await vi.waitFor(() => {
+      expect(short.taken()).toBe(true);
+    });
+    // Only its end can say so.
+    expect(isWhole).not.toHaveBeenCalled();
+    short.end();
+    const error = await cutOff;
+    expect(error).toBeInstanceOf(NetworkError);
+    expect(traceIdOf(error)).toBe("req-1");
+
+    const whole = client.take(route, scope, {
+      ...options,
+      isWhole: () => true,
+    });
+    full.send(bytes(1, 2));
+    full.end();
+    expect((await whole).size).toBe(2);
+  });
+
+  it("ends with the caller's signal", async () => {
+    const file = fileInPieces();
+    const client = taking(file.answer);
+    const mine = new AbortController();
+    const whole = client.take(route, scope, {
+      ...options,
+      signal: mine.signal,
+    });
+    file.send(bytes(1));
+    mine.abort();
+    await expect(whole).rejects.toBeInstanceOf(NetworkError);
+  });
+
+  describe("waits", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("with no limit on the whole of it", async () => {
+      const limit = vi.spyOn(AbortSignal, "timeout");
+      try {
+        const file = fileInPieces();
+        const whole = taking(file.answer).take(route, scope, options);
+        file.send(bytes(1));
+        file.end();
+        await whole;
+        expect(limit).not.toHaveBeenCalled();
+      } finally {
+        limit.mockRestore();
+      }
+    });
+
+    it("for as long as something comes, and no longer than a minute and a bit for the next piece", async () => {
+      const file = fileInPieces();
+      const ended = vi.fn();
+      const whole = taking(file.answer)
+        .take(route, scope, options)
+        .catch((error: unknown) => error)
+        .finally(ended);
+      for (let piece = 0; piece < 4; piece += 1) {
+        await vi.advanceTimersByTimeAsync(64_000);
+        file.send(bytes(piece));
+      }
+      await vi.advanceTimersByTimeAsync(64_999);
+      expect(ended).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(ended).toHaveBeenCalled();
+      expect(await whole).toBeInstanceOf(NetworkError);
+    });
+
+    it("no longer than that for the first one either", async () => {
+      const ended = vi.fn();
+      const whole = taking(
+        ({ signal }) =>
+          new Promise((_resolve, reject) => {
+            signal?.addEventListener("abort", () => {
+              reject(signal.reason as Error);
+            });
+          }),
+      )
+        .take(route, scope, { ...options, silenceMs: 1_000 })
+        .catch((error: unknown) => error)
+        .finally(ended);
+      await vi.advanceTimersByTimeAsync(999);
+      expect(ended).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await whole).toBeInstanceOf(NetworkError);
+    });
+
+    it("for nothing more once it is over", async () => {
+      const file = fileInPieces();
+      const whole = taking(file.answer).take(route, scope, options);
+      file.send(bytes(1));
+      file.end();
+      await whole;
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 });

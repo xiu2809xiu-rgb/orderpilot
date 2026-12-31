@@ -54,6 +54,61 @@ export async function textOrigins(bytes: Uint8Array): Promise<TextOrigin[]> {
   return found;
 }
 
+/** What each glyph of a font is copied as: the font's own map, as a viewer reads it. */
+function copyMapOf(doc: PDFDocument, font: unknown): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!(font instanceof PDFDict)) return map;
+  const [stream] = streamsOf(
+    doc,
+    doc.context.lookup(font.get(PDFName.of("ToUnicode"))),
+  );
+  if (!stream) return map;
+  const text = Buffer.from(decodePDFRawStream(stream).decode()).toString(
+    "latin1",
+  );
+  for (const [, glyph = "", characters = ""] of text.matchAll(
+    /<([0-9A-F]{4})> <([0-9A-F]*)>/g,
+  )) {
+    map.set(glyph, Buffer.from(characters, "hex").swap16().toString("utf16le"));
+  }
+  return map;
+}
+
+/** Every string of a file as a person would copy it, in the order it was drawn. */
+export async function copiedTexts(bytes: Uint8Array): Promise<string[]> {
+  const doc = await PDFDocument.load(bytes);
+  return doc.getPages().flatMap((page) => {
+    const fonts = page.node.Resources()?.lookup(PDFName.of("Font"));
+    const mapOf = new Map(
+      fonts instanceof PDFDict
+        ? fonts
+            .entries()
+            .map(([name, font]) => [
+              name.asString(),
+              copyMapOf(doc, doc.context.lookup(font)),
+            ])
+        : [],
+    );
+    const contents = streamsOf(doc, page.node.Contents())
+      .map((stream) =>
+        Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1"),
+      )
+      .join("\n");
+    let map: Map<string, string> | undefined;
+    const texts: string[] = [];
+    for (const [, font, glyphs] of contents.matchAll(
+      /(\/[^\s/]+) [\d.]+ Tf|<([0-9A-F]+)> Tj/g,
+    )) {
+      if (font) map = mapOf.get(font);
+      if (glyphs) {
+        const ids = glyphs.match(/.{4}/g) ?? [];
+        texts.push(ids.map((id) => map?.get(id) ?? "").join(""));
+      }
+    }
+    return texts;
+  });
+}
+
 export interface GreyImage {
   width: number;
   height: number;

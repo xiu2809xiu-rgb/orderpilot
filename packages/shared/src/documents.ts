@@ -4,7 +4,7 @@ import {
   documentClassificationSchema,
   readableDocumentTypeSchema,
 } from "./document-classification.js";
-import { dataEnvelope, pageEnvelope, pageQuerySchema } from "./envelope.js";
+import { dataEnvelope } from "./envelope.js";
 
 // A person's own document, uploaded to the API and stored (P-18, step 1,
 // ADR 0075), then read for its text and the position of every piece (step 2,
@@ -377,25 +377,6 @@ export const DOCUMENT_KIND_IDS = [
   "csv",
 ] as const satisfies readonly DocumentKind[];
 export const documentKindSchema = z.enum(DOCUMENT_KIND_IDS);
-
-export const documentListQuerySchema = pageQuerySchema.extend({
-  /** One of the six states; none lists every state. Text in the address bar, never a boolean. */
-  state: documentStateSchema.optional(),
-});
-export type DocumentListQuery = z.infer<typeof documentListQuerySchema>;
-
-/** One row of the Documents page: enough to find a document, and nothing of its content. */
-export const documentListRowSchema = z.object({
-  id: z.uuid(),
-  name: z.string(),
-  /** From the stored key the server made at upload. Null only for a kind the upload no longer takes. */
-  kind: documentKindSchema.nullable(),
-  byteSize: z.int().min(0),
-  state: documentStateSchema,
-  createdAt: z.iso.datetime(),
-});
-export type DocumentListRow = z.infer<typeof documentListRowSchema>;
-export const documentListSchema = pageEnvelope(documentListRowSchema);
 
 /** The answer to an upload: the document, and whether it was already there. */
 export const documentUploadSchema = documentViewSchema.extend({

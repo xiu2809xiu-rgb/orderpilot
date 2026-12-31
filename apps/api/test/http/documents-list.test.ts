@@ -3,6 +3,7 @@ import {
   DEFAULT_ROLE_PERMISSIONS,
   DOCUMENT_STATES,
   DOCUMENT_STATUSES,
+  documentListRowSchema,
   documentListSchema,
   documentPath,
   documentStateOf,
@@ -158,7 +159,7 @@ describe("listing a person's own documents (#524, ADR 0094)", () => {
     }
   });
 
-  it("lists a person's own uploads newest first with name, kind, size, state and time, and nothing else", async () => {
+  it("lists a person's own uploads newest first, each with the fields of a row and nothing else", async () => {
     const v = await demoVisitor();
     await seed(v, { fileName: "older.pdf", createdAt: minutesAgo(30) });
     await seed(v, { fileName: "newer.pdf", createdAt: minutesAgo(20) });
@@ -171,15 +172,11 @@ describe("listing a person's own documents (#524, ADR 0094)", () => {
       "older.pdf",
     ]);
     expect(body.data[0]?.id).toBe(v.firstId);
-    for (const row of body.data) {
-      expect(Object.keys(row).sort()).toEqual([
-        "byteSize",
-        "createdAt",
-        "id",
-        "kind",
-        "name",
-        "state",
-      ]);
+    // On the answer itself: the schema that reads it would drop a key too many.
+    for (const row of (res.body as { data: object[] }).data) {
+      expect(Object.keys(row).sort()).toEqual(
+        Object.keys(documentListRowSchema.shape).sort(),
+      );
     }
     const raw = JSON.stringify(res.body);
     const stored = await prismaOf(t).document.findMany({
@@ -273,7 +270,7 @@ describe("listing a person's own documents (#524, ADR 0094)", () => {
       new Set([...one.data, ...two.data, ...three.data].map((r) => r.id)).size,
     ).toBe(7);
     for (const p of [one, two, three, past]) expect(p.meta.total).toBe(7);
-    expect(two.meta).toEqual({ page: 2, pageSize: 3, total: 7 });
+    expect(two.meta).toEqual({ page: 2, pageSize: 3, total: 7, close: false });
     expect(past.data).toEqual([]);
   });
 

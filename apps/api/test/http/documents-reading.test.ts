@@ -28,7 +28,7 @@ import {
   postDocument,
   prismaOf,
 } from "../support/documents.js";
-import { activePdf, plainPdf } from "../support/pdf-fixtures.js";
+import { activePdf, nulLetterPdf, plainPdf } from "../support/pdf-fixtures.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 import { readFileSync } from "node:fs";
@@ -144,6 +144,23 @@ describe("reading a stored document, through the queue", () => {
       hidden: 0,
     });
     expect(JSON.stringify(row)).not.toContain("Purchase order");
+  });
+
+  it("reads and stores a file whose font calls a letter the NUL character, which PostgreSQL would refuse", async () => {
+    const id = await uploadAttested(
+      t,
+      support,
+      await nulLetterPdf(
+        "BT /F1 12 Tf 50 780 Td (Order PO-45A0123 of ten pieces) Tj ET",
+      ),
+    );
+    await waitFor(t, support, id, ["NEEDS_REVIEW", "FAILED"]);
+    const [page] = await prismaOf(t).documentPage.findMany({
+      where: { documentId: id },
+    });
+    expect(page?.segments).toMatchObject([
+      { text: "Order PO-45\ufffd0123 of ten pieces" },
+    ]);
   });
 
   it("gives the pages route each page's size and each segment's id, box and flags, and not one word", async () => {

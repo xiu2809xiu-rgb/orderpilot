@@ -114,6 +114,8 @@ For the AI, `AI_PROVIDER=mock` is the default. It needs no key and costs nothing
 
 The new values count once the `api` and the `worker` have been made again: with the next deploy, or with `docker compose --env-file .env -f docker-compose.prod.yml up -d api worker`. The live demo holds synthetic data only, whichever provider answers.
 
+`AUDIT_PACK_PAPERS` is what the index of an audit pack looks for when an order has been invoiced: the customer PO, the proforma invoice, the sales invoice, the packing list, the air waybill or bill of lading, and the payment advice ([A-57](assumptions.md#until-the-next-client-meeting)). Leave it out until an auditor asks for other papers. `.env.example` says how it is written.
+
 ### 7. GitHub
 
 1. Repository **Settings, Environments, New environment**: `production`. Under **Deployment branches and tags** choose **Selected branches and tags** and add `main`.
@@ -165,9 +167,9 @@ The run's last step is the smoke test. It opens the live site from outside, chec
 
 **A change that needs a new setting** adds it to `.env.example` and to `x-app-env` in `docker-compose.prod.yml` in the same pull request, because a name that is not passed there never reaches a container. If the app cannot start without it, ask Richie to put it in the server's `.env` before the merge.
 
-A release pulls the images, applies the migrations to Neon and records the audit events of what they changed (#466), starts the API and worker, waits up to 120 seconds until the API answers `/health/ready` and the worker beats, then starts the rest. If the images or the migrations fail, what runs is left alone. If the new version does not start, the server starts the previous release again. Either way the workflow is red. With no release recorded, as after a start by hand, the previous one is the version that ran. The restart of the API signs nobody out, unless it loses the answer to a renewal that the server had already made. An open page stays and renews its session again. A page that somebody signed in opens meanwhile asks again, and if there is still no answer it says that OrderPilot cannot be reached, with a button to try again (#706).
+A release pulls the images, applies the migrations to Neon and records the audit events of what they changed (#466), gives the roles the default permissions they lack, except what somebody revoked (#804), starts the API and worker, waits up to 120 seconds until the API answers `/health/ready` and the worker beats, then starts the rest. If anything fails before the start, what runs is left alone. If the new version does not start, the server starts the previous release again. Either way the workflow is red. With no release recorded, as after a start by hand, the previous one is the version that ran. The restart of the API signs nobody out, unless it loses the answer to a renewal that the server had already made. An open page stays and renews its session again. A page that somebody signed in opens meanwhile asks again, and if there is still no answer it says that OrderPilot cannot be reached, with a button to try again (#706).
 
-**Migrations only move forward.** A roll-back does not undo the schema, so a migration must leave the previous release working: add a column in one release and remove the old one a release later.
+**Migrations only move forward.** A roll-back does not undo the schema, so a migration must leave the previous release working: add a column in one release and remove the old one a release later. The permissions that a release gave stay as well ([ADR 0086](adr/0086-the-deployment.md)).
 
 ### Roll back
 

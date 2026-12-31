@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AuditModule } from "../../audit/audit.module.js";
+import { syntheticSourceProvider } from "../../common/synthetic-source.js";
 import { UsersModule } from "../../users/users.module.js";
 import { AiModule } from "../ai/ai.module.js";
 import { MailModule } from "../mail/mail.module.js";
@@ -34,6 +35,7 @@ import { DraftsService } from "./drafts.service.js";
   ],
   controllers: [DraftsController],
   providers: [
+    syntheticSourceProvider,
     DraftRepository,
     DraftOrderReader,
     DraftAuditor,

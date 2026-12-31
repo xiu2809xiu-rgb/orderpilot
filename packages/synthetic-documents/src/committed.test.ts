@@ -26,7 +26,7 @@ describe("the committed demo files", () => {
   it("have nothing beside them that the script does not make", async () => {
     const names = (await readdir(COMMITTED)).sort();
     expect(names).toEqual(run.files.map((f) => f.name).sort());
-    expect(names.filter((n) => n.endsWith(".pdf"))).toHaveLength(12);
+    expect(names.filter((n) => n.endsWith(".pdf"))).toHaveLength(14);
     expect(names).toContain("README.md");
   });
 
@@ -35,6 +35,10 @@ describe("the committed demo files", () => {
     for (const truth of run.truth.values()) {
       expect(readme).toContain(truth.file);
       expect(readme).toContain(truth.orderNo);
+    }
+    for (const paper of run.papers.values()) {
+      expect(readme).toContain(paper.file);
+      expect(readme).toContain(paper.purchaseOrderNo);
     }
     expect(readme).toContain("Synthetic demo data");
     expect(readme).toContain("pnpm docs:generate");

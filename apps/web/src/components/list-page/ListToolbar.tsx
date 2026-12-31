@@ -21,6 +21,8 @@ interface ListToolbarProps<Row> {
   searchLabel: string;
   /** False when the list's API cannot search: no search box is drawn. */
   searchable: boolean;
+  searchPlaceholder: string | undefined;
+  searchMin: number | undefined;
   filters: readonly ListFilter[];
   /** Only the bar's actions this role may use. */
   actions: readonly ListAction<Row>[];
@@ -48,6 +50,8 @@ export function ListToolbar<Row>({
   title,
   searchLabel,
   searchable,
+  searchPlaceholder,
+  searchMin,
   filters,
   actions,
   selection,
@@ -109,6 +113,8 @@ export function ListToolbar<Row>({
         }}
         setFilter={setFilter}
         searchDebounceMs={searchDebounceMs}
+        searchPlaceholder={searchPlaceholder}
+        searchMin={searchMin}
         trailing={
           ownRow ? null : (
             <>

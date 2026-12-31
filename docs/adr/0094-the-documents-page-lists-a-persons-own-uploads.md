@@ -2,6 +2,7 @@
 
 - **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn (area 4) is still asked to confirm the first decision, that the list applies no price rule.
 - **Date:** 2026-12-18
+- **Amended:** 31 Dec 2026 by [ADR 0130](0130-how-the-document-cabinet-is-searched.md) ([#230](https://github.com/xiu2809xiu-rgb/orderpilot/issues/230)). In decision 1, a row now also carries what is filed about its document, and its amount goes through area 4's masking. In decision 3, the list takes a search and more filters. In decision 5, a row goes by the document's own number once one was read, and the name of its file is the tooltip. Whose documents a person sees stays as it is here.
 - **Story:** [#524](https://github.com/xiu2809xiu-rgb/orderpilot/issues/524), after [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md) (deleting an upload) and [ADR 0092](0092-spark-reads-a-persons-own-uploads.md) (the rule for a link to the review page).
 
 ## Context
@@ -28,5 +29,5 @@ The raw statuses as chips and filter values; REFUSED as failed; an entry for eve
 
 - A password sign-in on a production build sees its rows without links, until the upload page stops being a demo part.
 - A click on a row's other cells opens nothing; only the name and View do.
-- A list left open does not change until it is asked again.
+- A list left open does not change until it is asked again. Since live updates it does ([ADR 0111](0111-domain-events-leave-through-an-outbox.md)).
 - A failed refetch on a return visit replaces the cached rows with the error panel, as on every list.

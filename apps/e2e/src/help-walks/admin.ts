@@ -45,7 +45,7 @@ export const ADMIN_WALKS = {
     },
   },
   "audit-log": {
-    as: "AUDITOR",
+    as: "SYSTEM_ADMIN",
     async go(w) {
       await w.menu("Audit log");
       await w.see("Search");
@@ -56,7 +56,7 @@ export const ADMIN_WALKS = {
     },
   },
   refusals: {
-    as: "AUDITOR",
+    as: "SYSTEM_ADMIN",
     async go(w) {
       await w.menu("Audit log");
       await w.press("Refusals only");
@@ -64,14 +64,14 @@ export const ADMIN_WALKS = {
     },
   },
   "audit-chain": {
-    as: "AUDITOR",
+    as: "SYSTEM_ADMIN",
     async go(w) {
       await w.menu("Audit log");
       await w.press("Check the chain");
     },
   },
   "ai-cost": {
-    as: "AUDITOR",
+    as: "APPROVER",
     async go(w) {
       // The tab is empty until somebody has used the AI.
       await ask(w, "Where is order SO-0006?");
@@ -90,7 +90,7 @@ export const ADMIN_WALKS = {
     },
   },
   "ai-data": {
-    as: "AUDITOR",
+    as: "SYSTEM_ADMIN",
     async go(w) {
       await w.menu("Roles");
       await w.press("Data sent to AI");

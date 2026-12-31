@@ -44,7 +44,7 @@ describe("sign-in hardening", () => {
         .post(`${API}/auth/login`)
         .type("form")
         .send({
-          email: await emailForRole("AUDITOR"),
+          email: await emailForRole("LOGISTICS"),
           password: TEST_DEMO_PASSWORD,
         });
       expect(login.status).toBe(403);
@@ -55,14 +55,14 @@ describe("sign-in hardening", () => {
       const foreign = await request(t.app.getHttpServer())
         .post(`${API}/auth/demo-login`)
         .set("Origin", "https://evil.example")
-        .send({ role: "AUDITOR" });
+        .send({ role: "LOGISTICS" });
       expect(foreign.status).toBe(403);
       expect(foreign.headers["set-cookie"]).toBeUndefined();
 
       const ours = await request(t.app.getHttpServer())
         .post(`${API}/auth/demo-login`)
         .set("Origin", "http://localhost:5173")
-        .send({ role: "AUDITOR" });
+        .send({ role: "LOGISTICS" });
       expect(ours.status).toBe(200);
     });
   });

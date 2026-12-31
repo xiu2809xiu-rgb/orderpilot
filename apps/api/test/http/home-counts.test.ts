@@ -38,15 +38,15 @@ const LISTS: readonly (readonly [Role, string])[] = [
   ["FINANCE", "/workflows/tasks?kind=CONFIRM_PAYMENT&source=stored"],
   ["FINANCE", "/workflows/tasks?kind=CONFIRM_PAYMENT&source=sample"],
   [
-    "MANAGEMENT",
+    "APPROVER",
     "/workflows/inboxes/APPROVER/tasks?kind=APPROVE_SPR&source=stored",
   ],
   [
-    "MANAGEMENT",
+    "APPROVER",
     "/workflows/inboxes/FINANCE/tasks?kind=CONFIRM_PAYMENT&source=sample",
   ],
-  ["MANAGEMENT", "/tracker/orders?open=true"],
-  ["MANAGEMENT", "/tracker/orders?overdue=true"],
+  ["APPROVER", "/tracker/orders?open=true"],
+  ["APPROVER", "/tracker/orders?overdue=true"],
   ["SUPPORT", "/tracker/orders?documentToConfirm=true"],
   ["PRODUCT_MANAGER", "/tracker/orders?status=sample-pending-approval"],
   ["LOGISTICS", "/tracker/orders?status=sample-ready-to-pick"],
@@ -54,8 +54,8 @@ const LISTS: readonly (readonly [Role, string])[] = [
   ["SUPPORT", "/exceptions?state=OPEN&source=sample"],
   ["SUPPORT", "/workflows/reminders?source=stored"],
   ["SUPPORT", "/workflows/reminders?source=sample"],
-  ["AUDITOR", "/audit/events"],
-  ["AUDITOR", "/audit/events?refusalsOnly=true"],
+  ["SYSTEM_ADMIN", "/audit/events"],
+  ["SYSTEM_ADMIN", "/audit/events?refusalsOnly=true"],
   ["SYSTEM_ADMIN", "/users?active=true"],
 ];
 
@@ -91,7 +91,7 @@ describe("the home page's counts", () => {
   });
 
   it("a tile on the roles equals the matrix, and the AI use equals its report", async () => {
-    const matrix = (await get("AUDITOR", "/governance/matrix")).body as {
+    const matrix = (await get("SYSTEM_ADMIN", "/governance/matrix")).body as {
       data: { roles: unknown[] };
       meta: { total: number };
     };
@@ -109,10 +109,7 @@ describe("the home page's counts", () => {
   });
 
   it("counts the open orders as every order that is not closed", async () => {
-    const open = await list(
-      "MANAGEMENT",
-      "/tracker/orders?open=true&pageSize=1",
-    );
+    const open = await list("APPROVER", "/tracker/orders?open=true&pageSize=1");
     const closed = data.orders.filter(
       (order) => order.sampleScreenState === "sample-closed",
     );
@@ -145,10 +142,10 @@ describe("the home page's counts", () => {
 
   it("sorts the overdue orders by amount, largest first", async () => {
     const shown = (await list(
-      "MANAGEMENT",
+      "APPROVER",
       "/tracker/orders?overdue=true&sort=amount&direction=desc&pageSize=5",
     )) as Listed<{ amount: MaskedField }>;
-    // The value is a masked field (#291). Management sees it; a hidden one
+    // The value is a masked field (#291). The approver sees it; a hidden one
     // would make every figure 0, and the order check would pass on nothing.
     expect(shown.data.every((row) => row.amount.value !== null)).toBe(true);
     const amounts = shown.data.map((row) => Number(row.amount.value));

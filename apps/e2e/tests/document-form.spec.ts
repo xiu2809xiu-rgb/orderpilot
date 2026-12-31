@@ -95,10 +95,10 @@ test.describe("The document form on the gallery", () => {
     ).toHaveAttribute("aria-disabled", "true");
   });
 
-  test("an auditor sees no Approve or Reject, even on a document waiting for approval", async ({
+  test("a role that may not decide sees no Approve or Reject, even on a document waiting for approval", async ({
     page,
   }) => {
-    await signInAs(page, "AUDITOR");
+    await signInAs(page, "WAREHOUSE");
     await page.goto("/gallery");
     await page.getByLabel("Status of the demo order").click();
     await page.getByRole("option", { name: "Waiting for approval" }).click();

@@ -1,44 +1,51 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { hashKey, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { listCountQuery, type ListCount } from "./useListCount";
 
-interface CountedList {
-  /** What the open page shows. Leave it out until the page has an answer for these filters. */
-  readonly count: ListCount | undefined;
-  /** When that answer came: the query's `dataUpdatedAt`. */
-  readonly updatedAt: number;
-  readonly refetch: (options: { cancelRefetch: boolean }) => unknown;
+/** The query with which a page shows a list, as the generated client returns it. */
+interface ShownList {
+  readonly queryKey: readonly unknown[];
+  readonly dataUpdatedAt: number;
+  readonly isFetching: boolean;
 }
 
 /**
- * Keeps an open page and the count that leads to it the same. They are two
- * requests, so one of them is older, and the newer one is right: a newer page
- * writes its size into the count, and a newer count that differs makes the
- * page ask again. Without it the menu and the page would show two numbers
- * until the older one's next turn. It asks the server for nothing of its own.
+ * Keeps the count that leads to a page the same as the page, for as long as it
+ * is open: the page writes its own size into the count. They are two requests,
+ * so without it the menu and the page would show two numbers after a change
+ * between them. The live updates keep the page right, and leave the count to
+ * it meanwhile, so a number never runs ahead of rows that wait for the person.
+ *
+ * Give the `count` once the list has an answer for these filters. It asks the
+ * server for nothing of its own.
  */
 export function useCountInStep(
   api: string,
-  { count, updatedAt, refetch }: CountedList,
+  list: ShownList,
+  count: ListCount | undefined,
 ): void {
   const client = useQueryClient();
-  const known = useQuery({ ...listCountQuery(api), enabled: false });
   const total = count?.total;
   const samples = count?.samples;
-  const latest = known.data;
-  const latestAt = known.dataUpdatedAt;
+  const counted = listCountQuery(api);
+  const { data: known } = useQuery({
+    ...counted,
+    enabled: false,
+    meta: {
+      ...counted.meta,
+      ...(count ? { broughtBy: hashKey(list.queryKey) } : {}),
+    },
+  });
+  const { dataUpdatedAt: updatedAt, isFetching } = list;
 
   useEffect(() => {
-    if (total === undefined || samples === undefined) return;
-    if (!latest || latestAt < updatedAt) {
-      client.setQueryData(
-        listCountQuery(api).queryKey,
-        { total, samples },
-        { updatedAt },
-      );
-    } else if (latest.total !== total || latest.samples !== samples) {
-      // A request that is already on its way brings the answer.
-      void refetch({ cancelRefetch: false });
-    }
-  }, [api, client, latest, latestAt, refetch, samples, total, updatedAt]);
+    // An answer that is on its way to the page knows better than what it shows.
+    if (total === undefined || samples === undefined || isFetching) return;
+    if (known?.total === total && known.samples === samples) return;
+    client.setQueryData(
+      listCountQuery(api).queryKey,
+      { total, samples },
+      { updatedAt },
+    );
+  }, [api, client, isFetching, known, samples, total, updatedAt]);
 }

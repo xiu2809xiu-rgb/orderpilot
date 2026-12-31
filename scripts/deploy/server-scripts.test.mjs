@@ -359,9 +359,11 @@ describe("the turns of a release, a backup and a reset", () => {
           `${folder}/.env`,
           "BACKUP_S3_BUCKET=copies\nIMAGE_TAG=a\nDEMO_RESET=off\n",
         );
+        // At noon in Singapore: at night a backup goes on to the reset of the demo,
+        // which has tests of its own below.
         writeFileSync(
           `${folder}/turns.sh`,
-          `docker() { echo "$*" >> "${folder}/order"; }\n`,
+          `docker() { echo "$*" >> "${folder}/order"; }\ndate() { shift; command date -u -d 2026-12-30T04:00:00Z "$@"; }\n`,
         );
         rmSync(`${folder}/order`, { force: true });
         const other = spawn(

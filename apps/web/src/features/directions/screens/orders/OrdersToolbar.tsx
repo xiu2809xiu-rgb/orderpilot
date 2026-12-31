@@ -1,5 +1,9 @@
+import { FolderArchive } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MoreTools } from "@/components/list-page/MoreTools";
+import { LateAuditPackDialog } from "@/features/audit-packs/LateAuditPackDialog";
+import { useMayBuildPack } from "@/features/audit-packs/useMayBuildPack";
 import { FiltersPanel } from "./filters/FiltersPanel";
 import { OrdersSearch } from "./filters/OrdersSearch";
 import type { OrderRow } from "./orderRow";
@@ -11,7 +15,8 @@ import type { OrdersWorkspace } from "./useOrdersWorkspace";
  * file or on paper from the More menu. Export and Print normally take every
  * row the filters show. Once a row is ticked, the floating bulk-action bar
  * (BulkActionBar.tsx) takes over Export, Print and Clear for the ticked ones,
- * so More is hidden here rather than say the same thing twice.
+ * so More is hidden here rather than say the same thing twice. More also has
+ * the audit pack, which asks for itself whose papers it is to hold.
  */
 export function OrdersToolbar({
   w,
@@ -29,6 +34,8 @@ export function OrdersToolbar({
 }) {
   const { t } = useTranslation("directions-orders");
   const { t: tc } = useTranslation("components");
+  const mayPack = useMayBuildPack();
+  const [packing, setPacking] = useState(false);
   // Until the orders have arrived there is nothing to take away.
   const blockedReason =
     w.status === "loading"
@@ -55,8 +62,25 @@ export function OrdersToolbar({
           title: t("title"),
           filters: appliedWords,
         }}
+        extra={
+          mayPack
+            ? {
+                label: tc("auditPack"),
+                icon: FolderArchive,
+                onRun: () => {
+                  setPacking(true);
+                },
+              }
+            : undefined
+        }
         blocked={blockedReason}
         hidden={w.selection.selected.length > 0}
+      />
+      <LateAuditPackDialog
+        open={packing}
+        onClose={() => {
+          setPacking(false);
+        }}
       />
     </div>
   );

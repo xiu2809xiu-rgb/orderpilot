@@ -79,6 +79,7 @@ class FakeProvider extends LlmProvider {
   readonly model = "fake-spark-model";
   readonly mock = true;
   readonly requests: AiStepRequest[] = [];
+  answer = "A fine answer.";
   failWith: Error | null = null;
   private gate: Promise<void> | null = null;
   private release: (() => void) | null = null;
@@ -110,7 +111,7 @@ class FakeProvider extends LlmProvider {
     if (this.gate) await this.gate;
     if (this.failWith) throw this.failWith;
     return {
-      text: "A fine answer.",
+      text: this.answer,
       model: this.model,
       toolCalls: [],
       inputTokens: 11,
@@ -442,6 +443,19 @@ describe("a question and its answer, with a provider the test controls", () => {
     });
   });
 
+  it("stores an answer that holds a NUL character with the sign for an unreadable letter in its place", async () => {
+    const id = await start(t, support);
+    fake.answer = "Two\u0000 lines.";
+    const res = await ask(t, support, id, "What is on it?");
+    fake.answer = "A fine answer.";
+    expect(res.status, res.text).toBe(201);
+    const kept = { status: "OK", text: "Two\ufffd lines." };
+    expect(sparkAskResponseSchema.parse(res.body).data.answer).toMatchObject(
+      kept,
+    );
+    expect((await messagesOf(t, support, id)).at(-1)).toMatchObject(kept);
+  });
+
   describe("a provider that fails", () => {
     it("stores a failed answer with a safe code, still answers 201, and the next question works", async () => {
       const id = await start(t, support);
@@ -701,26 +715,26 @@ describe("the cost limits", () => {
     });
 
     it("does not count a question that was refused: one that finds another still waiting gives its slot back", async () => {
-      const management = await demoSignIn(t, "MANAGEMENT");
-      const waiting = await start(t, management);
+      const manager = await demoSignIn(t, "PRODUCT_MANAGER");
+      const waiting = await start(t, manager);
       await db(t).sparkMessage.create({
         data: {
           conversationId: waiting,
           seq: 1,
           role: "USER",
           content: "Still waiting",
-          actorRole: "MANAGEMENT",
+          actorRole: "PRODUCT_MANAGER",
           traceId: "seed-pending-limit",
           createdAt: minutesAgo(1),
         },
       });
       for (let i = 0; i < 5; i += 1) {
-        expect((await ask(t, management, waiting, "Again?")).status).toBe(409);
+        expect((await ask(t, manager, waiting, "Again?")).status).toBe(409);
       }
-      const fresh = await start(t, management);
-      expect((await ask(t, management, fresh, "One")).status).toBe(201);
-      expect((await ask(t, management, fresh, "Two")).status).toBe(201);
-      expect((await ask(t, management, fresh, "Three")).status).toBe(429);
+      const fresh = await start(t, manager);
+      expect((await ask(t, manager, fresh, "One")).status).toBe(201);
+      expect((await ask(t, manager, fresh, "Two")).status).toBe(201);
+      expect((await ask(t, manager, fresh, "Three")).status).toBe(429);
     });
   });
 

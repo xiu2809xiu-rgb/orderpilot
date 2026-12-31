@@ -15,6 +15,7 @@ import { MockApprovalPolicy } from "./mock/mock-approval-policy.js";
 import { MockDecisionOverlay } from "./mock/mock-decision-overlay.js";
 import { MockWorkflowActions } from "./mock/mock-workflow-actions.js";
 import { MockWorkflowReadModel } from "./mock-workflow-read-model.js";
+import { OrderRecordReader } from "./order-record-reader.js";
 import { OrderStatusModule } from "./order-status.module.js";
 import { OrderWorkflowRepository } from "./order-workflow.repository.js";
 import { PaymentConfirmationRepository } from "./payment-confirmation.repository.js";
@@ -100,6 +101,7 @@ import { WorkflowsService } from "./workflows.service.js";
     MockWorkflowReadModel,
     StoredWorkflowReadModel,
     StockCheckReader,
+    OrderRecordReader,
     { provide: WorkflowReadModel, useClass: CompositeWorkflowReadModel },
     { provide: ApprovalPolicy, useClass: MockApprovalPolicy },
   ],
@@ -109,6 +111,8 @@ import { WorkflowsService } from "./workflows.service.js";
     RecordNumberService,
     WorkflowCheckReporter,
     WorkflowOrderHandoff,
+    // What is on record of an order, for the index of an audit pack (ADR 0131).
+    OrderRecordReader,
   ],
 })
 export class WorkflowsModule {}

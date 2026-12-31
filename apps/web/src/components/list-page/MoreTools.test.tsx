@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { FolderArchive } from "lucide-react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataTableColumn } from "@/components/common";
 import { Toaster } from "@/components/common/Toaster";
@@ -132,6 +133,78 @@ describe("the More menu", () => {
     expect(screen.queryByRole("separator")).toBeNull();
     rerender(tools({ exportOptions: undefined }));
     expect(screen.getAllByRole("menuitem")).toHaveLength(1);
+    expect(screen.queryByRole("separator")).toBeNull();
+  });
+
+  it("runs what the page adds once, after the menu has given the focus back", async () => {
+    const user = userEvent.setup();
+    const focusAt: (Element | null)[] = [];
+    render(
+      tools({
+        extra: {
+          label: "Audit pack",
+          icon: FolderArchive,
+          onRun: () => {
+            focusAt.push(document.activeElement);
+          },
+        },
+      }),
+    );
+    const more = screen.getByRole("button", { name: "More" });
+    await user.click(more);
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Audit pack" }),
+    );
+    // A dialog that opens now finds its way back to the button.
+    await waitFor(() => {
+      expect(focusAt).toEqual([more]);
+    });
+    expect(screen.queryByRole("menu")).toBeNull();
+    // Opened again and left alone, it does not run a second time.
+    await user.click(more);
+    await screen.findByRole("menu");
+    await user.keyboard("{Escape}");
+    expect(more).toHaveFocus();
+    await Promise.resolve();
+    expect(focusAt).toHaveLength(1);
+  });
+
+  it("holds back Export and Print, and not what the page adds, while the rows are on their way", async () => {
+    const user = userEvent.setup();
+    const onRun = vi.fn();
+    render(
+      tools({
+        blocked: "The list is still loading.",
+        extra: { label: "Audit pack", icon: FolderArchive, onRun },
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "More" }));
+    const item = await screen.findByRole("menuitem", { name: "Audit pack" });
+    expect(item).not.toHaveAttribute("aria-disabled");
+    expect(item).not.toHaveAccessibleDescription();
+    await user.click(item);
+    await waitFor(() => {
+      expect(onRun).toHaveBeenCalledOnce();
+    });
+  });
+
+  it("draws a line above what the page adds, and none when it stands alone", async () => {
+    const user = userEvent.setup();
+    const extra = {
+      label: "Audit pack",
+      icon: FolderArchive,
+      onRun: () => undefined,
+    };
+    const { rerender } = render(tools({ extra, print: undefined }));
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await screen.findByRole("menu");
+    expect(screen.getAllByRole("separator")).toHaveLength(1);
+    rerender(tools({ extra, exportOptions: undefined }));
+    expect(screen.getAllByRole("separator")).toHaveLength(1);
+    rerender(tools({ extra, exportOptions: undefined, print: undefined }));
+    expect(
+      screen.getAllByRole("menuitem").map((item) => item.textContent),
+    ).toEqual(["Audit pack"]);
     expect(screen.queryByRole("separator")).toBeNull();
   });
 

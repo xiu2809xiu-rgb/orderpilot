@@ -1,6 +1,9 @@
 import type { DataTableColumn } from "@/components/common";
 import type { ExportOptions } from "@/components/common/data-table/ExportMenu";
-import { MoreMenu } from "@/components/common/data-table/MoreMenu";
+import {
+  MoreMenu,
+  type MoreExtra,
+} from "@/components/common/data-table/MoreMenu";
 import { useExport } from "@/components/common/data-table/useExport";
 import type { RowPage } from "@/components/common/data-table/useUrlQuery";
 import { usePrint } from "./usePrint";
@@ -19,7 +22,9 @@ interface MoreToolsProps<Row> {
         pages?: (() => AsyncIterable<RowPage<Row>>) | undefined;
       }
     | undefined;
-  /** Why nothing can run yet. */
+  /** What else the page can do with the list. */
+  extra?: MoreExtra | undefined;
+  /** Why the rows cannot be taken away yet. */
   blocked?: string | undefined;
   /** Drawn but hidden, so a print that is running is not cancelled. */
   hidden?: boolean;
@@ -31,6 +36,7 @@ export function MoreTools<Row>({
   rows,
   exportOptions,
   print,
+  extra,
   blocked,
   hidden = false,
 }: MoreToolsProps<Row>) {
@@ -47,6 +53,7 @@ export function MoreTools<Row>({
       exporter={exportOptions ? exporter : undefined}
       pageOnly={exportOptions ? !exportOptions.loadRows : false}
       print={print ? { ...printer, label: print.label } : undefined}
+      extra={extra}
       blocked={blocked}
       hidden={hidden}
     />

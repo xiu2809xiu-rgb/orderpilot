@@ -23,13 +23,17 @@ async function fetchNotices(signal: AbortSignal) {
 /**
  * What the administrator's role gained, newest first, for a person who
  * decides approvals (#383). The server refuses anyone else, so the caller
- * only asks when the session holds approvals.decide.
+ * only asks when the session holds approvals.decide. While they are `listed` a
+ * new one waits until the person is still, so that no row moves under a press.
  */
-export function useAdminNotices(enabled: boolean) {
+export function useAdminNotices(enabled: boolean, listed: boolean) {
   return useQuery({
     queryKey: ADMIN_NOTICES_KEY,
     queryFn: ({ signal }) => fetchNotices(signal),
-    meta: { address: "/governance/notices", whenChanged: "at once" },
+    meta: {
+      address: "/governance/notices",
+      whenChanged: listed ? "refresh" : "at once",
+    },
     enabled,
   });
 }

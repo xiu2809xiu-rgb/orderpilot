@@ -33,14 +33,16 @@ export interface FactLine {
 export interface DocumentFacts {
   kind: DocumentKind;
   layout: LayoutId;
+  /** The order it is for: a customer's, or one of Spectra's to a vendor. */
   orderNo: string;
-  customerNo: string;
+  /** The customer or the vendor on the other side. Its number also picks the colour of a customer's own look. */
+  partnerNo: string;
   /** The document's own number: the PO's, the PI's, the packing list's or the invoice's. */
   number: string;
   issueDate: string;
   /** The required date on a PO, the validity of a PI, the due date of an invoice. */
   otherDate: string | null;
-  /** The customer's PO number, which every later document quotes. */
+  /** The buyer's PO number, which every later document quotes. */
   poNumber: string;
   seller: Party;
   buyer: Party;
@@ -66,7 +68,7 @@ export interface DocumentFacts {
  * printed amount has two decimals and the figure a customer pays must be the
  * one on the page.
  */
-function dueNow(
+export function dueNow(
   total: string,
   percent: string,
 ): NonNullable<DocumentFacts["due"]> {
@@ -80,14 +82,32 @@ function sum(values: readonly string[]): string {
   return values.reduce((total, value) => addDecimal(total, value), "0");
 }
 
+export function totalsOf(lines: readonly FactLine[]): DocumentFacts["totals"] {
+  return {
+    amount: sum(lines.map((l) => l.amount)),
+    quantity: trimDecimal(sum(lines.map((l) => l.quantity))),
+    cartons: trimDecimal(sum(lines.map((l) => l.cartons))),
+    grossKg: lines.reduce((s, l) => s + Number(l.grossKg), 0).toFixed(1),
+  };
+}
+
+/**
+ * Whose dates and numbers a document prints. `fixed`: those of the set on its
+ * reference date, because a committed file cannot move with today. `dataset`:
+ * those of the set that is passed, for a paper shown beside that set.
+ */
+export type PaperDates = "fixed" | "dataset";
+
 /**
  * Everything a document prints, worked out once. The layouts only place it.
- * `dataset` may be any reference date: the documents of one order read the same.
+ * With fixed dates `dataset` may be of any reference date: the documents of one
+ * order read the same.
  */
 export function buildFacts(
   dataset: SyntheticDataset,
   orderNo: string,
   kind: DocumentKind,
+  paperDates: PaperDates = "fixed",
 ): DocumentFacts {
   if (!DOCUMENT_KINDS.includes(kind))
     throw new RangeError(`No ${kind} documents`);
@@ -101,9 +121,9 @@ export function buildFacts(
     (c) => c.no === order.header.sellToCustomerNo,
     `customer ${order.header.sellToCustomerNo}`,
   );
-  const anchor = pinned(orderNo);
+  const anchor = paperDates === "fixed" ? pinned(orderNo) : order;
   const lines = linesOf(order, kind, dataset.items);
-  const amount = sum(lines.map((l) => l.amount));
+  const totals = totalsOf(lines);
   const percent = order.header.prepaymentPercent;
   const upfront = Number(percent) > 0;
   const dates = datesOf(
@@ -116,7 +136,7 @@ export function buildFacts(
     kind,
     layout: kind === "CUSTOMER_PO" ? layoutForCustomer(customer.no) : "house",
     orderNo,
-    customerNo: customer.no,
+    partnerNo: customer.no,
     number: numberOf(anchor, kind),
     ...dates,
     poNumber: order.header.externalDocumentNo,
@@ -131,14 +151,11 @@ export function buildFacts(
     paymentTerms: TERMS[customer.paymentTermsCode] ?? customer.paymentTermsCode,
     currency: "USD",
     lines,
-    totals: {
-      amount,
-      quantity: trimDecimal(sum(lines.map((l) => l.quantity))),
-      cartons: trimDecimal(sum(lines.map((l) => l.cartons))),
-      grossKg: lines.reduce((s, l) => s + Number(l.grossKg), 0).toFixed(1),
-    },
+    totals,
     due:
-      kind === "PROFORMA_INVOICE" && upfront ? dueNow(amount, percent) : null,
+      kind === "PROFORMA_INVOICE" && upfront
+        ? dueNow(totals.amount, percent)
+        : null,
     bank: kind === "PROFORMA_INVOICE" ? SELLER_BANK : null,
   };
 }

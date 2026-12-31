@@ -12,7 +12,6 @@ import { AdminNotices } from "@/features/governance/notices/AdminNotices";
 import { useAdminNotices } from "@/features/governance/notices/useAdminNotices";
 import { apiClient } from "@/lib/api/instance";
 import { formatDay } from "@/lib/format";
-import { KEEP_FRESH } from "@/lib/useListCount";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { Popover, PopoverContent, PopoverTrigger } from "./overlays/popover";
 
@@ -55,11 +54,14 @@ export function Notifications() {
   const reminders = useQuery({
     queryKey: ["bell-reminders"],
     queryFn: ({ signal }) => sentToMe(signal),
-    meta: { address: "/workflows/reminders", whenChanged: "at once" },
+    meta: {
+      address: "/workflows/reminders",
+      // A number while it is closed. Open it is a list, whose rows stay put.
+      whenChanged: open ? "refresh" : "at once",
+    },
     enabled: mayGetOne,
-    ...KEEP_FRESH,
   });
-  const notices = useAdminNotices(decides);
+  const notices = useAdminNotices(decides, open);
   const total = reminders.data?.meta.total ?? 0;
   const unread = notices.data?.meta.unread ?? 0;
   const badge = total + unread;

@@ -44,7 +44,7 @@ export function renderApp(path: string, api: Partial<MockApiState> = {}) {
   vi.stubGlobal("fetch", mock.fetch);
   if (api.session) {
     document.cookie = "op_csrf=csrf-token-1";
-    apiClient.markSessionStarted();
+    apiClient.markSessionStarted(api.session.user.id);
   }
   const router = createTestRouter([path]);
   return { ...mock, router, ...render(<App router={router} />) };

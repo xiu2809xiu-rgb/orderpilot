@@ -27,7 +27,7 @@ export function AdminNotices() {
   const { t, i18n } = useTranslation("governance");
   const { t: tc } = useTranslation();
   const headingId = useId();
-  const query = useAdminNotices(true);
+  const query = useAdminNotices(true, true);
   const client = useQueryClient();
   const mark = useMutation({
     mutationFn: markNoticeRead,

@@ -107,6 +107,40 @@ describe.each(cases)("the priced checks on a %s", (kind, make) => {
   });
 });
 
+describe("a proforma invoice that names Spectra as the customer (#633)", () => {
+  const answer = {
+    ...piAnswer(),
+    header: {
+      ...piAnswer().header,
+      customerName: said("Spectra Innovations", "s27"),
+    },
+  };
+  const pages = hostilePo(
+    segment(25, 9, "30.00"),
+    segment(26, 10, "45.00"),
+    segment(27, 0, "Spectra Innovations", [0.06, 0.02, 0.2, 0.02]),
+  );
+  const customerOn = (issuer?: "OWN" | "VENDOR") => {
+    const out = pi.assemble(answer, pages, issuer);
+    if (!out.ok) throw new Error(out.reason);
+    return out.fields.find((f) => f.id === "customerName");
+  };
+
+  it("is right about it on a vendor's paper", () => {
+    const customer = customerOn("VENDOR");
+    expect(customer?.reasons).not.toContain("customer_is_supplier");
+    expect(customer?.confidence).toBe(0.95);
+  });
+
+  it("is noted on our own, and on one that nobody said is a vendor's", () => {
+    for (const issuer of ["OWN", undefined] as const) {
+      const customer = customerOn(issuer);
+      expect(customer?.reasons).toContain("customer_is_supplier");
+      expect(customer?.confidence).toBe(0.5);
+    }
+  });
+});
+
 describe("an invoice's required keys (S9)", () => {
   it.each(["invoiceNumber", "poNumber", "customerName", "currency"] as const)(
     "makes an invoice with no %s a field at 0 with required_missing",

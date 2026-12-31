@@ -18,11 +18,12 @@ import {
 
 /**
  * What a role with no inbox has where the timeline would be, chosen by the
- * permissions the session holds: the overdue orders for a role that manages no
- * settings and reads no audit trail (Management today), the refused actions for
- * a role that reads the audit trail only (the auditor), the business rules for
- * a role that manages settings (the system administrator). The first of the
- * list is the large thing of the page, and each part has every state.
+ * permissions the session holds: the overdue orders for a session that manages
+ * no settings and reads no audit trail, the refused actions for one that reads
+ * the audit trail only, the business rules for one that manages settings. The
+ * system administrator has no inbox, so each test signs in as one and says what
+ * they hold. The first of the list is the large thing of the page, and each
+ * part has every state.
  */
 beforeAll(async () => {
   await loadHomeNamespaces();
@@ -45,7 +46,7 @@ describe("the overdue orders of a role without an inbox that neither manages set
 
   it("has the order that is late the longest large, with where it stands, whose it is, its value and one button", async () => {
     const served = serveHome({ overdue: [OVERDUE_ORDER, LATE] });
-    renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
+    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.tracker });
     const section = await screen.findByRole("region", { name: NAME });
     const lead = await within(section).findByText(
       leadSays("SO-0045 is 3 days late"),
@@ -70,7 +71,7 @@ describe("the overdue orders of a role without an inbox that neither manages set
 
   it("lists the others as short lines, and links to all of them when there are more", async () => {
     serveHome({ overdue: [OVERDUE_ORDER, LATE], overdueTotal: 21 });
-    renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
+    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.tracker });
     const section = await screen.findByRole("region", { name: NAME });
     const [line, ...others] = await within(section).findAllByRole("listitem");
     expect(others).toHaveLength(0);
@@ -91,7 +92,7 @@ describe("the overdue orders of a role without an inbox that neither manages set
       overdue: [{ ...OVERDUE_ORDER, amount: HIDDEN_PRICE }],
       overdueTotal: 1,
     });
-    renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
+    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.tracker });
     const section = await screen.findByRole("region", { name: NAME });
     await within(section).findByText("Packing list differs from the PO");
     expect(
@@ -104,7 +105,7 @@ describe("the overdue orders of a role without an inbox that neither manages set
 
   it("says one day in the singular, and has no value for an order without one", async () => {
     serveHome({ overdue: [{ ...LATE, amount: null }] });
-    renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
+    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.tracker });
     const section = await screen.findByRole("region", { name: NAME });
     expect(
       await within(section).findByText(leadSays("SO-0046 is 1 day late")),
@@ -117,7 +118,7 @@ describe("the overdue orders of a role without an inbox that neither manages set
 
   it("says no order is overdue, and does not ask for tasks it has none of", async () => {
     const served = serveHome({ overdue: [] });
-    renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
+    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.tracker });
     expect(await screen.findByText("No order is overdue")).toHaveClass(
       "home-lead",
     );
@@ -134,14 +135,14 @@ describe("the overdue orders of a role without an inbox that neither manages set
         return HttpResponse.json({});
       }),
     );
-    renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
+    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.tracker });
     const section = await screen.findByRole("region", { name: NAME });
     expect(within(section).getByRole("status")).toHaveTextContent("Loading");
   });
 
   it("shows the error with its trace id and a retry when the orders cannot load", async () => {
     const served = serveHome({ blockStatus: 500 });
-    renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
+    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.tracker });
     const alert = await within(
       await screen.findByRole("region", { name: NAME }),
     ).findByRole("alert");
@@ -155,7 +156,7 @@ describe("the overdue orders of a role without an inbox that neither manages set
 
   it("says the role may not read the orders when the server refuses", async () => {
     serveHome({ blockStatus: 403 });
-    renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
+    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.tracker });
     expect(
       await within(
         await screen.findByRole("region", { name: NAME }),
@@ -167,7 +168,7 @@ describe("the overdue orders of a role without an inbox that neither manages set
 
   it("has no accessibility violation", async () => {
     serveHome({ overdue: [OVERDUE_ORDER, LATE], overdueTotal: 21 });
-    const { container } = renderHome("MANAGEMENT", {
+    const { container } = renderHome("SYSTEM_ADMIN", {
       permissions: HOLDING.tracker,
     });
     await screen.findByText(leadSays("SO-0045 is 3 days late"));
@@ -187,7 +188,7 @@ describe("the refused actions of a role that reads the audit trail and does not 
 
   it("has the latest one large, with when it was and the button that opens it in the audit trail", async () => {
     serveHome({ refused: [REFUSED_EVENT, SECOND] });
-    renderHome("AUDITOR", { permissions: HOLDING.auditOnly });
+    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.auditOnly });
     const section = await screen.findByRole("region", { name: NAME });
     expect(
       await within(section).findByText(
@@ -218,7 +219,7 @@ describe("the refused actions of a role that reads the audit trail and does not 
         }),
       ),
     );
-    renderHome("AUDITOR", { permissions: HOLDING.auditOnly });
+    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.auditOnly });
     expect(
       await screen.findByRole("link", { name: "View all (54)" }),
     ).toHaveAttribute("href", "/audit?refusals=1");
@@ -226,7 +227,7 @@ describe("the refused actions of a role that reads the audit trail and does not 
 
   it("says nothing was refused", async () => {
     serveHome({ refused: [] });
-    renderHome("AUDITOR", { permissions: HOLDING.auditOnly });
+    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.auditOnly });
     expect(await screen.findByText("No refused actions")).toHaveClass(
       "home-lead",
     );
@@ -234,7 +235,7 @@ describe("the refused actions of a role that reads the audit trail and does not 
 
   it("shows the error with its trace id and a retry", async () => {
     serveHome({ blockStatus: 500 });
-    renderHome("AUDITOR", { permissions: HOLDING.auditOnly });
+    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.auditOnly });
     const alert = await within(
       await screen.findByRole("region", { name: NAME }),
     ).findByRole("alert");

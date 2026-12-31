@@ -113,7 +113,7 @@ describe("offer_to_open, what a model may send", () => {
 });
 
 describe("offer_to_open, a page", () => {
-  it.each(["SUPPORT", "WAREHOUSE", "AUDITOR", "PRODUCT_MANAGER"] as const)(
+  it.each(["SUPPORT", "WAREHOUSE", "SYSTEM_ADMIN", "PRODUCT_MANAGER"] as const)(
     "offers %s each page its permissions open, and refuses and audits each other one",
     async (role) => {
       const held: readonly Permission[] = DEFAULT_ROLE_PERMISSIONS[role];

@@ -1,15 +1,33 @@
 {
   "title": "Documents",
-  "description": "The documents you uploaded, newest first, and where each one is. Only you see them.",
+  "description": "Your own uploads, newest first. Only you see them.",
   "menu": { "documents": "Documents" },
-  "caption": "Your documents, newest first",
+  "caption": "Your documents",
+  "searchPlaceholder": "PO, company or part",
   "columns": {
-    "name": "Name",
+    "name": "Document",
+    "company": "Company",
     "state": "State",
+    "documentDate": "Document date",
+    "amount": "Amount",
+    "order": "Order",
     "uploaded": "Uploaded",
+    "poNo": "PO number",
+    "file": "File",
     "kind": "Kind",
-    "size": "Size"
+    "size": "Size",
+    "storedBy": "Stored by"
   },
+  "types": {
+    "CUSTOMER_PO": "Customer PO",
+    "PROFORMA_INVOICE": "Proforma invoice",
+    "SALES_INVOICE": "Invoice",
+    "PACKING_LIST": "Packing list",
+    "AWB": "Air waybill (AWB)",
+    "BILL_OF_LADING": "Bill of lading (BL)",
+    "OTHER": "Other"
+  },
+  "typeForPo": "{{type}} for {{po}}",
   "states": {
     "uploaded": "Uploaded",
     "reading": "Reading",
@@ -17,6 +35,16 @@
     "confirmed": "Confirmed",
     "unsupported": "Unsupported",
     "failed": "Failed"
+  },
+  "readByAi": "Read by AI",
+  "stateReadByAi": "{{state}}, read by AI",
+  "hidden": "Hidden",
+  "foundParts_one": "Part {{parts}}",
+  "foundParts_other": "Parts {{parts}}",
+  "close": {
+    "all": "No exact match. These come close.",
+    "filters": "No exact match within these filters. These come close.",
+    "output": "Only exact matches can be exported or printed."
   },
   "kinds": {
     "pdf": "PDF",
@@ -26,10 +54,22 @@
     "csv": "CSV",
     "unknown": "Unknown"
   },
-  "filters": { "state": "State", "allStates": "All states" },
+  "filters": {
+    "state": "State",
+    "allStates": "All states",
+    "type": "Type",
+    "allTypes": "All types",
+    "company": "Company",
+    "allCompanies": "All companies",
+    "poNo": "PO number",
+    "allPoNumbers": "All PO numbers",
+    "documentDate": "Document date",
+    "storedBy": "Stored by",
+    "allRoles": "Everybody"
+  },
   "empty": {
     "title": "No documents yet",
-    "description": "Documents you upload appear here, newest first, with the state of each.",
+    "description": "What you upload appears here.",
     "cannotUpload": "Your role does not upload documents, so there are none of yours to list.",
     "upload": "Upload a document"
   },

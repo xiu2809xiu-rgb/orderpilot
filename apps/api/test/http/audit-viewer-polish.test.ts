@@ -41,7 +41,7 @@ describe("audit viewer polish (F-9)", () => {
     return browser;
   };
   const list = async (query: string) => {
-    const res = await call(t, as("AUDITOR"), "get", `${EVENTS}${query}`);
+    const res = await call(t, as("SYSTEM_ADMIN"), "get", `${EVENTS}${query}`);
     return {
       status: res.status,
       body: res.body as {
@@ -67,17 +67,14 @@ describe("audit viewer polish (F-9)", () => {
   };
 
   describe("the people and actions the filters offer", () => {
-    it.each(["AUDITOR", "SYSTEM_ADMIN"] as const)(
-      "lets %s read them",
-      async (role) => {
-        const res = await options(role);
-        expect(res.status).toBe(200);
-        const { data } = res.body as { data: unknown };
-        const parsed = auditFilterOptionsSchema.parse(data);
-        expect(parsed.people.length).toBeGreaterThan(0);
-        expect(parsed.actions.length).toBeGreaterThan(0);
-      },
-    );
+    it.each(["SYSTEM_ADMIN"] as const)("lets %s read them", async (role) => {
+      const res = await options(role);
+      expect(res.status).toBe(200);
+      const { data } = res.body as { data: unknown };
+      const parsed = auditFilterOptionsSchema.parse(data);
+      expect(parsed.people.length).toBeGreaterThan(0);
+      expect(parsed.actions.length).toBeGreaterThan(0);
+    });
 
     it("refuses a role without audit.read, and the refusal is audited", async () => {
       const res = await options("FINANCE");
@@ -95,9 +92,9 @@ describe("audit viewer polish (F-9)", () => {
     });
 
     it("offers no route that writes to it", async () => {
-      const auditor = as("AUDITOR");
+      const reader = as("SYSTEM_ADMIN");
       for (const method of ["post", "put", "patch"] as const) {
-        const res = await call(t, auditor, method, OPTIONS, {
+        const res = await call(t, reader, method, OPTIONS, {
           csrf: true,
           body: {},
         });
@@ -105,13 +102,13 @@ describe("audit viewer polish (F-9)", () => {
       }
       const del = await request(t.app.getHttpServer())
         .delete(OPTIONS)
-        .set("Cookie", auditor.cookieHeader(OPTIONS))
-        .set("X-CSRF-Token", auditor.csrf);
+        .set("Cookie", reader.cookieHeader(OPTIONS))
+        .set("X-CSRF-Token", reader.csrf);
       expect(del.status).toBe(404);
     });
 
     it("offers exactly the people who appear in the trail, by name, never by email", async () => {
-      const res = await options("AUDITOR");
+      const res = await options("SYSTEM_ADMIN");
       const { people } = auditFilterOptionsSchema.parse(
         (res.body as { data: unknown }).data,
       );
@@ -131,7 +128,7 @@ describe("audit viewer polish (F-9)", () => {
 
     it("sorts the people by name", async () => {
       const { people } = auditFilterOptionsSchema.parse(
-        ((await options("AUDITOR")).body as { data: unknown }).data,
+        ((await options("SYSTEM_ADMIN")).body as { data: unknown }).data,
       );
       const names = people.map((p) => p.name);
       expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
@@ -139,7 +136,7 @@ describe("audit viewer polish (F-9)", () => {
 
     it("offers exactly the action names in the trail, each once, in order", async () => {
       const { actions } = auditFilterOptionsSchema.parse(
-        ((await options("AUDITOR")).body as { data: unknown }).data,
+        ((await options("SYSTEM_ADMIN")).body as { data: unknown }).data,
       );
       const trail = await everything();
       const expected = [...new Set(trail.map((e) => e.action))].sort();
@@ -149,7 +146,7 @@ describe("audit viewer polish (F-9)", () => {
     it("offers a person and an action as soon as the trail has them", async () => {
       await call(t, as("WAREHOUSE"), "get", EVENTS);
       const { people, actions } = auditFilterOptionsSchema.parse(
-        ((await options("AUDITOR")).body as { data: unknown }).data,
+        ((await options("SYSTEM_ADMIN")).body as { data: unknown }).data,
       );
       const warehouse = (await list("?role=WAREHOUSE&pageSize=1")).body.data[0];
       expect(people.map((p) => p.id)).toContain(warehouse?.actorUserId);
@@ -242,7 +239,7 @@ describe("audit viewer polish (F-9)", () => {
     });
 
     it("points at the event it breaks at, which opens", async () => {
-      const res = await call(t, as("AUDITOR"), "get", CHAIN);
+      const res = await call(t, as("SYSTEM_ADMIN"), "get", CHAIN);
       const check = auditChainCheckSchema.parse(
         (res.body as { data: unknown }).data,
       );
@@ -253,7 +250,7 @@ describe("audit viewer polish (F-9)", () => {
       });
       const one = await call(
         t,
-        as("AUDITOR"),
+        as("SYSTEM_ADMIN"),
         "get",
         `${EVENTS}/${check.brokenAtEventId ?? ""}`,
       );

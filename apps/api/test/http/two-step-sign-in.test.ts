@@ -544,7 +544,7 @@ describe("password login of an account with no two-step", () => {
     const res = await request(t.app.getHttpServer())
       .post(`${API}/auth/login`)
       .send({
-        email: await emailForRole("AUDITOR"),
+        email: await emailForRole("LOGISTICS"),
         password: TEST_DEMO_PASSWORD,
       });
     expect(res.status).toBe(200);

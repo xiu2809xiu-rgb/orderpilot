@@ -61,7 +61,7 @@ describe("the account section", () => {
       screen.queryByRole("link", { name: "See what every role can do" }),
     ).toBeNull();
     support.unmount();
-    renderSettings(<AccountPanel />, { role: "AUDITOR" });
+    renderSettings(<AccountPanel />, { role: "SYSTEM_ADMIN" });
     expect(
       screen.getByRole("link", { name: "See what every role can do" }),
     ).toHaveAttribute("href", "/governance?tab=matrix");

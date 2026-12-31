@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { useExceptionsList } from "@/lib/api/generated/endpoints/exceptions/exceptions";
 import { tableStatusOf } from "@/lib/query-status";
 import { useCountInStep } from "@/lib/useCountInStep";
-import { KEEP_FRESH, type ListCount } from "@/lib/useListCount";
+import type { ListCount } from "@/lib/useListCount";
 import { CheckColumnFilter } from "./CheckColumnFilter";
 import { checkLabelOf } from "./checkLabels";
 import { ExceptionChips } from "./ExceptionChips";
@@ -75,7 +75,7 @@ export default function ExceptionsPage() {
       state,
       ...(query.search ? { search: query.search } : {}),
     },
-    { query: { ...KEEP_FRESH, placeholderData: (previous) => previous } },
+    { query: { placeholderData: (previous) => previous } },
   );
   const meta = list.data?.meta;
   const count: ListCount | undefined = meta && {
@@ -84,11 +84,11 @@ export default function ExceptionsPage() {
   };
   // The menu counts the open ones, so only the plain open queue is its page.
   const isMenusPage = state === "OPEN" && !query.search;
-  useCountInStep(OPEN_EXCEPTIONS_API, {
-    count: isMenusPage && !list.isPlaceholderData ? count : undefined,
-    updatedAt: list.dataUpdatedAt,
-    refetch: list.refetch,
-  });
+  useCountInStep(
+    OPEN_EXCEPTIONS_API,
+    list,
+    isMenusPage && !list.isPlaceholderData ? count : undefined,
+  );
   const ruleFilter =
     typeof query.filters.rule === "string" ? query.filters.rule : undefined;
   const onSelectRule = useCallback(
@@ -128,9 +128,9 @@ export default function ExceptionsPage() {
         id: "customer",
         header: t("list.columns.customer"),
         cell: (row) => (
-          <span className="inline-flex max-w-[10rem] items-baseline gap-1">
-            <span className="min-w-0 truncate">{row.customerName}</span>
-            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+          <span className="block max-w-[10rem]">
+            <span className="block truncate">{row.customerName}</span>
+            <span className="block font-mono text-xs text-muted-foreground">
               {row.customerNo}
             </span>
           </span>

@@ -38,6 +38,11 @@ export function printQuantity(decimal: string): string {
   return trimmed ? `${grouped}.${trimmed}` : grouped;
 }
 
+/** An account number or an IBAN in groups of four, as a payment box prints it. */
+export function printGroups(number: string): string {
+  return number.replace(/\s/g, "").replace(/(.{4})(?=.)/g, "$1 ");
+}
+
 /** A decimal string rounded half up to two decimals. Amounts here are never negative. */
 export function toCents(decimal: string): string {
   const [whole = "0", fraction = ""] = decimal.split(".");

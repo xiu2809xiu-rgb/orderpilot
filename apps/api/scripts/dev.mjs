@@ -33,11 +33,12 @@ const require = createRequire(import.meta.url);
 const tsc = require.resolve("typescript/bin/tsc");
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 
-/** Built output the API loads: its own, and the two workspace packages'. */
+/** Built output the API loads: its own, and the three workspace packages'. */
 const WATCHED = [
   here("../dist"),
   here("../../../packages/shared/dist"),
   here("../../../packages/synthetic-data/dist"),
+  here("../../../packages/synthetic-documents/dist"),
 ];
 /** How long to wait after the last file event, so one tsc emit restarts once. */
 const SETTLE_MS = 400;

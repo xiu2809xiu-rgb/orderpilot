@@ -1,0 +1,525 @@
+{
+  "label": "Synthetic demo data",
+  "file": "vendor-pi-po-0061.pdf",
+  "documentType": "PROFORMA_INVOICE",
+  "documentNumber": "QOW-PI-0061",
+  "layout": "vendor",
+  "readable": "text",
+  "purchaseOrderNo": "PO-0061",
+  "vendorNo": "V-0003",
+  "purpose": "What a vendor sends for a purchase order of Spectra's. It asks to be paid into the account on the vendor's record, so confirming it holds nothing.",
+  "pageCount": 1,
+  "page": {
+    "width": 595.28,
+    "height": 841.89
+  },
+  "confidenceThreshold": 0.9,
+  "uncertainFieldCount": 0,
+  "notOnRecord": [],
+  "fields": [
+    {
+      "key": "customerName",
+      "label": "Customer",
+      "group": "header",
+      "lineIndex": null,
+      "value": "Spectra Demo Pte Ltd",
+      "text": "Spectra Demo Pte Ltd",
+      "page": 1,
+      "box": [
+        0.0786,
+        0.1844,
+        0.1776,
+        0.0142
+      ],
+      "id": "customerName",
+      "confidence": 0.94,
+      "uncertain": false
+    },
+    {
+      "key": "billTo",
+      "label": "Bill to",
+      "group": "header",
+      "lineIndex": null,
+      "value": "18 Demo Quay, #00-00, Singapore 000000",
+      "text": "18 Demo Quay, #00-00\nSingapore 000000",
+      "page": 1,
+      "box": [
+        0.0786,
+        0.2015,
+        0.174,
+        0.0305
+      ],
+      "id": "billTo",
+      "confidence": 0.99,
+      "uncertain": false
+    },
+    {
+      "key": "shipTo",
+      "label": "Ship to",
+      "group": "header",
+      "lineIndex": null,
+      "value": "Spectra Demo Pte Ltd, 18 Demo Quay, #00-00, Singapore 000000",
+      "text": "Spectra Demo Pte Ltd\n18 Demo Quay, #00-00\nSingapore 000000",
+      "page": 1,
+      "box": [
+        0.3676,
+        0.1844,
+        0.174,
+        0.0476
+      ],
+      "id": "shipTo",
+      "confidence": 0.95,
+      "uncertain": false
+    },
+    {
+      "key": "piNumber",
+      "label": "PI number",
+      "group": "header",
+      "lineIndex": null,
+      "value": "QOW-PI-0061",
+      "text": "QOW-PI-0061",
+      "page": 1,
+      "box": [
+        0.8058,
+        0.1682,
+        0.1156,
+        0.0139
+      ],
+      "id": "piNumber",
+      "confidence": 0.99,
+      "uncertain": false
+    },
+    {
+      "key": "piDate",
+      "label": "PI date",
+      "group": "header",
+      "lineIndex": null,
+      "value": "2026-10-22",
+      "text": "22 Oct 2026",
+      "page": 1,
+      "box": [
+        0.8238,
+        0.1848,
+        0.0976,
+        0.0115
+      ],
+      "id": "piDate",
+      "confidence": 0.99,
+      "uncertain": false
+    },
+    {
+      "key": "validUntil",
+      "label": "Valid until",
+      "group": "header",
+      "lineIndex": null,
+      "value": "2026-11-05",
+      "text": "05 Nov 2026",
+      "page": 1,
+      "box": [
+        0.8196,
+        0.201,
+        0.1018,
+        0.012
+      ],
+      "id": "validUntil",
+      "confidence": 0.98,
+      "uncertain": false
+    },
+    {
+      "key": "poNumber",
+      "label": "PO number",
+      "group": "header",
+      "lineIndex": null,
+      "value": "PO-0061",
+      "text": "PO-0061",
+      "page": 1,
+      "box": [
+        0.849,
+        0.2181,
+        0.0724,
+        0.0115
+      ],
+      "id": "poNumber",
+      "confidence": 0.99,
+      "uncertain": false
+    },
+    {
+      "key": "currency",
+      "label": "Currency",
+      "group": "header",
+      "lineIndex": null,
+      "value": "USD",
+      "text": "USD",
+      "page": 1,
+      "box": [
+        0.8836,
+        0.2348,
+        0.0378,
+        0.0115
+      ],
+      "id": "currency",
+      "confidence": 0.99,
+      "uncertain": false
+    },
+    {
+      "key": "incoterms",
+      "label": "Incoterms",
+      "group": "header",
+      "lineIndex": null,
+      "value": "CIF Singapore",
+      "text": "CIF Singapore",
+      "page": 1,
+      "box": [
+        0.2197,
+        0.2749,
+        0.1165,
+        0.0141
+      ],
+      "id": "incoterms",
+      "confidence": 0.95,
+      "uncertain": false
+    },
+    {
+      "key": "paymentTerms",
+      "label": "Payment terms",
+      "group": "header",
+      "lineIndex": null,
+      "value": "100% advance payment before shipment",
+      "text": "100% advance payment before shipment",
+      "page": 1,
+      "box": [
+        0.2197,
+        0.2913,
+        0.3288,
+        0.0143
+      ],
+      "id": "paymentTerms",
+      "confidence": 0.95,
+      "uncertain": false
+    },
+    {
+      "key": "lines.partNumber",
+      "label": "Part number",
+      "group": "lines",
+      "lineIndex": 0,
+      "value": "DS-2CDZZ0197-I",
+      "text": "DS-2CDZZ0197-I",
+      "page": 1,
+      "box": [
+        0.1324,
+        0.3547,
+        0.1305,
+        0.0113
+      ],
+      "id": "lines.partNumber[0]",
+      "confidence": 0.94,
+      "uncertain": false
+    },
+    {
+      "key": "lines.description",
+      "label": "Description",
+      "group": "lines",
+      "lineIndex": 0,
+      "value": "Hikvision Dome Camera 4 MP Plus",
+      "text": "Hikvision Dome Camera 4 MP Plus",
+      "page": 1,
+      "box": [
+        0.3071,
+        0.3543,
+        0.2572,
+        0.0117
+      ],
+      "id": "lines.description[0]",
+      "confidence": 0.98,
+      "uncertain": false
+    },
+    {
+      "key": "lines.quantity",
+      "label": "Quantity",
+      "group": "lines",
+      "lineIndex": 0,
+      "value": "196",
+      "text": "196",
+      "page": 1,
+      "box": [
+        0.6436,
+        0.3547,
+        0.0304,
+        0.0113
+      ],
+      "id": "lines.quantity[0]",
+      "confidence": 0.96,
+      "uncertain": false
+    },
+    {
+      "key": "lines.unitPrice",
+      "label": "Unit price",
+      "group": "lines",
+      "lineIndex": 0,
+      "value": "34.74",
+      "text": "34.74",
+      "page": 1,
+      "box": [
+        0.7411,
+        0.3547,
+        0.0437,
+        0.0113
+      ],
+      "id": "lines.unitPrice[0]",
+      "confidence": 0.97,
+      "uncertain": false
+    },
+    {
+      "key": "lines.amount",
+      "label": "Amount",
+      "group": "lines",
+      "lineIndex": 0,
+      "value": "6809.04",
+      "text": "6,809.04",
+      "page": 1,
+      "box": [
+        0.8487,
+        0.3547,
+        0.0659,
+        0.0133
+      ],
+      "id": "lines.amount[0]",
+      "confidence": 0.96,
+      "uncertain": false
+    },
+    {
+      "key": "lines.partNumber",
+      "label": "Part number",
+      "group": "lines",
+      "lineIndex": 1,
+      "value": "DS-2CDZZ0199-I",
+      "text": "DS-2CDZZ0199-I",
+      "page": 1,
+      "box": [
+        0.1324,
+        0.3812,
+        0.1305,
+        0.0113
+      ],
+      "id": "lines.partNumber[1]",
+      "confidence": 0.94,
+      "uncertain": false
+    },
+    {
+      "key": "lines.description",
+      "label": "Description",
+      "group": "lines",
+      "lineIndex": 1,
+      "value": "Hikvision Dome Camera 4 MP Max",
+      "text": "Hikvision Dome Camera 4 MP Max",
+      "page": 1,
+      "box": [
+        0.3071,
+        0.3807,
+        0.257,
+        0.0117
+      ],
+      "id": "lines.description[1]",
+      "confidence": 0.97,
+      "uncertain": false
+    },
+    {
+      "key": "lines.quantity",
+      "label": "Quantity",
+      "group": "lines",
+      "lineIndex": 1,
+      "value": "208",
+      "text": "208",
+      "page": 1,
+      "box": [
+        0.6436,
+        0.3812,
+        0.0304,
+        0.0113
+      ],
+      "id": "lines.quantity[1]",
+      "confidence": 0.98,
+      "uncertain": false
+    },
+    {
+      "key": "lines.unitPrice",
+      "label": "Unit price",
+      "group": "lines",
+      "lineIndex": 1,
+      "value": "46.85",
+      "text": "46.85",
+      "page": 1,
+      "box": [
+        0.7411,
+        0.3807,
+        0.0437,
+        0.0118
+      ],
+      "id": "lines.unitPrice[1]",
+      "confidence": 0.96,
+      "uncertain": false
+    },
+    {
+      "key": "lines.amount",
+      "label": "Amount",
+      "group": "lines",
+      "lineIndex": 1,
+      "value": "9744.80",
+      "text": "9,744.80",
+      "page": 1,
+      "box": [
+        0.8487,
+        0.3812,
+        0.0659,
+        0.0132
+      ],
+      "id": "lines.amount[1]",
+      "confidence": 0.98,
+      "uncertain": false
+    },
+    {
+      "key": "total",
+      "label": "Total (USD)",
+      "group": "totals",
+      "lineIndex": null,
+      "value": "16553.84",
+      "text": "16,553.84",
+      "page": 1,
+      "box": [
+        0.8341,
+        0.4152,
+        0.0806,
+        0.0139
+      ],
+      "id": "total",
+      "confidence": 0.94,
+      "uncertain": false
+    },
+    {
+      "key": "amountDue",
+      "label": "Due now (100%)",
+      "group": "totals",
+      "lineIndex": null,
+      "value": "16553.84",
+      "text": "16,553.84",
+      "page": 1,
+      "box": [
+        0.8341,
+        0.4318,
+        0.0806,
+        0.0139
+      ],
+      "id": "amountDue",
+      "confidence": 0.99,
+      "uncertain": false
+    },
+    {
+      "key": "balanceDue",
+      "label": "Balance before shipment",
+      "group": "totals",
+      "lineIndex": null,
+      "value": "0.00",
+      "text": "0.00",
+      "page": 1,
+      "box": [
+        0.8772,
+        0.449,
+        0.0375,
+        0.0115
+      ],
+      "id": "balanceDue",
+      "confidence": 0.99,
+      "uncertain": false
+    },
+    {
+      "key": "bankBeneficiary",
+      "label": "Beneficiary",
+      "group": "bank",
+      "lineIndex": null,
+      "value": "Quenby Origin Works",
+      "text": "Quenby Origin Works",
+      "page": 1,
+      "box": [
+        0.2197,
+        0.5388,
+        0.1781,
+        0.0143
+      ],
+      "id": "bankBeneficiary",
+      "confidence": 0.94,
+      "uncertain": false
+    },
+    {
+      "key": "bankName",
+      "label": "Bank",
+      "group": "bank",
+      "lineIndex": null,
+      "value": "Demo Bank (not a real bank)",
+      "text": "Demo Bank (not a real bank)",
+      "page": 1,
+      "box": [
+        0.2197,
+        0.5554,
+        0.235,
+        0.0143
+      ],
+      "id": "bankName",
+      "confidence": 0.94,
+      "uncertain": false
+    },
+    {
+      "key": "bankAccountNo",
+      "label": "Account number",
+      "group": "bank",
+      "lineIndex": null,
+      "value": "000000000003",
+      "text": "0000 0000 0003",
+      "page": 1,
+      "box": [
+        0.2197,
+        0.5732,
+        0.131,
+        0.0108
+      ],
+      "id": "bankAccountNo",
+      "confidence": 0.94,
+      "uncertain": false
+    },
+    {
+      "key": "swiftCode",
+      "label": "SWIFT code",
+      "group": "bank",
+      "lineIndex": null,
+      "value": "DEMOZZ00",
+      "text": "DEMOZZ00",
+      "page": 1,
+      "box": [
+        0.2197,
+        0.5898,
+        0.0766,
+        0.0108
+      ],
+      "id": "swiftCode",
+      "confidence": 0.95,
+      "uncertain": false
+    },
+    {
+      "key": "iban",
+      "label": "IBAN",
+      "group": "bank",
+      "lineIndex": null,
+      "value": "ZZ00DEMO0000000000003",
+      "text": "ZZ00 DEMO 0000 0000 0000 3",
+      "page": 1,
+      "box": [
+        0.2197,
+        0.6065,
+        0.2399,
+        0.0108
+      ],
+      "id": "iban",
+      "confidence": 0.95,
+      "uncertain": false
+    }
+  ]
+}

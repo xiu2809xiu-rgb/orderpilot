@@ -354,7 +354,7 @@ describe("Spark's conversation routes over HTTP", () => {
 
     it("lists only the caller's own conversations", async () => {
       const a = await create(t, browser("WAREHOUSE"));
-      const b = await create(t, browser("AUDITOR"));
+      const b = await create(t, browser("FINANCE"));
       const ids = async (role: Role): Promise<string[]> =>
         sparkConversationListResponseSchema
           .parse(
@@ -370,14 +370,14 @@ describe("Spark's conversation routes over HTTP", () => {
           .data.map((c) => c.id);
       expect(await ids("WAREHOUSE")).toContain(a);
       expect(await ids("WAREHOUSE")).not.toContain(b);
-      expect(await ids("AUDITOR")).toContain(b);
-      expect(await ids("AUDITOR")).not.toContain(a);
+      expect(await ids("FINANCE")).toContain(b);
+      expect(await ids("FINANCE")).not.toContain(a);
     });
   });
 
   describe("the list", () => {
     it("pages by page and pageSize, newest first, with the total", async () => {
-      const lister = await demoSignIn(t, "MANAGEMENT");
+      const lister = await demoSignIn(t, "LOGISTICS");
       const made: string[] = [];
       for (let i = 1; i <= 5; i += 1) {
         made.push(await create(t, lister, { title: `Thread ${String(i)}` }));

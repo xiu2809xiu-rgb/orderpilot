@@ -21,7 +21,7 @@ function inPoints(field: PlacedField, page: { width: number; height: number }) {
 
 describe("field positions", () => {
   it("puts every box on its page, with a size", () => {
-    for (const truth of run.truth.values()) {
+    for (const truth of [...run.truth.values(), ...run.papers.values()]) {
       for (const field of truth.fields) {
         const [x, y, w, h] = field.box;
         expect(field.page).toBeGreaterThanOrEqual(1);
@@ -38,7 +38,7 @@ describe("field positions", () => {
 
   it("puts every box around the text the PDF really draws there", async () => {
     let checked = 0;
-    for (const [stem, truth] of run.truth) {
+    for (const [stem, truth] of [...run.truth, ...run.papers]) {
       if (truth.readable !== "text") continue;
       const origins = await textOrigins(run.pdf.get(stem) ?? new Uint8Array());
       for (const field of truth.fields) {

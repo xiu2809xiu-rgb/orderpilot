@@ -192,8 +192,8 @@ describe("copying a role (#276)", () => {
     await choose(
       userEvent,
       within(dialog).getByLabelText("Copy to"),
-      "Auditor",
+      "Warehouse",
     );
-    expect(dialog).toHaveTextContent("Auditor gains 4 permissions.");
+    expect(dialog).toHaveTextContent("Warehouse gains 4 permissions.");
   });
 });

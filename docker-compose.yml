@@ -51,6 +51,8 @@ x-app-env: &app-env
   # Bare names stay unset when the .env has no line for them (P-87 step 2).
   SMTP_FROM:
   SMTP_TIMEOUT_MS:
+  # What an auditor asks for with an invoice (A-57): the list in the code unless the .env has one.
+  AUDIT_PACK_PAPERS:
   # Off unless the .env sets them.
   METRICS_TOKEN:
   SENTRY_DSN:

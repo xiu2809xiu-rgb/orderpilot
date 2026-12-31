@@ -46,6 +46,19 @@ export class ContractError extends Error {
 }
 
 /**
+ * The request was not sent. Since this page was given to its person, somebody
+ * else has signed in at another tab of the browser, and it would have gone out
+ * under their name.
+ */
+export class AnotherPersonError extends Error {
+  override readonly name = "AnotherPersonError";
+
+  constructor() {
+    super("Not sent: this browser is signed in as somebody else now.");
+  }
+}
+
+/**
  * True when the server itself says that nobody is signed in any more: a 401 or
  * a 403 in its own envelope. No answer at all, a fault, a proxy's page or "too
  * many requests" says nothing about the session, so nobody is signed out for it.

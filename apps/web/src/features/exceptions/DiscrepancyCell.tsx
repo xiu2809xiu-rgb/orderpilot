@@ -141,8 +141,8 @@ function varianceOf(difference: string, toleranceLabel: string): string {
 }
 
 /**
- * The exceptions queue's merged discrepancy cell: the impact and variance
- * share the subject line, with the exact comparison below. A variance the
+ * The exceptions queue's merged discrepancy cell: the impact shares the
+ * subject line, with the exact comparison and variance below. A variance the
  * server masked for the person's role is the mask with its reason in the
  * pill's place (#291).
  */
@@ -176,6 +176,11 @@ export function DiscrepancyCell({
         <Badge variant="outline" className={`shrink-0 px-1 py-0 ${impactTone}`}>
           {impactLabel}
         </Badge>
+      </div>
+      <div className="flex min-w-0 items-center gap-s2">
+        <p className="min-w-0 truncate text-xs text-muted-foreground">
+          {detail}
+        </p>
         {difference === null ? (
           <span className="ml-auto shrink-0">
             <MaskedValue masked reason={row.difference.reason ?? "role"} />
@@ -188,11 +193,6 @@ export function DiscrepancyCell({
             {varianceOf(difference, row.tolerance.label)}
           </Badge>
         )}
-      </div>
-      <div className="flex min-w-0 items-center gap-s2">
-        <p className="min-w-0 truncate text-xs text-muted-foreground">
-          {detail}
-        </p>
       </div>
     </div>
   );

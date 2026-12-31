@@ -2,31 +2,39 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { DEMO_FILES, type GroundTruth } from "../demo.js";
 import { generateDemoFiles, type GeneratedFile } from "../files.js";
+import type { VendorPaperTruth } from "../vendor-papers.js";
 
 export interface Generated {
   files: GeneratedFile[];
   pdf: Map<string, Uint8Array>;
+  /** The documents of customer orders. */
   truth: Map<string, GroundTruth>;
+  /** The papers a vendor sends. */
+  papers: Map<string, VendorPaperTruth>;
 }
 
 let cached: Promise<Generated> | undefined;
 
-/** The twelve demo files, made once for the whole test file. */
+const STEMS = new Set(DEMO_FILES.map((file) => file.stem));
+
+/** Every demo file, made once for the whole test file. */
 export function generated(): Promise<Generated> {
   cached ??= generateDemoFiles().then((files) => {
     const pdf = new Map<string, Uint8Array>();
     const truth = new Map<string, GroundTruth>();
+    const papers = new Map<string, VendorPaperTruth>();
     for (const file of files) {
       const stem = file.name.replace(/\.[a-z]+$/, "");
       if (file.name.endsWith(".pdf")) pdf.set(stem, file.bytes);
       if (file.name.endsWith(".json")) {
-        truth.set(
-          stem,
-          JSON.parse(Buffer.from(file.bytes).toString("utf8")) as GroundTruth,
+        const parsed: unknown = JSON.parse(
+          Buffer.from(file.bytes).toString("utf8"),
         );
+        if (STEMS.has(stem)) truth.set(stem, parsed as GroundTruth);
+        else papers.set(stem, parsed as VendorPaperTruth);
       }
     }
-    return { files, pdf, truth };
+    return { files, pdf, truth, papers };
   });
   return cached;
 }

@@ -13,6 +13,7 @@ import {
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
 import { sessionFor } from "@/test/fixtures";
+import { holdTimers } from "@/test/holdTimers";
 import OrdersScreen from "./OrdersScreen";
 import {
   loadNamespaces,
@@ -72,6 +73,8 @@ async function openStatuses(user: ReturnType<typeof userEvent.setup>) {
 /** The filter button's badge: it is on the page, behind the panel when that is open. */
 const badge = (words: string) => screen.getByLabelText(words);
 
+/** The picture of a cleared pill goes after this long at the latest, so it is held. */
+const holdGhosts = () => holdTimers(400);
 const pills = () => screen.getByRole("list", { name: "Filters in force" });
 const remove = (name: string) =>
   within(pills()).getByRole("button", { name: `Remove filter: ${name}` });
@@ -142,6 +145,7 @@ describe("the status chips", () => {
   });
 
   it("take a status off when it is pressed again, and no filter is left when the last goes", async () => {
+    holdGhosts();
     const user = userEvent.setup();
     open(`/orders?status=${PAYMENT}%2C${MISMATCH}`);
     await bodyRows();
@@ -209,6 +213,7 @@ describe("the status chips", () => {
   });
 
   it("have no accessibility violation, open in the panel and beside a pill that leaves", async () => {
+    holdGhosts();
     const user = userEvent.setup();
     open(`/orders?status=${PAYMENT}%2C${MISMATCH}&overdue=true`);
     await bodyRows();
@@ -299,6 +304,7 @@ describe("a cleared applied pill", () => {
   const ghosts = () => document.querySelectorAll("[data-leaving]");
 
   it("fades out where it stood, leaves the DOM, and focus goes to the next pill and then to Clear filters", async () => {
+    holdGhosts();
     const user = userEvent.setup();
     open(THREE);
     await screen.findByRole("list", { name: "Filters in force" });
@@ -316,6 +322,7 @@ describe("a cleared applied pill", () => {
   });
 
   it("takes Clear filters with it at once when only the pill of a sort is left", async () => {
+    holdGhosts();
     const user = userEvent.setup();
     open("/orders?overdue=true&sort=shipmentDate&dir=asc");
     await screen.findByRole("list", { name: "Filters in force" });
@@ -330,6 +337,7 @@ describe("a cleared applied pill", () => {
   });
 
   it("fades with the whole row as one picture, Clear filters too, when that takes them all", async () => {
+    holdGhosts();
     const user = userEvent.setup();
     open(THREE);
     await screen.findByRole("list", { name: "Filters in force" });
