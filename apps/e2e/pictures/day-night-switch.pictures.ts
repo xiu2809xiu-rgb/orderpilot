@@ -15,6 +15,12 @@ async function openHome(page: Page) {
   await untilQuiet(page);
 }
 
+async function openSignIn(page: Page) {
+  await page.goto("/login");
+  await expect(theSwitch(page)).toBeVisible();
+  await untilQuiet(page);
+}
+
 test.describe("in the bar", () => {
   test.use({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 2 });
 
@@ -51,12 +57,15 @@ test.describe("on a phone", () => {
     await picture("menu-390");
     await picture("menu-foot-390", page.locator(".dx-sheet-extras"));
   });
+
+  test("on the sign-in page", async ({ page, picture }) => {
+    await openSignIn(page);
+    await picture("signin-390");
+  });
 });
 
 test("on the sign-in page", async ({ page, picture }) => {
-  await page.goto("/login");
-  await expect(theSwitch(page)).toBeVisible();
-  await untilQuiet(page);
+  await openSignIn(page);
   await picture("signin-1440");
 });
 

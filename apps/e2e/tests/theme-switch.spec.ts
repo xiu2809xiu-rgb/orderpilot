@@ -20,6 +20,16 @@ async function sizeOf(knob: Locator): Promise<string> {
   return `${String(Math.round(box.width))} by ${String(Math.round(box.height))}`;
 }
 
+/** How far the switch's middle is below the middle of the sign-in page's bar, in pixels. */
+async function belowTheMiddle(page: Page, knob: Locator): Promise<number> {
+  const [bar, box] = [
+    await page.locator("header").boundingBox(),
+    await knob.boundingBox(),
+  ];
+  if (!bar || !box) throw new Error("The bar or the switch is not drawn");
+  return box.y + box.height / 2 - (bar.y + bar.height / 2);
+}
+
 const expectDay = async (page: Page, knob: Locator) => {
   await expect(knob).toBeChecked();
   await expect(page.locator("html.dark")).toHaveCount(0);
@@ -77,6 +87,7 @@ test("the sign-in page has the same switch before anybody signs in", async ({
   const knob = switchIn(page);
   await expectDay(page, knob);
   expect(await sizeOf(knob)).toBe("69 by 36");
+  expect(await belowTheMiddle(page, knob)).toBeCloseTo(0, 0);
   await knob.click();
   await expectNight(page, knob);
 });
@@ -97,5 +108,15 @@ test.describe("on a phone", () => {
     await expectNight(page, knob);
     await knob.tap();
     await expectDay(page, knob);
+  });
+
+  test("it stands in the middle of the sign-in page's bar", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    const knob = switchIn(page);
+    await expectDay(page, knob);
+    expect(await sizeOf(knob)).toBe("84 by 44");
+    expect(await belowTheMiddle(page, knob)).toBeCloseTo(0, 0);
   });
 });
