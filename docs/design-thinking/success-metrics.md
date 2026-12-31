@@ -22,7 +22,7 @@ Spectra did not name six measures. It ranked its priorities (time first, then se
 | Time stuck at each step       | Time an order spends at each step, and who holds it                        | The workflow events, and the tracker's overdue flags                 | Counted on the synthetic orders  | Not visible today  |
 | Mismatches caught early       | Mismatches found before anything is issued, against those found afterwards | The checks' results, and the ground truth of the synthetic documents | From the protocol                | To ask             |
 | Time to decide an SPR         | Hours between an SPR being raised and decided                              | The SPR's workflow events                                            | Only meaningful with real users  | To ask             |
-| Time to produce an audit pack | Minutes to produce a pack of every document for a customer or month        | The cabinet and the pack download (planned)                          | Timed on the synthetic documents | Days, by hand      |
+| Time to produce an audit pack | Minutes to produce a pack of every document for a customer or month        | `buildMs` in the audit row of each pack (#232)                       | Timed on the synthetic documents | Days, by hand      |
 
 The six are the plan. Today the dashboard still shows the five, as mock lab estimates, until area 3 changes them (issue #253).
 

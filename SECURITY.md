@@ -96,6 +96,18 @@ A person who holds `drafts.send` can press send on a draft (P-87 step 2, [ADR 01
 - **Audited without the text.** `draft.sent` and `draft.send_failed` hold ids, sizes, the recipient's domain, a digest, the Message-ID and a reason, and never a subject, a body, a full address or a host.
 - **Not tested against anything but the stub server and a local Mailpit.**
 
+## Audit packs
+
+An audit pack takes many papers out of the system in one download (P-94, [ADR 0131](docs/adr/0131-an-audit-pack-is-made-while-it-is-sent.md)). The API has it today, and the page is step 2.
+
+- **Who.** Only a role with `auditPacks.build` that may also read orders, documents and workflows. By default that is Support and Finance, and it can never be the System admin. A refusal is audited.
+- **Which papers.** What the company's password sign-ins uploaded. A demo visitor packs only their own uploads, and theirs go into nobody else's pack.
+- **Which files.** A file leaves by the rules it has when it is opened alone: the rule for prices, the state of the document and its hash. A colleague's paper that may show a vendor's bank account goes only to a role that sees the account in the vendor's record. The index names every paper that has no file in the pack, and says why.
+- **On record.** One audit row for each download, written before the last piece leaves, with the scope, the counts, the size and the SHA-256 of the file. A pack that broke off has a row that says so.
+- **Not kept.** A pack is made while it is sent. Nothing of it is stored, and the answer says `no-store`.
+- **Limits.** Two at once on one server, one for each sign-in, ten a minute from one address, ten minutes at the most, and 3,000 files or 300 MiB.
+- **Names.** A file in the archive is named by its place, its kind and its number, without any character that could open a folder or hide how the name ends. The name it was uploaded under is never used.
+
 ## Private for a while, and public again
 
 Richie made the repository private on 5 Nov 2026 ([ADR 0040](docs/adr/0040-what-going-private-changed.md)) and public again in December ([ADR 0083](docs/adr/0083-the-repository-is-public-again.md)).

@@ -535,6 +535,16 @@ At 03:30 Singapore time the live demo goes back to its sample data ([ADR 0126](.
 - **What real AI providers were asked stays** in `AiUsageRecord`, because the daily limit counts it. The mock's rows go.
 - **A new table of yours** is emptied with the others, and you have nothing to add. If it names a stored file, call the field `objectKey`, as the others do, and add the table to `DemoResetRepository.fileKeys()`. A test finds the field and fails until you do.
 
+## Audit packs (#232)
+
+Area 1's audit packs take many papers out in one download ([ADR 0131](../adr/0131-an-audit-pack-is-made-while-it-is-sent.md)). Angelyn reviews three things:
+
+- **The permission,** `auditPacks.build`: Support and Finance by default, and locked against the System admin in `NEVER_FOR_SYSTEM_ADMIN`. Both routes also ask for `orders.read`, `documents.read` and `workflows.read`.
+- **The rule for a vendor's bank account.** `documents/domain/vendor-account-rule.ts` asks the masking rule of `vendor.bankAccountNo`, so whoever sees the number in the vendor's record gets a paper that may print it, and nobody else gets a colleague's.
+- **The audit row,** `audit-pack.built`: the scope, the orders, the files, the papers without one, the size, the SHA-256 of the file, how long it took and whether it was a demo sign-in. `audit-pack.broken-off` says what had left of a pack that did not arrive whole.
+
+The tests are `test/http/audit-packs.test.ts`, `audit-pack.auditor.test.ts` and `vendor-account-rule.test.ts`.
+
 ## Task and flow amounts (#275)
 
 Warehouse and Logistics could read an order's amount on a task and in an order's flow while the Orders page hid it. The rule is one: an amount built from the selling price follows `item.unitPrice`'s rule, whichever page shows it.
