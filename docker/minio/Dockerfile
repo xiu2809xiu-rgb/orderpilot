@@ -49,7 +49,7 @@ RUN --mount=type=cache,id=orderpilot-go-mod,target=/go/pkg/mod \
  && GOTOOLCHAIN=local go mod tidy -e \
  && CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -ldflags "-s -w" -o /out/minio .
 
-FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runtime
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runtime
 # Upstream rebuilds its images days after Alpine ships a fix, so the packages are
 # brought up to date here. The "Docker images" job fails on what this misses.
 # Bake never takes this stage from the build cache (x-bake no-cache-filter in
