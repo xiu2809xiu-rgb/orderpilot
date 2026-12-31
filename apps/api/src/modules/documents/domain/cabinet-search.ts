@@ -69,7 +69,7 @@ const OTHER_NAMES: readonly OtherName[] = [
 const SAYS_PO_NUMBER: ReadonlySet<string> = new Set(["po", "order"]);
 
 /** "PO-4500123" and "po4500123", but not "portland-4". */
-const PO_IN_FRONT = /^po(?:[^\p{L}\p{N}]+|(?=\d))/u;
+const PO_IN_FRONT = /^po(?!\p{L})/u;
 
 /** The order numbers of OrderPilot itself. */
 const OWN_ORDER = /^so\d/;

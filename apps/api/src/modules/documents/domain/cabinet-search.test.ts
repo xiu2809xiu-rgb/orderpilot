@@ -239,6 +239,10 @@ describe("a PO number", () => {
     expect(said("PO 4500123 Quillon").at(-1)).toEqual(["4500123", null, null]);
   });
 
+  it("may be the two digits that it ends with", () => {
+    expect(said("PO 23")).toEqual([["23"], ["23", null]]);
+  });
+
   it.each([
     ["no number after it", "PO Quillon"],
     ["nothing after it", "PO"],
@@ -255,6 +259,11 @@ describe("a PO number", () => {
     expect(words("order SO-20261202-0001")).toEqual(["so-20261202-0001"]);
     expect(words("PO so0078")).toEqual(["so0078"]);
     expect(words("order sol-77")).toEqual(["order", "sol-77"]);
+    // Any other word before it stays.
+    expect(words("Quillon SO-20261202-0001")).toEqual([
+      "quillon",
+      "so-20261202-0001",
+    ]);
   });
 });
 
