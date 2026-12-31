@@ -1,5 +1,10 @@
 import type { z } from "zod";
-import type { AiProvider, DataOrigin, DocumentKind } from "@orderpilot/shared";
+import type {
+  AiProvider,
+  DataOrigin,
+  DocumentKind,
+  DocumentType,
+} from "@orderpilot/shared";
 import type { BusinessCentralSettings } from "../modules/connectors/business-central/business-central-settings.js";
 import { ConfigError } from "./config-error.js";
 import { envSchema, type Env } from "./env.schema.js";
@@ -147,6 +152,11 @@ export class AppConfig {
     readonly salesApproval: boolean;
   };
 
+  readonly auditPacks: {
+    /** The papers an auditor asks for with an invoice. Any one kind of an entry meets it. */
+    readonly papers: readonly (readonly DocumentType[])[];
+  };
+
   readonly events: {
     /** False: nothing delivers the events in the outbox (ADR 0111). They are stored and wait. A test delivers them itself. */
     readonly deliveryEnabled: boolean;
@@ -261,6 +271,7 @@ export class AppConfig {
       sweepSeconds: env.WORKFLOW_SWEEP_SECONDS,
       salesApproval: env.SALES_APPROVAL === "on",
     };
+    this.auditPacks = { papers: env.AUDIT_PACK_PAPERS };
     this.events = { deliveryEnabled: env.EVENT_DELIVERY_ENABLED };
     this.documents = {
       uploadsPerHour: env.DOCUMENT_UPLOADS_PER_HOUR,

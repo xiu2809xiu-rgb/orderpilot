@@ -109,6 +109,8 @@ import { WorkflowsService } from "./workflows.service.js";
     RecordNumberService,
     WorkflowCheckReporter,
     WorkflowOrderHandoff,
+    // An order's history, for the index of an audit pack (ADR 0131).
+    WorkflowsService,
   ],
 })
 export class WorkflowsModule {}
