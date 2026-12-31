@@ -5,8 +5,8 @@ import { prismaOf } from "../support/documents.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 
-// PostgreSQL stores no text with a NUL character. Each of these reached it once
-// and was answered as a fault of ours, with a 500.
+// PostgreSQL stores no text with a NUL character. Each of these but the search of
+// the orders reached it once, and was answered as a fault of ours, with a 500.
 
 describe("a NUL character in a request", () => {
   let t: TestApp;
