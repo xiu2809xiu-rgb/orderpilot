@@ -81,12 +81,33 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** Business Central's three figures that say what of the stock is free. */
+function AvailableStock({ basis }: { basis: SprDetail["basis"] }) {
+  const { t } = useTranslation("workflows");
+  return (
+    <>
+      <Fact label={t("spr.qtyOnSalesOrder")}>
+        {formatQuantity(basis.qtyOnSalesOrder)}
+      </Fact>
+      <Fact label={t("spr.qtyOnPurchOrder")}>
+        {formatQuantity(basis.qtyOnPurchOrder)}
+      </Fact>
+      <Fact label={t("spr.availableStock")}>
+        {formatQuantity(basis.availableStock)}
+      </Fact>
+    </>
+  );
+}
+
 /**
  * Why there is an SPR: first the stock and sales Spectra raises one from, then
- * the order whose shortfall sets the suggested quantity.
+ * the order whose shortfall sets the suggested quantity. With no order behind
+ * the SPR the second part goes, and the stock keeps its own figures.
  */
 export function SprBasis({ basis }: { basis: SprDetail["basis"] }) {
   const { t } = useTranslation("workflows");
+  const { ordered, shortfall } = basis;
+  const forAnOrder = ordered !== null && shortfall !== null;
   return (
     <div className="space-y-s3">
       <Group title={t("spr.stockAndSales")}>
@@ -114,22 +135,15 @@ export function SprBasis({ basis }: { basis: SprDetail["basis"] }) {
             </span>
           )}
         </Fact>
+        {forAnOrder ? null : <AvailableStock basis={basis} />}
       </Group>
-      <Group title={t("spr.thisOrder")}>
-        <Fact label={t("spr.ordered")}>{formatQuantity(basis.ordered)}</Fact>
-        <Fact label={t("spr.qtyOnSalesOrder")}>
-          {formatQuantity(basis.qtyOnSalesOrder)}
-        </Fact>
-        <Fact label={t("spr.qtyOnPurchOrder")}>
-          {formatQuantity(basis.qtyOnPurchOrder)}
-        </Fact>
-        <Fact label={t("spr.availableStock")}>
-          {formatQuantity(basis.availableStock)}
-        </Fact>
-        <Fact label={t("spr.shortfall")}>
-          {formatQuantity(basis.shortfall)}
-        </Fact>
-      </Group>
+      {forAnOrder ? (
+        <Group title={t("spr.thisOrder")}>
+          <Fact label={t("spr.ordered")}>{formatQuantity(ordered)}</Fact>
+          <AvailableStock basis={basis} />
+          <Fact label={t("spr.shortfall")}>{formatQuantity(shortfall)}</Fact>
+        </Group>
+      ) : null}
     </div>
   );
 }

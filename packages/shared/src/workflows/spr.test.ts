@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { sprDetailSchema, unmaskedSprDetailSchema } from "./spr.js";
+import {
+  SPR_STAGES,
+  sprBasisSchema,
+  sprDetailSchema,
+  unmaskedSprDetailSchema,
+} from "./spr.js";
 
 // Synthetic: a made-up SPR, vendor, item and figures.
 const SPR = {
@@ -77,5 +82,50 @@ describe("the SPR contract (#382)", () => {
       sprDetailSchema.parse({ ...SPR, unitCost: hidden, amount: hidden })
         .quantity,
     ).toBe("98.00");
+  });
+});
+
+describe("an SPR with no order behind it (#251, point 1)", () => {
+  const NO_ORDER = { ...SPR.basis, ordered: null, shortfall: null };
+
+  it("is raised from stock and run rate alone, so nothing was ordered or short", () => {
+    const parsed = unmaskedSprDetailSchema.parse({
+      ...SPR,
+      orderNo: null,
+      basis: NO_ORDER,
+    });
+    expect(parsed.orderNo).toBeNull();
+    expect(parsed.basis).toEqual(NO_ORDER);
+  });
+
+  it("takes both figures of an order or neither, never one alone", () => {
+    expect(sprBasisSchema.safeParse(SPR.basis).success).toBe(true);
+    for (const half of [
+      { ...SPR.basis, ordered: null },
+      { ...SPR.basis, shortfall: null },
+    ]) {
+      expect(sprBasisSchema.safeParse(half).success).toBe(false);
+    }
+  });
+
+  it("still needs the stock figures, which are what it is raised from", () => {
+    for (const key of ["inventory", "availableStock", "runRate3m"] as const) {
+      expect(
+        sprBasisSchema.safeParse({ ...NO_ORDER, [key]: null }).success,
+        key,
+      ).toBe(false);
+    }
+  });
+
+  it("keeps the samples' three stages and names each new step", () => {
+    expect(SPR_STAGES).toEqual([
+      "suggested",
+      "with-coordinator",
+      "with-approvers",
+      "decided",
+      "handed-back",
+      "ordered",
+      "withdrawn",
+    ]);
   });
 });

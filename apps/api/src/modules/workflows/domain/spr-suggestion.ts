@@ -1,4 +1,4 @@
-import { addDecimal, compareDecimal, type SprBasis } from "@orderpilot/shared";
+import { addDecimal, compareDecimal } from "@orderpilot/shared";
 
 /** The Business Central figures for one item, plus what the order wants of it. */
 export interface StockFigures {
@@ -22,7 +22,10 @@ function negate(value: string): string {
  * the SPR rules, which are Azri's to build.
  */
 /** The order half of an SPR's basis: what this order is short of. The run rate comes from the item. */
-export type OrderShortfall = Omit<SprBasis, "runRate3m" | "monthsOfCover">;
+export interface OrderShortfall extends StockFigures {
+  readonly availableStock: string;
+  readonly shortfall: string;
+}
 
 export const SprSuggestion = {
   /** Inventory, minus Qty. on Sales Order, plus Qty. on Purch. Order. */
