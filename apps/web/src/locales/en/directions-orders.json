@@ -518,7 +518,7 @@
     "file": {
       "open": "Open file",
       "openLabel": "Open file of {{document}}, in a new tab",
-      "none": "No file in the demo set"
+      "none": "No file to open here"
     },
     "noChecks": "No check has read this document yet.",
     "typedHere": "No PO file is stored for an order typed in here.",

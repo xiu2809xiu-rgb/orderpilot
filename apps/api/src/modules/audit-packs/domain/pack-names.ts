@@ -1,4 +1,4 @@
-import type { AuditPackScope, DocumentType } from "@orderpilot/shared";
+import type { DocumentType } from "@orderpilot/shared";
 
 /** A kind of paper in the app's own words, for somebody who reads a pack without the app. */
 const PAPER_WORDS: Readonly<Record<DocumentType, string>> = {
@@ -68,9 +68,4 @@ export class PackFolder {
     ];
     return `${words.filter((word) => word !== "").join(" ")}.${extension}`;
   }
-}
-
-/** The name the pack itself is saved under. The scope's value holds letters, digits and hyphens only. */
-export function packFileName({ value }: AuditPackScope): string {
-  return `audit-pack-${value}.zip`;
 }

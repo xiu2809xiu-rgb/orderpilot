@@ -1,6 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { ProgressBar } from "./ProgressBar";
 
+/** What long work counts, so that it can say how far it has got. */
+export type WorkUnit = "rows" | "papers";
+
 interface WorkCardProps {
   /** What is being done: "Preparing the file". */
   label: string;
@@ -9,18 +12,26 @@ interface WorkCardProps {
   step: number;
   /** How much of the step under way is done, from 0 to 1. */
   share: number;
-  /** The rows, once somebody knows how many there are. */
+  /** How much of it is there, once somebody knows how much there is. */
   count?: { done: number; total: number } | undefined;
+  unit?: WorkUnit;
 }
 
 /**
  * How far long work has got, in the corner. It has the look of the message that
  * takes its place at the end. `startWork` shows it.
  */
-export function WorkCard({ label, steps, step, share, count }: WorkCardProps) {
+export function WorkCard({
+  label,
+  steps,
+  step,
+  share,
+  count,
+  unit = "rows",
+}: WorkCardProps) {
   const { t } = useTranslation("components");
   const words = count
-    ? t("work.rows", { ...count, count: count.total })
+    ? t(`work.${unit}`, { ...count, count: count.total })
     : undefined;
   return (
     <div

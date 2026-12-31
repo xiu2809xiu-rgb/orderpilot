@@ -8,8 +8,8 @@ import "./record.css";
 export interface RecordShape {
   /** A line under the name. */
   line?: boolean;
-  /** A button of its own. */
-  button?: boolean;
+  /** How many buttons it has of its own. */
+  buttons?: number;
   /** The lines that the sentence of its first card takes on a phone. */
   sentence: 1 | 2;
   /** The lines that the note under that sentence takes on a phone, 0 for none. */
@@ -63,7 +63,7 @@ function Row() {
  */
 export function RecordSkeleton({
   line,
-  button,
+  buttons = 0,
   sentence,
   note,
   under,
@@ -91,9 +91,11 @@ export function RecordSkeleton({
             <Skeleton className="h-5 w-44" />
           </div>
         ) : null}
-        {button ? (
+        {buttons > 0 ? (
           <div className="dx-page-actions">
-            <Skeleton className="h-9 w-32 pointer-coarse:h-11" />
+            {Array.from({ length: buttons }, (_, index) => (
+              <Skeleton key={index} className="h-9 w-32 pointer-coarse:h-11" />
+            ))}
           </div>
         ) : null}
       </div>

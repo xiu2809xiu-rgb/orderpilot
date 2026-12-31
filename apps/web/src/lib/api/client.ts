@@ -71,6 +71,21 @@ export interface DownloadOptions {
   timeoutMs?: number;
 }
 
+/** What a file needs that the server makes while it sends it. */
+export interface TakeOptions {
+  /** The media type the answer must have, such as application/zip. Also sent as the Accept header. */
+  mediaType: string;
+  /** The download ends when more than this has come in. */
+  maxBytes: number;
+  signal?: AbortSignal;
+  /** Gets each piece as it comes in. Something it throws ends the download, and is what the caller gets. */
+  onPiece?: (piece: Uint8Array) => void;
+  /** Asked once nothing more comes, because a download can break off in a way that nobody reports. */
+  isWhole?: () => boolean;
+  /** How long nothing may come, before the first piece as between two. */
+  silenceMs?: number;
+}
+
 /** What an answer that stays open needs. */
 export interface StreamOptions {
   /** The media type the answer must have, such as text/event-stream. */
@@ -93,6 +108,8 @@ type WireRoute = Pick<
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 const DOWNLOAD_TIMEOUT_MS = 60_000;
+/** The web server in front of the API gives up after a minute without a byte, so nothing comes after that. */
+const SILENCE_MS = 65_000;
 
 /** How a renewal of the session came out. */
 export type Renewal =
@@ -265,6 +282,28 @@ export class ApiClient {
   }
 
   /**
+   * Fetches a file that the server makes while it sends it, such as an audit
+   * pack. The request has a body and changes something, so it is a POST with
+   * the CSRF token, and takes the same road as `call`. Nobody knows before how
+   * long it takes or how large it gets, so only silence has a limit.
+   *
+   * Meanwhile the person may have signed out at another tab, or somebody else
+   * in. Then nobody gets the file.
+   */
+  async take<Req extends z.ZodType>(
+    route: { path: string; request: Req },
+    body: z.input<Req>,
+    options: TakeOptions,
+  ): Promise<Blob> {
+    const person = this.#person;
+    const file = await this.#withRefresh(route, () =>
+      this.#takeFile(route, body, options),
+    );
+    await this.#mustStillBeIn(person);
+    return file;
+  }
+
+  /**
    * Opens an answer that stays open, such as the live updates, and hands over
    * its body once the headers are in. It takes the same road as `call`: one
    * refresh and one retry after a 401, and the typed error for a refusal. The
@@ -331,6 +370,21 @@ export class ApiClient {
     if (person !== undefined && this.#person !== person) {
       throw new AnotherPersonError();
     }
+  }
+
+  /**
+   * The same for what is here already. A sign-out at another tab counts too: no
+   * request follows that the server could refuse.
+   */
+  async #mustStillBeIn(person: string | undefined): Promise<void> {
+    if (
+      this.#known !== undefined &&
+      this.#readCookie(COOKIES.csrf) === undefined
+    ) {
+      const renewal = await this.refresh(this.#known);
+      if (renewal.outcome !== "renewed") throw renewal.error;
+    }
+    await this.#mustStillBe(person);
   }
 
   /**
@@ -571,6 +625,73 @@ export class ApiClient {
     }
   }
 
+  async #takeFile(
+    route: { path: string; request: z.ZodType },
+    body: unknown,
+    options: TakeOptions,
+  ): Promise<Blob> {
+    const silence = silenceAfter(options.silenceMs ?? SILENCE_MS);
+    try {
+      const { response, traceId } = await this.#fetchWith(
+        {
+          ...route,
+          method: "POST",
+          csrf: true,
+          signal: AbortSignal.any([
+            silence.signal,
+            ...(options.signal ? [options.signal] : []),
+          ]),
+        },
+        body,
+        { timeoutMs: null },
+        options.mediaType,
+      );
+      if (!response.ok) throw await refusalOf(response, traceId);
+      const type = (response.headers.get("Content-Type") ?? "").toLowerCase();
+      if (!type.startsWith(options.mediaType) || response.body === null) {
+        discard(response);
+        throw new ContractError(
+          "The answer is not the kind of file that was asked for.",
+          traceId,
+        );
+      }
+      const reader = response.body.getReader();
+      const pieces: Uint8Array<ArrayBuffer>[] = [];
+      let size = 0;
+      for (;;) {
+        silence.heard();
+        const piece = await reader.read().catch((cause: unknown) => {
+          throw new NetworkError("The file did not arrive.", traceId, {
+            cause,
+          });
+        });
+        if (piece.done) {
+          if (options.isWhole?.() === false) {
+            throw new NetworkError("The file broke off.", traceId);
+          }
+          return new Blob(pieces, { type: options.mediaType });
+        }
+        size += piece.value.byteLength;
+        try {
+          if (size > options.maxBytes) {
+            throw new ContractError(
+              "The file is larger than allowed.",
+              traceId,
+            );
+          }
+          options.onPiece?.(piece.value);
+        } catch (error) {
+          // Tells the server that nobody takes the rest. Not awaited: a cancel can wait on what never ends.
+          reader.cancel().catch(() => undefined);
+          throw error;
+        }
+        pieces.push(piece.value);
+      }
+    } finally {
+      silence.stop();
+    }
+  }
+
   async #fetchBytes(
     route: WireRoute,
     options: DownloadOptions,
@@ -607,6 +728,26 @@ export class ApiClient {
     }
     return bytes;
   }
+}
+
+/** A time limit that starts again with each sign of life. */
+function silenceAfter(limitMs: number) {
+  const over = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const heard = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      over.abort(new DOMException("Nothing came any more.", "TimeoutError"));
+    }, limitMs);
+  };
+  heard();
+  return {
+    signal: over.signal,
+    heard,
+    stop: () => {
+      clearTimeout(timer);
+    },
+  };
 }
 
 /** The typed error of an answer that is not ok and has not been read yet. */

@@ -11,6 +11,7 @@ describe("helpWords", () => {
     );
     expect(helpWords("What do I do now?")).toEqual([]);
     expect(helpWords("  ")).toEqual([]);
+    expect(words("the orders of last month")).toEqual(words("orders month"));
   });
 
   it("reads a short form with and without its apostrophe", () => {

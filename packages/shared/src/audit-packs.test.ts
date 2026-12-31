@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditPackScopeSchema } from "./audit-packs.js";
+import { auditPackFileName, auditPackScopeSchema } from "./audit-packs.js";
 import { LOCKED_CELLS, NEVER_FOR_SYSTEM_ADMIN } from "./governance/matrix.js";
 import { DEFAULT_ROLE_PERMISSIONS } from "./permissions.js";
 import { ROLES } from "./roles.js";
@@ -44,6 +44,16 @@ describe("what an audit pack is about", () => {
     expect(issuesOf({ kind: "order" })[0]?.[0]).toBe("value");
   });
 });
+
+it.each([
+  ["month", "2026-12", "audit-pack-2026-12.zip"],
+  ["order", "SO-20261231-0001", "audit-pack-SO-20261231-0001.zip"],
+] as const)(
+  "the pack of a %s is saved under its value",
+  (kind, value, name) => {
+    expect(auditPackFileName({ kind, value })).toBe(name);
+  },
+);
 
 describe("who may build an audit pack", () => {
   it("is Support and Finance in a fresh database, and nobody else", () => {

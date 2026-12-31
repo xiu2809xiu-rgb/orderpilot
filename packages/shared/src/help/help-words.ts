@@ -6,13 +6,16 @@ import { isOneSlipApart } from "../close-names.js";
  * question always finds the same page, and a test can say why.
  */
 
-/** Words that say nothing about the task. "Off" is not one of them: it turns a task round. */
+/**
+ * Words that say nothing about the task. "Last" only says when, and "off" is not
+ * one of them: it turns a task round.
+ */
 const EMPTY_WORDS = new Set(
   `a able about after all also am an and any anybody anyone anything app are aren arent as at
   back be because been before being bit but by can cannot cant could couldn couldnt did didn didnt do
   does doesn doesnt doing don done dont ever every everybody everyone everything few for from get
   getting give go goes going gonna got had has hasnt have havent he help her here him his how i if im
-  in into is isn isnt it its ive just know let like lot many may me might mine much must my need no
+  in into is isn isnt it its ive just know last let like lot many may me might mine much must my need no
   nobody not nothing now of on once one only onto or orderpilot our out people person please pls
   possible put really same screen screens she should shouldn shouldnt so some somebody someone
   something somewhere still stuff such suppose supposed sure system tell than thank thanks that thats

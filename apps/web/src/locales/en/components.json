@@ -65,10 +65,13 @@
     "notYet": "Not done yet. Press again to confirm.",
     "letGo": "Let go to confirm"
   },
+  "auditPack": "Audit pack",
   "work": {
     "step": "Step {{step}} of {{steps}}",
     "rows_one": "{{done, number}} of {{total, number}} row",
-    "rows_other": "{{done, number}} of {{total, number}} rows"
+    "rows_other": "{{done, number}} of {{total, number}} rows",
+    "papers_one": "{{done, number}} of {{total, number}} paper",
+    "papers_other": "{{done, number}} of {{total, number}} papers"
   },
   "header": {
     "total_one": "{{count}} record",

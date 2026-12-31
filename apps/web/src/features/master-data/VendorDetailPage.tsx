@@ -3,6 +3,8 @@ import { useParams } from "react-router";
 import type { VendorDetail } from "@orderpilot/shared";
 import { DemoBadge, PageHeader } from "@/components/common";
 import { Fold } from "@/components/parts/Fold";
+import { AuditPackButton } from "@/features/audit-packs/AuditPackButton";
+import { useMayBuildPack } from "@/features/audit-packs/useMayBuildPack";
 import { useMasterDataVendor } from "@/lib/api/generated/endpoints/master-data/master-data";
 import { LeadCard } from "./LeadCard";
 import { paymentTermsLabel } from "./paymentTerms";
@@ -19,6 +21,7 @@ import { vendorLead } from "./vendorLead";
 
 function VendorRecord({ vendor }: { vendor: VendorDetail }) {
   const { t } = useTranslation("master-data");
+  const mayPack = useMayBuildPack();
   const orders = vendor.openPurchaseOrders;
   return (
     <RecordSheet>
@@ -30,6 +33,16 @@ function VendorRecord({ vendor }: { vendor: VendorDetail }) {
             <RecordNumber no={vendor.no} label={t("vendor.numberLabel")} />
             <DemoBadge kind="mockBusinessCentral" />
           </>
+        }
+        actions={
+          mayPack ? (
+            <AuditPackButton
+              subject={{
+                scope: { kind: "vendor", value: vendor.no },
+                name: vendor.name,
+              }}
+            />
+          ) : null
         }
       />
       <LeadCard lead={vendorLead(vendor, t)}>
@@ -84,10 +97,11 @@ export default function VendorDetailPage() {
   const { t } = useTranslation("master-data");
   const { no = "" } = useParams();
   const query = useMasterDataVendor(no);
+  const buttons = useMayBuildPack() ? 1 : 0;
   return (
     <RecordState
       query={query}
-      shape={{ sentence: 2, note: 1, rows: 6, folds: 3 }}
+      shape={{ buttons, sentence: 2, note: 1, rows: 6, folds: 3 }}
       back={<BackToList to="/master-data/vendors" label={t("vendor.back")} />}
       notFoundTitle={t("vendor.notFoundTitle")}
       notFoundDescription={t("vendor.notFoundDescription", { no })}

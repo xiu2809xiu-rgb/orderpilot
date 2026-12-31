@@ -1,5 +1,11 @@
-import { Ellipsis, FileSpreadsheet, FileText, Printer } from "lucide-react";
-import { useId } from "react";
+import {
+  Ellipsis,
+  FileSpreadsheet,
+  FileText,
+  Printer,
+  type LucideIcon,
+} from "lucide-react";
+import { useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,13 +25,21 @@ export interface MorePrint {
   running: boolean;
 }
 
+/** Something of the page's own that is done with the list as a whole and opens a dialog. */
+export interface MoreExtra {
+  label: string;
+  icon: LucideIcon;
+  onRun: () => void;
+}
+
 interface MoreMenuProps {
   /** Absent when the list has no export. */
   exporter?: ExportRun | undefined;
   /** True when the export holds only the rows on screen, which the menu says. */
   pageOnly?: boolean;
   print?: MorePrint | undefined;
-  /** Why no item can run yet. The items stay in the menu and say so. */
+  extra?: MoreExtra | undefined;
+  /** Why the rows cannot be taken away yet. The items stay in the menu and say so. */
   blocked?: string | undefined;
   /** Hides the trigger but keeps the hooks' owner, and any running work, alive. */
   hidden?: boolean;
@@ -39,17 +53,21 @@ interface MoreMenuProps {
  *
  * The component that calls `usePrint` must stay mounted: Radix unmounts closed
  * content, and a print in progress is cancelled when its hook's owner unmounts.
+ *
+ * What the page adds needs none of the rows, so it is never held back.
  */
 export function MoreMenu({
   exporter,
   pageOnly = false,
   print,
+  extra,
   blocked,
   hidden = false,
 }: MoreMenuProps) {
   const { t } = useTranslation("components");
   const noteId = useId();
-  if (!exporter && !print) return null;
+  const chosen = useRef<(() => void) | null>(null);
+  if (!exporter && !print && !extra) return null;
 
   const note =
     blocked ?? (exporter && pageOnly ? t("table.exportPageNote") : "");
@@ -64,7 +82,16 @@ export function MoreMenu({
           <span>{t("table.more")}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent
+        align="end"
+        onCloseAutoFocus={() => {
+          // The menu gives the focus back to its button right after this. A
+          // dialog opens once that is done, so that it finds the way back too.
+          const run = chosen.current;
+          chosen.current = null;
+          if (run) queueMicrotask(run);
+        }}
+      >
         {note ? (
           <DropdownMenuLabel
             id={noteId}
@@ -102,6 +129,18 @@ export function MoreMenu({
           >
             <Printer aria-hidden="true" />
             {print.label}
+          </MenuAction>
+        ) : null}
+        {extra && (exporter || print) ? <DropdownMenuSeparator /> : null}
+        {extra ? (
+          <MenuAction
+            off={false}
+            onRun={() => {
+              chosen.current = extra.onRun;
+            }}
+          >
+            <extra.icon aria-hidden="true" />
+            {extra.label}
           </MenuAction>
         ) : null}
       </DropdownMenuContent>
