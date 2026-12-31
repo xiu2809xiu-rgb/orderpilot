@@ -11,8 +11,8 @@ export interface OrderRecord {
   readonly flow: OrderFlow;
   /**
    * What happened before the state machine ran the order: a sample's own story.
-   * `flow.timeline` goes on from there, but it dates every later step by the
-   * last move, which is enough to show a page and is no record.
+   * `flow.timeline` goes on from there with the steps that stand, which is
+   * enough to show a page. What was taken back, or held, is only in `moves`.
    */
   readonly before: readonly OrderTimelineEvent[];
   /** Every move since, each with its own moment and its own person. */
