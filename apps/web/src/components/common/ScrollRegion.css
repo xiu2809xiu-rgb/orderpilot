@@ -56,6 +56,10 @@
   width: 0;
   height: 0;
   pointer-events: none;
+  /* ScrollRegion.tsx sets the rail to nothing and reads the room in one go. For
+     a person who asked for less motion every change takes 0.01 ms (index.css),
+     and the read would still find the old size: once wide, always wide. */
+  transition: none;
 }
 
 .sr-edge {

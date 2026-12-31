@@ -17,4 +17,5 @@ export {
   type LoadPage,
   type OperationLogSpec,
   type ReasonedAction,
+  type RowsNotice,
 } from "./types";

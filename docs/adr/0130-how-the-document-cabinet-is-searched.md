@@ -2,8 +2,8 @@
 
 - **Status:** Accepted on 31 Dec 2026. The questions that a search opens were settled in [ADR 0109](0109-a-filing-record-for-every-document.md), whose defaults Richie accepted on 26 Dec.
 - **Date:** 2026-12-31
-- **Story:** [#230](https://github.com/xiu2809xiu-rgb/orderpilot/issues/230) (P-92), step 2 of 3. Step 1 is the filing record (ADR 0109), and step 3 is the web page.
-- **Amends:** [ADR 0094](0094-the-documents-page-lists-a-persons-own-uploads.md), decisions 1 and 3: a row now says what is filed about its document, an amount among it, and the list can be searched and filtered. Who sees which document stays as it was.
+- **Story:** [#230](https://github.com/xiu2809xiu-rgb/orderpilot/issues/230) (P-92), steps 2 and 3. Step 1 is the filing record (ADR 0109). Decisions 1 to 16 are the search in the API, and 17 to 25 the page.
+- **Amends:** [ADR 0094](0094-the-documents-page-lists-a-persons-own-uploads.md), decisions 1, 3 and 5: a row now says what is filed about its document, an amount among it, the list can be searched and filtered, and a row goes by the document's own number. Who sees which document stays as it was.
 
 ## Context
 
@@ -23,12 +23,21 @@
 8. **Only when nothing that the filters let through holds it, what comes close.** `pg_trgm` cuts words into groups of three characters and says how many two words share, from 0 to 1. A word of the labels counts by its best stretch and needs 0.6. A number counts as a whole and needs 0.4: the PO number, the document number, a part number, or a word of the labels when a digit was typed. Every word has to come close to something in the document, or else all of what was typed in one piece (decision 9). The closest documents come first, 500 at most before the filters, and a row names the part numbers that brought it up.
 9. **A near search asks for the words first.** There they are the stricter question. In one piece `PI Quilon` is mostly "quilon", so beside Quillon's PI all its other documents would come up. In one piece comes second, for a number typed with blanks, such as `HX MK 750D`. When Quillon has no PI, this second try can bring its other documents up, as near hits.
 10. **Each way to come close is a `SELECT` of its own inside the statement, so that each can use its index.** pg_trgm's operators `%>` and `%` are what the trigram indexes of ADR 0109 answer. They go by limits of pg_trgm's own, 0.6 and 0.3, which let through all that ours do, and the closeness in the same statement decides. Two ways use no trigram index. The type has an index of its own. A number as a word of the labels has none: numbers begin alike, so the index named nearly every document of everybody, and reading the caller's own filings is faster.
-11. **The answer says which it was.** `meta.close` is true when nothing that the filters let through holds what was typed and these documents only come close to it. The page has to say so in words, and nothing may act on a near hit.
+11. **The answer says which it was.** `meta.close` is true when nothing that the filters let through holds what was typed and these documents only come close to it. The page has to say so in words, and nothing may act on a near hit (decision 19).
 12. **The filters:** type, company, PO number, the document's own date from and to, state, and the role of the person who stored it. The PO number is taken whole, capitals and marks aside, and the company whole, capitals aside. The choices offered are the most recent of each, 200 at most. A company filter goes by the name as it is filed. That is a filter over what a person sees, and no document is matched to a customer by it.
-13. **Who stored a document is a role, never a name.** It is read from the account of the person who stored it, not from the caller, so it stays right if area 4 ever lets one person read another's documents. Today it is always the caller's own role, so the page of step 3 is to offer this filter only when there is a choice.
+13. **Who stored a document is a role, never a name.** It is read from the account of the person who stored it, not from the caller, so it stays right if area 4 ever lets one person read another's documents. Today it is always the caller's own role, so the page offers this filter only when there is a choice.
 14. **The amount goes through `maskAmount`,** with the role of the person asking. A role that sees no prices gets it masked, with the reason, on the server.
 15. **No sorting.** A list is newest first, and a near search is closest first.
 16. **One service and two repositories of their own.** `DocumentCabinetService` holds the order of the steps, `DocumentCabinetRepository` the typed reads, and `DocumentCloseRepository` the two statements written by hand, because Prisma has no words for trigrams. Every statement that looks for documents has the scope in it, and part numbers are read only of the documents that were found. The pure rule, `searchWays`, has no database in it.
+17. **On the page a document goes by its own number.** That is the PO number of a customer's PO, and any other paper's own number, with what it is and for which PO under it: "Proforma invoice for PO-4500123". Until a number was read it goes by the name of its file. That name is always the tooltip, and a column that waits behind Columns. A row names the part numbers that it was found by. When a word that was typed stands in the name of its file and nowhere else in the row, it shows that name.
+18. **"Read by AI" stands under the state** until a person has decided the type and every filed value, or has confirmed the document. While it is being read, the state says enough.
+19. **Near hits are announced and stay on the page.** A line over the rows says "No exact match. These come close." With a filter on it says "No exact match within these filters", because there may be one outside them. The words stay as long as the rows that they are about, and each new search draws them anew, so that a screen reader says them again. The list's Export and Print are off meanwhile and say why: in a file or on paper nobody could tell a near hit from a match.
+20. **The state stands in view, and the rest under More filters.** It says what is left to do. With the type beside it the bar took two rows on a laptop. On a phone all of them wait behind Filters, as in every list. A company and a PO number are chosen from those that were filed, in a list with a search field.
+21. **One character stays in the box and searches for nothing,** because the API refuses it (decision 6).
+22. **The list and the filters' choices are asked for at every visit, and a live update refreshes both** ([ADR 0111](0111-domain-events-leave-through-an-outbox.md)).
+23. **An export says what the row says:** the number with what the paper is, the state with "read by AI", days as they are stored (2026-12-17), and each amount with the currency on its paper. There is no column for the currency, as in the other lists ([ADR 0117](0117-a-record-page-leads-with-what-needs-a-look-in-three-layers.md)).
+24. **The table has a new name, `document-cabinet`.** Columns that a person had chosen for the list this page had before would have switched on those that are meant to wait behind Columns. Such choices, and the views saved there, are forgotten once.
+25. **Six columns are in view, and they fit a laptop 1366 px wide:** the document, its company, its state, its date, its amount and its order. The page says that the newest stands first. When a document came in, its PO number apart, the name, kind and size of its file and who stored it wait behind Columns.
 
 ## Consequences
 
@@ -65,3 +74,7 @@
 - **Limits of our own for the operators, set for one transaction.** It worked, but pg_trgm's own limits let through all that ours do, and a statement that is only right after another one is easy to break.
 - **A route of its own for the search.** The page would have two lists with two rules of who sees what.
 - **Searching on the customer's number only.** Most documents have none until a person confirms it.
+- **The name of the file as the title,** as it was. It is what somebody's scanner or mailbox called it, and people look for a number.
+- **The day it came in beside the day on the paper.** On a laptop 1366 px wide the last column was cut, and of the two people look for the day on the paper.
+- **One wording for every near hit.** "No exact match" beside a filter would be read as "there is none".
+- **Near hits in an export, with a column that says so.** A column is soon hidden or cut off, and the row looks like any other.

@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 import { DataTable } from "./DataTable";
 import { DEFAULT_QUERY, type DataTableColumn } from "./types";
 
@@ -15,7 +16,7 @@ const columns: DataTableColumn<Row>[] = [
   { id: "name", header: "Name", cell: (r) => r.name },
   { id: "state", header: "State", cell: (r) => r.state },
 ];
-const rows: Row[] = [{ id: "a", no: "C-001", name: "Acme", state: "Active" }];
+const ACME: Row = { id: "a", no: "C-001", name: "Acme", state: "Active" };
 
 const realMatchMedia = window.matchMedia.bind(window);
 
@@ -29,7 +30,7 @@ function setPhone(phone: boolean) {
     }) as unknown as MediaQueryList;
 }
 
-function draw() {
+function draw(rows: Row[] = [ACME]) {
   render(
     <DataTable<Row>
       tableId="phone"
@@ -63,6 +64,15 @@ describe("a row on a phone", () => {
     const first = screen.getAllByText("C-001")[0]?.closest("td");
     expect(first).toHaveTextContent("Acme");
     expect(first).toHaveTextContent("Active");
+  });
+
+  it("leaves no gap for a column that has nothing to say", () => {
+    setPhone(true);
+    draw([{ ...ACME, name: "" }]);
+    const first = must(screen.getAllByText("C-001")[0]?.closest("td"));
+    const state = within(first).getByText("Active");
+    expect(state.previousElementSibling).toBeEmptyDOMElement();
+    expect(state.previousElementSibling).toHaveClass("empty:hidden");
   });
 
   it("is a plain table above 768 px", () => {

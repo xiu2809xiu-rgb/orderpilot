@@ -125,6 +125,9 @@ export const HELP_ASKED: Readonly<Record<HelpTopicId, readonly string[]>> = {
     "Where did the file I sent in earlier go?",
     "which of my papers still need review",
     "who can see what i upload and what i ask here, is my boss able to read my chats?",
+    "how do i find the PO i uploaded last month",
+    "which of my uploads has this part number on it",
+    "got the PO number, how to find back the file",
   ],
   "read-again": [
     "reading fail, can try one more time?",
