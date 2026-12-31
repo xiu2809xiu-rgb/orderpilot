@@ -104,14 +104,18 @@ for (const { where, use } of WINDOWS) {
       await signInAs(page, "SUPPORT");
       await openPalette(page);
       const search = page.getByRole("dialog", { name: "Command palette" });
-      const close = await search
-        .getByRole("button", { name: "Close" })
-        .boundingBox();
-      const field = await search.getByRole("combobox").boundingBox();
-      if (!close || !field) throw new Error("the window is not drawn");
-      expect(field.x + field.width).toBeLessThanOrEqual(close.x);
-      const apart = close.y + close.height / 2 - (field.y + field.height / 2);
-      expect(Math.abs(apart)).toBeLessThanOrEqual(1);
+      // The two are measured one after the other, and the window can still be
+      // moving to its place: again, until it stands still.
+      await expect(async () => {
+        const close = await search
+          .getByRole("button", { name: "Close" })
+          .boundingBox();
+        const field = await search.getByRole("combobox").boundingBox();
+        if (!close || !field) throw new Error("the window is not drawn");
+        expect(field.x + field.width).toBeLessThanOrEqual(close.x);
+        const apart = close.y + close.height / 2 - (field.y + field.height / 2);
+        expect(Math.abs(apart)).toBeLessThanOrEqual(1);
+      }).toPass({ timeout: 10_000 });
     });
   });
 }
