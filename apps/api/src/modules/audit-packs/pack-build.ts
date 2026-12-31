@@ -19,6 +19,8 @@ export interface PackBuildParts {
     PackIndexFacts,
     "madeBy" | "madeAt" | "wanted" | "synthetic"
   >;
+  /** When the work on it began, by `performance.now()`. Finding its papers is part of it. */
+  readonly startedAt: number;
   /** Null for an order that no workflow runs. */
   recordOf(orderNo: string): Promise<OrderRecord | null>;
   /** Called once: before the last piece of a finished pack leaves. */
@@ -28,14 +30,14 @@ export interface PackBuildParts {
 }
 
 /**
- * Makes one audit pack, piece by piece, as fast as it is taken: a file is read
- * when its turn comes and is gone from memory once it has left. The index comes
- * last, because only then is it known what became of each paper, and it is
+ * Makes one audit pack, piece by piece, as fast as it is taken: a stored file is
+ * read when its turn comes and is gone from memory once it has left. The index
+ * comes last, because only then is it known what became of each paper, and it is
  * listed first.
  *
  * The audit row is written before the last piece, which is the archive's own
  * list of its files. So a pack that arrives whole always has its row, and one
- * that broke off has a row that says so.
+ * that broke off after something had left has a row that says so.
  */
 export class PackBuild {
   private readonly zip = new ZipWriter();
@@ -44,13 +46,14 @@ export class PackBuild {
   private leftOut = 0;
   private bytes = 0;
   private workedMs = 0;
-  private since = 0;
+  private since: number;
 
-  constructor(private readonly parts: PackBuildParts) {}
+  constructor(private readonly parts: PackBuildParts) {
+    this.since = parts.startedAt;
+  }
 
   async *pieces(): AsyncGenerator<Uint8Array, void, void> {
     const { plan, index } = this.parts;
-    this.since = performance.now();
     let recorded = false;
     try {
       const orders: IndexedOrder[] = [];

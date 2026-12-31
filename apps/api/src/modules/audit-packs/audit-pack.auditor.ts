@@ -13,7 +13,10 @@ export interface PackFigures {
   /** The papers whose file went in. The index is not counted. */
   readonly files: number;
   readonly bytes: number;
-  /** The server's own work on it. How fast the person's connection took it is not in here. */
+  /**
+   * The server's own work on it, from finding its papers to its last piece. How
+   * fast the person's connection took it is not in here.
+   */
   readonly buildMs: number;
 }
 

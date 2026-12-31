@@ -44,6 +44,7 @@ function buildOf(plan: PackPlan, more: Partial<PackBuildParts> = {}) {
   );
   const build = new PackBuild({
     plan,
+    startedAt: performance.now(),
     index: {
       madeBy: "Mei Tan, Support",
       madeAt,
@@ -356,5 +357,21 @@ describe("the record of a pack", () => {
     // Six pieces before the last one were each taken in 60 ms or more.
     const [figures] = finished.mock.calls[0] ?? [];
     expect(all - (figures?.buildMs ?? all)).toBeGreaterThan(300);
+  });
+
+  it("counts what came before the first piece, in a whole pack and in one that broke off", async () => {
+    const startedAt = performance.now() - 60_000;
+    const whole = buildOf(planOf([paper({})]), { startedAt });
+    await taken(whole.build);
+    const down = paper({
+      file: fileOf(() => Promise.reject(new Error("Down"))),
+    });
+    const half = buildOf(planOf([paper({}), down]), { startedAt });
+    await expect(taken(half.build)).rejects.toThrow("Down");
+    for (const row of [whole.finished, half.brokenOff]) {
+      const [figures] = row.mock.calls[0] ?? [];
+      expect(figures?.buildMs).toBeGreaterThanOrEqual(60_000);
+      expect(figures?.buildMs).toBeLessThan(120_000);
+    }
   });
 });

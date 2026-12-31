@@ -64,7 +64,7 @@ function serviceOf(
   of: (orderNo: string) => Promise<unknown> = recordsOf(dataset),
   dataOrigin: AppConfig["dataOrigin"] = "synthetic",
 ) {
-  const built = vi.fn(() => Promise.resolve());
+  const built = vi.fn<AuditPackAuditor["built"]>(() => Promise.resolve());
   const brokenOff = vi.fn(() => Promise.resolve());
   const service = new AuditPacksService(
     plannerOf({ dataset, ...options }),
@@ -111,6 +111,23 @@ describe("a pack that is sent", () => {
       REQUEST,
     );
     expect(brokenOff).not.toHaveBeenCalled();
+  });
+
+  it("counts the search for its papers as work on it", async () => {
+    const { service, built } = serviceOf({
+      documents: {
+        ofOrders: () =>
+          new Promise((resolve) => {
+            setTimeout(() => {
+              resolve([]);
+            }, 400);
+          }),
+      },
+    });
+    await service.send(actor(), ORDER, REQUEST, taker().open);
+    const [, , pack] = built.mock.calls[0] ?? [];
+    // A timer may end a little early.
+    expect(pack?.buildMs).toBeGreaterThan(390);
   });
 
   it("holds what the question before it said", async () => {

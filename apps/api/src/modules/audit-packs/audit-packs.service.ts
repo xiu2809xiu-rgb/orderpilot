@@ -78,6 +78,7 @@ export class AuditPacksService {
       );
     }
     try {
+      const startedAt = performance.now();
       const plan = await this.planner.plan(actor, scope, request.traceId);
       const { state } = contentsOf(plan);
       if (state !== "ready") {
@@ -85,9 +86,8 @@ export class AuditPacksService {
           { path: "value", message: state },
         ]);
       }
-      await this.sendPieces(this.build(actor, plan, request), request, () =>
-        open(packFileName(scope)),
-      );
+      const build = this.build(actor, plan, startedAt, request);
+      await this.sendPieces(build, request, () => open(packFileName(scope)));
     } finally {
       giveBack();
     }
@@ -146,11 +146,13 @@ export class AuditPacksService {
   private build(
     actor: DocumentActor,
     plan: PackPlan,
+    startedAt: number,
     request: DocumentRequest,
   ): PackBuild {
     const { scope } = plan;
     return new PackBuild({
       plan,
+      startedAt,
       index: {
         madeBy: `${actor.displayName}, ${ROLE_LABELS[actor.role]}`,
         madeAt: this.clock.now(),
