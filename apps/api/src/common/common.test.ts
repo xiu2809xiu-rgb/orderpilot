@@ -120,6 +120,17 @@ describe("renderError", () => {
   });
 });
 
+/** What a refused transform says about each field. */
+function issuesOf(transform: () => unknown) {
+  try {
+    transform();
+  } catch (error) {
+    if (error instanceof ValidationFailedError) return error.details;
+    throw error;
+  }
+  return null;
+}
+
 describe("ZodValidationPipe", () => {
   const pipe = new ZodValidationPipe(pageQuerySchema);
 
@@ -141,6 +152,42 @@ describe("ZodValidationPipe", () => {
       );
       expect(paths).toEqual(["page", "pageSize"]);
     }
+  });
+
+  it("refuses a NUL character wherever it stands, which no schema asks about, and names the field", () => {
+    const order = new ZodValidationPipe(
+      z.object({
+        reason: z.string().optional(),
+        lines: z.array(z.object({ itemNo: z.string() })).default([]),
+      }),
+    );
+    const refused: [unknown, string][] = [
+      [{ reason: "a\u0000b" }, "reason"],
+      [{ reason: "\u0000" }, "reason"],
+      [{ lines: [{ itemNo: "A" }, { itemNo: "B\u0000" }] }, "lines.1.itemNo"],
+    ];
+    for (const [value, path] of refused) {
+      expect(issuesOf(() => order.transform(value))).toMatchObject([{ path }]);
+    }
+    const param = new ZodValidationPipe(z.string());
+    expect(issuesOf(() => param.transform("a\u0000"))).toEqual([
+      { path: "", message: "This holds a character that cannot be stored" },
+    ]);
+  });
+
+  it("leaves every other text as it is, a field that is null or left out too", () => {
+    const pipe = new ZodValidationPipe(
+      z.object({ text: z.string(), none: z.null(), left: z.int().optional() }),
+    );
+    const value = { text: "0 \\0 \u0001 \u00a0 %00", none: null };
+    expect(pipe.transform(value)).toEqual(value);
+  });
+
+  it("says nothing of a NUL in what the schema leaves out", () => {
+    const pipe = new ZodValidationPipe(z.object({ kept: z.string() }));
+    expect(pipe.transform({ kept: "a", dropped: "\u0000" })).toEqual({
+      kept: "a",
+    });
   });
 
   it("names nested fields with dots", () => {

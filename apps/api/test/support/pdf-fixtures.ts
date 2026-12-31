@@ -37,6 +37,7 @@ import {
   TextRenderingMode,
   type PDFFont,
   type PDFPage,
+  type PDFRef,
 } from "pdf-lib";
 
 /**
@@ -1607,26 +1608,59 @@ export async function contentPdf(
  * font size and every other letter about as much as a real one. The font
  * dictionary is the file's own say, so a file can give any width it likes.
  */
-export async function capitalWidthsPdf(
+export function capitalWidthsPdf(
   content: string,
   capitalWidth: number,
 ): Promise<Uint8Array> {
-  const doc = await PDFDocument.create();
-  const page = doc.addPage([595, 842]);
   const widths: number[] = [];
   for (let code = 32; code <= 126; code += 1) {
     if (code >= 65 && code <= 90) widths.push(capitalWidth);
     else widths.push(code === 32 ? 278 : 556);
   }
+  return ownFontPdf(content, () => ({
+    FirstChar: 32,
+    LastChar: 126,
+    Widths: widths,
+  }));
+}
+
+/**
+ * A page whose content stream is exactly `content`, set in /F1: a Helvetica
+ * that says its letter "A" stands for the NUL character, as some programs write
+ * for a letter they do not know. It is drawn as an A, so a person can read it.
+ */
+export function nulLetterPdf(content: string): Promise<Uint8Array> {
+  return ownFontPdf(content, (doc) => ({
+    ToUnicode: doc.context.register(
+      doc.context.flateStream(
+        new TextEncoder().encode(
+          [
+            "/CIDInit /ProcSet findresource begin 12 dict begin begincmap",
+            "/CMapName /OwnLetters def /CMapType 2 def",
+            "1 begincodespacerange <00> <FF> endcodespacerange",
+            "1 beginbfchar <41> <0000> endbfchar",
+            "endcmap end end",
+          ].join("\n"),
+        ),
+      ),
+    ),
+  }));
+}
+
+/** One page with `content` as its stream and a Helvetica as /F1, whose dictionary holds what `more` says too. */
+async function ownFontPdf(
+  content: string,
+  more: (doc: PDFDocument) => Record<string, number | number[] | PDFRef>,
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
   const font = doc.context.register(
     doc.context.obj({
       Type: "Font",
       Subtype: "Type1",
       BaseFont: "Helvetica",
       Encoding: "WinAnsiEncoding",
-      FirstChar: 32,
-      LastChar: 126,
-      Widths: widths,
+      ...more(doc),
     }),
   );
   addResource(page, "Font", "F1", font);

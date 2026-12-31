@@ -18,6 +18,7 @@ import {
   DomainError,
   NotFoundError,
 } from "../../common/domain-error.js";
+import { storableText } from "../../common/storable-text.js";
 import { AppConfig } from "../../config/app-config.js";
 import { Database } from "../../database/database.js";
 import { AiStatusService } from "../ai/ai-status.service.js";
@@ -455,7 +456,7 @@ export class SparkService {
       }
       return {
         kind: "ok",
-        text: final.text,
+        text: storableText(final.text),
         model: final.usage.model,
         mock: final.mock,
         inputTokens: final.usage.inputTokens,

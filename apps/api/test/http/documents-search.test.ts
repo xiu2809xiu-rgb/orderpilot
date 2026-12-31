@@ -184,6 +184,8 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
       ["an unknown role", { storedBy: "SUPPLIER" }],
       ["a day that is none", { documentDateFrom: "2026-02-30" }],
       ["a PO number of marks alone", { poNo: "--" }],
+      ["a NUL character in the search", { search: "a\u0000b" }],
+      ["a NUL character in a filter", { company: "a\u0000b" }],
     ])("refuses %s with 400 in the one envelope", async (_, query) => {
       const res = await ask(me, query);
       expect(res.status).toBe(400);

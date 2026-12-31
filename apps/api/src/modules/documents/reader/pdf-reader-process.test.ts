@@ -22,6 +22,7 @@ import {
   manyPagesPdf,
   MARKED_WORDS,
   narrowTextPdf,
+  nulLetterPdf,
   offPageFillerThenWhitePdf,
   PLAIN_WORDS,
   plainPdf,
@@ -93,6 +94,13 @@ describe("the PDF reader process: text", () => {
     ]);
     expect(page?.items[0]?.transform.slice(4)).toEqual([50, 780]);
     expect(page?.items[0]?.fill).toBe("#000000");
+  });
+
+  it("reads a letter that the file's own font calls the NUL character as one that cannot be read, in its place", async () => {
+    const [page] = await readOk(
+      await nulLetterPdf("BT /F1 12 Tf 50 780 Td (PO-45A0123) Tj ET"),
+    );
+    expect(page?.items.map((i) => i.text)).toEqual(["PO-45\ufffd0123"]);
   });
 }, 60_000);
 
