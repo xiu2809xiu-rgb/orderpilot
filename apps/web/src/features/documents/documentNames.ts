@@ -57,8 +57,8 @@ const bare = (text: string) =>
   text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
 /**
- * Why a search brought the document up, when nothing else in its row says it:
- * the part numbers it was found by, or the name of its file.
+ * Why a search brought the document up: the part numbers it was found by, or
+ * the name of its file, when a word that was typed stands nowhere else in the row.
  */
 export function foundBy(
   t: TFunction,

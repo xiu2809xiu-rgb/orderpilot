@@ -703,7 +703,7 @@ The decision is recorded in [ADR 0094](../adr/0094-the-documents-page-lists-a-pe
 | One read rule for one document and for a page of them | `document-read.service.ts`, `domain/document-scope.ts` | The list filters on the same scope string and tombstone rule as `GET /:id`, so the two cannot disagree         |
 | A link only where the page opens                      | `DocumentsPage.tsx`, `demoParts.ts`                    | Never a link to a refusal or a missing page, and never a record row for a page that is not a record            |
 | A delete forgets every cached page that showed it     | `DeleteUpload.tsx`                                     | One key prefix removes the list's pages and no other document's                                                |
-| A name worked out in one place                        | `documentNames.ts`                                     | The row, its menu, its tooltip and an export say the same of a document, and none knows how it is found out    |
+| A name worked out in one place                        | `documentNames.ts`                                     | The row, its menu and an export say the same of a document, and none knows how it is found out                 |
 | Words that stay with the rows they are about          | `useNearNotice.ts`, `ListNotice.tsx`                   | The rows of the last answer show until the next is there. A new question draws the words anew, to be heard     |
 
 ## The type of a document (#64)
