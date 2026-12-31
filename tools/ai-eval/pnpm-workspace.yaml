@@ -60,4 +60,7 @@ overrides:
   # globSync, hasMagic and escape, which 15.0.10 still has. That one was published on
   # 2026-12-22, past the 7-day window. Drop this when promptfoo asks for glob 15.0.5 or later.
   # Review: 2027-01-13.
+  # A fourth one, GHSA-w4g8-mp59-hhc3, is accepted in osv-scanner.toml until 2027-01-06, because
+  # its fix, 15.0.14, is past the window only on 2027-01-02. So are two against minimatch 11.
+  # Move this entry to 15.0.14 or later then, and minimatch to 11.0.25 or later.
   "glob@<15.0.5": 15.0.10

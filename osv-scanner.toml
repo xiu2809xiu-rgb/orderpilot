@@ -3,9 +3,20 @@
 # so it is fixed or reviewed, never forgotten. docs/security/security-testing.md
 # describes the triage, and lists the same entries.
 #
-# One today (#761). When the list is empty again, a new entry looks like it.
+# Three today (#761, #796), all to go on 2027-01-02. When the list is empty again, a new
+# entry looks like these.
 
 [[IgnoredVulns]]
 id = "GHSA-p9q2-3w37-w9wr"
 ignoreUntil = 2027-01-06T00:00:00Z
 reason = "minimatch 11.0.0 to 11.0.24 takes seconds to compile a glob pattern that is made for it. Here it only gets patterns that we or our tools write: ESLint's, those of glob under Sentry's build tools and ExcelJS, and promptfoo's. The first fixed version, 11.0.25, came out on 2026-12-25, and our 7-day rule lets it in from 2027-01-02."
+
+[[IgnoredVulns]]
+id = "GHSA-69rp-mmxg-f33g"
+ignoreUntil = 2027-01-06T00:00:00Z
+reason = "minimatch 11.0.0 to 11.0.22, and the @isaacs/nonrecursive-glob-match that it brings, keep every character outside ASCII that they meet in a name, until the memory is full. Here they only see the names of our own files, under ESLint, glob and promptfoo. The first fixed versions, 11.0.23 and 1.1.11, came out on 2026-12-25. This entry goes with the one above, on 2027-01-02."
+
+[[IgnoredVulns]]
+id = "GHSA-w4g8-mp59-hhc3"
+ignoreUntil = 2027-01-06T00:00:00Z
+reason = "In glob 9.2.0 to 15.0.13 a pattern that names a folder gets past an ignore rule for that folder. Nothing here gives glob an ignore rule: promptfoo and ExcelJS never do, and Sentry's build plugin, which would, is never run. The first fixed version, 15.0.14, came out on 2026-12-25, and our 7-day rule lets it in from 2027-01-02."
