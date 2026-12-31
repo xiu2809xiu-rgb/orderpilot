@@ -116,7 +116,7 @@ describe("the task that confirms the fields read from a PO", () => {
     ).closest("[role='alert'], [data-slot='alert']");
     if (!(banner instanceof HTMLElement)) throw new Error("No banner");
     expect(
-      within(banner).getByText(/This build has no screen that confirms/),
+      within(banner).getByText(/a sample order were never uploaded/),
     ).toBeVisible();
     expect(hrefs()).not.toContain(STEPS);
     expect(screen.queryByRole("link", { name: /steps/i })).toBeNull();

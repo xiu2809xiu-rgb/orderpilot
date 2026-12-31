@@ -10,7 +10,7 @@ import { useSessionStore } from "@/stores/session";
 import { ActivityTab } from "./ActivityTab";
 import { ChecksTab } from "./ChecksTab";
 import { DocumentsTab } from "./DocumentsTab";
-import { documentsOf, withFlow, withPending } from "./documentsModel";
+import { documentsOf, hasCome, withFlow, withPending } from "./documentsModel";
 import { LinesTab } from "./LinesTab";
 import { MessagesPanel } from "./MessagesPanel";
 import { isTab, tabsFor, type Tab } from "./orderTabList";
@@ -25,10 +25,10 @@ import { VersionsTab } from "./versions/VersionsTab";
  * tab is in the address (`tab=checks`), so a link opens the order on it. The
  * count beside a name is what its panel lists: lines, the documents the order
  * has (not the ones still to come), every check, and events. The Checks count
- * turns amber or red when one of them found a difference. Messages and Versions
- * have no count: it would need the list fetched before the tab is opened. The
- * open Documents tab has the audit pack beside it: the papers in one file, of
- * an order that was placed.
+ * turns amber or red when one of them found a difference, or waits for a
+ * document that is overdue. Messages and Versions have no count: it would need
+ * the list fetched before the tab is opened. The open Documents tab has the
+ * audit pack beside it: the papers in one file, of an order that was placed.
  */
 export function OrderTabs({
   orderNo,
@@ -82,7 +82,7 @@ export function OrderTabs({
   }, [tab]);
   const counts: Partial<Record<Tab, number>> = {
     lines: detail?.lines.length ?? 0,
-    documents: documents.filter((row) => !row.pending).length,
+    documents: documents.filter(hasCome).length,
     activity: timeline.steps.length,
   };
   return (

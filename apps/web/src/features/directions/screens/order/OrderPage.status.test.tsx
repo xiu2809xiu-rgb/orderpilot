@@ -410,13 +410,17 @@ describe("the Documents tab", () => {
     expect(within(awb).queryByText("No file to open here")).toBeNull();
   });
 
-  it("says a document matches the PO in plain words", async () => {
+  // The kit's results name no pair. OrderPage.compared.test.tsx has the ones that do.
+  it("names nothing a document was compared with when its result does not say", async () => {
     stubApi();
     stubFlow(() => flowOf("SO-0001"));
     open("SO-0001", "?tab=documents");
     const packing = (await screen.findByText("Packing list")).closest("li");
     if (!packing) throw new Error("no row");
-    expect(within(packing).getByText("Differs from the PO")).toBeVisible();
+    expect(
+      within(packing).getByText("A check found a difference"),
+    ).toBeVisible();
+    expect(screen.queryByText(/^Differs from/)).toBeNull();
   });
 });
 

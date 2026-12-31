@@ -1,4 +1,5 @@
 import type { OrderFlowDocument } from "@orderpilot/shared";
+import type { TFunction } from "i18next";
 import {
   CircleCheck,
   CircleDashed,
@@ -12,9 +13,10 @@ import { Badge } from "@/components/kit/Badge";
 import { FileType } from "@/components/kit/FileType";
 import { StatusChip, type StatusKind } from "@/components/kit/StatusChip";
 import { formatDate, formatDay } from "../../../workflows/format";
+import type { MatchState } from "./comparedWith";
 import { demoFileFor, printsPrices } from "./demoFiles";
 import { DocumentFile } from "./DocumentFile";
-import { type MatchState, type OrderDocumentRow } from "./documentsModel";
+import { hasCome, type OrderDocumentRow } from "./documentsModel";
 
 const CHIP: Record<MatchState, { kind: StatusKind; icon: LucideIcon }> = {
   differs: { kind: "destructive", icon: TriangleAlert },
@@ -35,6 +37,28 @@ const FLOW_CHIP: Record<
 function ruleTone(rule: OrderDocumentRow["rules"][number]) {
   if (rule.outcome === "pass") return undefined;
   return rule.kind === "destructive" ? "destructive" : "warning";
+}
+
+/** Where the document stands, naming what it was compared with when the results do. */
+function stateWords(
+  t: TFunction,
+  { state, partner }: Pick<OrderDocumentRow, "state" | "partner">,
+): string {
+  if (state === "unchecked") return t("documents.state.unchecked");
+  return partner === null
+    ? t(`documents.anyCheck.${state}`)
+    : t(`documents.state.${state}`, {
+        partner: t(`documents.partner.${partner}`),
+      });
+}
+
+/** How many of the checks that read it passed, found a difference, or still wait. */
+function checkedWords(t: TFunction, document: OrderDocumentRow): string {
+  const { rules, passed, failed, waiting } = document;
+  if (rules.length === 0) return t("documents.noChecks");
+  return waiting === 0
+    ? t("documents.checked", { passed, failed })
+    : t("documents.checkedWaiting", { passed, failed, count: waiting });
 }
 
 /**
@@ -62,7 +86,6 @@ export function DocumentItem({
     : t(`documents.type.${type}`);
   const number = flow ? flow.number : null;
   const shown = number ?? (type === "CUSTOMER_PO" ? externalDocumentNo : null);
-  const checkKey = type === "CUSTOMER_PO" ? "poState" : "state";
   const { icon } = CHIP[document.state];
   // A difference that is only a warning is amber here as on the Checks tab.
   const kind =
@@ -85,16 +108,11 @@ export function DocumentItem({
           </p>
         ) : null}
         {/* A paper that has not come cannot have been read by a check. */}
-        {pending || flow?.status === "expected" ? null : (
+        {hasCome(document) ? (
           <p className="fs-14 text-muted-foreground">
-            {document.rules.length === 0
-              ? t("documents.noChecks")
-              : t("documents.checked", {
-                  passed: document.passed,
-                  failed: document.failed,
-                })}
+            {checkedWords(t, document)}
           </p>
-        )}
+        ) : null}
         {document.rules.length > 0 ? (
           <ul className="od-doc-rules fs-14">
             {document.rules.map((rule) => (
@@ -135,18 +153,16 @@ export function DocumentItem({
         {/* The workflow's own chip says where the document stands; a second "Not checked yet" beside it, for a document no check has read, adds nothing. */}
         {pending || (flow && document.rules.length === 0) ? null : (
           <StatusChip kind={kind} icon={icon}>
-            {document.state === "unchecked"
-              ? t("documents.state.unchecked")
-              : t(`documents.${checkKey}.${document.state}`)}
+            {stateWords(t, document)}
           </StatusChip>
         )}
-        {pending || flow?.status === "expected" ? null : (
+        {hasCome(document) ? (
           <DocumentFile
             href={demoFileFor(orderNo, type)}
             name={shown ? `${label} ${shown}` : label}
             withheldReason={printsPrices(type) ? priceMask : null}
           />
-        )}
+        ) : null}
       </div>
     </li>
   );

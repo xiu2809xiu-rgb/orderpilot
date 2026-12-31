@@ -1,11 +1,11 @@
 import type { CheckResult, DocumentType } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
-import { documentsOf, withFlow, withPending } from "./documentsModel";
+import { documentsOf, hasCome, withFlow, withPending } from "./documentsModel";
 import { step } from "./orderPageTestKit";
 
 const check = (
   id: string,
-  outcome: "pass" | "fail",
+  outcome: CheckResult["outcome"],
   docs: [string, DocumentType][],
 ): CheckResult => ({
   id,
@@ -64,6 +64,35 @@ describe("documentsOf", () => {
     );
   });
 
+  it("counts a check that waits apart from one that found a difference", () => {
+    const [po] = documentsOf(
+      [
+        check("1", "pass", [["po", "CUSTOMER_PO"]]),
+        check("2", "pending", [["po", "CUSTOMER_PO"]]),
+        check("3", "overdue", [["po", "CUSTOMER_PO"]]),
+        check("4", "fail", [["po", "CUSTOMER_PO"]]),
+      ],
+      OPTIONS,
+    );
+    expect(po).toMatchObject({ passed: 1, failed: 1, waiting: 2 });
+    // Those that did not pass lead, in the order the checks came.
+    expect(po?.rules.map((rule) => rule.id)).toEqual(["2", "3", "4", "1"]);
+  });
+
+  it("counts a check once for a document that it cites in several places", () => {
+    const [po] = documentsOf(
+      [
+        check("1", "fail", [
+          ["po", "CUSTOMER_PO"],
+          ["po", "CUSTOMER_PO"],
+        ]),
+      ],
+      OPTIONS,
+    );
+    expect(po).toMatchObject({ failed: 1 });
+    expect(po?.rules).toHaveLength(1);
+  });
+
   it("always shows the customer's PO first, even when no check has read it", () => {
     const rows = documentsOf(
       [check("1", "pass", [["pi", "PROFORMA_INVOICE"]])],
@@ -110,6 +139,24 @@ describe("withFlow", () => {
     // One document is one row, and the customer's PO still leads.
     expect(rows.filter((row) => row.type === "PACKING_LIST")).toHaveLength(1);
     expect(rows[0]?.type).toBe("CUSTOMER_PO");
+  });
+
+  it("knows a document that has come from one that is still to come", () => {
+    const rows = withPending(
+      withFlow(documentsOf([], OPTIONS), [
+        flow("f1", "CUSTOMER_PO", "confirmed"),
+        flow("f2", "PACKING_LIST", "to-confirm"),
+        flow("f3", "AWB", "expected"),
+      ]),
+      { steps: [] },
+    );
+    expect(rows.map((row) => [row.type, hasCome(row)])).toEqual([
+      ["CUSTOMER_PO", true],
+      ["PROFORMA_INVOICE", false],
+      ["PACKING_LIST", true],
+      ["SALES_INVOICE", false],
+      ["AWB", false],
+    ]);
   });
 
   it("leaves the checked rows as they are when the workflow lists nothing", () => {
