@@ -3,6 +3,10 @@ import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AuditPackButton } from "@/features/audit-packs/AuditPackButton";
+import { isPlaced } from "@/features/audit-packs/isPlaced";
+import { useMayBuildPack } from "@/features/audit-packs/useMayBuildPack";
+import { useSessionStore } from "@/stores/session";
 import { ActivityTab } from "./ActivityTab";
 import { ChecksTab } from "./ChecksTab";
 import { DocumentsTab } from "./DocumentsTab";
@@ -14,7 +18,6 @@ import { showSelectedTab } from "./showSelectedTab";
 import { useOrderFlow } from "./useOrderFlow";
 import { useChecksSummary } from "./useChecksSummary";
 import { VersionsTab } from "./versions/VersionsTab";
-import { useSessionStore } from "@/stores/session";
 
 /**
  * Lines, Documents, Checks, Messages (for a role that may read them), Activity
@@ -23,7 +26,9 @@ import { useSessionStore } from "@/stores/session";
  * count beside a name is what its panel lists: lines, the documents the order
  * has (not the ones still to come), every check, and events. The Checks count
  * turns amber or red when one of them found a difference. Messages and Versions
- * have no count: it would need the list fetched before the tab is opened.
+ * have no count: it would need the list fetched before the tab is opened. The
+ * open Documents tab has the audit pack beside it: the papers in one file, of
+ * an order that was placed.
  */
 export function OrderTabs({
   orderNo,
@@ -68,6 +73,7 @@ export function OrderTabs({
   const tabs = tabsFor(useSessionStore((state) => state.session));
   const asked = params.get("tab");
   const tab: Tab = isTab(tabs, asked) ? asked : "lines";
+  const mayPack = useMayBuildPack() && detail !== undefined && isPlaced(detail);
   const checksSummary = useChecksSummary(timeline.checks);
   const checksWordsId = useId();
   const tabRow = useRef<HTMLDivElement>(null);
@@ -88,35 +94,45 @@ export function OrderTabs({
         setParams(copy, { replace: true });
       }}
     >
-      <TabsList
-        ref={tabRow}
-        aria-label={t("order.tabs.label")}
-        className="od-tabs"
-      >
-        {tabs.map((id) => (
-          <TabsTrigger
-            key={id}
-            value={id}
-            className="od-tab"
-            aria-describedby={id === "checks" ? checksWordsId : undefined}
-          >
-            <span className="fs-14">{t(`order.tabs.${id}`)}</span>
-            {/* An order the tracker does not know has no steps to count. */}
-            {id === "checks" ? (
-              <span
-                className="od-view-count numeral"
-                data-alert={checksSummary.tone ?? undefined}
-                title={checksSummary.words}
-              >
-                {timeline.checks.length}
-              </span>
-            ) : counts[id] === undefined ||
-              (id === "activity" && !inWorkflow) ? null : (
-              <span className="od-view-count numeral">{counts[id]}</span>
-            )}
-          </TabsTrigger>
-        ))}
-      </TabsList>
+      <div className="flex flex-wrap items-center justify-between gap-s2">
+        <TabsList
+          ref={tabRow}
+          aria-label={t("order.tabs.label")}
+          className="od-tabs"
+        >
+          {tabs.map((id) => (
+            <TabsTrigger
+              key={id}
+              value={id}
+              className="od-tab"
+              aria-describedby={id === "checks" ? checksWordsId : undefined}
+            >
+              <span className="fs-14">{t(`order.tabs.${id}`)}</span>
+              {/* An order the tracker does not know has no steps to count. */}
+              {id === "checks" ? (
+                <span
+                  className="od-view-count numeral"
+                  data-alert={checksSummary.tone ?? undefined}
+                  title={checksSummary.words}
+                >
+                  {timeline.checks.length}
+                </span>
+              ) : counts[id] === undefined ||
+                (id === "activity" && !inWorkflow) ? null : (
+                <span className="od-view-count numeral">{counts[id]}</span>
+              )}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {tab === "documents" && mayPack ? (
+          <AuditPackButton
+            subject={{
+              scope: { kind: "order", value: orderNo },
+              name: orderNo,
+            }}
+          />
+        ) : null}
+      </div>
       {/* Read after the tab's name; kept out of it so the name stays "Checks 6". */}
       <span id={checksWordsId} hidden>
         {checksSummary.words}

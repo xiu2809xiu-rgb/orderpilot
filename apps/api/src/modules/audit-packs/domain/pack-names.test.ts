@@ -1,6 +1,6 @@
 import { DOCUMENT_TYPES } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
-import { PackFolder, packFileName, paperWords } from "./pack-names.js";
+import { PackFolder, paperWords } from "./pack-names.js";
 
 const nameOf = (number: string | null) =>
   new PackFolder().next("CUSTOMER_PO", number, "pdf");
@@ -60,13 +60,3 @@ it("has words for every kind of paper", () => {
   expect(new Set(all).size).toBe(DOCUMENT_TYPES.length);
   expect(all.every((words) => /^[A-Z][A-Za-z ]+$/.test(words))).toBe(true);
 });
-
-it.each([
-  ["month", "2026-12", "audit-pack-2026-12.zip"],
-  ["order", "SO-20261231-0001", "audit-pack-SO-20261231-0001.zip"],
-] as const)(
-  "the pack of a %s is saved under its value",
-  (kind, value, name) => {
-    expect(packFileName({ kind, value })).toBe(name);
-  },
-);

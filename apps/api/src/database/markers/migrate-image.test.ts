@@ -34,4 +34,24 @@ describe("the migrate image's command (#466)", () => {
       true,
     );
   });
+
+  it("runs on the server as other steps, which exist once compiled too (#804)", () => {
+    const compose = readFileSync(
+      new URL("../../infra/deploy/docker-compose.prod.yml", API_DIR),
+      "utf8",
+    );
+    const command = compose
+      .split("\n")
+      .filter((line) => line.includes("prisma migrate deploy &&"));
+    expect(command).toHaveLength(1);
+    const scripts = [
+      ...(command[0] ?? "").matchAll(/node dist\/([\w/-]+)\.js/g),
+    ].map((match) => match[1] ?? "");
+    expect(scripts).toHaveLength(2);
+    for (const script of scripts) {
+      expect(existsSync(new URL(`src/${script}.ts`, API_DIR)), script).toBe(
+        true,
+      );
+    }
+  });
 });

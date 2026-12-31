@@ -3,6 +3,7 @@ import { pipeline } from "node:stream/promises";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import {
   ROLE_LABELS,
+  auditPackFileName,
   type AuditPackContents,
   type AuditPackScope,
   type AuditPackState,
@@ -18,7 +19,6 @@ import type {
 } from "../documents/document-types.js";
 import { OrderRecordReader } from "../workflows/order-record-reader.js";
 import { AuditPackAuditor } from "./audit-pack.auditor.js";
-import { packFileName } from "./domain/pack-names.js";
 import { contentsOf } from "./domain/pack-plan.js";
 import { PackSlots } from "./domain/pack-slots.js";
 import type { PackPlan } from "./domain/pack-types.js";
@@ -87,7 +87,9 @@ export class AuditPacksService {
         ]);
       }
       const build = this.build(actor, plan, startedAt, request);
-      await this.sendPieces(build, request, () => open(packFileName(scope)));
+      await this.sendPieces(build, request, () =>
+        open(auditPackFileName(scope)),
+      );
     } finally {
       giveBack();
     }

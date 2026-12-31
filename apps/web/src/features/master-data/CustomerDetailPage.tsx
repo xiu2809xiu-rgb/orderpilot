@@ -4,6 +4,8 @@ import { useNavigate, useParams } from "react-router";
 import type { CustomerDetail } from "@orderpilot/shared";
 import { DemoBadge, PageHeader } from "@/components/common";
 import { Fold } from "@/components/parts/Fold";
+import { AuditPackButton } from "@/features/audit-packs/AuditPackButton";
+import { useMayBuildPack } from "@/features/audit-packs/useMayBuildPack";
 import { useMasterDataCustomer } from "@/lib/api/generated/endpoints/master-data/master-data";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { CreditUsed } from "./CreditUsed";
@@ -29,6 +31,7 @@ function CustomerRecord({ customer }: { customer: CustomerDetail }) {
   const { t } = useTranslation("master-data");
   const navigate = useNavigate();
   const mayOrder = useMayOrder();
+  const mayPack = useMayBuildPack();
   // Both pages read the customer from their address, by number.
   const forCustomer = `?customer=${encodeURIComponent(customer.no)}`;
   const newOrder = `/orders/new${forCustomer}`;
@@ -42,6 +45,16 @@ function CustomerRecord({ customer }: { customer: CustomerDetail }) {
             <RecordNumber no={customer.no} label={t("customer.numberLabel")} />
             <DemoBadge kind="mockBusinessCentral" />
           </>
+        }
+        actions={
+          mayPack ? (
+            <AuditPackButton
+              subject={{
+                scope: { kind: "customer", value: customer.no },
+                name: customer.name,
+              }}
+            />
+          ) : null
         }
         {...(mayOrder
           ? {
@@ -91,12 +104,12 @@ export default function CustomerDetailPage() {
   const { t } = useTranslation("master-data");
   const { no = "" } = useParams();
   const query = useMasterDataCustomer(no);
-  const mayOrder = useMayOrder();
+  const buttons = [useMayBuildPack(), useMayOrder()].filter(Boolean).length;
   return (
     <RecordState
       query={query}
       shape={{
-        button: mayOrder,
+        buttons,
         sentence: 1,
         note: 2,
         under: "bar",

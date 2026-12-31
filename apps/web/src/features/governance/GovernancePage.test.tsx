@@ -4,6 +4,7 @@ import {
   LOCKED_CELLS,
   PERMISSIONS,
   ROLES,
+  type Session,
 } from "@orderpilot/shared";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -44,6 +45,22 @@ const matrix = {
 /** With a password, as a demo sign-in never changes the roles (#730). */
 function signIn(role: (typeof ROLES)[number]) {
   useSessionStore.getState().setSession(passwordSessionFor(role));
+}
+
+/**
+ * The same session, given roles.read: it may read the matrix but not change
+ * it. No default role is one that may only read after ADR 0058's cut, so the
+ * tests give Warehouse the read, as the server's tests do.
+ */
+const withMatrixRead = (session: Session): Session => ({
+  ...session,
+  permissions: [...session.permissions, "roles.read"],
+});
+
+function signInReadOnly() {
+  useSessionStore
+    .getState()
+    .setSession(withMatrixRead(passwordSessionFor("WAREHOUSE")));
 }
 
 function Address() {
@@ -172,8 +189,16 @@ describe("GovernancePage", () => {
 
     it.each([
       ["a demo sign-in", sessionFor("SYSTEM_ADMIN"), DEMO],
-      ["a role that may not, in the demo", sessionFor("AUDITOR"), ROLE],
-      ["a role that may not", passwordSessionFor("AUDITOR"), ROLE],
+      [
+        "a role that may not, in the demo",
+        withMatrixRead(sessionFor("WAREHOUSE")),
+        ROLE,
+      ],
+      [
+        "a role that may not",
+        withMatrixRead(passwordSessionFor("WAREHOUSE")),
+        ROLE,
+      ],
     ])("says why in one line, for %s", async (_who, session, line) => {
       useSessionStore.getState().setSession(session);
       renderPage();
@@ -215,10 +240,10 @@ describe("GovernancePage", () => {
     });
 
     it("does not call it the demo's doing when a person signed in with a password", async () => {
-      // Somebody gave the auditor the right a moment ago: the table has it, and
+      // Somebody gave Warehouse the right a moment ago: the table has it, and
       // this session's own list does not have it yet.
       const roles = matrix.roles.map((one) =>
-        one.role === "AUDITOR"
+        one.role === "WAREHOUSE"
           ? { ...one, permissions: [...one.permissions, "roles.manage"] }
           : one,
       );
@@ -227,7 +252,7 @@ describe("GovernancePage", () => {
           HttpResponse.json({ data: { ...matrix, roles } }),
         ),
       );
-      useSessionStore.getState().setSession(passwordSessionFor("AUDITOR"));
+      signInReadOnly();
       renderPage();
       expect(await screen.findByText(ROLE)).toBeVisible();
       expect(screen.queryByText(DEMO)).toBeNull();
@@ -246,7 +271,7 @@ describe("GovernancePage", () => {
   });
 
   it("offers only the tabs the role may open, and opens the matrix for a link to another", async () => {
-    signIn("AUDITOR");
+    signInReadOnly();
     renderPage("/governance?tab=users");
     const tabs = await screen.findByRole("tablist");
     expect(within(tabs).queryByRole("tab", { name: "Users" })).toBeNull();
@@ -551,7 +576,7 @@ describe("GovernancePage", () => {
     });
 
     it("lets whoever only reads it search as well", async () => {
-      signIn("AUDITOR");
+      signInReadOnly();
       renderPage();
       await search("draft orders");
       await waitFor(() => {

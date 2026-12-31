@@ -60,6 +60,7 @@ export {
   chooseOrder,
   exportAsCsv,
   openItemsAndHoldTheRest,
+  slowDownloads,
   slowUploads,
   tellTheReading,
   WAITING_MOMENTS,

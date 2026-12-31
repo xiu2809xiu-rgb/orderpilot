@@ -310,4 +310,33 @@ export const DOCUMENT_TOPICS = [
     ],
     note: "Only the person who attached a file sees its name.",
   },
+  {
+    id: "audit-pack",
+    group: "documents",
+    title: "Make an audit pack",
+    asks: [
+      "every paper of an order in one ZIP file",
+      "the papers for the auditors",
+      "the papers of a whole month",
+      "download every document of an order at once",
+      "download all documents of a customer",
+      "download all papers of a vendor",
+      "get the documents ready for an audit",
+    ],
+    roles: rolesWith(
+      "auditPacks.build",
+      "orders.read",
+      "documents.read",
+      "workflows.read",
+    ),
+    page: "orders",
+    intro:
+      "It is one ZIP file with the papers of a month, a customer, a vendor or an order, and an index that says what each is.",
+    steps: [
+      "Open **Orders**, press **More**, then **Audit pack**.",
+      "Choose **Month**, **Customer**, **Vendor** or **Order**, then which one.",
+      "Read how many papers it would hold, then press **Download**.",
+    ],
+    note: "A paper without a file is only named in the index, with the reason. An order's **Documents** tab and the page of a customer or a vendor have the same button.",
+  },
 ] as const satisfies readonly HelpTopicText[];

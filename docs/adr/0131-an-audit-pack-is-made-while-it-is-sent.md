@@ -2,7 +2,7 @@
 
 - **Status:** Accepted on 31 Dec 2026. Who may build a pack and what its audit row holds are for area 4 to review ([#252](https://github.com/xiu2809xiu-rgb/orderpilot/issues/252)), and the reader of an order's moves for area 2.
 - **Date:** 2026-12-31
-- **Story:** [#232](https://github.com/xiu2809xiu-rgb/orderpilot/issues/232) (P-94), step 1: the API. Step 2 is the page.
+- **Story:** [#232](https://github.com/xiu2809xiu-rgb/orderpilot/issues/232) (P-94). Decisions 1 to 15 are the API, 16 to 20 the page.
 - **Builds on:** [ADR 0033](0033-pdf-lib-for-the-demo-documents.md) (PDFs with `pdf-lib`), [ADR 0077](0077-the-browser-draws-the-pdf.md) (how a stored file leaves), [ADR 0109](0109-a-filing-record-for-every-document.md) (what is filed about a document) and [ADR 0113](0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md) (whose paper it is).
 
 ## Context
@@ -34,6 +34,11 @@
 13. **How long it took is the server's own work,** from finding the papers to the last piece, and not how fast somebody's connection was. It is the record for our measure "time to produce an audit pack", which area 3 can read from the trail (#253).
 14. **A pack takes its turn.** Two are made at once on one server, and one for each sign-in. Ten can be asked for in a minute from one address. One holds at most 3,000 files and 300 MiB, and is broken off after ten minutes. After each paper, each order of the index and each page of it the server answers others first.
 15. **A store that stays silent is given up,** here and for every other request. A try ends when nothing has come for 20 seconds, and there are two at most. The setting that seemed to do this only wrote a warning, so a silent store would have held a request, and here a pack's place, for good.
+16. **The page says what a pack would hold before anybody takes it.** The dialog gives the papers and the orders as numbers. One line says how many papers the index can only name, and opens to the reasons. That there is nothing, or more than one pack holds, is said there too, the second with what to ask for instead, and Download stays off.
+17. **It is asked for where its papers are.** The button stands beside the tabs of an order while its Documents tab is open, and at the top of a customer's and a vendor's page. There the dialog asks nothing more. On Orders it is under More, and there a person first says which month, customer, vendor or order they mean. It has no entry in the side menu. A role that lacks one of the four permissions is not offered it, and neither is anybody on the page of a draft or a void order.
+18. **The page checks that a pack came whole.** Its length is not known before it is made, so no header says how much should come. In front of each file the archive says how long that file is. The page counts the files by that while they come in, shows the count in the corner, and saves the pack only when the archive's last record is there and names just as many. If not, the message says that it did not come whole, with the trace id of the request.
+19. **On the page only silence has a time limit.** A pack on a slow line may take minutes. The page gives up when nothing has come for 65 seconds, a little after nginx does. The ten minutes of decision 14 hold all the same.
+20. **It goes on while the person works elsewhere, and it is theirs alone.** Download closes the dialog, and the count stays in the corner on every page. When they sign out, or somebody else signs in, nothing is saved. At this tab the download ends at once. Another tab's sign-out or sign-in the page finds out about before it saves the file, because it asks who is signed in when the browser's sign-in is no longer the one it knows. A tab has one pack on its way at a time, as a sign-in has on the server (decision 14).
 
 ## Consequences
 
@@ -51,9 +56,10 @@
 - **A pack is as complete as what is stored.** Papers of a purchase order wait for P-101, and an SPR has no paper: who approved it stands in the order's history.
 - **The rule for bank details goes by what people said of a paper.** A vendor's invoice that somebody files as a sales invoice and attaches to a sales order would go into Support's pack.
 - **The history is read from area 2's events,** which the code only ever adds to, but which no trigger protects. The audit trail stays the record that shows tampering.
+- **A pack lies in the browser's memory until it is whole,** because nothing is saved that has not been checked. The page takes 512 MiB at the most.
 - **A pack asked for twice is two files with two hashes,** because the index says when it was made. Two rows then say so.
-- Support and Finance get the new permission with the seed of the release that brings it, as with every new default ([ADR 0053](0053-revocations-survive-the-seed-and-the-masking-sample-reads-the-matrix.md)).
-- The order's steps page still shows the timeline with the moments of the last change. Mending it is a story of its own in area 2.
+- Support and Finance have the new permission by default. The seed adds a new default, and so does a release since [#804](https://github.com/xiu2809xiu-rgb/orderpilot/issues/804). The API of this ADR went live before that, so on the live site both roles were refused at first.
+- The order's steps page still shows the timeline with the moments of the last change. Mending it is [#803](https://github.com/xiu2809xiu-rgb/orderpilot/issues/803).
 
 ## Alternatives rejected
 
@@ -63,4 +69,7 @@
 - **A permission for each kind of scope.** Nobody asked for the difference, and each more is one that somebody sets wrongly.
 - **Leaving out silently what a role may not have.** The person would hand an auditor a pack that looks complete.
 - **The history from the timeline of the steps page.** It would tell an auditor that OrderPilot packed the goods, at the moment of whatever happened last.
+- **A plain link, or a form that the browser sends by itself.** A link is a GET, which another site can start, and a form cannot send the token that our writes ask for. With either, the page could not count the papers, nor see whether the pack came whole.
+- **Writing the pack to disk while it comes in.** Only some browsers let a page do it, and they first ask the person for a place.
+- **An entry in the side menu.** A pack is asked for now and then, and the papers that it is about stand on other pages.
 - **A copy in a SharePoint folder.** It is an option for later (A-44).

@@ -49,15 +49,12 @@ describe("audit viewer: reading the trail over HTTP", () => {
   };
 
   describe("who may read", () => {
-    it.each(["AUDITOR", "SYSTEM_ADMIN"] as const)(
-      "lets %s read",
-      async (role) => {
-        const res = await list(role);
-        expect(res.status).toBe(200);
-        expect(res.body.data.length).toBeGreaterThan(0);
-        for (const event of res.body.data) auditEventViewSchema.parse(event);
-      },
-    );
+    it.each(["SYSTEM_ADMIN"] as const)("lets %s read", async (role) => {
+      const res = await list(role);
+      expect(res.status).toBe(200);
+      expect(res.body.data.length).toBeGreaterThan(0);
+      for (const event of res.body.data) auditEventViewSchema.parse(event);
+    });
 
     it("refuses a role without audit.read, on the list, one event and the chain", async () => {
       const finance = as("FINANCE");
@@ -78,20 +75,20 @@ describe("audit viewer: reading the trail over HTTP", () => {
     });
 
     it("offers no route that writes, edits or deletes an event", async () => {
-      const auditor = as("AUDITOR");
+      const reader = as("SYSTEM_ADMIN");
       const server = t.app.getHttpServer();
       expect(
-        (await call(t, auditor, "post", EVENTS, { csrf: true, body: {} }))
+        (await call(t, reader, "post", EVENTS, { csrf: true, body: {} }))
           .status,
       ).toBe(404);
       expect(
-        (await call(t, auditor, "put", `${EVENTS}/x`, { csrf: true, body: {} }))
+        (await call(t, reader, "put", `${EVENTS}/x`, { csrf: true, body: {} }))
           .status,
       ).toBe(404);
       const del = await request(server)
         .delete(EVENTS)
-        .set("Cookie", auditor.cookieHeader(EVENTS))
-        .set("X-CSRF-Token", auditor.csrf);
+        .set("Cookie", reader.cookieHeader(EVENTS))
+        .set("X-CSRF-Token", reader.csrf);
       expect(del.status).toBe(404);
     });
 
@@ -181,22 +178,25 @@ describe("audit viewer: reading the trail over HTTP", () => {
 
   describe("paging and filters", () => {
     it("pages the trail newest first, with a total", async () => {
-      const first = await list("AUDITOR", "?pageSize=2");
+      const first = await list("SYSTEM_ADMIN", "?pageSize=2");
       expect(first.body.data).toHaveLength(2);
       expect(first.body.meta).toMatchObject({ page: 1, pageSize: 2 });
       expect(first.body.meta.total).toBeGreaterThan(2);
       const [a, b] = first.body.data;
       expect(a?.sequence).toBeGreaterThan(b?.sequence ?? Infinity);
-      const second = await list("AUDITOR", "?pageSize=2&page=2");
+      const second = await list("SYSTEM_ADMIN", "?pageSize=2&page=2");
       expect(second.body.data[0]?.sequence).toBeLessThan(b?.sequence ?? 0);
     });
 
     it("keeps refusals only, and a refusal is marked", async () => {
       await call(t, as("FINANCE"), "get", EVENTS);
-      const res = await list("AUDITOR", "?refusalsOnly=true&pageSize=200");
+      const res = await list("SYSTEM_ADMIN", "?refusalsOnly=true&pageSize=200");
       expect(res.body.data.length).toBeGreaterThan(0);
       expect(res.body.data.every((e) => e.refusal)).toBe(true);
-      const all = await list("AUDITOR", "?refusalsOnly=false&pageSize=200");
+      const all = await list(
+        "SYSTEM_ADMIN",
+        "?refusalsOnly=false&pageSize=200",
+      );
       expect(all.body.data.some((e) => !e.refusal)).toBe(true);
     });
 
@@ -206,7 +206,10 @@ describe("audit viewer: reading the trail over HTTP", () => {
         csrf: true,
       });
       expect(res.status).toBe(404);
-      const refusals = await list("AUDITOR", "?refusalsOnly=true&pageSize=5");
+      const refusals = await list(
+        "SYSTEM_ADMIN",
+        "?refusalsOnly=true&pageSize=5",
+      );
       expect(refusals.body.data[0]).toMatchObject({
         action: "document.delete-refused",
         actorRole: "SUPPORT",
@@ -216,19 +219,22 @@ describe("audit viewer: reading the trail over HTTP", () => {
     });
 
     it("filters by actor, role, action, entity, and words in the summary", async () => {
-      const refused = await list("AUDITOR", "?action=auth.permission.refused");
+      const refused = await list(
+        "SYSTEM_ADMIN",
+        "?action=auth.permission.refused",
+      );
       const event = refused.body.data[0];
       if (!event) throw new Error("no refusal to filter by");
       expect(event.actorRole).toBe("FINANCE");
 
-      const byRole = await list("AUDITOR", "?role=FINANCE&pageSize=200");
+      const byRole = await list("SYSTEM_ADMIN", "?role=FINANCE&pageSize=200");
       expect(byRole.body.data.every((e) => e.actorRole === "FINANCE")).toBe(
         true,
       );
       expect(byRole.body.data.length).toBeGreaterThan(0);
 
       const byActor = await list(
-        "AUDITOR",
+        "SYSTEM_ADMIN",
         `?actorUserId=${event.actorUserId ?? ""}&pageSize=200`,
       );
       expect(
@@ -236,20 +242,23 @@ describe("audit viewer: reading the trail over HTTP", () => {
       ).toBe(true);
 
       const byEntity = await list(
-        "AUDITOR",
+        "SYSTEM_ADMIN",
         `?entityType=${event.entityType}&entityId=${encodeURIComponent(event.entityId)}`,
       );
       expect(byEntity.body.data.map((e) => e.id)).toContain(event.id);
 
-      const bySystem = await list("AUDITOR", "?actorKind=system&pageSize=200");
+      const bySystem = await list(
+        "SYSTEM_ADMIN",
+        "?actorKind=system&pageSize=200",
+      );
       expect(bySystem.body.data.every((e) => e.actorKind === "system")).toBe(
         true,
       );
 
-      const bySummary = await list("AUDITOR", "?search=WAS%20REFUSED");
+      const bySummary = await list("SYSTEM_ADMIN", "?search=WAS%20REFUSED");
       expect(bySummary.body.data.map((e) => e.id)).toContain(event.id);
 
-      const none = await list("AUDITOR", "?action=no.such.action");
+      const none = await list("SYSTEM_ADMIN", "?action=no.such.action");
       expect(none.body.data).toEqual([]);
       expect(none.body.meta.total).toBe(0);
     });
@@ -262,8 +271,9 @@ describe("audit viewer: reading the trail over HTTP", () => {
         await call(t, as("WAREHOUSE"), "get", EVENTS);
       });
       const refusal = async () => {
-        const event = (await list("AUDITOR", "?action=auth.permission.refused"))
-          .body.data[0];
+        const event = (
+          await list("SYSTEM_ADMIN", "?action=auth.permission.refused")
+        ).body.data[0];
         if (!event) throw new Error("no refusal to look for");
         return event;
       };
@@ -272,7 +282,7 @@ describe("audit viewer: reading the trail over HTTP", () => {
         const event = await refusal();
         for (const pasted of [event.traceId, event.traceId.toUpperCase()]) {
           const found = await list(
-            "AUDITOR",
+            "SYSTEM_ADMIN",
             `?search=${encodeURIComponent(pasted)}&pageSize=200`,
           );
           expect(found.body.data.map((e) => e.id)).toContain(event.id);
@@ -285,7 +295,7 @@ describe("audit viewer: reading the trail over HTTP", () => {
       it("finds it with refusals only on, as an auditor quoting a refusal would", async () => {
         const event = await refusal();
         const found = await list(
-          "AUDITOR",
+          "SYSTEM_ADMIN",
           `?refusalsOnly=true&search=${encodeURIComponent(event.traceId)}`,
         );
         expect(found.body.data.map((e) => e.id)).toContain(event.id);
@@ -299,7 +309,7 @@ describe("audit viewer: reading the trail over HTTP", () => {
       it("does not match part of a trace ID", async () => {
         const event = await refusal();
         const found = await list(
-          "AUDITOR",
+          "SYSTEM_ADMIN",
           `?search=${encodeURIComponent(event.traceId.slice(0, 8))}&pageSize=200`,
         );
         expect(found.body.data.map((e) => e.id)).not.toContain(event.id);
@@ -307,13 +317,19 @@ describe("audit viewer: reading the trail over HTTP", () => {
     });
 
     it("filters by an inclusive time range", async () => {
-      const all = await list("AUDITOR", "?pageSize=200");
+      const all = await list("SYSTEM_ADMIN", "?pageSize=200");
       const newest = all.body.data[0];
       if (!newest) throw new Error("empty trail");
       const at = encodeURIComponent(newest.occurredAt);
-      const exact = await list("AUDITOR", `?from=${at}&to=${at}&pageSize=200`);
+      const exact = await list(
+        "SYSTEM_ADMIN",
+        `?from=${at}&to=${at}&pageSize=200`,
+      );
       expect(exact.body.data.map((e) => e.id)).toContain(newest.id);
-      const future = await list("AUDITOR", "?from=2999-01-01T00:00:00.000Z");
+      const future = await list(
+        "SYSTEM_ADMIN",
+        "?from=2999-01-01T00:00:00.000Z",
+      );
       expect(future.body.meta.total).toBe(0);
     });
 
@@ -326,7 +342,7 @@ describe("audit viewer: reading the trail over HTTP", () => {
         "?from=2026-02-01T00:00:00.000Z&to=2026-01-01T00:00:00.000Z",
         "?pageSize=5000",
       ]) {
-        const res = await list("AUDITOR", query);
+        const res = await list("SYSTEM_ADMIN", query);
         expect(res.status, query).toBe(400);
       }
     });
@@ -334,21 +350,26 @@ describe("audit viewer: reading the trail over HTTP", () => {
 
   describe("one event", () => {
     it("returns it, and 404 for an id that does not exist", async () => {
-      const first = (await list("AUDITOR")).body.data[0];
+      const first = (await list("SYSTEM_ADMIN")).body.data[0];
       if (!first) throw new Error("empty trail");
-      const res = await call(t, as("AUDITOR"), "get", `${EVENTS}/${first.id}`);
+      const res = await call(
+        t,
+        as("SYSTEM_ADMIN"),
+        "get",
+        `${EVENTS}/${first.id}`,
+      );
       expect(res.status).toBe(200);
       expect(
         auditEventViewSchema.parse((res.body as { data: unknown }).data).id,
       ).toBe(first.id);
       const missing = await call(
         t,
-        as("AUDITOR"),
+        as("SYSTEM_ADMIN"),
         "get",
         `${EVENTS}/00000000-0000-4000-8000-000000000000`,
       );
       expect(missing.status).toBe(404);
-      const bad = await call(t, as("AUDITOR"), "get", `${EVENTS}/nope`);
+      const bad = await call(t, as("SYSTEM_ADMIN"), "get", `${EVENTS}/nope`);
       expect(bad.status).toBe(400);
     });
   });
@@ -369,7 +390,7 @@ describe("audit viewer: reading the trail over HTTP", () => {
       };
     };
 
-    it.each(["AUDITOR", "SYSTEM_ADMIN"] as const)(
+    it.each(["SYSTEM_ADMIN"] as const)(
       "shows the sample rule's field to %s (ADR 0058 decision 2 added the administrator)",
       async (role) => {
         const { change } = await secret(role);
@@ -404,12 +425,12 @@ describe("audit viewer: reading the trail over HTTP", () => {
           before: null,
           after: null,
         });
-        // The auditor reads the same event in full.
-        const auditor = await secret("AUDITOR");
-        expect(auditor.id).toBe(id);
-        const auditorValue = auditor.change?.after ?? "";
-        expect(auditorValue.length).toBeGreaterThan(0);
-        expect(res.text).not.toContain(`"${auditorValue}"`);
+        // The administrator reads the same event in full.
+        const unmasked = await secret("SYSTEM_ADMIN");
+        expect(unmasked.id).toBe(id);
+        const value = unmasked.change?.after ?? "";
+        expect(value.length).toBeGreaterThan(0);
+        expect(res.text).not.toContain(`"${value}"`);
       });
 
       it("masks one event the same way", async () => {
@@ -437,8 +458,8 @@ describe("audit viewer: reading the trail over HTTP", () => {
 
   describe("the chain check", () => {
     it("says verified up to the newest sequence", async () => {
-      const newest = (await list("AUDITOR")).body.data[0];
-      const res = await call(t, as("AUDITOR"), "get", CHAIN);
+      const newest = (await list("SYSTEM_ADMIN")).body.data[0];
+      const res = await call(t, as("SYSTEM_ADMIN"), "get", CHAIN);
       expect(res.status).toBe(200);
       const check = auditChainCheckSchema.parse(
         (res.body as { data: unknown }).data,
@@ -455,7 +476,9 @@ describe("audit viewer: reading the trail over HTTP", () => {
     });
 
     it("names the sequence where the chain breaks after tampering", async () => {
-      const victim = (await list("AUDITOR", "?pageSize=200")).body.data.at(-1);
+      const victim = (await list("SYSTEM_ADMIN", "?pageSize=200")).body.data.at(
+        -1,
+      );
       if (!victim) throw new Error("empty trail");
       const client = new pg.Client({
         connectionString: testConfig().database.url,
@@ -473,7 +496,7 @@ describe("audit viewer: reading the trail over HTTP", () => {
       } finally {
         await client.end();
       }
-      const res = await call(t, as("AUDITOR"), "get", CHAIN);
+      const res = await call(t, as("SYSTEM_ADMIN"), "get", CHAIN);
       const check = auditChainCheckSchema.parse(
         (res.body as { data: unknown }).data,
       );
