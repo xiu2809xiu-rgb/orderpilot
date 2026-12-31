@@ -7,7 +7,7 @@
 @csrf = paste the op_csrf cookie value here after signing in
 @storedOrderNo = paste the number of an order you submitted here, such as SO-20261226-0001
 
-### The caller's own task inbox (a role with an inbox). Filter with ?overdue=true, ?priority=high or ?kind=CONFIRM_PAYMENT.
+### The caller's own task inbox (a role with an inbox). Filter with ?overdue=true, ?priority=high, ?kind=CONFIRM_PAYMENT or ?orderNo=SO-0004.
 GET {{baseUrl}}/api/v1/workflows/tasks?page=1&pageSize=25
 
 ### Only the tasks of stored orders, which is what the menu counts. meta.samples says how many samples were left out. ?source=sample gives those.

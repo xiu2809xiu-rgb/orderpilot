@@ -119,6 +119,21 @@ describe("the area 2 routes", () => {
       expect(data.length).toBeGreaterThan(0);
       expect(data.every((task) => task.overdue)).toBe(true);
     });
+
+    it("keeps only one order's tasks when asked, however far down the inbox they stand", async () => {
+      const tasks = async (query: string) =>
+        taskListResponseSchema.parse(
+          (await call(t, as("LOGISTICS"), "get", `${W}/tasks?${query}`)).body,
+        );
+      const { data } = await tasks("pageSize=200");
+      const last = data.at(-1)?.orderNo ?? "";
+      const own = data.filter((task) => task.orderNo === last);
+      const found = await tasks(`orderNo=${last}&pageSize=1`);
+      expect(data.length).toBeGreaterThan(own.length);
+      expect(found.data[0]?.orderNo).toBe(last);
+      expect(found.meta.total).toBe(own.length);
+      expect((await tasks("orderNo=SO-9999")).meta.total).toBe(0);
+    });
   });
 
   describe("an order's steps and timeline", () => {
