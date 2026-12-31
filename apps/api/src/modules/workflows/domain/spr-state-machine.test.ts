@@ -98,13 +98,13 @@ const CASES: readonly CommandCase[] = [
   {
     command: { type: "VENDOR_PO_PLACED" },
     actor: RAISER,
-    role: "PRODUCT_MANAGER",
+    role: null,
     legal: { HandedBack: "Ordered" },
   },
   {
     command: { type: "PLACEMENT_UNDONE" },
     actor: RAISER,
-    role: "PRODUCT_MANAGER",
+    role: null,
     legal: { Ordered: "HandedBack" },
   },
   {
@@ -277,6 +277,24 @@ describe("who may make each SPR move", () => {
     );
     expect(error.code).toBe("FORBIDDEN");
     expect(error.message).not.toContain("Ordered");
+  });
+});
+
+describe("placing the vendor PO", () => {
+  it("is Support's too, and still waits on the product manager (A-51)", () => {
+    const support = person("SUPPORT", "another-support-user");
+    const { state } = machine.apply(
+      snapshot("HandedBack"),
+      { type: "VENDOR_PO_PLACED" },
+      support,
+      AT,
+    );
+    expect(state.status).toBe("Ordered");
+    // Who placed it is not who raised it: the raiser stays on the SPR.
+    expect(state.raisedByUserId).toBe("user-PRODUCT_MANAGER");
+    expect(sprWaitingOnOf(snapshot("HandedBack"))?.role).toBe(
+      "PRODUCT_MANAGER",
+    );
   });
 });
 

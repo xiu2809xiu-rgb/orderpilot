@@ -104,17 +104,18 @@ const TRANSITIONS: readonly SprTransition[] = [
     only: "decider",
   },
   { on: "HANDED_BACK", from: ["Approved"], to: "HandedBack", by: POLICY },
+  // The product manager or Support, by permission (assumed, A-51).
   {
     on: "VENDOR_PO_PLACED",
     from: ["HandedBack"],
     to: "Ordered",
-    by: "PRODUCT_MANAGER",
+    by: POLICY,
   },
   {
     on: "PLACEMENT_UNDONE",
     from: ["Ordered"],
     to: "HandedBack",
-    by: "PRODUCT_MANAGER",
+    by: POLICY,
   },
   // Not once it is approved: the approvers have agreed to the purchase by then.
   {
