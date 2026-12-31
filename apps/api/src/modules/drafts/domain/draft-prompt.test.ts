@@ -267,6 +267,9 @@ describe("an answer to a request to revise the PO", () => {
       `Hello,\n- ${MONITOR}\n- ${DOCK}\nPlease send a revised PO.`,
       // A model may wrap a line or draw another mark before it.
       `Dear customer,\n* ${DOCK}\n* 27 inch monitor (I-0001):\n  you ordered 10, we can supply 6\nRegards`,
+      `- ${MONITOR}.\n- ${DOCK}.`,
+      // The figure once wrong and once right: what was asked for is there.
+      `Not ${MONITOR}0.\n- ${MONITOR}\n- ${DOCK}`,
     ]) {
       expect(check(body), body).toMatchObject({ ok: true });
     }
@@ -275,6 +278,9 @@ describe("an answer to a request to revise the PO", () => {
   it.each([
     ["leaves a line out", `- ${MONITOR}`],
     ["changes a quantity", `- ${MONITOR.replace("6", "8")}\n- ${DOCK}`],
+    ["puts a digit behind a quantity", `- ${MONITOR}0\n- ${DOCK}`],
+    ["makes thousands of a quantity", `- ${MONITOR},000\n- ${DOCK}`],
+    ["gives a quantity a fraction", `- ${MONITOR}.5\n- ${DOCK}`],
     ["says it in its own words", `We have 6 monitors.\n- ${DOCK}`],
   ])("is asked for again when it %s, and the model is told why", (_, body) => {
     const result = check(body);

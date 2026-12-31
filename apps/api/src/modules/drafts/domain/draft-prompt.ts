@@ -89,6 +89,17 @@ export const DRAFT_FACT_LINES = 20;
 /** What the list of short items may take of the 2,000 characters of an AI's body. */
 const AI_LIST_ROOM = 1000;
 
+/**
+ * Whether `body` holds `line` as it stands. A line ends with a quantity, and
+ * "we can supply 74" also stands in "we can supply 745".
+ */
+function holdsLine(body: string, line: string): boolean {
+  for (let at = body.indexOf(line); at >= 0; at = body.indexOf(line, at + 1)) {
+    if (!/^[.,]?\d/.test(body.slice(at + line.length))) return true;
+  }
+  return false;
+}
+
 export class DraftPrompt {
   factsOf(kind: DraftKind, order: DraftSourceOrder): DraftFacts {
     const facts: OrderFacts = {
@@ -129,7 +140,7 @@ export class DraftPrompt {
     if (facts.kind !== "CUSTOMER_REVISE_PO") return draftAnswerSchema;
     return draftAnswerSchema.superRefine((answer, context) => {
       const body = oneLine(answer.body);
-      if (facts.canSupply.every((line) => body.includes(line))) return;
+      if (facts.canSupply.every((line) => holdsLine(body, line))) return;
       context.addIssue({
         code: "custom",
         path: ["body"],
