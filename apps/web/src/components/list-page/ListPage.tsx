@@ -18,6 +18,7 @@ import {
 import "./list-page.css";
 import { assertFiltersInUrl } from "./filterIds";
 import { exportsOf } from "./listExports";
+import { ListNotice } from "./ListNotice";
 import type { ListPageProps } from "./ListPageProps";
 import { ListToolbar } from "./ListToolbar";
 import { RecordLogPanel } from "./RecordLogPanel";
@@ -113,6 +114,9 @@ export function ListPage<Row>(props: ListPageProps<Row>) {
         error={list.error}
         onRetry={() => void list.refetch()}
         {...(props.partialNotice ? { partialNotice: props.partialNotice } : {})}
+        applied={
+          props.notice === undefined ? null : <ListNotice text={props.notice} />
+        }
         {...(props.empty ? { empty: props.empty } : {})}
         {...(props.pageSizes ? { pageSizes: props.pageSizes } : {})}
         {...(selectable ? { selection: selection.table } : {})}
@@ -144,6 +148,8 @@ export function ListPage<Row>(props: ListPageProps<Row>) {
             title={title}
             searchLabel={t("filters.search")}
             searchable={props.searchable ?? true}
+            searchPlaceholder={props.searchPlaceholder}
+            searchMin={props.searchMin}
             filters={filters}
             actions={drawn}
             {...(props.tabs ? { tabs: props.tabs } : {})}

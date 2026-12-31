@@ -1,3 +1,4 @@
+import { MAX_PAGE } from "@orderpilot/shared";
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router";
 import {
@@ -8,10 +9,11 @@ import {
 } from "./types";
 
 /**
- * What one filter takes: a list of values, null for any text, or "date" for
- * a day written as 2026-11-30.
+ * What one filter takes: a list of values, null for any text, "date" for a day
+ * written as 2026-11-30, or a pattern that the text has to hold, for an API that
+ * refuses any other.
  */
-export type FilterRule = readonly string[] | null | "date";
+export type FilterRule = readonly string[] | null | "date" | RegExp;
 
 /**
  * The filters a list accepts, each with its rule. A plain list of names means
@@ -64,6 +66,8 @@ export interface UrlQueryOptions {
   pageSize?: number;
   /** Longest search the API takes. Longer text in the address is cut. */
   searchMax?: number;
+  /** Shortest search the API takes. Shorter text in the address is dropped. */
+  searchMin?: number;
   /** Longest text for a filter, by filter id. Others use `MAX_FILTER_LENGTH`. */
   filterMax?: Readonly<Record<string, number>>;
 }
@@ -82,6 +86,12 @@ function positive(value: string | null, fallback: number, max?: number) {
   return whole && (max === undefined || parsed <= max) ? parsed : fallback;
 }
 
+/** The search of an address, as long as the API takes it, or none. */
+function searchOf(url: URLSearchParams, min: number, max: number): string {
+  const search = (url.get("search") ?? "").slice(0, max);
+  return search.trim().length < min ? "" : search;
+}
+
 /**
  * What the address bar says. A hand-edited value that means nothing is
  * dropped or replaced by the default, so a bad link never breaks the page. A
@@ -93,6 +103,7 @@ export function queryFromUrl(
   {
     pageSize = DEFAULT_QUERY.pageSize,
     searchMax = MAX_SEARCH_LENGTH,
+    searchMin = 0,
     filterMax = {},
   }: UrlQueryOptions = {},
 ): TableQuery {
@@ -100,21 +111,21 @@ export function queryFromUrl(
   for (const [id, allowed] of Object.entries(normalise(spec))) {
     const value = url.get(id);
     if (!value) continue;
+    const text = value.slice(0, filterMax[id] ?? MAX_FILTER_LENGTH);
     if (allowed === "date") {
       if (isDay(value)) filters[id] = value;
     } else if (allowed === null) {
-      filters[id] =
-        value === "true"
-          ? true
-          : value.slice(0, filterMax[id] ?? MAX_FILTER_LENGTH);
+      filters[id] = value === "true" ? true : text;
+    } else if (allowed instanceof RegExp) {
+      if (allowed.test(text)) filters[id] = text;
     } else if (allowed.includes(value)) filters[id] = value;
   }
   const sort = url.get("sort");
   return {
-    // The API reads a page as a safe integer: 1e20 in the address is refused.
-    page: positive(url.get("page"), 1, Number.MAX_SAFE_INTEGER),
+    // The API refuses a page over this.
+    page: positive(url.get("page"), 1, MAX_PAGE),
     pageSize: positive(url.get("pageSize"), pageSize, MAX_PAGE_SIZE),
-    search: (url.get("search") ?? "").slice(0, searchMax),
+    search: searchOf(url, searchMin, searchMax),
     sort: sort
       ? {
           columnId: sort,
@@ -165,15 +176,16 @@ export function useUrlQuery(
   options: UrlQueryOptions = {},
 ): [TableQuery, (query: TableQuery) => void] {
   const [url, setUrl] = useSearchParams();
-  const { pageSize, searchMax, filterMax } = options;
+  const { pageSize, searchMax, searchMin, filterMax } = options;
   const query = useMemo(
     () =>
       queryFromUrl(url, spec, {
         ...(pageSize ? { pageSize } : {}),
         ...(searchMax ? { searchMax } : {}),
+        ...(searchMin ? { searchMin } : {}),
         ...(filterMax ? { filterMax } : {}),
       }),
-    [url, spec, pageSize, searchMax, filterMax],
+    [url, spec, pageSize, searchMax, searchMin, filterMax],
   );
   const setQuery = useCallback(
     (next: TableQuery) => {

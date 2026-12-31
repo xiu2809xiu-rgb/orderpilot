@@ -1,3 +1,4 @@
+import { MAX_PAGE } from "@orderpilot/shared";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
@@ -63,13 +64,41 @@ describe("a list's address", () => {
     expect(size("2.5")).toBe(25);
   });
 
-  it("falls back to page 1 for a page the API cannot read as a safe integer", () => {
+  it("falls back to page 1 for a page over the last one the API takes", () => {
     const page = (value: string) =>
       queryFromUrl(new URLSearchParams({ page: value }), SPEC).page;
     expect(page("99999999999999999999")).toBe(1);
-    expect(page("9007199254740993")).toBe(1);
-    expect(page("9007199254740991")).toBe(9007199254740991);
+    expect(page(String(MAX_PAGE + 1))).toBe(1);
+    expect(page(String(MAX_PAGE))).toBe(MAX_PAGE);
     expect(page("7")).toBe(7);
+  });
+
+  it("drops a search that is shorter than the API takes, blanks aside", () => {
+    const search = (value: string, searchMin?: number) =>
+      queryFromUrl(
+        new URLSearchParams({ search: value }),
+        SPEC,
+        searchMin === undefined ? {} : { searchMin },
+      ).search;
+    expect(search("a", 2)).toBe("");
+    expect(search(" a ", 2)).toBe("");
+    expect(search("ab", 2)).toBe("ab");
+    expect(search("a")).toBe("a");
+  });
+
+  it("takes a text that holds what its filter asks for, and drops any other", () => {
+    const po = (value: string) =>
+      queryFromUrl(
+        new URLSearchParams({ po: value }),
+        { po: /[A-Za-z0-9]/ },
+        { filterMax: { po: 8 } },
+      ).filters.po;
+    expect(po("PO-12")).toBe("PO-12");
+    expect(po("--")).toBeUndefined();
+    // What is cut off is not sent, so it does not count.
+    expect(po("--------1")).toBeUndefined();
+    // A text, and never a switch that is on.
+    expect(po("true")).toBe("true");
   });
 
   it("cuts a search and a text filter to the length the API takes", () => {

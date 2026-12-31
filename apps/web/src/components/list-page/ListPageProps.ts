@@ -41,6 +41,10 @@ export interface ListPageProps<Row> {
   list: ListResult<Row>;
   /** False when the list's API cannot search, so no search box is drawn. */
   searchable?: boolean;
+  /** What the search finds, shown in its empty box: "PO number or company". */
+  searchPlaceholder?: string;
+  /** The fewest characters the API searches for. Give `useUrlQuery` the same as its `searchMin`. */
+  searchMin?: number;
   /** Each id must also be in the `useUrlQuery` spec: development throws if one is not. */
   filters?: readonly ListFilter[];
   /** Every action the screen has. The template draws those the role may use. */
@@ -53,6 +57,12 @@ export interface ListPageProps<Row> {
   exportOptions?: ExportOptions<Row>;
   empty?: { title?: string; description?: string; action?: ReactNode };
   partialNotice?: string;
+  /**
+   * What a person has to know about the rows before they read them, such as that
+   * they only come close to what was searched. Null while there is nothing to say:
+   * a screen reader hears the words when they come.
+   */
+  notice?: string | null;
   pageSizes?: readonly number[];
   searchDebounceMs?: number;
 }

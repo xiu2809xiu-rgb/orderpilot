@@ -8,6 +8,7 @@ import {
   useUrlQuery,
   type DataTableColumn,
   type FilterSpec,
+  type TableQuery,
 } from "@/components/common";
 import { useToastStore } from "@/components/common/toast";
 import i18n from "@/i18n";
@@ -17,8 +18,9 @@ import { axeViolations } from "@/test/axe";
 import { choose } from "@/test/choose";
 import { sessionFor } from "@/test/fixtures";
 import { headBlocks } from "@/test/headBlocks";
+import { must } from "@/test/must";
 import { pressOnce } from "@/test/pressTwice";
-import { ListPage } from "./ListPage";
+import { ListPage, type ListPageProps } from "./ListPage";
 import { printer } from "./printDocument";
 import type { ListAction, ListFilter, ListResult } from "./types";
 
@@ -120,6 +122,8 @@ interface HarnessProps {
   loadRows?: () => Promise<readonly Row[]>;
   filters?: ListFilter[];
   spec?: FilterSpec;
+  /** What else the list says of itself. */
+  more?: Partial<ListPageProps<Row>>;
 }
 
 function Harness({
@@ -128,6 +132,7 @@ function Harness({
   loadRows,
   filters = FILTERS,
   spec = URL_FILTERS,
+  more = {},
 }: HarnessProps) {
   const [query, setQuery] = useUrlQuery(spec, { pageSize: 25 });
   return (
@@ -145,6 +150,7 @@ function Harness({
       actions={actions}
       searchDebounceMs={0}
       exportOptions={{ fileName: "items", ...(loadRows ? { loadRows } : {}) }}
+      {...more}
     />
   );
 }
@@ -175,6 +181,59 @@ beforeAll(async () => {
 
 afterEach(() => {
   useToastStore.setState({ items: [] });
+});
+
+describe("what a list says about its rows", () => {
+  const list = (notice?: string | null) => (
+    <MemoryRouter initialEntries={["/items"]}>
+      <Harness more={notice === undefined ? {} : { notice }} />
+    </MemoryRouter>
+  );
+
+  it("comes into a place that a screen reader knows already, and goes again", () => {
+    useSessionStore.getState().setSession(sessionFor("SUPPORT"));
+    const { rerender } = render(list(null));
+    const empty = screen
+      .getAllByRole("status")
+      .filter((place) => place.textContent === "");
+    rerender(list("These only come close."));
+    const words = screen.getByText("These only come close.");
+    const place = must(words.closest('[role="status"]'));
+    expect(empty).toContain(place);
+    expect(place).not.toHaveClass("sr-only");
+    rerender(list(null));
+    expect(place).toBeEmptyDOMElement();
+    expect(place).toHaveClass("sr-only");
+  });
+
+  it("takes no place in a list that never says anything", () => {
+    useSessionStore.getState().setSession(sessionFor("SUPPORT"));
+    const { rerender } = render(list());
+    const before = screen.getAllByRole("status").length;
+    rerender(list(null));
+    expect(screen.getAllByRole("status")).toHaveLength(before + 1);
+  });
+});
+
+describe("the search of a list", () => {
+  it("says what it finds, and asks for no less than its API takes", async () => {
+    const onQueryChange = vi.fn<(query: TableQuery) => void>();
+    renderList({
+      more: {
+        searchPlaceholder: "Number or name",
+        searchMin: 2,
+        onQueryChange,
+      },
+    });
+    const box = screen.getByPlaceholderText("Number or name");
+    await userEvent.type(box, "I-");
+    await waitFor(() => {
+      expect(onQueryChange).toHaveBeenCalled();
+    });
+    expect(onQueryChange.mock.calls.map(([query]) => query.search)).toEqual([
+      "I-",
+    ]);
+  });
 });
 
 describe("the action bar", () => {
