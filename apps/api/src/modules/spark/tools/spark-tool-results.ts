@@ -6,10 +6,7 @@ import type {
   SparkSource,
 } from "@orderpilot/shared";
 import { z } from "zod";
-import type {
-  SparkDocumentList,
-  SparkDocumentRead,
-} from "../../documents/document-spark-read.service.js";
+import type { SparkDocumentRead } from "../../documents/document-spark-read.service.js";
 
 // What each of Spark's tools hands the model, and the sources it hands the
 // run. Every result is built by NAMING the fields it keeps, one by one: a
@@ -44,8 +41,8 @@ function head(text: string, end: number): string {
   return last >= 0xd800 && last <= 0xdbff ? part.slice(0, -1) : part;
 }
 
-export const cut = (text: string): string =>
-  text.length > TEXT_CUT ? `${head(text, TEXT_CUT - 1)}…` : text;
+export const cut = (text: string, length = TEXT_CUT): string =>
+  text.length > length ? `${head(text, length - 1)}…` : text;
 
 /** Money as the model gets it: a value, or the fact that the person's role may not see one. */
 export const priceSchema = z.union([
@@ -275,33 +272,11 @@ export const notFoundOrder = (): ToolOutput<OrderResult> => ({
   sources: [],
 });
 
-// ---- find_documents and get_document ---------------------------------------
+// ---- get_document ---------------------------------------------------------
 
-/** The most uploads one list shows. */
-export const MAX_DOCUMENTS = 10;
 /** The most fields, and the most characters of one page's text, one read gives the model. */
 export const MAX_DOCUMENT_FIELDS = 40;
 export const MAX_PAGE_TEXT = 4_000;
-
-const documentListedSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  status: z.string(),
-  pageCount: z.int().nullable(),
-  uploadedAt: z.string(),
-  readable: z.boolean(),
-});
-
-export const documentsResultSchema = z.union([
-  z.object({
-    found: z.literal(true),
-    documents: z.array(documentListedSchema),
-    /** True when more uploads matched than are shown. */
-    more: z.boolean(),
-  }),
-  z.object({ found: z.literal(false), message: z.string() }),
-]);
-export type DocumentsResult = z.infer<typeof documentsResultSchema>;
 
 const documentFieldSchema = z.object({
   /** The field's own name, such as poNumber or lines.unitPrice[0]. */
@@ -347,40 +322,6 @@ export type DocumentResult = z.infer<typeof documentResultSchema>;
 
 export const NO_SUCH_DOCUMENT =
   "There is no upload of yours with that id. Use find_documents to list yours.";
-export const NO_DOCUMENTS = "You have no upload that I can read.";
-
-export function documentsOutputOf(
-  list: SparkDocumentList,
-): ToolOutput<DocumentsResult> {
-  if (list.kind === "refused") {
-    return {
-      result: {
-        found: false,
-        message: "Your role may not have uploads read to it.",
-      },
-      sources: [],
-    };
-  }
-  if (list.documents.length === 0) {
-    return { result: { found: false, message: NO_DOCUMENTS }, sources: [] };
-  }
-  return {
-    result: {
-      found: true,
-      more: list.more,
-      documents: list.documents.slice(0, MAX_DOCUMENTS).map((document) => ({
-        id: document.id,
-        name: cut(document.name),
-        status: document.status,
-        pageCount: document.pageCount,
-        uploadedAt: document.uploadedAt.toISOString(),
-        readable: document.readable,
-      })),
-    },
-    // A list is not a reading: it adds no chip.
-    sources: [],
-  };
-}
 
 export const notFoundDocument = (): ToolOutput<DocumentResult> => ({
   result: { found: false, message: NO_SUCH_DOCUMENT },

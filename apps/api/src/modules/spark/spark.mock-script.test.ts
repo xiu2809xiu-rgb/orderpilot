@@ -16,6 +16,8 @@ import {
   SPARK_CANNOT_OPEN_WITH_UPLOADS,
 } from "./spark-mock-open.js";
 import { sparkMockScript } from "./spark.mock-script.js";
+import { findOf, paperWith } from "./testing/spark-paper.contract.js";
+import { foundOutputOf } from "./tools/spark-found-results.js";
 
 const fence = new DataFence("abc12345def67890");
 
@@ -41,6 +43,10 @@ function resultOf(
     isError,
   };
 }
+
+/** What find_documents answers, made by its own code. */
+const found = (answer: Parameters<typeof foundOutputOf>[0]) =>
+  resultOf("find_documents", foundOutputOf(answer, {}).result);
 
 /** What the mock hands a script: history first, then the question, then any tool results. */
 function contextOf(
@@ -417,28 +423,9 @@ describe("the uploads", () => {
   });
 
   it("reads the first upload a list says is readable, and skips one that is not", () => {
-    const list = resultOf("find_documents", {
-      found: true,
-      more: false,
-      documents: [
-        {
-          id: "x",
-          name: "a.pdf",
-          status: "READING",
-          pageCount: null,
-          uploadedAt: "t",
-          readable: false,
-        },
-        {
-          id: ID,
-          name: "b.pdf",
-          status: "NEEDS_REVIEW",
-          pageCount: 1,
-          uploadedAt: "t",
-          readable: true,
-        },
-      ],
-    });
+    const list = found(
+      findOf([paperWith({ id: "x", state: "reading" }), paperWith({ id: ID })]),
+    );
     expect(
       sparkMockScript(
         contextOf([user("What is in my latest upload?")], [list], offered),
@@ -658,18 +645,9 @@ describe("asked to open a place", () => {
       kind: "tool-calls",
       calls: [{ name: "find_documents", input: {} }],
     });
-    const list = resultOf("find_documents", {
-      found: true,
-      more: false,
-      documents: [ID, "older"].map((id) => ({
-        id,
-        name: "a.pdf",
-        status: "READING",
-        pageCount: null,
-        uploadedAt: "t",
-        readable: false,
-      })),
-    });
+    const list = found(
+      findOf([ID, "older"].map((id) => paperWith({ id, state: "reading" }))),
+    );
     expect(
       sparkMockScript(contextOf([user(question)], [list], withUploads)),
     ).toEqual({

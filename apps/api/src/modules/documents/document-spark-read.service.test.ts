@@ -55,7 +55,6 @@ const page = (pageNo: number, segments: StoredPage["segments"]): StoredPage =>
 
 interface Setup {
   document?: DocumentRecord | null;
-  recent?: DocumentRecord[];
   origin?: "synthetic" | "real";
   record?: () => Promise<unknown>;
   /** What the cabinet answers. Nothing at all without it. */
@@ -66,7 +65,6 @@ function setup(options: Setup = {}) {
   const document = options.document === undefined ? record() : options.document;
   const documents = {
     findById: vi.fn(() => Promise.resolve(document)),
-    recentInScope: vi.fn(() => Promise.resolve(options.recent ?? [])),
     pagesOf: vi.fn(() =>
       Promise.resolve([
         page(1, [
@@ -518,68 +516,6 @@ describe("DocumentSparkReadService.find", () => {
       record: () => Promise.reject(new Error("db down")),
     });
     await expect(find(t)).rejects.toThrow("db down");
-  });
-});
-
-describe("DocumentSparkReadService.list", () => {
-  const mine = (id: string, over: Partial<DocumentRecord> = {}) =>
-    record({ id, fileName: `${id}.pdf`, ...over });
-
-  it("lists the person's own synthetic uploads, newest first, and leaves a real one out whole", async () => {
-    const t = setup({
-      recent: [
-        mine("a"),
-        mine("real", { attested: false, fileName: "REAL-CUSTOMER.pdf" }),
-        mine("other", { dedupeScope: "family:session-b" }),
-        mine("gone", { status: "DELETED" }),
-        mine("b", { status: "READING", counts: null }),
-      ],
-    });
-    const result = await t.service.list(
-      actor(),
-      { limit: 5, status: undefined },
-      TRACE,
-    );
-    expect(result.kind).toBe("listed");
-    if (result.kind !== "listed") return;
-    expect(result.documents.map((d) => [d.id, d.readable])).toEqual([
-      ["a", true],
-      ["b", false],
-    ]);
-    expect(JSON.stringify(result)).not.toContain("REAL-CUSTOMER");
-  });
-
-  it("cuts at the limit and says when more matched", async () => {
-    const t = setup({ recent: [mine("a"), mine("b"), mine("c")] });
-    const result = await t.service.list(
-      actor(),
-      { limit: 2, status: undefined },
-      TRACE,
-    );
-    expect(result).toMatchObject({ kind: "listed", more: true });
-    if (result.kind === "listed") expect(result.documents).toHaveLength(2);
-  });
-
-  it("writes one count-only row per list", async () => {
-    const t = setup({ recent: [mine("a"), mine("b")] });
-    await t.service.list(actor(), { limit: 5, status: undefined }, TRACE);
-    expect(t.records).toEqual([
-      expect.objectContaining({
-        action: "spark.document.listed",
-        changes: { count: 2, demoSession: true },
-      }),
-    ]);
-  });
-
-  it("refuses a role that may not see prices", async () => {
-    const t = setup({ recent: [mine("a")] });
-    const result = await t.service.list(
-      actor({ role: "WAREHOUSE" }),
-      { limit: 5, status: undefined },
-      TRACE,
-    );
-    expect(result).toEqual({ kind: "refused" });
-    expect(t.documents.recentInScope).not.toHaveBeenCalled();
   });
 });
 

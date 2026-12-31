@@ -8,7 +8,14 @@ import { invoiceWireAnswerSchema } from "../documents/domain/extraction/invoice-
 import { piWireAnswerSchema } from "../documents/domain/extraction/pi-wire-schema.js";
 import { packingListWireAnswerSchema } from "../documents/domain/extraction/packing-list-wire-schema.js";
 import { poWireAnswerSchema } from "../documents/domain/extraction/po-wire-schema.js";
+import type { DocumentSparkReadService } from "../documents/document-spark-read.service.js";
+import type { MasterDataService } from "../master-data/master-data.service.js";
+import type { OrdersService } from "../orders/orders.service.js";
 import { pictureCheckAnswerSchema } from "../profile-pictures/domain/picture-check.js";
+import { SparkRun } from "../spark/spark-run.js";
+import { SparkToolset } from "../spark/spark-toolset.js";
+import type { AiRefusalAuditor } from "./ai-refusal.auditor.js";
+import type { AiToolPermissionAsker } from "./ai-tool-permission.asker.js";
 import { probeAnswerSchema } from "./ai.schemas.js";
 import { jsonSchemaOf } from "./domain/json-schema.js";
 import { claudeSchemaOf } from "./providers/anthropic-request.js";
@@ -20,6 +27,7 @@ import { claudeSchemaOf } from "./providers/anthropic-request.js";
 // grep -rn "generateObject(" apps/api/src.
 const MAX_UNION_PARAMETERS = 16;
 const MAX_OPTIONAL_PROPERTIES = 24;
+const MAX_STRICT_TOOLS = 20;
 // Not Claude's limit, which it does not publish: a tripwire under it. On 18 Dec
 // 2026 Claude refused the PO answer with 104 properties written out ("The
 // compiled grammar is too large", #595) and accepted it with 28, its cell
@@ -155,5 +163,56 @@ describe("every schema a model is asked to fill, as Claude receives it", () => {
     const found = limitsOf(invoiceWireAnswerSchema);
     expect(found.properties).toBe(27);
     expect(found.unions).toBe(0);
+  });
+});
+
+// Claude counts the inputs of every strict tool in a request together, so one
+// more tool can break a limit that each of them keeps to alone (ADR 0133).
+describe("all the tools that Spark offers in one request, as Claude receives them", () => {
+  const none = {} as unknown;
+  const toolset = new SparkToolset(
+    none as MasterDataService,
+    none as OrdersService,
+    none as DocumentSparkReadService,
+    {
+      ask: () => Promise.resolve({ allowed: true }),
+    } as unknown as AiToolPermissionAsker,
+    none as AiRefusalAuditor,
+  );
+
+  it("stay inside Claude's limits together", async () => {
+    const tools = await toolset.forRun(
+      new SparkRun(),
+      {
+        userId: "u-1",
+        role: "SUPPORT",
+        displayName: "Sam",
+        demo: false,
+        sessionId: "s-1",
+      },
+      {
+        feature: "spark",
+        promptVersion: "v",
+        classification: "confidential",
+        origin: "synthetic",
+        actor: { userId: "u-1", role: "SUPPORT" },
+        traceId: "t-1",
+      },
+    );
+    const each = tools.map((tool) => limitsOf(tool.inputSchema));
+    const together = (count: (one: Counts) => number) =>
+      each.reduce((sum, one) => sum + count(one), 0);
+    const optional = together((one) => one.optional);
+    const unions = together((one) => one.unions);
+    console.info(
+      `Spark: ${String(tools.length)} tools of ${String(MAX_STRICT_TOOLS)}, ${String(optional)} optional parameters of ${String(MAX_OPTIONAL_PROPERTIES)}, ${String(unions)} union-typed of ${String(MAX_UNION_PARAMETERS)}`,
+    );
+    expect(tools.map(({ name }) => name)).toContain("find_documents");
+    expect(tools.length).toBeLessThanOrEqual(MAX_STRICT_TOOLS);
+    expect(optional).toBeGreaterThan(0);
+    expect(optional).toBeLessThanOrEqual(MAX_OPTIONAL_PROPERTIES);
+    expect(unions).toBeLessThanOrEqual(MAX_UNION_PARAMETERS);
+    expect(each.flatMap(({ open }) => open)).toEqual([]);
+    expect(each.flatMap(({ refused }) => refused)).toEqual([]);
   });
 });

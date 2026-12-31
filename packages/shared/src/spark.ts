@@ -4,6 +4,12 @@
 // nothing it says writes, approves, posts, pays or sends.
 
 import { z } from "zod";
+import { classifiedDocumentTypeSchema } from "./document-classification.js";
+import {
+  DOCUMENT_FILTER_MAX,
+  DOCUMENT_FOUND_PARTS_MAX,
+  documentSearchSchema,
+} from "./document-cabinet.js";
 import { dataEnvelope, pageEnvelope } from "./envelope.js";
 import { aiProviderSettingSchema } from "./ai.js";
 import type { Permission } from "./permissions.js";
@@ -52,6 +58,34 @@ export const SPARK_ERROR_CODES = [
 export const sparkErrorCodeSchema = z.enum(SPARK_ERROR_CODES);
 export type SparkErrorCode = z.infer<typeof sparkErrorCodeSchema>;
 
+const filedText = z.string().max(DOCUMENT_FILTER_MAX).nullable();
+
+/**
+ * What is filed about an upload that a search found (ADR 0133): enough for the
+ * app to list it as the Documents page does. It is what was true when the
+ * person asked. A press on it opens the upload as it is then.
+ */
+export const sparkFoundSchema = z.object({
+  /** The name of its file. */
+  name: z.string().min(1).max(200),
+  type: classifiedDocumentTypeSchema.nullable(),
+  documentNo: filedText,
+  poNo: filedText,
+  /** As it is printed on the paper, which is not a customer's record. */
+  company: filedText,
+  /** The part numbers it was found by. */
+  foundParts: z
+    .array(z.string().min(1).max(DOCUMENT_FILTER_MAX))
+    .max(DOCUMENT_FOUND_PARTS_MAX),
+  /** The words it was found by, so that the list can say why it is there. */
+  search: z.string().max(100).optional(),
+  /** True when nothing holds what was asked for, and this only comes close. */
+  close: z.boolean(),
+  /** Whether the AI alone stands behind what is filed about it. */
+  readByAi: z.boolean(),
+});
+export type SparkFound = z.infer<typeof sparkFoundSchema>;
+
 /**
  * What a tool read to answer, labelled in the app as what Spark looked at. The
  * server builds each one from a tool's result, never from the model's words.
@@ -67,17 +101,24 @@ export const SPARK_SOURCE_KINDS = [
   // A page of the help guide, by the id of its topic.
   "help",
 ] as const;
-export const sparkSourceSchema = z.object({
-  kind: z.enum(SPARK_SOURCE_KINDS),
-  id: z.string().min(1).max(64),
-  label: z.string().min(1).max(200),
-  /**
-   * For a document: the page of it that Spark read, from 1. Left out for every
-   * other kind and for an answer stored before pages were recorded, so an old
-   * answer still reads.
-   */
-  page: z.int().min(1).max(9999).optional(),
-});
+export const sparkSourceSchema = z
+  .object({
+    kind: z.enum(SPARK_SOURCE_KINDS),
+    id: z.string().min(1).max(64),
+    label: z.string().min(1).max(200),
+    /**
+     * For a document: the page of it that Spark read, from 1. Left out for every
+     * other kind and for an answer stored before pages were recorded, so an old
+     * answer still reads.
+     */
+    page: z.int().min(1).max(9999).optional(),
+    /** For a document that a search found. The app lists it, and no model does. */
+    found: sparkFoundSchema.optional(),
+  })
+  .refine(({ kind, found }) => found === undefined || kind === "document", {
+    path: ["found"],
+    error: "Only a document is found by a search.",
+  });
 export type SparkSource = z.infer<typeof sparkSourceSchema>;
 
 /**
@@ -204,7 +245,8 @@ const RECORD_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
  * One place an answer offers to open. The server builds it from a record it
  * read as the person asking, never from the model's words. A record has an id
  * and a page has none; a tab belongs to an order and a section to Settings; a
- * name and a page number belong to a document, whose id a person cannot read.
+ * name and a page number belong to a document, whose id a person cannot read;
+ * a search belongs to the Documents page.
  */
 export const sparkPlaceSchema = z
   .object({
@@ -214,6 +256,10 @@ export const sparkPlaceSchema = z
     tab: z.enum(SPARK_ORDER_TABS).optional(),
     section: z.enum(SPARK_SETTINGS_SECTIONS).optional(),
     page: z.int().min(1).max(9999).optional(),
+    /** What the Documents page searches for, and how many matched when the person asked. */
+    find: z
+      .object({ filters: documentSearchSchema, matched: z.int().min(1) })
+      .optional(),
   })
   .superRefine((value, context) => {
     const refuse = (path: string, message: string) => {
@@ -234,6 +280,9 @@ export const sparkPlaceSchema = z
     }
     if (value.page !== undefined && !document) {
       refuse("page", "Only a document has a page number.");
+    }
+    if (value.find !== undefined && value.place !== "documents") {
+      refuse("find", "Only the Documents page has a search.");
     }
   });
 export type SparkPlace = z.infer<typeof sparkPlaceSchema>;

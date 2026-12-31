@@ -5,6 +5,7 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
+import type { SparkAsk201DataAnswerOpensItemFind } from './sparkAsk201DataAnswerOpensItemFind.ts';
 import type { SparkAsk201DataAnswerOpensItemPlace } from './sparkAsk201DataAnswerOpensItemPlace.ts';
 import type { SparkAsk201DataAnswerOpensItemSection } from './sparkAsk201DataAnswerOpensItemSection.ts';
 import type { SparkAsk201DataAnswerOpensItemTab } from './sparkAsk201DataAnswerOpensItemTab.ts';
@@ -28,4 +29,5 @@ export type SparkAsk201DataAnswerOpensItem = {
      * @maximum 9999
      */
   page?: number;
+  find?: SparkAsk201DataAnswerOpensItemFind;
 };

@@ -24774,6 +24774,74 @@
                                       "type": "integer",
                                       "minimum": 1,
                                       "maximum": 9999
+                                    },
+                                    "found": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "type": {
+                                          "nullable": true,
+                                          "type": "string",
+                                          "enum": [
+                                            "CUSTOMER_PO",
+                                            "PROFORMA_INVOICE",
+                                            "SALES_INVOICE",
+                                            "PACKING_LIST",
+                                            "AWB",
+                                            "BILL_OF_LADING",
+                                            "OTHER"
+                                          ]
+                                        },
+                                        "documentNo": {
+                                          "nullable": true,
+                                          "type": "string",
+                                          "maxLength": 200
+                                        },
+                                        "poNo": {
+                                          "nullable": true,
+                                          "type": "string",
+                                          "maxLength": 200
+                                        },
+                                        "company": {
+                                          "nullable": true,
+                                          "type": "string",
+                                          "maxLength": 200
+                                        },
+                                        "foundParts": {
+                                          "maxItems": 3,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          }
+                                        },
+                                        "search": {
+                                          "type": "string",
+                                          "maxLength": 100
+                                        },
+                                        "close": {
+                                          "type": "boolean"
+                                        },
+                                        "readByAi": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "type",
+                                        "documentNo",
+                                        "poNo",
+                                        "company",
+                                        "foundParts",
+                                        "close",
+                                        "readByAi"
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   },
                                   "required": ["kind", "id", "label"],
@@ -24850,6 +24918,62 @@
                                       "type": "integer",
                                       "minimum": 1,
                                       "maximum": 9999
+                                    },
+                                    "find": {
+                                      "type": "object",
+                                      "properties": {
+                                        "filters": {
+                                          "type": "object",
+                                          "properties": {
+                                            "search": {
+                                              "type": "string",
+                                              "minLength": 2,
+                                              "maxLength": 100
+                                            },
+                                            "type": {
+                                              "type": "string",
+                                              "enum": [
+                                                "CUSTOMER_PO",
+                                                "PROFORMA_INVOICE",
+                                                "SALES_INVOICE",
+                                                "PACKING_LIST",
+                                                "AWB",
+                                                "BILL_OF_LADING",
+                                                "OTHER"
+                                              ]
+                                            },
+                                            "state": {
+                                              "type": "string",
+                                              "enum": [
+                                                "uploaded",
+                                                "reading",
+                                                "needs_review",
+                                                "confirmed",
+                                                "unsupported",
+                                                "failed"
+                                              ]
+                                            },
+                                            "documentDateFrom": {
+                                              "type": "string",
+                                              "format": "date",
+                                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                            },
+                                            "documentDateTo": {
+                                              "type": "string",
+                                              "format": "date",
+                                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                            }
+                                          },
+                                          "additionalProperties": false
+                                        },
+                                        "matched": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["filters", "matched"],
+                                      "additionalProperties": false
                                     }
                                   },
                                   "required": ["place"],
@@ -25377,6 +25501,74 @@
                                     "type": "integer",
                                     "minimum": 1,
                                     "maximum": 9999
+                                  },
+                                  "found": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "type": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "enum": [
+                                          "CUSTOMER_PO",
+                                          "PROFORMA_INVOICE",
+                                          "SALES_INVOICE",
+                                          "PACKING_LIST",
+                                          "AWB",
+                                          "BILL_OF_LADING",
+                                          "OTHER"
+                                        ]
+                                      },
+                                      "documentNo": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "maxLength": 200
+                                      },
+                                      "poNo": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "maxLength": 200
+                                      },
+                                      "company": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "maxLength": 200
+                                      },
+                                      "foundParts": {
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        }
+                                      },
+                                      "search": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      "close": {
+                                        "type": "boolean"
+                                      },
+                                      "readByAi": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "type",
+                                      "documentNo",
+                                      "poNo",
+                                      "company",
+                                      "foundParts",
+                                      "close",
+                                      "readByAi"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": ["kind", "id", "label"],
@@ -25453,6 +25645,62 @@
                                     "type": "integer",
                                     "minimum": 1,
                                     "maximum": 9999
+                                  },
+                                  "find": {
+                                    "type": "object",
+                                    "properties": {
+                                      "filters": {
+                                        "type": "object",
+                                        "properties": {
+                                          "search": {
+                                            "type": "string",
+                                            "minLength": 2,
+                                            "maxLength": 100
+                                          },
+                                          "type": {
+                                            "type": "string",
+                                            "enum": [
+                                              "CUSTOMER_PO",
+                                              "PROFORMA_INVOICE",
+                                              "SALES_INVOICE",
+                                              "PACKING_LIST",
+                                              "AWB",
+                                              "BILL_OF_LADING",
+                                              "OTHER"
+                                            ]
+                                          },
+                                          "state": {
+                                            "type": "string",
+                                            "enum": [
+                                              "uploaded",
+                                              "reading",
+                                              "needs_review",
+                                              "confirmed",
+                                              "unsupported",
+                                              "failed"
+                                            ]
+                                          },
+                                          "documentDateFrom": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                          },
+                                          "documentDateTo": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      },
+                                      "matched": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["filters", "matched"],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": ["place"],
@@ -25606,6 +25854,74 @@
                                     "type": "integer",
                                     "minimum": 1,
                                     "maximum": 9999
+                                  },
+                                  "found": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "type": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "enum": [
+                                          "CUSTOMER_PO",
+                                          "PROFORMA_INVOICE",
+                                          "SALES_INVOICE",
+                                          "PACKING_LIST",
+                                          "AWB",
+                                          "BILL_OF_LADING",
+                                          "OTHER"
+                                        ]
+                                      },
+                                      "documentNo": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "maxLength": 200
+                                      },
+                                      "poNo": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "maxLength": 200
+                                      },
+                                      "company": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "maxLength": 200
+                                      },
+                                      "foundParts": {
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        }
+                                      },
+                                      "search": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      "close": {
+                                        "type": "boolean"
+                                      },
+                                      "readByAi": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "type",
+                                      "documentNo",
+                                      "poNo",
+                                      "company",
+                                      "foundParts",
+                                      "close",
+                                      "readByAi"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": ["kind", "id", "label"],
@@ -25682,6 +25998,62 @@
                                     "type": "integer",
                                     "minimum": 1,
                                     "maximum": 9999
+                                  },
+                                  "find": {
+                                    "type": "object",
+                                    "properties": {
+                                      "filters": {
+                                        "type": "object",
+                                        "properties": {
+                                          "search": {
+                                            "type": "string",
+                                            "minLength": 2,
+                                            "maxLength": 100
+                                          },
+                                          "type": {
+                                            "type": "string",
+                                            "enum": [
+                                              "CUSTOMER_PO",
+                                              "PROFORMA_INVOICE",
+                                              "SALES_INVOICE",
+                                              "PACKING_LIST",
+                                              "AWB",
+                                              "BILL_OF_LADING",
+                                              "OTHER"
+                                            ]
+                                          },
+                                          "state": {
+                                            "type": "string",
+                                            "enum": [
+                                              "uploaded",
+                                              "reading",
+                                              "needs_review",
+                                              "confirmed",
+                                              "unsupported",
+                                              "failed"
+                                            ]
+                                          },
+                                          "documentDateFrom": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                          },
+                                          "documentDateTo": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      },
+                                      "matched": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["filters", "matched"],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": ["place"],

@@ -1,11 +1,10 @@
+import { foundResultSchema } from "./tools/spark-found-results.js";
 import {
   documentResultSchema,
-  documentsResultSchema,
   orderResultSchema,
   ordersResultSchema,
   stockResultSchema,
   type DocumentResult,
-  type DocumentsResult,
   type OrderResult,
   type OrdersResult,
   type Price,
@@ -144,25 +143,21 @@ export function orderSentenceOf(data: unknown): string {
   return `${orderRowSentence(order)} ${lines}`;
 }
 
-/** The upload a listing names first and says it can read, or null when there is none. */
+/** The first upload of a list whose pages were read, or null when there is none. */
 export function firstReadableDocumentId(data: unknown): string | null {
-  const parsed = documentsResultSchema.safeParse(data);
+  const parsed = foundResultSchema.safeParse(data);
   if (!parsed.success || !parsed.data.found) return null;
-  return (
-    parsed.data.documents.find((document) => document.readable)?.id ?? null
+  const read = parsed.data.documents.find(
+    ({ state }) => state === "needs_review" || state === "confirmed",
   );
+  return read?.id ?? null;
 }
 
+/** The app lists the uploads itself, so the mock does not. */
 export function documentsSentenceOf(data: unknown): string {
-  const parsed = documentsResultSchema.safeParse(data);
+  const parsed = foundResultSchema.safeParse(data);
   if (!parsed.success) return SPARK_UNREADABLE_REPLY;
-  const result: DocumentsResult = parsed.data;
-  if (!result.found) return result.message;
-  const rows = result.documents.map(
-    (document) =>
-      `- **${document.name}**, ${document.status}${document.readable ? "" : ", not read yet"}.`,
-  );
-  return `${String(result.documents.length)} upload${result.documents.length === 1 ? "" : "s"}${result.more ? ", the newest" : ""}.\n${rows.join("\n")}`;
+  return parsed.data.found ? "These are your uploads." : parsed.data.message;
 }
 
 /**

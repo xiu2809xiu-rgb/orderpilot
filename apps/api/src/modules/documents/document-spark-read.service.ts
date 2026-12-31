@@ -18,19 +18,8 @@ import { DocumentRepository } from "./document.repository.js";
 import { DocumentFileGate } from "./domain/document-file-gate.js";
 import { isLive } from "./domain/document-erasure.js";
 import { documentOriginOf } from "./domain/document-origin.js";
-import { dedupeScopeOf, isInScope } from "./domain/document-scope.js";
+import { isInScope } from "./domain/document-scope.js";
 import { promptTextOf } from "./domain/extraction/prompt-text.js";
-
-/** One upload as Spark lists it. Nothing of its content. */
-export interface SparkDocumentListed {
-  readonly id: string;
-  readonly name: string;
-  readonly status: DocumentStatus;
-  readonly pageCount: number | null;
-  readonly uploadedAt: Date;
-  /** Whether `get_document` can give its text and fields: its pages are stored and its status is served. */
-  readonly readable: boolean;
-}
 
 /**
  * One upload that a search found: what the cabinet files about it, in the
@@ -78,15 +67,6 @@ export interface SparkDocumentField {
   readonly page: number | null;
   readonly review: string;
 }
-
-export type SparkDocumentList =
-  | {
-      readonly kind: "listed";
-      readonly documents: readonly SparkDocumentListed[];
-      /** True when more matched than were shown. */
-      readonly more: boolean;
-    }
-  | { readonly kind: "refused" };
 
 export type SparkDocumentRead =
   /** An unknown id, a deleted upload and someone else's upload: one answer, so the model learns nothing about which. */
@@ -138,9 +118,6 @@ type Gated =
       readonly kind: "refused";
       readonly reason: "price_hidden" | "real_origin";
     };
-
-/** The most uploads one list looks through before it filters: the cut is on the newest, so an old one is never reached. */
-const LIST_WINDOW = 50;
 
 /** How many papers one search names. The button under an answer opens all of them. */
 export const SPARK_FOUND_MAX = 8;
@@ -202,50 +179,6 @@ export class DocumentSparkReadService {
       traceId,
     });
     return answer;
-  }
-
-  /**
-   * The person's newest uploads that Spark may name: only synthetic ones. A
-   * real upload is left out whole, name included, so the list cannot be used
-   * to learn that one exists.
-   */
-  async list(
-    actor: DocumentActor,
-    request: {
-      readonly limit: number;
-      readonly status: DocumentStatus | undefined;
-    },
-    traceId: string,
-  ): Promise<SparkDocumentList> {
-    if (!this.masking.canSeeAmount(actor.role)) {
-      await this.auditor.refused(actor, actor.userId, "price_hidden", traceId);
-      return { kind: "refused" };
-    }
-    const recent = await this.documents.recentInScope(
-      dedupeScopeOf(actor),
-      LIST_WINDOW,
-    );
-    const mine = recent.filter(
-      (document) =>
-        isLive(document) &&
-        isInScope(document, actor) &&
-        this.originOf(document) === "synthetic" &&
-        (request.status === undefined || document.status === request.status),
-    );
-    const shown = mine.slice(0, request.limit);
-    await this.auditor.listed(actor, { count: shown.length, traceId });
-    return {
-      kind: "listed",
-      more: mine.length > shown.length,
-      documents: shown.map((document) => ({
-        id: document.id,
-        name: promptTextOf(document.fileName),
-        status: document.status,
-        pageCount: document.counts?.pages ?? null,
-        uploadedAt: document.createdAt,
-        readable: this.canRead(document),
-      })),
-    };
   }
 
   async read(

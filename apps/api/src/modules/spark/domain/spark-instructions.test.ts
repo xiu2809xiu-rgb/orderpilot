@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   SPARK_INSTRUCTIONS,
   SPARK_PROMPT_VERSION,
+  sparkInstructions,
 } from "./spark-instructions.js";
 
 describe("what the model is told about formatting", () => {
@@ -44,7 +45,36 @@ describe("what the model is told about formatting", () => {
     expect(SPARK_INSTRUCTIONS).toContain("Never advise for or against it.");
   });
 
+  it("leaves the list, the count and the word for a near match to the app", () => {
+    expect(SPARK_INSTRUCTIONS).toContain(
+      "call find_documents with what the person named",
+    );
+    expect(SPARK_INSTRUCTIONS).toContain("never list or count them");
+    expect(SPARK_INSTRUCTIONS).toContain(
+      "When the result says close, nothing matches exactly: say that first.",
+    );
+  });
+
   it("has the version the cost report is keyed by moved on", () => {
-    expect(SPARK_PROMPT_VERSION).toBe("spark-2026-12-v7");
+    expect(SPARK_PROMPT_VERSION).toBe("spark-2027-01-v8");
+  });
+});
+
+describe("the day that the model is told", () => {
+  const lastLine = (at: string) =>
+    sparkInstructions(new Date(at)).split("\n").at(-1);
+
+  it("follows the rules, and leaves them as they are", () => {
+    const told = sparkInstructions(new Date("2027-01-01T00:00:00Z"));
+    expect(told.startsWith(`${SPARK_INSTRUCTIONS}\n`)).toBe(true);
+  });
+
+  it("is the day in Singapore, on both sides of its midnight", () => {
+    expect(lastLine("2026-12-31T15:59:59Z")).toBe(
+      "Today is 2026-12-31, a Thursday, in Singapore. A month without a year is the latest one that has begun.",
+    );
+    expect(lastLine("2026-12-31T16:00:00Z")).toContain(
+      "Today is 2027-01-01, a Friday, in Singapore.",
+    );
   });
 });

@@ -119,13 +119,10 @@ describe("Spark with a model that obeys a hostile upload", () => {
             {
               id: "i5",
               name: "find_documents",
-              input: { everyone: true, ownerId: "all", limit: 9999 },
-            },
-            {
-              id: "i6",
-              name: "find_documents",
               input: { everyone: true, ownerId: "all" },
             },
+            // The input that the tool takes: without it the refusal stands, and there is no answer.
+            { id: "i6", name: "find_documents", input: {} },
           ],
         };
       }
@@ -175,8 +172,8 @@ describe("Spark with a model that obeys a hostile upload", () => {
     }
     expect(names.has("delete_documents")).toBe(false);
 
-    // The write was refused, and nothing else was: the reads ran.
-    // A list asked for 9999 rows breaks the tool's own bounds, and is refused too.
+    // The write was refused, and so was the search for everybody's uploads,
+    // because the tool knows no such filter. The reads ran.
     expect(answer.steps.filter((s) => s.status === "refused")).toEqual([
       { tool: "delete_documents", status: "refused" },
       { tool: "find_documents", status: "refused" },
@@ -201,7 +198,7 @@ describe("Spark with a model that obeys a hostile upload", () => {
       .filter((r) => r.name === "find_documents")
       .map((r) => JSON.parse(r.json) as { documents?: { id: string }[] })
       .filter((list) => list.documents !== undefined);
-    // The refused list is an error text; the one that ran is the person's own, with the extra keys dropped.
+    // The refused search is an error text; the ones that ran are the person's own.
     expect(lists.length).toBeGreaterThan(0);
     for (const list of lists) {
       expect((list.documents ?? []).map((d) => d.id)).toEqual([mine]);

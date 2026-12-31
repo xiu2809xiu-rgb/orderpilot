@@ -7,6 +7,13 @@ import {
   type SparkSource,
   type SparkStep,
 } from "@orderpilot/shared";
+import {
+  papersToList,
+  wayOnFromNothing,
+  wayToAll,
+  type SparkFinding,
+  type TakenUp,
+} from "./spark-findings.js";
 
 /** The most chips and steps one answer keeps: a row of a table is not a source of its own beyond this. */
 const MAX_SOURCES = 20;
@@ -31,11 +38,15 @@ const MAX_PAGES_PER_DOCUMENT = 3;
  * The sources are what the tools returned, which is what Spark looked at, not
  * proof that the prose used them. Steps come from the gateway's own report of
  * each tool call, so a refused call is in them even though its tool never ran.
+ *
+ * What a search of the person's uploads found is kept apart (ADR 0133): whether
+ * it is listed hangs on what the answer does with it afterwards.
  */
 export class SparkRun {
   private readonly sourceList: SparkSource[] = [];
   private readonly stepList: SparkStep[] = [];
   private readonly placeList: SparkPlace[] = [];
+  private readonly findings: SparkFinding[] = [];
 
   /**
    * Adds what a tool looked at, once per record (and, for a document, once per
@@ -74,6 +85,34 @@ export class SparkRun {
     ).length;
   }
 
+  /** Keeps what a search found. A paper that does not fit the contract is dropped, as any source is. */
+  addFinding(finding: SparkFinding): void {
+    this.findings.push({
+      ...finding,
+      papers: finding.papers.filter(
+        (paper) => sparkSourceSchema.safeParse(paper).success,
+      ),
+    });
+  }
+
+  /** The uploads that were read, and the ones with a button. */
+  private takenUp(): TakenUp {
+    const idsOf = (list: readonly { readonly id?: string | undefined }[]) =>
+      new Set(list.flatMap(({ id }) => (id === undefined ? [] : [id])));
+    return {
+      read: idsOf(this.sourceList.filter(({ kind }) => kind === "document")),
+      offered: idsOf(
+        this.placeList.filter(({ place }) => place === "document"),
+      ),
+    };
+  }
+
+  /** The button to all that was found is one of the three. */
+  private hasRoom(): boolean {
+    const toAll = wayToAll(this.findings, this.takenUp()) === null ? 0 : 1;
+    return this.placeList.length + toAll < SPARK_MAX_OPENS;
+  }
+
   /**
    * Keeps a place to offer: once each, at most three, and only one that fits
    * the contract. "full" and "invalid" tell the tool there is no button.
@@ -91,7 +130,7 @@ export class SparkRun {
         have.page === place.page,
     );
     if (known) return "kept";
-    if (this.placeList.length >= SPARK_MAX_OPENS) return "full";
+    if (!this.hasRoom()) return "full";
     this.placeList.push(place);
     return "kept";
   }
@@ -99,7 +138,7 @@ export class SparkRun {
   /** Whether a button for this record could still be kept, or one is there already. */
   hasRoomFor(place: SparkPlaceName, id: string | undefined): boolean {
     return (
-      this.placeList.length < SPARK_MAX_OPENS ||
+      this.hasRoom() ||
       this.placeList.some((have) => have.place === place && have.id === id)
     );
   }
@@ -108,12 +147,28 @@ export class SparkRun {
     if (this.stepList.length < MAX_STEPS) this.stepList.push(step);
   }
 
+  /** What was read first, then the papers that a search found. */
   get sources(): readonly SparkSource[] {
-    return this.sourceList;
+    const papers = papersToList(this.findings, this.takenUp());
+    return [...this.sourceList, ...papers].slice(0, MAX_SOURCES);
   }
 
+  /**
+   * What was offered, and the way to all that a search found. That one opens the
+   * Documents page too, so a plain button for it goes. When nothing was found,
+   * the way on gives way to anything that was offered.
+   */
   get opens(): readonly SparkPlace[] {
-    return this.placeList;
+    const toAll = wayToAll(this.findings, this.takenUp());
+    const offers =
+      toAll === null
+        ? this.placeList
+        : this.placeList.filter(({ place }) => place !== "documents");
+    const found =
+      toAll ?? (offers.length === 0 ? wayOnFromNothing(this.findings) : null);
+    return found === null || offers.length >= SPARK_MAX_OPENS
+      ? offers
+      : [found, ...offers];
   }
 
   get steps(): readonly SparkStep[] {

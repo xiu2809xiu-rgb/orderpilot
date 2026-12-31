@@ -30,8 +30,8 @@ import { failureOf, type SparkFailure } from "./domain/spark-failure.js";
 import { HISTORY_MESSAGE_LIMIT, historyOf } from "./domain/spark-history.js";
 import {
   SPARK_FEATURE,
-  SPARK_INSTRUCTIONS,
   SPARK_PROMPT_VERSION,
+  sparkInstructions,
 } from "./domain/spark-instructions.js";
 import { dictationRuleOf } from "./domain/dictation-rule.js";
 import { declaredOrigin } from "./domain/spark-origin.js";
@@ -435,7 +435,7 @@ export class SparkService {
       // The tools audit a refusal of their own under the same labels as the call.
       const call = this.contextOf(caller, traceId);
       for await (const event of this.gateway.streamText(call, {
-        instructions: SPARK_INSTRUCTIONS,
+        instructions: sparkInstructions(this.now()),
         messages: [...historyOf(earlier), { role: "user", text: question }],
         tools: await this.toolset.forRun(run, caller.actor, call),
       })) {

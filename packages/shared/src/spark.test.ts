@@ -16,6 +16,7 @@ import {
   SPARK_SETTINGS_SECTIONS,
   sparkPlaceNeeds,
   sparkPlaceSchema,
+  sparkSourceSchema,
 } from "./spark.js";
 
 describe("the spark.use permission", () => {
@@ -109,6 +110,50 @@ describe("a Spark message", () => {
   });
 });
 
+describe("a paper that a search found, as a source of an answer", () => {
+  const found = {
+    name: "scan_0032.pdf",
+    type: "PACKING_LIST",
+    documentNo: "PK-5512",
+    poNo: "4500123",
+    company: null,
+    foundParts: ["HX-MK-750B"],
+    search: "HX-MK-750B",
+    close: false,
+    readByAi: true,
+  };
+  const document = {
+    kind: "document",
+    id: "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c",
+    label: "Document scan_0032.pdf",
+  };
+
+  it("holds what is filed about it, and a source without it still reads", () => {
+    expect(sparkSourceSchema.parse({ ...document, found }).found).toEqual(
+      found,
+    );
+    expect(sparkSourceSchema.parse(document)).toEqual(document);
+  });
+
+  it("is a document and nothing else", () => {
+    const order = { kind: "order", id: "SO-0001", label: "Order SO-0001" };
+    expect(sparkSourceSchema.safeParse(order).success).toBe(true);
+    expect(sparkSourceSchema.safeParse({ ...order, found }).success).toBe(
+      false,
+    );
+  });
+
+  it("never leaves open whether it only comes close, or who stands behind it", () => {
+    for (const key of ["close", "readByAi"]) {
+      const unsaid = { ...found, [key]: undefined };
+      expect(
+        sparkSourceSchema.safeParse({ ...document, found: unsaid }).success,
+        key,
+      ).toBe(false);
+    }
+  });
+});
+
 describe("a place Spark may offer to open", () => {
   const accepts = (place: unknown) => sparkPlaceSchema.safeParse(place).success;
 
@@ -178,6 +223,29 @@ describe("a place Spark may offer to open", () => {
     expect(accepts({ place: "order", id: "SO-0001", section: "help" })).toBe(
       false,
     );
+  });
+
+  it("opens the Documents page, and no other, with a search and how many matched", () => {
+    const find = {
+      filters: { search: "PO 4500123", type: "PACKING_LIST" },
+      matched: 12,
+    };
+    expect(sparkPlaceSchema.parse({ place: "documents", find }).find).toEqual(
+      find,
+    );
+    expect(accepts({ place: "documents" })).toBe(true);
+    expect(accepts({ place: "upload", find })).toBe(false);
+    expect(accepts({ place: "order", id: "SO-0001", find })).toBe(false);
+    // A search that nothing matched is no place to go to.
+    expect(accepts({ place: "documents", find: { ...find, matched: 0 } })).toBe(
+      false,
+    );
+    expect(
+      accepts({
+        place: "documents",
+        find: { ...find, filters: { state: "NEEDS_REVIEW" } },
+      }),
+    ).toBe(false);
   });
 
   it("refuses a name that is not on the list, so an address is never a place", () => {

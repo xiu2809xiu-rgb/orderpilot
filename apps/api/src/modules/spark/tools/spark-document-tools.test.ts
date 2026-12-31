@@ -6,10 +6,7 @@ import type {
 } from "../../documents/document-spark-read.service.js";
 import type { DocumentActor } from "../../documents/document-types.js";
 import type { ToolContext } from "../../ai/domain/read-only-tool.js";
-import {
-  documentSentenceOf,
-  documentsSentenceOf,
-} from "../spark-mock-answers.js";
+import { documentSentenceOf } from "../spark-mock-answers.js";
 import { sourcesOf } from "../spark-message.mapper.js";
 import { SparkRun } from "../spark-run.js";
 import { findDocumentsTool } from "./find-documents.tool.js";
@@ -282,39 +279,11 @@ describe("the document tools", () => {
     ).toBe(false);
   });
 
-  it("list adds no chip", async () => {
-    const list = vi.fn(() =>
-      Promise.resolve({
-        kind: "listed" as const,
-        more: false,
-        documents: [
-          {
-            id: ID,
-            name: "po.pdf",
-            status: "NEEDS_REVIEW" as const,
-            pageCount: 1,
-            uploadedAt: new Date("2026-12-17T00:00:00Z"),
-            readable: true,
-          },
-        ],
-      }),
-    );
-    const run = new SparkRun();
-    const tool = findDocumentsTool(
-      { list } as unknown as DocumentSparkReadService,
-      run,
-      actor,
-    );
-    const result = await tool.execute(tool.inputSchema.parse({}), context);
-    expect(result).toMatchObject({ found: true });
-    expect(run.sources).toEqual([]);
-  });
-
   it("cannot be made without the person's scope", () => {
     const reader = {} as unknown as DocumentSparkReadService;
     // @ts-expect-error the scope is a required argument, with no default
     expect(() => getDocumentTool(reader, new SparkRun())).toBeDefined();
-    // @ts-expect-error the same for the list
+    // @ts-expect-error the same for the search
     expect(() => findDocumentsTool(reader, new SparkRun())).toBeDefined();
   });
 });
@@ -367,24 +336,5 @@ describe("what the offline mock says of a document", () => {
     );
     expect(said).toContain("description of line 6.");
     expect(said).not.toContain("line 7");
-  });
-
-  it("names a listed upload and says when it is not read yet", () => {
-    expect(
-      documentsSentenceOf({
-        found: true,
-        more: false,
-        documents: [
-          {
-            id: ID,
-            name: "po.pdf",
-            status: "READING",
-            pageCount: null,
-            uploadedAt: "2026-12-17T00:00:00.000Z",
-            readable: false,
-          },
-        ],
-      }),
-    ).toContain("not read yet");
   });
 });

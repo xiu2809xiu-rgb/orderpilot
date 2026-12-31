@@ -4,11 +4,11 @@ import type {
   SparkSettingsSection,
 } from "@orderpilot/shared";
 import { SPARK_UNREADABLE_REPLY } from "./spark-mock-answers.js";
+import { foundResultSchema } from "./tools/spark-found-results.js";
 import {
   openResultSchema,
   type OpenRefusal,
 } from "./tools/spark-open-results.js";
-import { documentsResultSchema } from "./tools/spark-tool-results.js";
 
 // The offline mock's reading of "open ...": which place a person named, and the
 // sentence for what offer_to_open answered. It reads only the person's own
@@ -152,7 +152,7 @@ export function openSentenceOf(data: unknown): string {
 
 /** The newest upload a listing names, readable or not: its page says which state it is in. */
 export function firstListedDocumentId(data: unknown): string | null {
-  const parsed = documentsResultSchema.safeParse(data);
+  const parsed = foundResultSchema.safeParse(data);
   if (!parsed.success || !parsed.data.found) return null;
   return parsed.data.documents[0]?.id ?? null;
 }
