@@ -56,7 +56,7 @@ describe("UserHistoryDialog", () => {
       }),
     );
     const user = userEvent.setup();
-    renderDialog("AUDITOR");
+    renderDialog("SYSTEM_ADMIN");
     await user.click(screen.getByRole("button", { name: "History of Azri" }));
     const dialog = await screen.findByRole("dialog");
     expect(
