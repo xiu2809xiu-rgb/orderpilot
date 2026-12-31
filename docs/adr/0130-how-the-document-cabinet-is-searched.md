@@ -1,0 +1,64 @@
+# ADR 0130: How the document cabinet is searched
+
+- **Status:** Accepted on 31 Dec 2026. The questions that a search opens were settled in [ADR 0109](0109-a-filing-record-for-every-document.md), whose defaults Richie accepted on 26 Dec.
+- **Date:** 2026-12-31
+- **Story:** [#230](https://github.com/xiu2809xiu-rgb/orderpilot/issues/230) (P-92), step 2 of 3. Step 1 is the filing record (ADR 0109), and step 3 is the web page.
+- **Amends:** [ADR 0094](0094-the-documents-page-lists-a-persons-own-uploads.md), decisions 1 and 3: a row now says what is filed about its document, an amount among it, and the list can be searched and filtered. Who sees which document stays as it was.
+
+## Context
+
+- Every live document has a filing: its type, company, numbers, date, amount, order, part numbers and a short text of its labels. Until now nothing read it.
+- People look for a document by whatever they remember: a PO number without its "PO", a company and "invoice", the start of a part number, or a number they misread by one character.
+- An exact hit and a near one must not look alike. A PO number that is one digit off is another customer's order.
+
+## Decisions
+
+1. **One route, the list that was there.** `GET /documents` answers each row with what is filed about it and takes a search and filters. `GET /documents/filters` says what the filters can offer. Both have the read rule of ADR 0094: the caller's own scope, never a deleted upload, `documents.read`.
+2. **The search finds what a row shows, except its amount.** It looks in the file name, the company, the customer number, the PO number, the document number, the order, the word for the type, and the part numbers. The PO number, the document number and the part numbers are compared by their letters and digits, so `bc 2026-77` finds `BC/2026/77`. A filing has no such key of an order's and a customer's number. So one that is typed without its marks is looked for with them: `so202612020001` finds `SO-20261202-0001`, and `c0036` finds `C-0036`. An amount is never searched, because a role that gets it masked could then find it by trying figures. Nor is the text of a page. The date and the state have filters.
+3. **In one piece first, then word by word.** All that was typed is looked for as it stands. Only when no document that the filters let through holds it, its words are looked for one by one, in any order, and a document has to hold every one, the first ten at most. So `quillon trading` finds that company and not a file called "trading quillon", and `invoice barrow` still finds Barrow's invoice. The lists of items, customers and vendors work the same way (#760).
+4. **Words as people use them.** A plural counts in its singular too, by the rule the lists use, which is now shared. Little words ("the", "from", "no.", "number", "documents") are left out, and "Quillon's" is Quillon. An abbreviation counts with and without its dots (`P.O.`, `B/L`), and any word without the marks inside it (`pro-forma`). What people in this trade call a type counts as that type: PI, PL, BL, "order", "air waybill", "commercial invoice", "tax invoice".
+5. **Two letters count only where a word or a number begins.** "PI" is a type and not a part of "shipping". Two digits count anywhere, because people remember how a number ends. One character is refused with 400: it is in nearly every document. With a mark beside it, as in `q.`, it is looked for only as it stands.
+6. **What was typed is taken letter by letter.** Prisma's `contains` becomes a `LIKE` and escapes neither `%` nor `_`, so the search escapes them.
+7. **Only when nothing that the filters let through holds it, what comes close.** `pg_trgm` cuts words into groups of three characters and says how many two words share, from 0 to 1. A word of the labels counts by its best stretch and needs 0.6. A number counts as a whole and needs 0.4: the PO number, the document number, a part number, or a word of the labels when a digit was typed. Every word has to come close to something in the document. The closest documents come first, 500 at most before the filters, and a row names the part numbers that brought it up.
+8. **A near search asks for the words first.** There they are the stricter question. In one piece `PI Quilon` is mostly "quilon", and every document of Quillon would come up. In one piece comes second, for a number typed with blanks, such as `HX MK 750D`.
+9. **Each way to come close is a `SELECT` of its own inside the statement, so that each can use its index.** pg_trgm's operators `%>` and `%` are what the trigram indexes of ADR 0109 answer. They go by limits of pg_trgm's own, 0.6 and 0.3, which let through all that ours do, and the closeness in the same statement decides. Two ways use no trigram index. The type has an index of its own. A number as a word of the labels has none: numbers begin alike, so the index named nearly every document of everybody, and reading the caller's own filings is faster.
+10. **The answer says which it was.** `meta.close` is true when nothing that the filters let through holds what was typed and these documents only come close to it. The page has to say so in words, and nothing may act on a near hit.
+11. **The filters:** type, company, PO number, the document's own date from and to, state, and the role of the person who stored it. The PO number is taken whole, capitals and marks aside, and the company whole, capitals aside. The choices offered are the 200 most recent of each. A company filter goes by the name as it is filed. That is a filter over what a person sees, and no document is matched to a customer by it.
+12. **Who stored a document is a role, never a name.** It is read from the account of the person who stored it, not from the caller, so it stays right if area 4 ever lets one person read another's documents. Today it is always the caller's own role, so the page of step 3 is to offer this filter only when there is a choice.
+13. **The amount goes through `maskAmount`,** with the role of the person asking. A role that sees no prices gets it masked, with the reason, on the server.
+14. **No sorting.** A list is newest first, and a near search is closest first.
+15. **One service and two repositories of their own.** `DocumentCabinetService` holds the order of the steps, `DocumentCabinetRepository` the typed reads, and `DocumentCloseRepository` the two statements written by hand, because Prisma has no words for trigrams. Every statement that looks for documents has the scope in it, and part numbers are read only of the documents that were found. The pure rule, `searchWays`, has no database in it.
+
+## Consequences
+
+- **Measured** on a GitHub runner, through the service, with 100,000 made-up documents and 400,000 part numbers. Each figure is the median of five. A person may store 50 documents in 24 hours, so 5,000 is about a hundred full days of work.
+
+  | What is asked                                 | 5,000 documents of one person | 50,000 documents of one person |
+  | --------------------------------------------- | ----------------------------- | ------------------------------ |
+  | Nothing: the first page of the list           | 7 ms                          | 14 ms                          |
+  | A PO number                                   | 35 ms                         | 220 ms                         |
+  | A company with many documents                 | 24 ms                         | 182 ms                         |
+  | Two words, one by one                         | 61 ms                         | 411 ms                         |
+  | Near search: a part number                    | 133 ms                        | 825 ms                         |
+  | Near search: a PO number                      | 216 ms                        | 894 ms                         |
+  | Near search: a company                        | 73 ms                         | 456 ms                         |
+  | Near search: a company and a type             | 206 ms                        | 870 ms                         |
+  | One word that nothing holds or comes close to | 37 ms                         | 211 ms                         |
+  | Ten such words                                | 328 ms                        | 805 ms                         |
+
+  Runners differ: the near search for a company and a type took 1.9 seconds on another one, among the 50,000.
+
+- **The exact search reads the filings of the caller's own scope,** found by an index on the scope, because one condition that looks in two tables cannot use an index of either. The same question written by hand with a branch for each place took 5 ms where the typed one took 220, for one PO number among 50,000 documents. That is the next step if one person's documents ever grow that far. Until then the typed read stays.
+- **What one wrong character does:** a number of six characters or more is found wherever it stands, one of four or five only when it is the last, and one of three never. Two characters that changed places are found in a longer number (`4500132` for `4500123`), but not in a short one (`88200` for `88020`), nor in a word such as "qullion".
+- A near hit of a common beginning can be long: every order number of one month comes close to the others. The closest come first.
+- The live list of documents now refreshes when a filing changes.
+- A document whose filing was never written is listed with no type and found by no word. `pnpm documents:refile` mends it, and `pnpm local:setup` runs that.
+
+## Alternatives rejected
+
+- **Exact and near hits in one list, by closeness.** The near ones would stand beside the real one, and the number of hits would say nothing.
+- **A `tsvector` of PostgreSQL.** It knows words of a language, and a part number is none (ADR 0109, decision 8).
+- **pg_trgm's functions over every filing of the caller,** as this step first had it. No index answers them: one word took 1.3 to 2.4 seconds with 50,000 documents of one person, and ten words 13.6.
+- **Limits of our own for the operators, set for one transaction.** It worked, but pg_trgm's own limits let through all that ours do, and a statement that is only right after another one is easy to break.
+- **A route of its own for the search.** The page would have two lists with two rules of who sees what.
+- **Searching on the customer's number only.** Most documents have none until a person confirms it.
