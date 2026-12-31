@@ -1,0 +1,158 @@
+import { appendFileSync, writeFileSync } from "node:fs";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { DocumentCabinetService } from "../../src/modules/documents/document-cabinet.service.js";
+import type { DocumentActor } from "../../src/modules/documents/document-types.js";
+import { prismaOf } from "../support/documents.js";
+import { resetTestData } from "../support/reset.js";
+import { createTestApp, type TestApp } from "../support/test-app.js";
+
+// Only in the lab, never committed: how long the cabinet takes with 50,000
+// documents of one person beside 50,000 of others.
+const OUT = "lab-measure.txt";
+const say = (line: string) => appendFileSync(OUT, `${line}\n`);
+const ME = "00000000-0000-4000-8000-0000000000a1";
+const actor: DocumentActor = {
+  userId: ME,
+  role: "SUPPORT",
+  displayName: "Support",
+  demo: false,
+  sessionId: "00000000-0000-4000-8000-0000000000b1",
+};
+
+let t: TestApp;
+beforeAll(async () => {
+  writeFileSync(OUT, "");
+  await resetTestData();
+  t = await createTestApp();
+  const db = prismaOf(t);
+  const N = 100_000;
+  const SIZE = 5_000;
+  let started = Date.now();
+  for (let from = 0; from < N; from += SIZE) {
+    await db.document.createMany({
+      data: Array.from({ length: SIZE }, (_, k) => {
+        const i = from + k;
+        const user = i % 2 === 0 ? ME : `00000000-0000-4000-8000-${String(i % 40).padStart(12, "0")}`;
+        return {
+          fileName: `scan_${String(i)}.pdf`,
+          byteSize: 1000 + i,
+          sha256: i.toString(16).padStart(64, "0"),
+          objectKey: `documents/2026/12/${String(i)}.pdf`,
+          status: "NEEDS_REVIEW" as const,
+          attested: false,
+          uploadedById: user,
+          dedupeScope: `user:${user}`,
+          createdAt: new Date(Date.UTC(2026, 11, 31) - i * 60_000),
+        };
+      }),
+    });
+  }
+  say(`documents in ${String(Date.now() - started)} ms`);
+  started = Date.now();
+  await db.$executeRawUnsafe(`
+    INSERT INTO "DocumentFiling" ("documentId","docType","typeDecided","customerNo","companyName","poNo","poKey","documentNo","documentNoKey","documentDate","amount","currency","valuesConfirmed","storedById","dedupeScope","searchText","filedAt","updatedAt")
+    SELECT d.id, x.type, true, 'C-' || lpad((x.i % 64)::text, 4, '0'), x.company, 'PO-' || (4500000 + x.i / 3), 'po' || (4500000 + x.i / 3), 'PI-' || (7000 + x.i), 'pi' || (7000 + x.i),
+           (d."createdAt")::date, 1000 + x.i, 'USD', true, d."uploadedById", d."dedupeScope",
+           lower(d."fileName" || ' ' || x.company || ' PO-' || (4500000 + x.i / 3) || ' PI-' || (7000 + x.i) || ' ' || replace(x.type, '_', ' ') || ' SO-20261202-' || lpad((x.i % 10000)::text, 4, '0')),
+           d."createdAt", d."createdAt"
+    FROM "Document" d
+    CROSS JOIN LATERAL (SELECT (d."byteSize" - 1000)::int AS i) y
+    CROSS JOIN LATERAL (
+      SELECT y.i AS i,
+        (ARRAY['CUSTOMER_PO','PROFORMA_INVOICE','SALES_INVOICE','PACKING_LIST'])[1 + y.i % 4] AS type,
+        (ARRAY['Quillon','Barrow','Vellamar','Dunmere','Halvorsen','Pellworth','Orchid Bay','Tamarind'])[1 + (y.i / 7) % 8] || ' ' ||
+        (ARRAY['Trading','Network Stores','Components','Technologies','Systems','Peripherals','Distribution','Electronics'])[1 + (y.i / 56) % 8] || ' ' ||
+        (ARRAY['Pte Ltd','Pvt Ltd','LLC','Sdn Bhd'])[1 + (y.i / 5) % 4] AS company
+    ) x`);
+  say(`filings in ${String(Date.now() - started)} ms`);
+  started = Date.now();
+  await db.$executeRawUnsafe(`
+    INSERT INTO "DocumentFilingPart" ("documentId","partNo","partKey")
+    SELECT f."documentId", part, lower(replace(part, '-', ''))
+    FROM "DocumentFiling" f
+    CROSS JOIN LATERAL generate_series(0, 3) AS k
+    CROSS JOIN LATERAL (
+      SELECT (ARRAY['HX','LX','90','CB','VG','QN'])[1 + (abs(hashtext(f."documentId"::text)) + k) % 6] || '-' ||
+             (ARRAY['MK','MS','MN','USB','NB'])[1 + (abs(hashtext(f."documentId"::text)) / 7 + k) % 5] || '-' ||
+             (100 + (abs(hashtext(f."documentId"::text || k::text)) % 900)) || chr(65 + (k * 7) % 26) AS part
+    ) p
+    ON CONFLICT DO NOTHING`);
+  say(`parts in ${String(Date.now() - started)} ms`);
+  await db.$executeRawUnsafe(`ANALYZE "Document"`);
+  await db.$executeRawUnsafe(`ANALYZE "DocumentFiling"`);
+  await db.$executeRawUnsafe(`ANALYZE "DocumentFilingPart"`);
+  say(`mine: ${String(await db.documentFiling.count({ where: { dedupeScope: `user:${ME}` } }))} of ${String(await db.documentFiling.count())}, parts: ${String(await db.documentFilingPart.count())}`);
+}, 1_200_000);
+afterAll(async () => {
+  await t.close();
+});
+
+it("measures", async () => {
+  const cabinet = t.app.get(DocumentCabinetService);
+  const PAGE = { page: 1, pageSize: 25 };
+  const queries: [string, Parameters<typeof cabinet.list>[1]][] = [
+    ["no search, page 1", PAGE],
+    ["no search, page 1000", { page: 1000, pageSize: 25 }],
+    ["a type and a date", { ...PAGE, type: "SALES_INVOICE", documentDateFrom: "2026-12-01", documentDateTo: "2026-12-15" }],
+    ["a company", { ...PAGE, company: "quillon trading pte ltd" }],
+    ["a PO number filter", { ...PAGE, poNo: "PO-4510000" }],
+    ["storedBy", { ...PAGE, storedBy: "SUPPORT" }],
+    ["one PO number", { ...PAGE, search: "4510000" }],
+    ["one company, many rows", { ...PAGE, search: "quillon" }],
+    ["one company, many rows, page 100", { page: 100, pageSize: 25, search: "quillon" }],
+    ["two words, in one piece", { ...PAGE, search: "quillon trading" }],
+    ["two words, one by one", { ...PAGE, search: "quillon invoices" }],
+    ["two letters, a type", { ...PAGE, search: "pi" }],
+    ["two letters, a part", { ...PAGE, search: "hx" }],
+    ["two digits", { ...PAGE, search: "45" }],
+    ["a part number", { ...PAGE, search: "HX-MK-750A" }],
+    ["a part of a part number", { ...PAGE, search: "mk750" }],
+    ["close: a part number", { ...PAGE, search: "HX-MKK-750" }],
+    ["close: a PO number", { ...PAGE, search: "PO-4599999X" }],
+    ["close: a company", { ...PAGE, search: "quilon" }],
+    ["close: a company and a type", { ...PAGE, search: "quilon invoces" }],
+    ["nothing: one word", { ...PAGE, search: "zebra" }],
+    ["nothing: four words", { ...PAGE, search: "zebra crossing road sign" }],
+    ["nothing: ten words", { ...PAGE, search: "zebra crossing road sign over there behind nine tall trees" }],
+  ];
+  for (const [name, query] of queries) {
+    const times: number[] = [];
+    let total = 0;
+    let close = false;
+    for (let n = 0; n < 5; n += 1) {
+      const from = performance.now();
+      const list = await cabinet.list(actor, query);
+      times.push(performance.now() - from);
+      total = list.meta.total;
+      close = list.meta.close;
+    }
+    const sorted = [...times].sort((a, b) => a - b);
+    say(`${name.padEnd(36)} median ${String(Math.round(sorted[2] ?? 0)).padStart(6)} ms, first ${String(Math.round(times[0] ?? 0)).padStart(6)} ms, total ${String(total)}, close ${String(close)}`);
+  }
+  const from = performance.now();
+  const choices = await cabinet.choices(actor);
+  say(`choices ${String(Math.round(performance.now() - from))} ms: ${String(choices.companies.length)} companies, ${String(choices.poNumbers.length)} PO numbers, ${choices.storedBy.join()}`);
+  // The scales the limits stand on, straight from pg_trgm.
+  const pairs: [string, string][] = [
+    ["hxmk750d", "hxmk750b"], ["hxmk750d", "hxmk75"], ["po4500723", "po4500123"], ["4500723", "4500123"], ["7732", "7731"], ["751", "750"], ["qullion", "quillon"], ["4500132", "4500123"], ["88200", "88020"],
+  ];
+  for (const [a, b] of pairs) {
+    const [row] = await prismaOf(t).$queryRaw<{ s: number }[]>`SELECT similarity(${a}, ${b}) AS s`;
+    say(`similarity ${a} ${b} ${String(row?.s)}`);
+  }
+  const labels: [string, string][] = [
+    ["quilon", "scan_0031.pdf quillon trading pte ltd po-4500123 customer po"],
+    ["quilon trading", "scan_0031.pdf quillon trading pte ltd po-4500123 customer po"],
+    ["barow", "december.pdf barrow 100% cables 88020 sales invoice"],
+    ["invoices", "december.pdf barrow 100% cables 88020 sales invoice"],
+    ["kwillon", "scan_0031.pdf quillon trading pte ltd"],
+    ["4500723", "scan_0031.pdf quillon trading pte ltd po-4500123 customer po"],
+    ["po-4500723", "scan_0031.pdf quillon trading pte ltd po-4500123 customer po"],
+    ["7732", "proforma.pdf quillon trading pte ltd po-4500123 pi-7731 proforma invoice"],
+  ];
+  for (const [a, b] of labels) {
+    const [row] = await prismaOf(t).$queryRaw<{ w: number; s: number }[]>`SELECT word_similarity(${a}, ${b}) AS w, strict_word_similarity(${a}, ${b}) AS s`;
+    say(`word ${a} | ${b}: word ${String(row?.w)}, strict ${String(row?.s)}`);
+  }
+  expect(true).toBe(true);
+}, 1_200_000);
