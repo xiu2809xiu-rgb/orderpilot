@@ -64,7 +64,7 @@ export function Notifications() {
   });
   const notices = useAdminNotices(decides, open);
   useEffect(() => {
-    if (!decides) return;
+    if (!decides) return undefined;
     const get = () => {
       prefetch(adminNoticesModule);
     };
@@ -72,6 +72,7 @@ export function Notifications() {
     // again in case it did not arrive.
     if (!open) return whenIdle(get);
     get();
+    return undefined;
   }, [decides, open]);
   const total = reminders.data?.meta.total ?? 0;
   const unread = notices.data?.meta.unread ?? 0;
