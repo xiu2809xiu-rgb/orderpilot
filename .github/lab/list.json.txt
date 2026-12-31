@@ -1,0 +1,784 @@
+[
+ {
+  "id": 1,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 1866,
+  "to": 1896,
+  "put": "!(partner === \"BUSINESS_CENTRAL\")",
+  "line": 50,
+  "what": "choice turned round",
+  "was": "partner === \"BUSINESS_CENTRAL\""
+ },
+ {
+  "id": 2,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 1874,
+  "to": 1877,
+  "put": "!==",
+  "line": 50,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 3,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 2044,
+  "to": 2066,
+  "put": "",
+  "line": 55,
+  "what": "item gone",
+  "was": "\"PROFORMA_INVOICE\", "
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 2066,
+  "to": 2084,
+  "put": "",
+  "line": 56,
+  "what": "item gone",
+  "was": "\"PACKING_LIST\", "
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 2084,
+  "to": 2103,
+  "put": "",
+  "line": 57,
+  "what": "item gone",
+  "was": "\"SALES_INVOICE\", "
+ },
+ {
+  "id": 6,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 2103,
+  "to": 2112,
+  "put": "",
+  "line": 58,
+  "what": "item gone",
+  "was": "\"AWB\", "
+ },
+ {
+  "id": 7,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 2108,
+  "to": 2128,
+  "put": "",
+  "line": 58,
+  "what": "item gone",
+  "was": ", \"BILL_OF_LADING\""
+ },
+ {
+  "id": 8,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 2370,
+  "to": 2373,
+  "put": "!==",
+  "line": 64,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 9,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 2443,
+  "to": 2459,
+  "put": "!(paper && partner)",
+  "line": 66,
+  "what": "choice turned round",
+  "was": "paper && partner"
+ },
+ {
+  "id": 10,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 2449,
+  "to": 2451,
+  "put": "||",
+  "line": 66,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 11,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 2443,
+  "to": 2459,
+  "put": "(paper)",
+  "line": 66,
+  "what": "right half gone",
+  "was": "paper && partner"
+ },
+ {
+  "id": 12,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 2443,
+  "to": 2459,
+  "put": "(partner)",
+  "line": 66,
+  "what": "left half gone",
+  "was": "paper && partner"
+ },
+ {
+  "id": 13,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 2464,
+  "to": 2471,
+  "put": "",
+  "line": 66,
+  "what": "property gone",
+  "was": "paper, "
+ },
+ {
+  "id": 14,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 2469,
+  "to": 2478,
+  "put": "",
+  "line": 66,
+  "what": "property gone",
+  "was": ", partner"
+ },
+ {
+  "id": 15,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 3163,
+  "to": 3180,
+  "put": "!(failed.length > 0)",
+  "line": 84,
+  "what": "choice turned round",
+  "was": "failed.length > 0"
+ },
+ {
+  "id": 16,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 3177,
+  "to": 3178,
+  "put": ">=",
+  "line": 84,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 17,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 3377,
+  "to": 3494,
+  "put": "",
+  "line": 92,
+  "what": "property gone",
+  "was": "partner: about.length > 0 ? (partners.find((partner) => partner !== null) ?? null) : null, "
+ },
+ {
+  "id": 18,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 3488,
+  "to": 3537,
+  "put": "",
+  "line": 95,
+  "what": "property gone",
+  "was": ", tone: differenceTone(failed.map(checkKind))"
+ },
+ {
+  "id": 19,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 3392,
+  "to": 3408,
+  "put": "!(about.length > 0)",
+  "line": 93,
+  "what": "choice turned round",
+  "was": "about.length > 0"
+ },
+ {
+  "id": 20,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 3405,
+  "to": 3406,
+  "put": ">=",
+  "line": 93,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 21,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 3465,
+  "to": 3467,
+  "put": "&&",
+  "line": 94,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 22,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 3455,
+  "to": 3458,
+  "put": "===",
+  "line": 94,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 23,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1238,
+  "to": 1241,
+  "put": "!==",
+  "line": 30,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 24,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1317,
+  "to": 1320,
+  "put": "===",
+  "line": 31,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 25,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1334,
+  "to": 1340,
+  "put": "!(papers)",
+  "line": 32,
+  "what": "condition turned round",
+  "was": "papers"
+ },
+ {
+  "id": 26,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1393,
+  "to": 1451,
+  "put": "",
+  "line": 34,
+  "what": "property gone",
+  "was": "paper: t(`order.status.why.paper.${papers.paper}`), "
+ },
+ {
+  "id": 27,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1443,
+  "to": 1500,
+  "put": "",
+  "line": 34,
+  "what": "property gone",
+  "was": ", partner: t(`documents.partner.${papers.partner}`)"
+ },
+ {
+  "id": 28,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1570,
+  "to": 1573,
+  "put": "!==",
+  "line": 38,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 29,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1599,
+  "to": 1604,
+  "put": "!(other)",
+  "line": 39,
+  "what": "choice turned round",
+  "was": "other"
+ },
+ {
+  "id": 30,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1646,
+  "to": 1668,
+  "put": "",
+  "line": 40,
+  "what": "property gone",
+  "was": "label: other.ruleLabel"
+ },
+ {
+  "id": 31,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx"
+  ],
+  "from": 1503,
+  "to": 1546,
+  "put": "!(outcome === \"pass\" || outcome === \"pending\")",
+  "line": 43,
+  "what": "condition turned round",
+  "was": "outcome === \"pass\" || outcome === \"pending\""
+ },
+ {
+  "id": 32,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx"
+  ],
+  "from": 1522,
+  "to": 1524,
+  "put": "&&",
+  "line": 43,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 33,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx"
+  ],
+  "from": 1503,
+  "to": 1546,
+  "put": "(outcome === \"pass\")",
+  "line": 43,
+  "what": "right half gone",
+  "was": "outcome === \"pass\" || outcome === \"pending\""
+ },
+ {
+  "id": 34,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx"
+  ],
+  "from": 1503,
+  "to": 1546,
+  "put": "(outcome === \"pending\")",
+  "line": 43,
+  "what": "left half gone",
+  "was": "outcome === \"pass\" || outcome === \"pending\""
+ },
+ {
+  "id": 35,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx"
+  ],
+  "from": 1511,
+  "to": 1514,
+  "put": "!==",
+  "line": 43,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 36,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx"
+  ],
+  "from": 1533,
+  "to": 1536,
+  "put": "!==",
+  "line": 43,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 37,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx"
+  ],
+  "from": 1575,
+  "to": 1597,
+  "put": "!(kind === \"destructive\")",
+  "line": 44,
+  "what": "choice turned round",
+  "was": "kind === \"destructive\""
+ },
+ {
+  "id": 38,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx"
+  ],
+  "from": 1580,
+  "to": 1583,
+  "put": "!==",
+  "line": 44,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 39,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx"
+  ],
+  "from": 1804,
+  "to": 1822,
+  "put": "!(outcome === \"pass\")",
+  "line": 49,
+  "what": "choice turned round",
+  "was": "outcome === \"pass\""
+ },
+ {
+  "id": 40,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx"
+  ],
+  "from": 1812,
+  "to": 1815,
+  "put": "!==",
+  "line": 49,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 41,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx"
+  ],
+  "from": 1866,
+  "to": 1871,
+  "put": "",
+  "line": 49,
+  "what": "property gone",
+  "was": "label"
+ },
+ {
+  "id": 42,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1268,
+  "to": 1326,
+  "put": "failed.slice(0, 1).map(papersThatDiffer).find((pair) => pair !== null)",
+  "line": 31,
+  "what": "by hand",
+  "was": "failed.map(papersThatDiffer).find((pair) => pair !== null)"
+ },
+ {
+  "id": 43,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1530,
+  "to": 1588,
+  "put": "failed[0]",
+  "line": 38,
+  "what": "by hand",
+  "was": "failed.find((check) => checkKind(check) === \"destructive\")"
+ },
+ {
+  "id": 44,
+  "file": "apps/web/src/features/directions/screens/order/comparedWith.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/comparedWith.test.ts",
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx"
+  ],
+  "from": 3163,
+  "to": 3230,
+  "put": "(failed.length > 0 ? failed : passed).map(partnerOf)",
+  "line": 84,
+  "what": "by hand",
+  "was": "failed.length > 0 ? failed.map(differsFrom) : passed.map(partnerOf)"
+ },
+ {
+  "id": 45,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx"
+  ],
+  "from": 4967,
+  "to": 4987,
+  "put": "{rule.label}",
+  "line": 134,
+  "what": "by hand",
+  "was": "{ruleWords(t, rule)}"
+ },
+ {
+  "id": 46,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx"
+  ],
+  "from": 1499,
+  "to": 1565,
+  "put": "if (outcome === \"pass\") return undefined;",
+  "line": 43,
+  "what": "by hand",
+  "was": "if (outcome === \"pass\" || outcome === \"pending\") return undefined;"
+ },
+ {
+  "id": 47,
+  "file": "apps/web/src/features/directions/screens/order/DocumentItem.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx"
+  ],
+  "from": 1499,
+  "to": 1565,
+  "put": "if (outcome !== \"fail\") return undefined;",
+  "line": 43,
+  "what": "by hand",
+  "was": "if (outcome === \"pass\" || outcome === \"pending\") return undefined;"
+ },
+ {
+  "id": 48,
+  "file": "apps/web/src/locales/en/directions-orders.json",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx"
+  ],
+  "from": 22174,
+  "to": 22227,
+  "put": "\"overdue\": \"{{label}}: waits for a document\"",
+  "line": 551,
+  "what": "by hand",
+  "was": "\"overdue\": \"{{label}}: waits for an overdue document\""
+ },
+ {
+  "id": 49,
+  "file": "apps/web/src/locales/en/directions-orders.json",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.compared.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx"
+  ],
+  "from": 9171,
+  "to": 9281,
+  "put": "This build has no screen that confirms a stored document.\",\n    \"reviewSample\"",
+  "line": 269,
+  "what": "by hand",
+  "was": "The documents of a sample order were never uploaded, so their fields cannot be confirmed.\", \"reviewSample\""
+ },
+ {
+  "id": 50,
+  "file": "apps/web/src/locales/en/directions-orders.json",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 9768,
+  "to": 9802,
+  "put": "\"PACKING_LIST\": \"The proforma invoice\"",
+  "line": 284,
+  "what": "by hand",
+  "was": "\"PACKING_LIST\": \"The packing list\""
+ }
+]

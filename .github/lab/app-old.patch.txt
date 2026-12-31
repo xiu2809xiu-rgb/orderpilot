@@ -1,0 +1,1917 @@
+diff --git a/apps/api/src/modules/checks/domain/mock-samples.test.ts b/apps/api/src/modules/checks/domain/mock-samples.test.ts
+index e5a4688bb..0ab3df19a 100644
+--- a/apps/api/src/modules/checks/domain/mock-samples.test.ts
++++ b/apps/api/src/modules/checks/domain/mock-samples.test.ts
+@@ -1,11 +1,6 @@
++import { createSyntheticDataset } from "@orderpilot/synthetic-data";
++import { describe, expect, it } from "vitest";
+ import {
+-  createSyntheticDataset,
+-  type SampleOrder,
+-} from "@orderpilot/synthetic-data";
+-import { renderDocument } from "@orderpilot/synthetic-documents";
+-import { beforeAll, describe, expect, it } from "vitest";
+-import {
+-  mockChecks,
+   mockMatches,
+   mockOverdue,
+   mockTimeline,
+@@ -112,112 +107,3 @@ describe("the sample order page", () => {
+     }
+   });
+ });
+-
+-// The check counted what had shipped, which is nothing until the goods leave,
+-// so SO-0041 had "0 packed" on two lines that its packing list prints in full.
+-describe("the packing list check of a sample order (#810)", () => {
+-  /** What a drawn packing list prints: the quantity of each line, and their total. */
+-  interface Printed {
+-    lines: string[];
+-    total: string | undefined;
+-  }
+-
+-  const packed = dataset.orders.filter((order) =>
+-    order.documents.some((document) => document.type === "PACKING_LIST"),
+-  );
+-  const papers = new Map<string, Printed>();
+-
+-  function checkOf(order: SampleOrder) {
+-    const check = mockChecks(
+-      order,
+-      dataset.asOf,
+-      dataset.customers,
+-      dataset.items,
+-    ).find((result) => result.pair?.to.type === "PACKING_LIST");
+-    if (!check) throw new Error(`${order.header.no} has no packing list check`);
+-    return check;
+-  }
+-
+-  function printedOn(order: SampleOrder): Printed {
+-    const printed = papers.get(order.header.no);
+-    if (!printed) throw new Error(`${order.header.no} was not drawn`);
+-    return printed;
+-  }
+-
+-  beforeAll(async () => {
+-    for (const order of packed) {
+-      const { fields } = await renderDocument(
+-        dataset,
+-        order.header.no,
+-        "PACKING_LIST",
+-      );
+-      // The paper prints "1,200" and a result holds "1200".
+-      const texts = (key: string) =>
+-        fields
+-          .filter((field) => field.key === key)
+-          .map((field) => field.text.replaceAll(",", ""));
+-      papers.set(order.header.no, {
+-        lines: texts("lines.quantity"),
+-        total: texts("totalQuantity")[0],
+-      });
+-    }
+-  });
+-
+-  it("gives the quantity that the packing list prints on every line", () => {
+-    expect(packed.length).toBeGreaterThan(40);
+-    for (const order of packed) {
+-      expect(
+-        checkOf(order).lines?.map((line) => line.toQuantity),
+-        order.header.no,
+-      ).toEqual(printedOn(order).lines);
+-    }
+-  });
+-
+-  it("gives the total that the packing list prints, beside the PO's own", () => {
+-    for (const order of packed) {
+-      const { expected, actual, evidence } = checkOf(order);
+-      const ordered = order.lines.reduce(
+-        (sum, line) => sum + Number(line.quantity),
+-        0,
+-      );
+-      const { total } = printedOn(order);
+-      expect([expected, actual], order.header.no).toEqual([
+-        String(ordered),
+-        total,
+-      ]);
+-      expect(
+-        evidence.map(({ documentType, value }) => [documentType, value]),
+-        order.header.no,
+-      ).toEqual([
+-        ["CUSTOMER_PO", String(ordered)],
+-        ["PACKING_LIST", total],
+-      ]);
+-    }
+-  });
+-
+-  it("finds a difference on each line where the paper prints another quantity than the PO, and on no other", () => {
+-    const found = packed.flatMap((order) => {
+-      const { outcome, mismatches = [] } = checkOf(order);
+-      const differing = order.lines.flatMap((line, index) => {
+-        const printed = printedOn(order).lines[index];
+-        return printed === line.quantity
+-          ? []
+-          : [`${line.no}: ${line.quantity} to ${String(printed)}`];
+-      });
+-      expect(
+-        mismatches.map(
+-          (mismatch) =>
+-            `${mismatch.note.split(" ")[0] ?? ""}: ${mismatch.fromValue} to ${mismatch.toValue}`,
+-        ),
+-        order.header.no,
+-      ).toEqual(differing);
+-      expect(outcome, order.header.no).toBe(
+-        differing.length > 0 ? "fail" : "pass",
+-      );
+-      return differing.map((line) => `${order.header.no} ${line}`);
+-    });
+-    // One planted line on each of the six orders held by their packing list.
+-    expect(found).toHaveLength(6);
+-    expect(found).toContain("SO-0041 I-0217: 120 to 108");
+-  });
+-});
+diff --git a/apps/api/src/modules/checks/domain/mock-samples.ts b/apps/api/src/modules/checks/domain/mock-samples.ts
+index fb70ee536..593087bd3 100644
+--- a/apps/api/src/modules/checks/domain/mock-samples.ts
++++ b/apps/api/src/modules/checks/domain/mock-samples.ts
+@@ -268,7 +268,7 @@ function comparePlLines(
+     .filter((line) => line.type === "Item")
+     .map((line) => {
+       const packed =
+-        line.no === mismatch?.itemNo ? mismatch.packed : line.quantity;
++        line.no === mismatch?.itemNo ? mismatch.packed : line.quantityShipped;
+       const matched = Number(packed) === Number(line.quantity);
+       return {
+         fromItemNo: line.no,
+@@ -285,12 +285,6 @@ function comparePlLines(
+     });
+ }
+ 
+-/** The total a packing list prints: what was packed, over every line of it. */
+-function totalPacked(lines: readonly CheckLineResult[]): string {
+-  const total = lines.reduce((sum, line) => sum + Number(line.toQuantity), 0);
+-  return plainQuantity(String(total));
+-}
+-
+ /**
+  * Every unmatched line of a document cross-check's table, named the way the
+  * title's mismatch line names one: the two sides' own value, whichever field
+@@ -783,8 +777,7 @@ export function mockChecks(
+       order.scenario.kind === "packing-list-mismatch" ? order.scenario : null;
+     const lines = comparePlLines(order, mismatch);
+     const failed = lines.some((line) => !line.matched);
+-    const { ordered } = lineTotals(order);
+-    const packed = totalPacked(lines);
++    const { ordered, shipped } = lineTotals(order);
+     const poPlPair = { from: poRef, to: docRef("PACKING_LIST", plDoc.number) };
+     const poPlMismatches = failed
+       ? mismatchesFromLines(lines, poPlPair.from, poPlPair.to)
+@@ -807,7 +800,7 @@ export function mockChecks(
+       mismatches: poPlMismatches,
+       lines,
+       expected: ordered,
+-      actual: packed,
++      actual: mismatch ? plainQuantity(mismatch.packed) : shipped,
+       tolerance: MOCK_TOLERANCE,
+       evidence: [
+         {
+@@ -820,7 +813,7 @@ export function mockChecks(
+           documentId: plDoc.id,
+           documentType: "PACKING_LIST",
+           location: "lines: total quantity",
+-          value: packed,
++          value: shipped,
+         },
+       ],
+       checkedAt,
+diff --git a/apps/web/src/features/directions/screens/home/HomeNextAct.test.tsx b/apps/web/src/features/directions/screens/home/HomeNextAct.test.tsx
+index 786a64763..49c315dfc 100644
+--- a/apps/web/src/features/directions/screens/home/HomeNextAct.test.tsx
++++ b/apps/web/src/features/directions/screens/home/HomeNextAct.test.tsx
+@@ -248,7 +248,7 @@ describe("the task that confirms the fields read from a PO", () => {
+     orderNo: "SO-0102",
+   });
+ 
+-  // Only sample orders have this task, and their documents were never uploaded, so the button promises no review.
++  // No screen confirms a stored document's fields, so the button promises no review.
+   it("only opens the order, and offers no review of the steps page", async () => {
+     serveHome({ tasks: [review] });
+     renderHome("SUPPORT");
+diff --git a/apps/web/src/features/directions/screens/home/TaskButton.tsx b/apps/web/src/features/directions/screens/home/TaskButton.tsx
+index 0b4bfc3b2..ee5b95523 100644
+--- a/apps/web/src/features/directions/screens/home/TaskButton.tsx
++++ b/apps/web/src/features/directions/screens/home/TaskButton.tsx
+@@ -15,9 +15,9 @@ import { canComplete } from "./useCompleteTask";
+  * is never approved from here, and a payment is never confirmed from here: the
+  * button opens the form that asks for the amount, the bank reference and the
+  * date. A stock check opens the order's steps page, where the product manager
+- * answers it. The task that confirms the fields read from a PO is on sample
+- * orders alone, whose documents were never uploaded, so that button only opens
+- * the order and says nothing of a review. It carries the task's id and order as data attributes, which the
++ * answers it. The fields read from a PO have no screen of their own for a
++ * stored document, so that button only opens the order and says nothing of a
++ * review. It carries the task's id and order as data attributes, which the
+  * focus and the tests find it by.
+  */
+ export function TaskButton({
+diff --git a/apps/web/src/features/directions/screens/order/DocumentItem.tsx b/apps/web/src/features/directions/screens/order/DocumentItem.tsx
+index d6dc43145..d1a4c5807 100644
+--- a/apps/web/src/features/directions/screens/order/DocumentItem.tsx
++++ b/apps/web/src/features/directions/screens/order/DocumentItem.tsx
+@@ -1,5 +1,4 @@
+ import type { OrderFlowDocument } from "@orderpilot/shared";
+-import type { TFunction } from "i18next";
+ import {
+   CircleCheck,
+   CircleDashed,
+@@ -13,10 +12,9 @@ import { Badge } from "@/components/kit/Badge";
+ import { FileType } from "@/components/kit/FileType";
+ import { StatusChip, type StatusKind } from "@/components/kit/StatusChip";
+ import { formatDate, formatDay } from "../../../workflows/format";
+-import type { MatchState } from "./comparedWith";
+ import { demoFileFor, printsPrices } from "./demoFiles";
+ import { DocumentFile } from "./DocumentFile";
+-import { hasCome, type OrderDocumentRow } from "./documentsModel";
++import { type MatchState, type OrderDocumentRow } from "./documentsModel";
+ 
+ const CHIP: Record<MatchState, { kind: StatusKind; icon: LucideIcon }> = {
+   differs: { kind: "destructive", icon: TriangleAlert },
+@@ -33,42 +31,10 @@ const FLOW_CHIP: Record<
+   expected: { kind: "info", icon: Clock },
+ };
+ 
+-type Rule = OrderDocumentRow["rules"][number];
+-
+-/**
+- * The colour of a rule line, in its check's own kind. One that passed has none,
+- * nor has one that waits for a document still in time: nobody has to look at it.
+- */
+-function ruleTone({ outcome, kind }: Rule) {
+-  if (outcome === "pass" || outcome === "pending") return undefined;
+-  return kind === "destructive" ? "destructive" : "warning";
+-}
+-
+-/** A rule line in words. One that did not pass says so, because its colour alone would not. */
+-function ruleWords(t: TFunction, { outcome, label }: Rule): string {
+-  return outcome === "pass" ? label : t(`documents.rule.${outcome}`, { label });
+-}
+-
+-/** Where the document stands, naming what it was compared with when the results do. */
+-function stateWords(
+-  t: TFunction,
+-  { state, partner }: Pick<OrderDocumentRow, "state" | "partner">,
+-): string {
+-  if (state === "unchecked") return t("documents.state.unchecked");
+-  return partner === null
+-    ? t(`documents.anyCheck.${state}`)
+-    : t(`documents.state.${state}`, {
+-        partner: t(`documents.partner.${partner}`),
+-      });
+-}
+-
+-/** How many of the checks that read it passed, found a difference, or still wait. */
+-function checkedWords(t: TFunction, document: OrderDocumentRow): string {
+-  const { rules, passed, failed, waiting } = document;
+-  if (rules.length === 0) return t("documents.noChecks");
+-  return waiting === 0
+-    ? t("documents.checked", { passed, failed })
+-    : t("documents.checkedWaiting", { passed, failed, count: waiting });
++/** The colour of a rule line: only a check that did not pass is coloured, in its own kind. */
++function ruleTone(rule: OrderDocumentRow["rules"][number]) {
++  if (rule.outcome === "pass") return undefined;
++  return rule.kind === "destructive" ? "destructive" : "warning";
+ }
+ 
+ /**
+@@ -96,6 +62,7 @@ export function DocumentItem({
+     : t(`documents.type.${type}`);
+   const number = flow ? flow.number : null;
+   const shown = number ?? (type === "CUSTOMER_PO" ? externalDocumentNo : null);
++  const checkKey = type === "CUSTOMER_PO" ? "poState" : "state";
+   const { icon } = CHIP[document.state];
+   // A difference that is only a warning is amber here as on the Checks tab.
+   const kind =
+@@ -118,11 +85,16 @@ export function DocumentItem({
+           </p>
+         ) : null}
+         {/* A paper that has not come cannot have been read by a check. */}
+-        {hasCome(document) ? (
++        {pending || flow?.status === "expected" ? null : (
+           <p className="fs-14 text-muted-foreground">
+-            {checkedWords(t, document)}
++            {document.rules.length === 0
++              ? t("documents.noChecks")
++              : t("documents.checked", {
++                  passed: document.passed,
++                  failed: document.failed,
++                })}
+           </p>
+-        ) : null}
++        )}
+         {document.rules.length > 0 ? (
+           <ul className="od-doc-rules fs-14">
+             {document.rules.map((rule) => (
+@@ -131,7 +103,7 @@ export function DocumentItem({
+                 data-outcome={rule.outcome}
+                 data-tone={ruleTone(rule)}
+               >
+-                {ruleWords(t, rule)}
++                {rule.label}
+               </li>
+             ))}
+           </ul>
+@@ -163,16 +135,18 @@ export function DocumentItem({
+         {/* The workflow's own chip says where the document stands; a second "Not checked yet" beside it, for a document no check has read, adds nothing. */}
+         {pending || (flow && document.rules.length === 0) ? null : (
+           <StatusChip kind={kind} icon={icon}>
+-            {stateWords(t, document)}
++            {document.state === "unchecked"
++              ? t("documents.state.unchecked")
++              : t(`documents.${checkKey}.${document.state}`)}
+           </StatusChip>
+         )}
+-        {hasCome(document) ? (
++        {pending || flow?.status === "expected" ? null : (
+           <DocumentFile
+             href={demoFileFor(orderNo, type)}
+             name={shown ? `${label} ${shown}` : label}
+             withheldReason={printsPrices(type) ? priceMask : null}
+           />
+-        ) : null}
++        )}
+       </div>
+     </li>
+   );
+diff --git a/apps/web/src/features/directions/screens/order/DocumentsTab.tsx b/apps/web/src/features/directions/screens/order/DocumentsTab.tsx
+index 377651f66..596408b9b 100644
+--- a/apps/web/src/features/directions/screens/order/DocumentsTab.tsx
++++ b/apps/web/src/features/directions/screens/order/DocumentsTab.tsx
+@@ -22,11 +22,11 @@ import { useSourceRow } from "./useSourceRow";
+  * order has not got yet. The customer's PO always leads. When the
+  * tracker says a document of the order waits for a person to confirm it, an
+  * alert says so above the list; it names the document only when the workflow's
+- * list does. It does not lead to a review: only the sample orders have such a
+- * document, and theirs were never uploaded, so there is no stored file whose
+- * fields a person could confirm. A demo session is shown the labelled review on
+- * a sample instead. An order made from a confirmed PO lists that PO first, in
+- * place of the line that says no file is stored.
++ * list does. It does not lead to a review, because no screen confirms a stored
++ * document's fields yet: the order's steps page has no control for it. A demo
++ * session is shown the labelled review on a sample instead. An order made
++ * from a confirmed PO lists that PO first, in place of the line that says no
++ * file is stored.
+  */
+ export function DocumentsTab({
+   documents,
+diff --git a/apps/web/src/features/directions/screens/order/OrderAction.tsx b/apps/web/src/features/directions/screens/order/OrderAction.tsx
+index ab942aee9..1018dfd4d 100644
+--- a/apps/web/src/features/directions/screens/order/OrderAction.tsx
++++ b/apps/web/src/features/directions/screens/order/OrderAction.tsx
+@@ -21,9 +21,8 @@ import { ReviewNotice } from "./ReviewNotice";
+  * page, so its button says Review and opens the SPR. A payment is entered on
+  * the order's steps page, where the form asks for the amount, the bank
+  * reference and the date, so its button opens that page. The task that confirms
+- * the fields is on sample orders alone, whose documents were never uploaded, so
+- * a notice says that in its place, with the task's due time beside it. When a
+- * person who holds tasks has
++ * the fields has no screen for a stored document, so a notice stands in its
++ * place, with the task's due time beside it. When a person who holds tasks has
+  * none on this order, there is no button, and a line says so. While it is not
+  * known whether there is one, nothing is said.
+  */
+diff --git a/apps/web/src/features/directions/screens/order/OrderPage.action.test.tsx b/apps/web/src/features/directions/screens/order/OrderPage.action.test.tsx
+index 1de5e260e..e054e6cd8 100644
+--- a/apps/web/src/features/directions/screens/order/OrderPage.action.test.tsx
++++ b/apps/web/src/features/directions/screens/order/OrderPage.action.test.tsx
+@@ -56,12 +56,12 @@ function hrefs(): string[] {
+ describe("the task that confirms the fields read from a PO", () => {
+   const review = { tasks: [taskOn(ORDER, "REVIEW_FIELDS")] };
+ 
+-  it("says why its fields cannot be confirmed, and offers no Review of the steps page", async () => {
++  it("says no screen confirms a stored document, and offers no Review of the steps page", async () => {
+     stubApi(review);
+     open();
+     expect(
+       await screen.findByText(
+-        "A document of this order waits for a person to confirm its fields. The documents of a sample order were never uploaded, so their fields cannot be confirmed.",
++        "A document of this order waits for a person to confirm its fields. This build has no screen that confirms a stored document.",
+       ),
+     ).toBeVisible();
+     expect(screen.queryByRole("link", { name: "Review" })).toBeNull();
+@@ -74,7 +74,7 @@ describe("the task that confirms the fields read from a PO", () => {
+     const task = taskOn(ORDER, "REVIEW_FIELDS");
+     stubApi({ tasks: [task] });
+     const { container } = open();
+-    await screen.findByText(/a sample order were never uploaded/);
++    await screen.findByText(/This build has no screen that confirms/);
+     expect(screen.getByText("Your task")).toBeVisible();
+     const due = container.querySelector("time");
+     expect(due?.getAttribute("dateTime")).toBe(
+@@ -100,13 +100,13 @@ describe("the task that confirms the fields read from a PO", () => {
+     });
+     stubApi(review);
+     open();
+-    await screen.findByText(/a sample order were never uploaded/);
++    await screen.findByText(/This build has no screen that confirms/);
+     expect(
+       screen.queryByRole("link", { name: "See the review on a sample" }),
+     ).toBeNull();
+   });
+ 
+-  it("gives the same reason on the Documents tab, and does not send the person to the steps page for it", async () => {
++  it("says the same on the Documents tab, and does not send the person to the steps page for it", async () => {
+     stubApi({ ...review, toConfirm: [ORDER] });
+     open("?tab=documents");
+     const banner = (
+@@ -116,7 +116,7 @@ describe("the task that confirms the fields read from a PO", () => {
+     ).closest("[role='alert'], [data-slot='alert']");
+     if (!(banner instanceof HTMLElement)) throw new Error("No banner");
+     expect(
+-      within(banner).getByText(/a sample order were never uploaded/),
++      within(banner).getByText(/This build has no screen that confirms/),
+     ).toBeVisible();
+     expect(hrefs()).not.toContain(STEPS);
+     expect(screen.queryByRole("link", { name: /steps/i })).toBeNull();
+diff --git a/apps/web/src/features/directions/screens/order/OrderPage.compared.test.tsx b/apps/web/src/features/directions/screens/order/OrderPage.compared.test.tsx
+deleted file mode 100644
+index c11f721da..000000000
+--- a/apps/web/src/features/directions/screens/order/OrderPage.compared.test.tsx
++++ /dev/null
+@@ -1,325 +0,0 @@
+-import type { CheckResult, DocumentType } from "@orderpilot/shared";
+-import { screen, within } from "@testing-library/react";
+-import {
+-  afterEach,
+-  beforeAll,
+-  beforeEach,
+-  describe,
+-  expect,
+-  it,
+-  vi,
+-} from "vitest";
+-import { useSessionStore } from "@/stores/session";
+-import { axeViolations } from "@/test/axe";
+-import { sessionFor } from "@/test/fixtures";
+-import { loadNamespaces, SPECS, stubApi } from "../orders/ordersTestKit";
+-import { OrderPage } from "./OrderPage";
+-import {
+-  flowOf,
+-  renderWithToasts,
+-  stubFlow,
+-  stubTimeline,
+-} from "./orderPageTestKit";
+-
+-const [ORDER] = SPECS.map((spec) => spec.orderNo);
+-if (!ORDER) throw new Error("no spec");
+-
+-type Side = DocumentType | "BUSINESS_CENTRAL";
+-
+-const NAMES: Partial<Record<Side, string>> = {
+-  CUSTOMER_PO: "Customer PO",
+-  PROFORMA_INVOICE: "Proforma Invoice",
+-  PACKING_LIST: "Packing List",
+-  SALES_INVOICE: "Sales Invoice",
+-  BILL_OF_LADING: "Bill of Lading",
+-  BUSINESS_CENTRAL: "Business Central",
+-};
+-
+-/**
+- * A result as the tracker sends it for a sample order. It cites the documents
+- * it read: both when it compared them, only the first while the second has not
+- * come, and the PO for a check against Business Central.
+- */
+-function result(
+-  [from, to]: [Side, Side],
+-  outcome: CheckResult["outcome"],
+-  chipKind?: CheckResult["chipKind"],
+-): CheckResult {
+-  const side = (type: Side) => ({
+-    type,
+-    label: NAMES[type] ?? type,
+-    shortLabel: NAMES[type] ?? type,
+-    number: null,
+-  });
+-  const read: DocumentType[] =
+-    from === "BUSINESS_CENTRAL" || to === "BUSINESS_CENTRAL"
+-      ? ["CUSTOMER_PO"]
+-      : outcome === "pending" || outcome === "overdue"
+-        ? [from]
+-        : [from, to];
+-  return {
+-    id: `${from}-${to}`,
+-    ruleId: "mock.doc",
+-    ruleLabel: `${NAMES[from] ?? from} against ${NAMES[to] ?? to} (sample result)`,
+-    orderNo: ORDER ?? "",
+-    outcome,
+-    chipKind,
+-    pair: { from: side(from), to: side(to) },
+-    expected: "1",
+-    actual: "1",
+-    tolerance: { label: "Exact", value: "0" },
+-    evidence: read.map((documentType) => ({
+-      documentId: `doc-${documentType}`,
+-      documentType,
+-      location: "header: total",
+-      value: "1",
+-    })),
+-    checkedAt: "2026-12-10T09:00:00.000Z",
+-  };
+-}
+-
+-/** The papers of a shipped order whose bill of lading is late and whose invoice has not come, as SO-0024 is. */
+-const WAITING = [
+-  result(["BUSINESS_CENTRAL", "BUSINESS_CENTRAL"], "fail", "warning"),
+-  result(["CUSTOMER_PO", "PROFORMA_INVOICE"], "pass", "success"),
+-  result(["CUSTOMER_PO", "PACKING_LIST"], "pass", "success"),
+-  result(["PROFORMA_INVOICE", "SALES_INVOICE"], "pending", "warning"),
+-  result(["PACKING_LIST", "BILL_OF_LADING"], "overdue", "destructive"),
+-];
+-
+-/** An order with every paper in. */
+-const COMPLETE = [
+-  result(["BUSINESS_CENTRAL", "BUSINESS_CENTRAL"], "pass"),
+-  result(["CUSTOMER_PO", "PROFORMA_INVOICE"], "pass"),
+-  result(["CUSTOMER_PO", "PACKING_LIST"], "fail", "warning"),
+-  result(["PROFORMA_INVOICE", "SALES_INVOICE"], "pass"),
+-  result(["PACKING_LIST", "BILL_OF_LADING"], "pass"),
+-];
+-
+-const paper = (
+-  type: DocumentType,
+-  status: "confirmed" | "to-confirm" | "expected" = "confirmed",
+-) => ({
+-  id: `flow-${type}`,
+-  type,
+-  number: status === "expected" ? null : `NO-${type}`,
+-  status,
+-  receivedAt: status === "expected" ? null : "2026-12-02T01:00:00.000Z",
+-  dueDate: status === "expected" ? "2026-12-08" : null,
+-});
+-
+-/** The Documents tab of the order with these results, once its rows are drawn. */
+-async function documentsWith(
+-  checks: readonly CheckResult[],
+-  options: { documents?: unknown[]; toConfirm?: boolean } = {},
+-) {
+-  stubApi({ toConfirm: options.toConfirm ? [ORDER ?? ""] : [] });
+-  // The kit types a check's document as a plain string; the page reads the shared type.
+-  stubTimeline((timeline) => ({ ...timeline, checks: [...checks] }));
+-  stubFlow(() => flowOf(ORDER ?? "", { documents: options.documents ?? [] }));
+-  const view = renderWithToasts(
+-    <OrderPage orderNo={ORDER ?? ""} />,
+-    `/orders/${ORDER ?? ""}?tab=documents`,
+-  );
+-  const panel = await screen.findByRole("tabpanel", { name: /^Documents/ });
+-  await within(panel).findByText("Customer PO");
+-  const row = (label: string) => {
+-    const item = within(panel).getByText(label).closest("li");
+-    if (!item) throw new Error(`no row for ${label}`);
+-    return within(item);
+-  };
+-  return { view, panel: within(panel), row };
+-}
+-
+-const checksTab = () => screen.getByRole("tab", { name: /^Checks/ });
+-const countOf = (tab: HTMLElement) =>
+-  tab.querySelector<HTMLElement>(".od-view-count");
+-
+-beforeAll(loadNamespaces);
+-beforeEach(() => {
+-  useSessionStore.setState({
+-    status: "active",
+-    session: sessionFor("SUPPORT"),
+-  });
+-});
+-afterEach(() => {
+-  vi.unstubAllGlobals();
+-  useSessionStore.setState({ status: "booting", session: null });
+-});
+-
+-describe("a document whose next check still waits (#810)", () => {
+-  it("does not say that it differs, and says that one check waits", async () => {
+-    const { panel, row } = await documentsWith(WAITING);
+-    for (const label of ["Proforma invoice", "Packing list"]) {
+-      expect(row(label).getByText("Matches the PO")).toBeVisible();
+-      expect(
+-        row(label).getByText(
+-          "Checks: 1 passed, 0 found a difference, 1 waits for another document.",
+-        ),
+-      ).toBeVisible();
+-    }
+-    expect(panel.queryByText(/^Differs from the PO$/)).toBeNull();
+-    // The PO was read by the check that found a difference, and none of its own waits.
+-    expect(
+-      row("Customer PO").getByText("Checks: 2 passed, 1 found a difference."),
+-    ).toBeVisible();
+-  });
+-
+-  it("counts several that wait", async () => {
+-    const { row } = await documentsWith([
+-      result(["CUSTOMER_PO", "PACKING_LIST"], "pass"),
+-      result(["PACKING_LIST", "AWB"], "pending"),
+-      result(["PACKING_LIST", "BILL_OF_LADING"], "overdue"),
+-    ]);
+-    expect(
+-      row("Packing list").getByText(
+-        "Checks: 1 passed, 0 found a difference, 2 wait for another document.",
+-      ),
+-    ).toBeVisible();
+-  });
+-});
+-
+-describe("the chip of a document (#810)", () => {
+-  it("names what the document was compared with", async () => {
+-    const { row } = await documentsWith(COMPLETE);
+-    const chips = [
+-      ["Customer PO", "Matches Business Central"],
+-      ["Proforma invoice", "Matches the PO"],
+-      ["Packing list", "Differs from the PO"],
+-      ["Sales invoice", "Matches the proforma invoice"],
+-      ["Bill of lading", "Matches the packing list"],
+-    ] as const;
+-    for (const [label, words] of chips) {
+-      expect(row(label).getByText(words), label).toBeVisible();
+-    }
+-  });
+-
+-  it("does not say that the PO differs from Business Central, because only the stock may be short", async () => {
+-    const { panel, row } = await documentsWith(WAITING);
+-    expect(
+-      row("Customer PO").getByText("A check found a difference"),
+-    ).toBeVisible();
+-    expect(panel.queryByText(/^Differs from/)).toBeNull();
+-  });
+-
+-  it("claims no more than that nothing was found when a result does not name its sides", async () => {
+-    const { row } = await documentsWith([
+-      {
+-        ...result(["CUSTOMER_PO", "PACKING_LIST"], "pass"),
+-        pair: undefined,
+-      },
+-      result(["PACKING_LIST", "BILL_OF_LADING"], "pending"),
+-    ]);
+-    const packing = row("Packing list");
+-    expect(packing.getByText("No check found a difference")).toBeVisible();
+-    expect(
+-      packing.getByText(
+-        "Checks: 1 passed, 0 found a difference, 1 waits for another document.",
+-      ),
+-    ).toBeVisible();
+-  });
+-});
+-
+-describe("the checks under a document (#810)", () => {
+-  const LABEL = "(sample result)";
+-  const tones = (lines: HTMLElement[]) =>
+-    lines.map((line) => [line.textContent, line.getAttribute("data-tone")]);
+-
+-  it("say in words what their colour says, and nothing when they passed", async () => {
+-    const { row } = await documentsWith(WAITING);
+-    const rules = (label: string) => tones(row(label).getAllByRole("listitem"));
+-    expect(rules("Packing list")).toEqual([
+-      [
+-        `Packing List against Bill of Lading ${LABEL}: waits for an overdue document`,
+-        "destructive",
+-      ],
+-      [`Customer PO against Packing List ${LABEL}`, null],
+-    ]);
+-    // One that waits for a document still in time has no colour: nobody has to look at it.
+-    expect(rules("Proforma invoice")).toEqual([
+-      [
+-        `Proforma Invoice against Sales Invoice ${LABEL}: waits for a document`,
+-        null,
+-      ],
+-      [`Customer PO against Proforma Invoice ${LABEL}`, null],
+-    ]);
+-    expect(rules("Customer PO")[0]).toEqual([
+-      `Business Central against Business Central ${LABEL}: found a difference`,
+-      "warning",
+-    ]);
+-  });
+-});
+-
+-describe("the count beside Checks (#810)", () => {
+-  it("has no colour while its checks only wait, and says how many do", async () => {
+-    await documentsWith([
+-      result(["CUSTOMER_PO", "PROFORMA_INVOICE"], "pass", "success"),
+-      result(["PROFORMA_INVOICE", "SALES_INVOICE"], "pending", "warning"),
+-    ]);
+-    expect(checksTab()).toHaveAccessibleDescription(
+-      "2 checks, none found a difference, 1 waits for a document",
+-    );
+-    expect(countOf(checksTab())).not.toHaveAttribute("data-alert");
+-  });
+-
+-  it("takes the colour of a check whose document is overdue, and says why", async () => {
+-    await documentsWith([
+-      result(["CUSTOMER_PO", "PACKING_LIST"], "pass", "success"),
+-      result(["PACKING_LIST", "BILL_OF_LADING"], "overdue", "destructive"),
+-    ]);
+-    const words =
+-      "2 checks, none found a difference, 1 waits for an overdue document";
+-    expect(checksTab()).toHaveAccessibleDescription(words);
+-    expect(countOf(checksTab())).toHaveAttribute("title", words);
+-    expect(countOf(checksTab())).toHaveAttribute("data-alert", "destructive");
+-  });
+-
+-  it("tells a difference, a wait and an overdue document apart", async () => {
+-    await documentsWith(WAITING);
+-    expect(checksTab()).toHaveAccessibleName(/^Checks\s*5$/);
+-    expect(checksTab()).toHaveAccessibleDescription(
+-      "5 checks, 1 found a difference, 1 waits for a document, 1 waits for an overdue document",
+-    );
+-  });
+-});
+-
+-describe("the count beside Documents (#810)", () => {
+-  it("leaves out a document that is expected by a day", async () => {
+-    const { panel } = await documentsWith(WAITING, {
+-      documents: [
+-        paper("CUSTOMER_PO"),
+-        paper("PROFORMA_INVOICE"),
+-        paper("PACKING_LIST"),
+-        paper("BILL_OF_LADING", "expected"),
+-      ],
+-    });
+-    // The workflow answers after the tracker: wait for its day.
+-    expect(await panel.findByText("Expected by 8 Dec 2026")).toBeVisible();
+-    expect(screen.getByRole("tab", { name: /^Documents\s*3$/ })).toBeVisible();
+-  });
+-});
+-
+-describe("a document of a sample order that waits for a person (#810)", () => {
+-  it("says why its fields cannot be confirmed, in true words", async () => {
+-    const { view, panel } = await documentsWith(COMPLETE, {
+-      toConfirm: true,
+-      documents: [paper("CUSTOMER_PO"), paper("PACKING_LIST", "to-confirm")],
+-    });
+-    expect(
+-      await panel.findByText(
+-        "The documents of a sample order were never uploaded, so their fields cannot be confirmed. The one that waits is marked To confirm in the list below.",
+-      ),
+-    ).toBeVisible();
+-    expect(panel.queryByText(/This build/)).toBeNull();
+-    expect(await axeViolations(view.container)).toEqual([]);
+-  });
+-
+-  it("gives the same reason when the list cannot say which one waits", async () => {
+-    const { panel } = await documentsWith(COMPLETE, { toConfirm: true });
+-    expect(
+-      await panel.findByText(
+-        "The documents of a sample order were never uploaded, so their fields cannot be confirmed. The tracker does not say which one waits.",
+-      ),
+-    ).toBeVisible();
+-  });
+-});
+diff --git a/apps/web/src/features/directions/screens/order/OrderPage.status.test.tsx b/apps/web/src/features/directions/screens/order/OrderPage.status.test.tsx
+index b57992744..de30a04d8 100644
+--- a/apps/web/src/features/directions/screens/order/OrderPage.status.test.tsx
++++ b/apps/web/src/features/directions/screens/order/OrderPage.status.test.tsx
+@@ -106,34 +106,13 @@ describe("the status card", () => {
+         },
+       ],
+     });
+-    // As the tracker sends them: the item catalogue comes first and is only a warning.
+-    const side = (type: string) => ({
+-      type,
+-      label: type,
+-      shortLabel: type,
+-      number: null,
+-    });
++    // The tracker's real rule id for the packing list quantity.
+     stubTimeline((timeline) => ({
+       ...timeline,
+-      checks: timeline.checks.flatMap((check) =>
++      checks: timeline.checks.map((check) =>
+         check.outcome === "fail"
+-          ? [
+-              {
+-                ...check,
+-                id: "catalogue",
+-                chipKind: "warning",
+-                pair: {
+-                  from: side("BUSINESS_CENTRAL"),
+-                  to: side("BUSINESS_CENTRAL"),
+-                },
+-              },
+-              {
+-                ...check,
+-                chipKind: "warning",
+-                pair: { from: side("CUSTOMER_PO"), to: side("PACKING_LIST") },
+-              },
+-            ]
+-          : [check],
++          ? { ...check, ruleId: "mock.sample-quantity" }
++          : check,
+       ),
+     }));
+     open("SO-0041");
+@@ -431,17 +410,13 @@ describe("the Documents tab", () => {
+     expect(within(awb).queryByText("No file to open here")).toBeNull();
+   });
+ 
+-  // The kit's results name no pair. OrderPage.compared.test.tsx has the ones that do.
+-  it("names nothing a document was compared with when its result does not say", async () => {
++  it("says a document matches the PO in plain words", async () => {
+     stubApi();
+     stubFlow(() => flowOf("SO-0001"));
+     open("SO-0001", "?tab=documents");
+     const packing = (await screen.findByText("Packing list")).closest("li");
+     if (!packing) throw new Error("no row");
+-    expect(
+-      within(packing).getByText("A check found a difference"),
+-    ).toBeVisible();
+-    expect(screen.queryByText(/^Differs from/)).toBeNull();
++    expect(within(packing).getByText("Differs from the PO")).toBeVisible();
+   });
+ });
+ 
+diff --git a/apps/web/src/features/directions/screens/order/OrderTabs.tsx b/apps/web/src/features/directions/screens/order/OrderTabs.tsx
+index 09ee2c157..6c432c2ba 100644
+--- a/apps/web/src/features/directions/screens/order/OrderTabs.tsx
++++ b/apps/web/src/features/directions/screens/order/OrderTabs.tsx
+@@ -10,7 +10,7 @@ import { useSessionStore } from "@/stores/session";
+ import { ActivityTab } from "./ActivityTab";
+ import { ChecksTab } from "./ChecksTab";
+ import { DocumentsTab } from "./DocumentsTab";
+-import { documentsOf, hasCome, withFlow, withPending } from "./documentsModel";
++import { documentsOf, withFlow, withPending } from "./documentsModel";
+ import { LinesTab } from "./LinesTab";
+ import { MessagesPanel } from "./MessagesPanel";
+ import { isTab, tabsFor, type Tab } from "./orderTabList";
+@@ -25,10 +25,10 @@ import { VersionsTab } from "./versions/VersionsTab";
+  * tab is in the address (`tab=checks`), so a link opens the order on it. The
+  * count beside a name is what its panel lists: lines, the documents the order
+  * has (not the ones still to come), every check, and events. The Checks count
+- * turns amber or red when one of them found a difference, or waits for a
+- * document that is overdue. Messages and Versions have no count: it would need
+- * the list fetched before the tab is opened. The open Documents tab has the
+- * audit pack beside it: the papers in one file, of an order that was placed.
++ * turns amber or red when one of them found a difference. Messages and Versions
++ * have no count: it would need the list fetched before the tab is opened. The
++ * open Documents tab has the audit pack beside it: the papers in one file, of
++ * an order that was placed.
+  */
+ export function OrderTabs({
+   orderNo,
+@@ -82,7 +82,7 @@ export function OrderTabs({
+   }, [tab]);
+   const counts: Partial<Record<Tab, number>> = {
+     lines: detail?.lines.length ?? 0,
+-    documents: documents.filter(hasCome).length,
++    documents: documents.filter((row) => !row.pending).length,
+     activity: timeline.steps.length,
+   };
+   return (
+diff --git a/apps/web/src/features/directions/screens/order/ReviewNotice.tsx b/apps/web/src/features/directions/screens/order/ReviewNotice.tsx
+index 4ef843872..0ffcc7e3a 100644
+--- a/apps/web/src/features/directions/screens/order/ReviewNotice.tsx
++++ b/apps/web/src/features/directions/screens/order/ReviewNotice.tsx
+@@ -5,11 +5,11 @@ import { Button } from "@/components/ui/button";
+ 
+ /**
+  * What stands in place of a button for the task that confirms the fields read
+- * from a PO. Only sample orders have that task, and their documents were never
+- * uploaded, so there is nothing to open and the page says why. An uploaded PO
+- * is confirmed on the Upload page before it becomes an order. A demo session is
+- * also shown the labelled review of a sample, as a secondary link, so the way
+- * the fields are confirmed can still be seen.
++ * from a PO. No screen confirms a stored document's fields yet (the review at
++ * /upload runs on a demo document and saves nothing), so the page says so
++ * instead of promising a review. A demo session is also shown the labelled
++ * review demo, as a secondary link, so the way the fields are confirmed can
++ * still be seen.
+  */
+ export function ReviewNotice() {
+   const { t } = useTranslation("directions-orders");
+diff --git a/apps/web/src/features/directions/screens/order/checkKind.ts b/apps/web/src/features/directions/screens/order/checkKind.ts
+index 15506a558..861459ee9 100644
+--- a/apps/web/src/features/directions/screens/order/checkKind.ts
++++ b/apps/web/src/features/directions/screens/order/checkKind.ts
+@@ -25,9 +25,9 @@ export function checkKind(
+ export type DifferenceTone = "warning" | "destructive";
+ 
+ /**
+- * The tone of the checks that somebody has to look at, from their kinds: red
+- * when one of them is a failure, amber when all are warnings, and none when
+- * there are none. The caller leaves out a check that only waits.
++ * The tone of everything that did not pass, from the kinds of those checks:
++ * red when one of them is a failure, amber when all are warnings, and none
++ * when there is no difference at all.
+  */
+ export function differenceTone(
+   kinds: readonly StatusKind[],
+diff --git a/apps/web/src/features/directions/screens/order/comparedWith.test.ts b/apps/web/src/features/directions/screens/order/comparedWith.test.ts
+deleted file mode 100644
+index 39d66dac0..000000000
+--- a/apps/web/src/features/directions/screens/order/comparedWith.test.ts
++++ /dev/null
+@@ -1,215 +0,0 @@
+-import type { CheckResult, DocumentType } from "@orderpilot/shared";
+-import { describe, expect, it } from "vitest";
+-import { comparisonOf, papersThatDiffer } from "./comparedWith";
+-
+-type Side = DocumentType | "BUSINESS_CENTRAL";
+-
+-const side = (type: Side) => ({
+-  type,
+-  label: type,
+-  shortLabel: type,
+-  number: null,
+-});
+-
+-/** A result as the tracker gives it: the later document held against the earlier one. */
+-const result = (
+-  [from, to]: [Side, Side],
+-  outcome: CheckResult["outcome"],
+-  chipKind?: CheckResult["chipKind"],
+-): CheckResult => ({
+-  id: `${from}-${to}-${outcome}`,
+-  ruleId: "mock.doc",
+-  ruleLabel: `${from} against ${to}`,
+-  orderNo: "SO-1",
+-  outcome,
+-  expected: "1",
+-  actual: "1",
+-  tolerance: { label: "Exact", value: "0" },
+-  evidence: [],
+-  checkedAt: "2026-12-10T09:00:00.000Z",
+-  pair: { from: side(from), to: side(to) },
+-  ...(chipKind ? { chipKind } : {}),
+-});
+-
+-/** The same result from a rule that does not name its two sides. */
+-const unnamed = (outcome: CheckResult["outcome"]): CheckResult => ({
+-  ...result(["CUSTOMER_PO", "PACKING_LIST"], outcome),
+-  pair: undefined,
+-});
+-
+-describe("what a document was compared with", () => {
+-  it.each<[DocumentType, Side]>([
+-    ["PROFORMA_INVOICE", "CUSTOMER_PO"],
+-    ["PACKING_LIST", "CUSTOMER_PO"],
+-    ["SALES_INVOICE", "PROFORMA_INVOICE"],
+-    ["SALES_INVOICE", "CUSTOMER_PO"],
+-    ["AWB", "PACKING_LIST"],
+-    ["BILL_OF_LADING", "PACKING_LIST"],
+-  ])("is, for a %s, the %s of its own check", (type, earlier) => {
+-    expect(comparisonOf(type, [result([earlier, type], "pass")])).toEqual({
+-      state: "matches",
+-      partner: earlier,
+-      tone: null,
+-    });
+-    expect(comparisonOf(type, [result([earlier, type], "fail")])).toEqual({
+-      state: "differs",
+-      partner: earlier,
+-      tone: "destructive",
+-    });
+-  });
+-
+-  const ofPo = [
+-    result(["BUSINESS_CENTRAL", "BUSINESS_CENTRAL"], "pass"),
+-    result(["CUSTOMER_PO", "PROFORMA_INVOICE"], "pass"),
+-    result(["CUSTOMER_PO", "PACKING_LIST"], "fail"),
+-  ];
+-  const bcWarns = result(
+-    ["BUSINESS_CENTRAL", "BUSINESS_CENTRAL"],
+-    "fail",
+-    "warning",
+-  );
+-
+-  it("is Business Central for the PO, whatever a later document says of it", () => {
+-    expect(comparisonOf("CUSTOMER_PO", ofPo)).toEqual({
+-      state: "matches",
+-      partner: "BUSINESS_CENTRAL",
+-      tone: null,
+-    });
+-  });
+-
+-  it("is not named when a check against Business Central fails: it may be about the stock", () => {
+-    expect(comparisonOf("CUSTOMER_PO", [...ofPo, bcWarns])).toEqual({
+-      state: "differs",
+-      partner: null,
+-      tone: "warning",
+-    });
+-  });
+-
+-  it("is the paper it differs from, wherever a failed check against Business Central stands", () => {
+-    const own = result(["CUSTOMER_PO", "PACKING_LIST"], "fail");
+-    for (const readBy of [
+-      [bcWarns, own],
+-      [own, bcWarns],
+-    ]) {
+-      expect(comparisonOf("PACKING_LIST", readBy)).toMatchObject({
+-        state: "differs",
+-        partner: "CUSTOMER_PO",
+-      });
+-    }
+-  });
+-
+-  it.each(["pending", "overdue"] as const)(
+-    "stays as it was when its next check is %s",
+-    (outcome) => {
+-      expect(
+-        comparisonOf("PACKING_LIST", [
+-          result(["CUSTOMER_PO", "PACKING_LIST"], "pass"),
+-          result(["PACKING_LIST", "AWB"], outcome),
+-        ]),
+-      ).toEqual({ state: "matches", partner: "CUSTOMER_PO", tone: null });
+-    },
+-  );
+-
+-  it.each(["pending", "overdue"] as const)(
+-    "is nothing yet while its own check is %s",
+-    (outcome) => {
+-      expect(
+-        comparisonOf("AWB", [result(["PACKING_LIST", "AWB"], outcome)]),
+-      ).toEqual({ state: "unchecked", partner: null, tone: null });
+-    },
+-  );
+-
+-  it("is not named when no check is about the document itself", () => {
+-    expect(
+-      comparisonOf("PROFORMA_INVOICE", [
+-        result(["PROFORMA_INVOICE", "SALES_INVOICE"], "pass"),
+-      ]),
+-    ).toEqual({ state: "matches", partner: null, tone: null });
+-    expect(
+-      comparisonOf("PROFORMA_INVOICE", [
+-        result(["PROFORMA_INVOICE", "SALES_INVOICE"], "fail"),
+-      ]),
+-    ).toMatchObject({ state: "differs", partner: null });
+-    expect(comparisonOf("PAYMENT_ADVICE", [])).toEqual({
+-      state: "unchecked",
+-      partner: null,
+-      tone: null,
+-    });
+-  });
+-
+-  it("never lets a named match hide a difference found by a result that names no sides", () => {
+-    const named = result(["CUSTOMER_PO", "PACKING_LIST"], "pass");
+-    expect(
+-      comparisonOf("PACKING_LIST", [named, unnamed("fail")]),
+-    ).toMatchObject({ state: "differs", partner: null });
+-    expect(
+-      comparisonOf("PACKING_LIST", [named, unnamed("pass")]),
+-    ).toMatchObject({ state: "matches", partner: "CUSTOMER_PO" });
+-  });
+-
+-  it("is named by any of its checks that names its sides", () => {
+-    for (const outcome of ["pass", "fail"] as const) {
+-      expect(
+-        comparisonOf("PACKING_LIST", [
+-          unnamed(outcome),
+-          result(["CUSTOMER_PO", "PACKING_LIST"], outcome),
+-        ]).partner,
+-      ).toBe("CUSTOMER_PO");
+-    }
+-  });
+-
+-  it("says that a document differs from one it has no words for, without a name", () => {
+-    expect(
+-      comparisonOf("PACKING_LIST", [
+-        result(["DELIVERY_ORDER", "PACKING_LIST"], "fail"),
+-      ]),
+-    ).toMatchObject({ state: "differs", partner: null });
+-  });
+-
+-  it("is as loud as the worst of the document's own differences", () => {
+-    const amber = result(["CUSTOMER_PO", "PACKING_LIST"], "fail", "warning");
+-    const red = result(["CUSTOMER_PO", "PACKING_LIST"], "fail");
+-    const late = result(["PACKING_LIST", "AWB"], "overdue");
+-    const nextFails = result(["PACKING_LIST", "AWB"], "fail");
+-    const toneOf = (...readBy: CheckResult[]) =>
+-      comparisonOf("PACKING_LIST", readBy).tone;
+-    expect(toneOf(amber, late)).toBe("warning");
+-    expect(toneOf(amber, nextFails)).toBe("warning");
+-    expect(toneOf(amber, red)).toBe("destructive");
+-  });
+-});
+-
+-describe("the two papers that differ", () => {
+-  it.each<[DocumentType, Side]>([
+-    ["PROFORMA_INVOICE", "CUSTOMER_PO"],
+-    ["PACKING_LIST", "CUSTOMER_PO"],
+-    ["SALES_INVOICE", "PROFORMA_INVOICE"],
+-    ["AWB", "PACKING_LIST"],
+-    ["BILL_OF_LADING", "PACKING_LIST"],
+-  ])("are the %s and the %s it was held against", (paper, partner) => {
+-    expect(papersThatDiffer(result([partner, paper], "fail"))).toEqual({
+-      paper,
+-      partner,
+-    });
+-  });
+-
+-  it.each<[string, CheckResult]>([
+-    [
+-      "Business Central on both sides",
+-      result(["BUSINESS_CENTRAL", "BUSINESS_CENTRAL"], "fail"),
+-    ],
+-    [
+-      "a paper held against Business Central",
+-      result(["SALES_INVOICE", "BUSINESS_CENTRAL"], "fail"),
+-    ],
+-    [
+-      "Business Central held against a paper",
+-      result(["BUSINESS_CENTRAL", "SALES_INVOICE"], "fail"),
+-    ],
+-    ["no sides", unnamed("fail")],
+-    ["a paper of a vendor", result(["VENDOR_PI", "VENDOR_INVOICE"], "fail")],
+-    ["an earlier paper", result(["DELIVERY_ORDER", "PACKING_LIST"], "fail")],
+-  ])("are none for a result with %s", (_, check) => {
+-    expect(papersThatDiffer(check)).toBeNull();
+-  });
+-});
+diff --git a/apps/web/src/features/directions/screens/order/comparedWith.ts b/apps/web/src/features/directions/screens/order/comparedWith.ts
+deleted file mode 100644
+index 9a2f2f9f3..000000000
+--- a/apps/web/src/features/directions/screens/order/comparedWith.ts
++++ /dev/null
+@@ -1,98 +0,0 @@
+-import type { CheckResult, DocumentType } from "@orderpilot/shared";
+-import { checkKind, differenceTone, type DifferenceTone } from "./checkKind";
+-
+-/** What a document of an order is compared with. Each has words of its own in `documents.partner`. */
+-const PARTNERS = [
+-  "CUSTOMER_PO",
+-  "PROFORMA_INVOICE",
+-  "PACKING_LIST",
+-  "BUSINESS_CENTRAL",
+-] as const;
+-export type Partner = (typeof PARTNERS)[number];
+-
+-/** A check found a difference, those that compared it found none, or none has compared it yet. */
+-export type MatchState = "differs" | "matches" | "unchecked";
+-
+-export interface Comparison {
+-  state: MatchState;
+-  /** What it was compared with, or null when the results do not say. */
+-  partner: Partner | null;
+-  /** How loud its differences are, when it has any. */
+-  tone: DifferenceTone | null;
+-}
+-
+-/**
+- * A check is about the later of the two documents it compares: a packing list
+- * that differs from the PO says so of itself, and nothing of the PO. The PO has
+- * no earlier one, so the checks about it are those against Business Central. A
+- * result that does not name its two sides is about every document it read.
+- */
+-function isAbout(check: CheckResult, type: DocumentType): boolean {
+-  const later = check.pair?.to.type ?? type;
+-  return later === type || later === "BUSINESS_CENTRAL";
+-}
+-
+-function partnerOf({ pair }: CheckResult): Partner | null {
+-  const other =
+-    pair?.to.type === "BUSINESS_CENTRAL" ? pair.to.type : pair?.from.type;
+-  return PARTNERS.find((partner) => partner === other) ?? null;
+-}
+-
+-/**
+- * What a failed check found a document to differ from. Never Business Central:
+- * a check against it may be about the stock or the credit limit, and then the
+- * document says nothing wrong.
+- */
+-function differsFrom(
+-  check: CheckResult,
+-): Exclude<Partner, "BUSINESS_CENTRAL"> | null {
+-  const partner = partnerOf(check);
+-  return partner === "BUSINESS_CENTRAL" ? null : partner;
+-}
+-
+-/** The papers an order gets after its PO. Each has words of its own in `order.status.why.paper`. */
+-const LATER_PAPERS = [
+-  "PROFORMA_INVOICE",
+-  "PACKING_LIST",
+-  "SALES_INVOICE",
+-  "AWB",
+-  "BILL_OF_LADING",
+-] as const;
+-
+-/** The two papers of the order that a failed check compared, or null when it was about something else or does not say. */
+-export function papersThatDiffer(check: CheckResult) {
+-  const paper = LATER_PAPERS.find((type) => type === check.pair?.to.type);
+-  const partner = differsFrom(check);
+-  return paper && partner ? { paper, partner } : null;
+-}
+-
+-/**
+- * How a document stands, from the checks that read it. Only a check that found
+- * a difference makes it differ: one that still waits for the next document has
+- * compared nothing. When every check that read it is about another document, all
+- * of them count and no partner is named.
+- */
+-export function comparisonOf(
+-  type: DocumentType,
+-  readBy: readonly CheckResult[],
+-): Comparison {
+-  const about = readBy.filter((check) => isAbout(check, type));
+-  const checks = about.length > 0 ? about : readBy;
+-  const failed = checks.filter((check) => check.outcome === "fail");
+-  const passed = checks.filter((check) => check.outcome === "pass");
+-  const partners =
+-    failed.length > 0 ? failed.map(differsFrom) : passed.map(partnerOf);
+-  return {
+-    state:
+-      failed.length > 0
+-        ? "differs"
+-        : passed.length > 0
+-          ? "matches"
+-          : "unchecked",
+-    partner:
+-      about.length > 0
+-        ? (partners.find((partner) => partner !== null) ?? null)
+-        : null,
+-    tone: differenceTone(failed.map(checkKind)),
+-  };
+-}
+diff --git a/apps/web/src/features/directions/screens/order/documentsModel.test.ts b/apps/web/src/features/directions/screens/order/documentsModel.test.ts
+index 61c594574..90b535047 100644
+--- a/apps/web/src/features/directions/screens/order/documentsModel.test.ts
++++ b/apps/web/src/features/directions/screens/order/documentsModel.test.ts
+@@ -1,11 +1,11 @@
+ import type { CheckResult, DocumentType } from "@orderpilot/shared";
+ import { describe, expect, it } from "vitest";
+-import { documentsOf, hasCome, withFlow, withPending } from "./documentsModel";
++import { documentsOf, withFlow, withPending } from "./documentsModel";
+ import { step } from "./orderPageTestKit";
+ 
+ const check = (
+   id: string,
+-  outcome: CheckResult["outcome"],
++  outcome: "pass" | "fail",
+   docs: [string, DocumentType][],
+ ): CheckResult => ({
+   id,
+@@ -64,35 +64,6 @@ describe("documentsOf", () => {
+     );
+   });
+ 
+-  it("counts a check that waits apart from one that found a difference", () => {
+-    const [po] = documentsOf(
+-      [
+-        check("1", "pass", [["po", "CUSTOMER_PO"]]),
+-        check("2", "pending", [["po", "CUSTOMER_PO"]]),
+-        check("3", "overdue", [["po", "CUSTOMER_PO"]]),
+-        check("4", "fail", [["po", "CUSTOMER_PO"]]),
+-      ],
+-      OPTIONS,
+-    );
+-    expect(po).toMatchObject({ passed: 1, failed: 1, waiting: 2 });
+-    // Those that did not pass lead, in the order the checks came.
+-    expect(po?.rules.map((rule) => rule.id)).toEqual(["2", "3", "4", "1"]);
+-  });
+-
+-  it("counts a check once for a document that it cites in several places", () => {
+-    const [po] = documentsOf(
+-      [
+-        check("1", "fail", [
+-          ["po", "CUSTOMER_PO"],
+-          ["po", "CUSTOMER_PO"],
+-        ]),
+-      ],
+-      OPTIONS,
+-    );
+-    expect(po).toMatchObject({ failed: 1 });
+-    expect(po?.rules).toHaveLength(1);
+-  });
+-
+   it("always shows the customer's PO first, even when no check has read it", () => {
+     const rows = documentsOf(
+       [check("1", "pass", [["pi", "PROFORMA_INVOICE"]])],
+@@ -141,24 +112,6 @@ describe("withFlow", () => {
+     expect(rows[0]?.type).toBe("CUSTOMER_PO");
+   });
+ 
+-  it("knows a document that has come from one that is still to come", () => {
+-    const rows = withPending(
+-      withFlow(documentsOf([], OPTIONS), [
+-        flow("f1", "CUSTOMER_PO", "confirmed"),
+-        flow("f2", "PACKING_LIST", "to-confirm"),
+-        flow("f3", "AWB", "expected"),
+-      ]),
+-      { steps: [] },
+-    );
+-    expect(rows.map((row) => [row.type, hasCome(row)])).toEqual([
+-      ["CUSTOMER_PO", true],
+-      ["PROFORMA_INVOICE", false],
+-      ["PACKING_LIST", true],
+-      ["SALES_INVOICE", false],
+-      ["AWB", false],
+-    ]);
+-  });
+-
+   it("leaves the checked rows as they are when the workflow lists nothing", () => {
+     const rows = documentsOf(
+       [check("1", "pass", [["po", "CUSTOMER_PO"]])],
+diff --git a/apps/web/src/features/directions/screens/order/documentsModel.ts b/apps/web/src/features/directions/screens/order/documentsModel.ts
+index b47d6dafc..746a3d662 100644
+--- a/apps/web/src/features/directions/screens/order/documentsModel.ts
++++ b/apps/web/src/features/directions/screens/order/documentsModel.ts
+@@ -5,18 +5,21 @@ import type {
+   OrderStep,
+ } from "@orderpilot/shared";
+ import type { StatusKind } from "@/components/kit/StatusChip";
+-import { checkKind } from "./checkKind";
+-import { comparisonOf, type Comparison } from "./comparedWith";
++import { checkKind, differenceTone, type DifferenceTone } from "./checkKind";
+ 
+-export interface OrderDocumentRow extends Comparison {
++/** How a document stands, from what the checks say: a difference was found, every check passed, or none has run. */
++export type MatchState = "differs" | "matches" | "unchecked";
++
++export interface OrderDocumentRow {
+   /** The id the checks cite. */
+   id: string;
+   type: DocumentType;
++  state: MatchState;
+   passed: number;
+   failed: number;
+-  /** The checks that read it and still wait for another document, late or not. */
+-  waiting: number;
+-  /** The rules that read it, those that did not pass first, each with the kind its check is drawn in. */
++  /** How loud its differences are, when it has any: the worst kind of the checks that did not pass. */
++  tone: DifferenceTone | null;
++  /** The rules that ran against it, failed ones first, each with the kind its check is drawn in. */
+   rules: {
+     id: string;
+     label: string;
+@@ -32,63 +35,65 @@ export interface OrderDocumentRow extends Comparison {
+   pending?: { made: boolean; shipping: boolean };
+ }
+ 
+-/** False for a document that is still to come, whether a day is known for it or not. */
+-export function hasCome(row: OrderDocumentRow): boolean {
+-  return !row.pending && row.flow?.status !== "expected";
+-}
+-
+-/** A document and what the checks that read it say. With no check it is one that nobody has compared. */
+-function rowOf(
+-  id: string,
+-  type: DocumentType,
+-  readBy: readonly CheckResult[] = [],
+-): OrderDocumentRow {
+-  const count = (outcome: CheckResult["outcome"]) =>
+-    readBy.filter((check) => check.outcome === outcome).length;
+-  return {
+-    id,
+-    type,
+-    ...comparisonOf(type, readBy),
+-    passed: count("pass"),
+-    failed: count("fail"),
+-    waiting: count("pending") + count("overdue"),
+-    rules: readBy
+-      .map((check) => ({
+-        id: check.id,
+-        label: check.ruleLabel,
+-        outcome: check.outcome,
+-        kind: checkKind(check),
+-      }))
+-      .sort(
+-        (a, b) => Number(a.outcome === "pass") - Number(b.outcome === "pass"),
+-      ),
+-  };
+-}
+-
+ /**
+  * The documents of an order, read from what the checks cite as their evidence.
+  * Nothing is invented: a document appears when a check read it, and the
+  * customer's PO always appears because the order exists. Its state is what the
+- * checks about it say (`comparisonOf`). Whether a document waits for a person
+- * to confirm it is the order's fact, not a document's: the tracker does not say
+- * which one, so no document is marked.
++ * checks say: every one passed, or at least one found a difference. Whether a
++ * document waits for a person to confirm it is the order's fact, not a
++ * document's: the tracker does not say which one, so no document is marked.
+  */
+ export function documentsOf(
+   checks: readonly CheckResult[],
+   options: { orderNo: string },
+ ): OrderDocumentRow[] {
+-  const read = new Map<string, { type: DocumentType; by: CheckResult[] }>();
++  const byId = new Map<string, OrderDocumentRow>();
+   for (const check of checks) {
+-    for (const { documentId, documentType } of check.evidence) {
+-      const document = read.get(documentId) ?? { type: documentType, by: [] };
+-      if (!document.by.includes(check)) document.by.push(check);
+-      read.set(documentId, document);
++    for (const evidence of check.evidence) {
++      const row = byId.get(evidence.documentId) ?? {
++        id: evidence.documentId,
++        type: evidence.documentType,
++        state: "unchecked" as MatchState,
++        tone: null,
++        passed: 0,
++        failed: 0,
++        rules: [],
++      };
++      if (!row.rules.some((rule) => rule.id === check.id)) {
++        row.rules.push({
++          id: check.id,
++          label: check.ruleLabel,
++          outcome: check.outcome,
++          kind: checkKind(check),
++        });
++        if (check.outcome === "pass") row.passed += 1;
++        else row.failed += 1;
++      }
++      byId.set(evidence.documentId, row);
+     }
+   }
+-  const rows = [...read].map(([id, { type, by }]) => rowOf(id, type, by));
+-  if (!rows.some((row) => row.type === "CUSTOMER_PO")) {
+-    rows.push(rowOf(`${options.orderNo}-customer-po`, "CUSTOMER_PO"));
++  if (![...byId.values()].some((row) => row.type === "CUSTOMER_PO")) {
++    byId.set(`${options.orderNo}-customer-po`, {
++      id: `${options.orderNo}-customer-po`,
++      type: "CUSTOMER_PO",
++      state: "unchecked",
++      tone: null,
++      passed: 0,
++      failed: 0,
++      rules: [],
++    });
+   }
++  const rows = [...byId.values()].map((row) => {
++    row.rules.sort(
++      (a, b) => Number(a.outcome === "pass") - Number(b.outcome === "pass"),
++    );
++    const state: MatchState =
++      row.failed > 0 ? "differs" : row.passed > 0 ? "matches" : "unchecked";
++    const tone = differenceTone(
++      row.rules.filter((rule) => rule.outcome !== "pass").map((r) => r.kind),
++    );
++    return { ...row, state, tone };
++  });
+   // The customer's PO leads, then the rest in the order the checks met them.
+   return rows.sort(
+     (a, b) =>
+@@ -117,7 +122,16 @@ export function withFlow(
+       claimed.add(checked.id);
+       return { ...checked, flow: document };
+     }
+-    return { ...rowOf(document.id, document.type), flow: document };
++    return {
++      id: document.id,
++      type: document.type,
++      state: "unchecked",
++      tone: null,
++      passed: 0,
++      failed: 0,
++      rules: [],
++      flow: document,
++    };
+   });
+   const rest = rows.filter((row) => !claimed.has(row.id));
+   return [...merged, ...rest].sort(
+@@ -186,7 +200,13 @@ export function withPending(
+       (step) => step.key === kind.step && step.state === "done",
+     );
+     added.push({
+-      ...rowOf(`pending-${first}`, first),
++      id: `pending-${first}`,
++      type: first,
++      state: "unchecked",
++      tone: null,
++      passed: 0,
++      failed: 0,
++      rules: [],
+       pending: { made, shipping: kind.shipping === true },
+     });
+   }
+diff --git a/apps/web/src/features/directions/screens/order/statusSentence.test.ts b/apps/web/src/features/directions/screens/order/statusSentence.test.ts
+index 2f729377b..cba0031ff 100644
+--- a/apps/web/src/features/directions/screens/order/statusSentence.test.ts
++++ b/apps/web/src/features/directions/screens/order/statusSentence.test.ts
+@@ -33,34 +33,14 @@ const input = (over: Partial<StatusInput>): StatusInput => ({
+ });
+ 
+ /** A check as the tracker sends it; only what the sentence reads is set. */
+-const check = (over: Partial<CheckResult>): CheckResult =>
++const check = (ruleId: string, outcome: "pass" | "fail"): CheckResult =>
+   ({
+-    ruleLabel: "Label of the rule",
+-    outcome: "fail",
+-    ...over,
++    id: `c-${ruleId}`,
++    ruleId,
++    ruleLabel: `Label of ${ruleId}`,
++    outcome,
+   }) as unknown as CheckResult;
+ 
+-const pairOf = (from: string, to: string) =>
+-  ({
+-    from: { type: from },
+-    to: { type: to },
+-  }) as unknown as CheckResult["pair"];
+-
+-const PACKING_LIST = check({ pair: pairOf("CUSTOMER_PO", "PACKING_LIST") });
+-const PROFORMA = check({ pair: pairOf("CUSTOMER_PO", "PROFORMA_INVOICE") });
+-
+-/** A price that is not the item catalogue's, which every sample order has and which comes before the papers. */
+-const CATALOGUE = check({
+-  ruleLabel: "Item Catalog and Unit Pricing against Business Central",
+-  chipKind: "warning",
+-  pair: pairOf("BUSINESS_CENTRAL", "BUSINESS_CENTRAL"),
+-});
+-const OVER_LIMIT = check({
+-  ruleLabel: "Customer Record against Business Central",
+-  chipKind: "destructive",
+-  pair: pairOf("BUSINESS_CENTRAL", "BUSINESS_CENTRAL"),
+-});
+-
+ describe("statusSentence", () => {
+   // ADR 0049, decision 2: a short order is held and the customer is asked to
+   // revise the PO. Current Stage and Held at already say who has it and on
+@@ -95,80 +75,70 @@ describe("statusSentence", () => {
+     );
+   });
+ 
+-  const said = (...checks: CheckResult[]) =>
+-    statusSentence(t, input({ checks }));
+-
+-  // SO-0041 on the demo data: the packing list says 108 where the PO says 120.
+-  it("names the two papers that differ, whatever failed before them", () => {
+-    expect(said(PACKING_LIST)).toBe("The packing list differs from the PO.");
+-    expect(said(CATALOGUE, OVER_LIMIT, PACKING_LIST)).toBe(
+-      "The packing list differs from the PO.",
+-    );
+-  });
+-
+-  it.each([
+-    [
+-      "CUSTOMER_PO",
+-      "PROFORMA_INVOICE",
+-      "The proforma invoice differs from the PO.",
+-    ],
+-    [
+-      "PROFORMA_INVOICE",
+-      "SALES_INVOICE",
+-      "The sales invoice differs from the proforma invoice.",
+-    ],
+-    ["PACKING_LIST", "AWB", "The air waybill differs from the packing list."],
+-    [
+-      "PACKING_LIST",
+-      "BILL_OF_LADING",
+-      "The bill of lading differs from the packing list.",
+-    ],
+-  ])("has words for %s against %s", (from, to, words) => {
+-    expect(said(check({ pair: pairOf(from, to) }))).toBe(words);
+-  });
+-
+-  // The page says one thing here and the Checks tab lists every failed check,
+-  // so the first pair of papers in the tracker's order is the one said.
+-  it("says only the first of two pairs of papers that differ", () => {
+-    expect(said(PACKING_LIST, PROFORMA)).toBe(
+-      "The packing list differs from the PO.",
+-    );
+-    expect(said(PROFORMA, PACKING_LIST)).toBe(
+-      "The proforma invoice differs from the PO.",
++  // SO-0041 on the demo data: the packing list says 108 where the PO says
++  // 120. The failed check holds the order; the sentence says why, in words.
++  it("says why a failed quantity check holds the order", () => {
++    const sentence = statusSentence(
++      t,
++      input({
++        checks: [
++          check("mock.sample-customer-no", "pass"),
++          check("mock.sample-quantity", "fail"),
++        ],
++      }),
+     );
++    expect(sentence).toBe("The packing list differs from the PO.");
+   });
+ 
+-  it("says nothing of a check against Business Central that is only a warning, and names one that is a failure", () => {
+-    expect(said(CATALOGUE)).toBe("");
+-    expect(said(CATALOGUE, OVER_LIMIT)).toBe(
+-      "A check did not pass: Customer Record against Business Central.",
+-    );
++  it("says a failed price check in its own words, and a rule it does not know by its label", () => {
++    expect(
++      statusSentence(
++        t,
++        input({ checks: [check("mock.sample-price", "fail")] }),
++      ),
++    ).toBe("The unit price on the PI differs from the PO.");
++    expect(
++      statusSentence(t, input({ checks: [check("rule.other", "fail")] })),
++    ).toBe("A check did not pass: Label of rule.other.");
+   });
+ 
+-  it("says a rule it does not know by its label", () => {
+-    expect(said(check({ ruleLabel: "Label of a new rule" }))).toBe(
+-      "A check did not pass: Label of a new rule.",
+-    );
++  // The page says one reason in this sentence and the Checks tab lists every
++  // failed check, so the first one in the tracker's order is the one said.
++  it("says only the first failed check when two failed, in the tracker's order", () => {
++    const sentence = (checks: readonly CheckResult[]) =>
++      statusSentence(t, input({ checks }));
++    const quantityFirst = sentence([
++      check("mock.sample-quantity", "fail"),
++      check("mock.sample-price", "fail"),
++    ]);
++    expect(quantityFirst).toBe("The packing list differs from the PO.");
++    expect(quantityFirst).not.toMatch(/price/i);
++    expect(
++      sentence([
++        check("mock.sample-price", "fail"),
++        check("mock.sample-quantity", "fail"),
++      ]),
++    ).toBe("The unit price on the PI differs from the PO.");
+   });
+ 
+-  it.each(["pass", "pending", "overdue"] as const)(
+-    "says nothing of a check that is %s",
+-    (outcome) => {
+-      expect(said({ ...PACKING_LIST, outcome })).toBe("");
+-      expect(said({ ...OVER_LIMIT, outcome })).toBe("");
+-    },
+-  );
+-
+   it("says the shortage, not a failed check, when the order has both", () => {
+     expect(
+-      statusSentence(t, input({ detail: SHORT, checks: [PACKING_LIST] })),
++      statusSentence(
++        t,
++        input({ detail: SHORT, checks: [check("mock.sample-price", "fail")] }),
++      ),
+     ).toBe("707 short on Samsung SSD 1 TB NVMe.");
+   });
+ 
+-  it("says nothing with no shortage and no check: Current Stage and Held at already say who has it and on what stage", () => {
+-    expect(said()).toBe("");
++  it("says nothing with no shortage and no failed check: Current Stage and Held at already say who has it and on what stage", () => {
++    expect(
++      statusSentence(
++        t,
++        input({ checks: [check("mock.sample-quantity", "pass")] }),
++      ),
++    ).toBe("");
++    expect(statusSentence(t, input({}))).toBe("");
+   });
+-
+   it("words a shortage as stock information, with no team asked, when nothing holds the order", () => {
+     expect(statusSentence(t, input({ detail: SHORT, asStock: true }))).toBe(
+       "Stock today: 707 short on Samsung SSD 1 TB NVMe. No team has been asked to hold this order.",
+@@ -191,7 +161,13 @@ describe("statusSentence", () => {
+ 
+   it("says nothing as stock information when no line is short, and reads no check", () => {
+     expect(
+-      statusSentence(t, input({ asStock: true, checks: [PACKING_LIST] })),
++      statusSentence(
++        t,
++        input({
++          asStock: true,
++          checks: [check("mock.sample-quantity", "fail")],
++        }),
++      ),
+     ).toBe("");
+   });
+ });
+diff --git a/apps/web/src/features/directions/screens/order/statusSentence.ts b/apps/web/src/features/directions/screens/order/statusSentence.ts
+index 0b95ba438..61f61c0b8 100644
+--- a/apps/web/src/features/directions/screens/order/statusSentence.ts
++++ b/apps/web/src/features/directions/screens/order/statusSentence.ts
+@@ -1,13 +1,11 @@
+ import type { CheckResult, SalesOrderDetail } from "@orderpilot/shared";
+ import type { TFunction } from "i18next";
+ import { formatQuantity } from "@/lib/format";
+-import { checkKind } from "./checkKind";
+-import { papersThatDiffer } from "./comparedWith";
+ 
+ export interface StatusInput {
+   /** The order's shortage, if the data names one. */
+   detail: Pick<SalesOrderDetail, "shortage" | "shortageCount" | "lines"> | null;
+-  /** The checks the tracker ran on the order. */
++  /** The checks the tracker ran on the order. A failed one is what holds it. */
+   checks: readonly CheckResult[];
+   /**
+    * The order is held by no team, so a shortage is stock information and not
+@@ -17,28 +15,30 @@ export interface StatusInput {
+ }
+ 
+ /**
+- * What the checks say is wrong, or null when nothing is. Two papers of the
+- * order that differ speak first, by their names. Any other failure is said by
+- * its rule's label, so a new rule never makes the page silent. One that is only
+- * a warning says nothing here: every sample order has a price that is not the
+- * item catalogue's, and that holds no order. The Checks tab lists every check.
++ * The words for a failed rule, by the rule's id. The ids are the sample rules
++ * of the tracker's mock; a rule this does not know is still said, by its own
++ * label, so a new rule never makes the page silent about a hold.
++ */
++const CHECK_WORDS: Readonly<Record<string, string>> = {
++  "mock.sample-quantity": "quantity",
++  "mock.sample-price": "price",
++};
++
++/**
++ * Why a failed check holds the order, or null when no check failed. The
++ * first failed check speaks; a second is not guessed at, and the Checks tab
++ * lists every one.
+  */
+ function whyFailed(
+   t: TFunction,
+   checks: readonly CheckResult[],
+ ): string | null {
+-  const failed = checks.filter((check) => check.outcome === "fail");
+-  const papers = failed.map(papersThatDiffer).find((pair) => pair !== null);
+-  if (papers) {
+-    return t("order.status.why.differs", {
+-      paper: t(`order.status.why.paper.${papers.paper}`),
+-      partner: t(`documents.partner.${papers.partner}`),
+-    });
+-  }
+-  const other = failed.find((check) => checkKind(check) === "destructive");
+-  return other
+-    ? t("order.status.why.checkOther", { label: other.ruleLabel })
+-    : null;
++  const failed = checks.find((check) => check.outcome === "fail");
++  if (!failed) return null;
++  const words = CHECK_WORDS[failed.ruleId];
++  return words
++    ? t(`order.status.why.check.${words}`)
++    : t("order.status.why.checkOther", { label: failed.ruleLabel });
+ }
+ 
+ /**
+@@ -70,9 +70,9 @@ function whyShort(
+ }
+ 
+ /**
+- * The one thing that is wrong with the order, when the data gives one: a
+- * shortage, or else what the checks found. Current Stage and Held at are the
+- * page's own facts already, so this says only what they do not. With no reason there is
++ * The one reason the order is held, when the data gives one: a shortage, or
++ * else the first failed check. Current Stage and Held at are the page's own
++ * facts already, so this says only what they do not. With no reason there is
+  * nothing left for it to add, so it says nothing.
+  */
+ export function statusSentence(t: TFunction, input: StatusInput): string {
+diff --git a/apps/web/src/features/directions/screens/order/useChecksSummary.ts b/apps/web/src/features/directions/screens/order/useChecksSummary.ts
+index 89dbc01ad..3e54c88c5 100644
+--- a/apps/web/src/features/directions/screens/order/useChecksSummary.ts
++++ b/apps/web/src/features/directions/screens/order/useChecksSummary.ts
+@@ -3,37 +3,25 @@ import { useTranslation } from "react-i18next";
+ import { checkKind, differenceTone, type DifferenceTone } from "./checkKind";
+ 
+ /**
+- * What the count beside the Checks tab says besides its figure, as a colour and
+- * in words, for hover and for a screen reader, so an amber or red "6" is never
+- * read as "6 failed". The colour is that of the loudest check that somebody has
+- * to look at: one that found a difference, or one whose document is overdue.
+- * One that waits for a document still in time has found nothing, so it is only
+- * said in the words.
++ * What the count beside the Checks tab says besides its figure: the tone of
++ * the checks that did not pass (amber when each is a warning, red when one is
++ * a failure, none when all passed) and the same in words, for hover and for a
++ * screen reader, so an amber or red "6" is never read as "6 failed".
+  */
+ export function useChecksSummary(checks: readonly CheckResult[]): {
+   tone: DifferenceTone | null;
+   words: string;
+ } {
+   const { t } = useTranslation("directions-orders");
++  const differing = checks.filter((check) => check.outcome !== "pass");
+   const total = t("order.tabs.checksTotal", { count: checks.length });
+   if (checks.length === 0) return { tone: null, words: total };
+-  const by = (outcome: CheckResult["outcome"]) =>
+-    checks.filter((check) => check.outcome === outcome);
+-  const differing = by("fail");
+-  const waiting = by("pending");
+-  const overdue = by("overdue");
+-  const words = [
+-    total,
++  const found =
+     differing.length === 0
+       ? t("order.tabs.checksNone")
+-      : t("order.tabs.checksFound", { count: differing.length }),
+-    waiting.length > 0 &&
+-      t("order.tabs.checksWaiting", { count: waiting.length }),
+-    overdue.length > 0 &&
+-      t("order.tabs.checksOverdue", { count: overdue.length }),
+-  ];
++      : t("order.tabs.checksFound", { count: differing.length });
+   return {
+-    tone: differenceTone([...differing, ...overdue].map(checkKind)),
+-    words: words.filter(Boolean).join(", "),
++    tone: differenceTone(differing.map(checkKind)),
++    words: t("order.tabs.checksWords", { total, found }),
+   };
+ }
+diff --git a/apps/web/src/features/directions/screens/orders/orders.css b/apps/web/src/features/directions/screens/orders/orders.css
+index 6c550d66b..649a5d80f 100644
+--- a/apps/web/src/features/directions/screens/orders/orders.css
++++ b/apps/web/src/features/directions/screens/orders/orders.css
+@@ -226,7 +226,7 @@
+   color: var(--foreground);
+ }
+ 
+-/* The Checks count: amber when every difference is a warning, red when one is a failure or a paper is overdue. */
++/* The Checks count: amber when every difference is a warning, red when one is a failure. */
+ .od-view-count[data-alert="warning"] {
+   color: var(--warning);
+ }
+@@ -903,15 +903,6 @@
+     flex-flow: row wrap;
+     align-items: center;
+   }
+-
+-  /* A chip that is wider than the column takes a second line. In one line it
+-     ran out of the card, and its last words could not be read. */
+-  .od-doc-state [data-slot="badge"] {
+-    max-width: 100%;
+-    height: auto;
+-    min-height: 1.5rem;
+-    white-space: normal;
+-  }
+ }
+ 
+ .od-doc-rules {
+diff --git a/apps/web/src/locales/en/directions-orders.json b/apps/web/src/locales/en/directions-orders.json
+index 86a5815b9..0d12bfb38 100644
+--- a/apps/web/src/locales/en/directions-orders.json
++++ b/apps/web/src/locales/en/directions-orders.json
+@@ -266,7 +266,7 @@
+   },
+   "action": {
+     "none": "You have no open task on this order.",
+-    "reviewNotice": "A document of this order waits for a person to confirm its fields. The documents of a sample order were never uploaded, so their fields cannot be confirmed.",
++    "reviewNotice": "A document of this order waits for a person to confirm its fields. This build has no screen that confirms a stored document.",
+     "reviewSample": "See the review on a sample",
+     "yourTask": "Your task"
+   },
+@@ -278,13 +278,9 @@
+     "status": {
+       "whyOnly": "{{why}}.",
+       "why": {
+-        "differs": "{{paper}} differs from {{partner}}",
+-        "paper": {
+-          "PROFORMA_INVOICE": "The proforma invoice",
+-          "PACKING_LIST": "The packing list",
+-          "SALES_INVOICE": "The sales invoice",
+-          "AWB": "The air waybill",
+-          "BILL_OF_LADING": "The bill of lading"
++        "check": {
++          "quantity": "The packing list differs from the PO",
++          "price": "The unit price on the PI differs from the PO"
+         },
+         "checkOther": "A check did not pass: {{label}}",
+         "short": "{{quantity}} short on {{item}}",
+@@ -358,10 +354,7 @@
+       "checksFound_one": "{{count}} found a difference",
+       "checksFound_other": "{{count}} found differences",
+       "checksNone": "none found a difference",
+-      "checksWaiting_one": "{{count}} waits for a document",
+-      "checksWaiting_other": "{{count}} wait for a document",
+-      "checksOverdue_one": "{{count}} waits for an overdue document",
+-      "checksOverdue_other": "{{count}} wait for an overdue document"
++      "checksWords": "{{total}}, {{found}}"
+     },
+     "poVersionChip": "PO version {{n}}",
+     "poVersionChipLabel": "PO version {{n}}. Open the Versions tab.",
+@@ -509,19 +502,13 @@
+       "OTHER": "Other document"
+     },
+     "state": {
+-      "differs": "Differs from {{partner}}",
+-      "matches": "Matches {{partner}}",
++      "differs": "Differs from the PO",
++      "matches": "Matches the PO",
+       "unchecked": "Not checked yet"
+     },
+-    "partner": {
+-      "CUSTOMER_PO": "the PO",
+-      "PROFORMA_INVOICE": "the proforma invoice",
+-      "PACKING_LIST": "the packing list",
+-      "BUSINESS_CENTRAL": "Business Central"
+-    },
+-    "anyCheck": {
++    "poState": {
+       "differs": "A check found a difference",
+-      "matches": "No check found a difference"
++      "matches": "Passes every check"
+     },
+     "pending": {
+       "notMade": "Not yet made",
+@@ -543,16 +530,9 @@
+       "expectedBy": "Expected by {{date}}"
+     },
+     "checked": "Checks: {{passed}} passed, {{failed}} found a difference.",
+-    "checkedWaiting_one": "Checks: {{passed}} passed, {{failed}} found a difference, {{count}} waits for another document.",
+-    "checkedWaiting_other": "Checks: {{passed}} passed, {{failed}} found a difference, {{count}} wait for another document.",
+-    "rule": {
+-      "fail": "{{label}}: found a difference",
+-      "pending": "{{label}}: waits for a document",
+-      "overdue": "{{label}}: waits for an overdue document"
+-    },
+     "confirmTitle": "A document of this order waits for a person to confirm its fields",
+-    "confirmBody": "The documents of a sample order were never uploaded, so their fields cannot be confirmed. The tracker does not say which one waits.",
+-    "confirmBodyNamed": "The documents of a sample order were never uploaded, so their fields cannot be confirmed. The one that waits is marked To confirm in the list below.",
++    "confirmBody": "This build has no screen that confirms a stored document. The tracker does not say which one waits.",
++    "confirmBodyNamed": "This build has no screen that confirms a stored document. The one that waits is marked To confirm in the list below.",
+     "source": {
+       "madeFrom": "Made from {{file}}",
+       "madeFromPo": "Made from a customer PO",
