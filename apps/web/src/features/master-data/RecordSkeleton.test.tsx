@@ -31,7 +31,7 @@ describe("a record's page while it loads", () => {
 
   it("shimmers, but for the rows of its list: a table stays still", () => {
     const { container } = render(
-      <RecordSkeleton {...LEAST} line button rows={3} folds={3} />,
+      <RecordSkeleton {...LEAST} line buttons={2} rows={3} folds={3} />,
     );
     const rows = [...must(container.querySelector(".rec-list")).children].slice(
       1,
@@ -46,7 +46,7 @@ describe("a record's page while it loads", () => {
 
   it("has no axe violation", async () => {
     const { container } = render(
-      <RecordSkeleton {...LEAST} line button folds={3} />,
+      <RecordSkeleton {...LEAST} line buttons={2} folds={3} />,
     );
     expect(await axeViolations(container)).toEqual([]);
   });

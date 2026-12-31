@@ -14,6 +14,7 @@ import { showSelectedTab } from "./showSelectedTab";
 import { useOrderFlow } from "./useOrderFlow";
 import { useChecksSummary } from "./useChecksSummary";
 import { VersionsTab } from "./versions/VersionsTab";
+import { isPlaced } from "@/features/audit-packs/isPlaced";
 import { useSessionStore } from "@/stores/session";
 
 /**
@@ -136,6 +137,7 @@ export function OrderTabs({
           toConfirm={toConfirm}
           priceMask={priceMask}
           typedHere={typedHere}
+          isPlaced={detail !== undefined && isPlaced(detail)}
         />
       </TabsContent>
       <TabsContent value="checks">
