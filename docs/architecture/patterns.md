@@ -872,7 +872,7 @@ The decision is recorded in [ADR 0135](../adr/0135-one-list-says-where-each-spr-
 | A table for each status        | `sprs/domain/sample-standing.ts` (`STATE_AT`)                 | Every status of an order says where the SPR of a sample stands, so a new status does not compile before somebody has decided it                                              |
 | Mask, then the list            | `sprs/domain/spr-row.ts` (`sprRowOf`), `sprs/sprs.service.ts` | Rows are masked before the search, the filters, the sort and the page, so none of them can use a figure that the role may not see                                            |
 | The source in the number       | `packages/shared/src/order-source.ts` (`sprSourceOf`)         | A sample SPR is told from a stored one by its number alone, in the API and on the screens, by one function                                                                   |
-| A moved address                | `lib/movedRoute.ts` (`movedRoute`)                            | An old link opens the page where it is now. The route itself says where that is, so a Ctrl+click opens the right tab too                                                     |
+| A moved address                | `lib/movedRoute.ts` (`movedRoute`)                            | An old link opens the page where it is now. The route itself says where that is, so a Ctrl+click and a tab left open go right too                                            |
 
 ## An SPR's cost, masked for the person asking (#382)
 
