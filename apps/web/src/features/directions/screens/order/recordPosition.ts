@@ -1,7 +1,12 @@
 import type { OrderFlow, OrderStep, Role } from "@orderpilot/shared";
 import { ALL_DONE } from "../orders/orderRow";
 import type { DoneBy } from "./journeyModel";
-import { PAYMENT_STEP, POSITION_OF_STEP } from "./stepBegan";
+import {
+  PAYMENT_STEP,
+  POSITION_OF_STEP,
+  isOnCredit,
+  stepBegan,
+} from "./stepBegan";
 
 /**
  * The workflow has one step for the shipping papers, and three teams have it in
@@ -25,11 +30,9 @@ function positionOf({ key, ownerRole }: PlacedStep): number | null {
   return position ?? null;
 }
 
-/** On credit terms the money may still be to come when nothing else is left to do. */
-const isBehind = ({ key, state }: PlacedStep): boolean =>
-  state === "done" ||
-  state === "skipped" ||
-  (key === PAYMENT_STEP && state === "upcoming");
+/** Asked where no step is waited for. On credit terms the money may still be to come then. */
+const isOver = ({ key, state }: PlacedStep): boolean =>
+  state !== "upcoming" || key === PAYMENT_STEP;
 
 /**
  * Which of the journey's nine steps an order is at, read from the workflow's
@@ -39,7 +42,27 @@ const isBehind = ({ key, state }: PlacedStep): boolean =>
 export function positionInRecord(steps: readonly PlacedStep[]): number | null {
   const current = steps.find((step) => step.state === "current");
   if (current) return positionOf(current);
-  return steps.length > 0 && steps.every(isBehind) ? ALL_DONE : null;
+  return steps.length > 0 && steps.every(isOver) ? ALL_DONE : null;
+}
+
+/**
+ * When an order came to the step it is at. Support and Logistics have the
+ * shipping papers after the warehouse, and none of the three finishes a step
+ * before the last of them. So for those two the wait starts with their own
+ * task in the timeline, and not with the invoice.
+ */
+export function waitingInRecord(
+  flow: Pick<OrderFlow, "steps" | "timeline" | "payment">,
+  position: number | null,
+): Date | undefined {
+  if (
+    position === POSITION_OF_PAPERS.SUPPORT ||
+    position === POSITION_OF_PAPERS.LOGISTICS
+  ) {
+    const task = flow.timeline.find(({ kind }) => kind === "task.created");
+    if (task) return new Date(task.at);
+  }
+  return stepBegan(flow.steps, position, isOnCredit(flow));
 }
 
 /** The steps still to come. The payment on credit terms is one even after the goods have gone. */

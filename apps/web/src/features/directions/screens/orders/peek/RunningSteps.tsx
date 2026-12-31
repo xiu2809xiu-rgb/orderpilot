@@ -11,8 +11,8 @@ import {
   finishedInRecord,
   openInRecord,
   positionInRecord,
+  waitingInRecord,
 } from "../../order/recordPosition";
-import { isOnCredit, stepBegan } from "../../order/stepBegan";
 import { useOrderFlow } from "../../order/useOrderFlow";
 import { NoJourney } from "../NoJourney";
 import type { OrderRow } from "../orderRow";
@@ -39,7 +39,7 @@ export function RunningSteps({ row }: { row: OrderRow }) {
       open: openInRecord(flow.steps),
       stepTimes: STEP_TIMES.sales,
       today: todayInSingapore(),
-      since: stepBegan(flow.steps, current, isOnCredit(flow)),
+      since: waitingInRecord(flow, current),
     });
   }, [flow]);
   if (flow?.cancelled) {

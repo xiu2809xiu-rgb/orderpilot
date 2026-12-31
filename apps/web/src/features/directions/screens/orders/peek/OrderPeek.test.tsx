@@ -547,6 +547,33 @@ describe("the steps of an order entered here", () => {
     expect(within(panel).getByText(/^Since 6 Nov 2026/)).toBeVisible();
   });
 
+  it("wait at Support's step since the goods were released, and not since the invoice", async () => {
+    stubApi();
+    const released = "2026-11-08T08:00:00.000Z";
+    stubFlow(() =>
+      flowOf(RUNNING.orderNo, {
+        steps: [
+          step("invoiced", "done"),
+          step("shipping-documents", "current", "SUPPORT"),
+        ],
+        timeline: [
+          entry(
+            1,
+            released,
+            "task.created",
+            { kind: "system", name: "OrderPilot" },
+            "Task for Support: Shipping documents",
+          ),
+        ],
+      }),
+    );
+    const panel = open(RUNNING);
+    expect(await within(panel).findByText(/^Since 8 Nov 2026/)).toBeVisible();
+    expect(chosen(panel)).toHaveAccessibleName(
+      "Step 8 of 9: Customer told, Now",
+    );
+  });
+
   it("follow the order when it moves on, until a person picks one", async () => {
     stubApi();
     const user = userEvent.setup();

@@ -6,6 +6,7 @@ import {
   finishedInRecord,
   openInRecord,
   positionInRecord,
+  waitingInRecord,
 } from "./recordPosition";
 
 const at = (
@@ -85,6 +86,59 @@ describe("where the workflow's record puts an order in the nine steps", () => {
     expect(
       positionInRecord([at("shipping-documents", "current", "FINANCE")]),
     ).toBeNull();
+  });
+});
+
+describe("since when an order waits at its step", () => {
+  const INVOICED = "2026-11-06T04:00:00.000Z";
+  const HANDED_ON = "2026-11-08T04:00:00.000Z";
+  /** An order with its papers at one of the three teams that have them in turn. */
+  const papersAt = (
+    ownerRole: OrderStep["ownerRole"],
+    kind: OrderTimelineEvent["kind"] = "task.created",
+  ) => ({
+    steps: [
+      { ...step("invoiced", "done"), completedAt: INVOICED },
+      step("shipping-documents", "current", ownerRole),
+    ],
+    timeline: [
+      entry(
+        1,
+        HANDED_ON,
+        kind,
+        { kind: "system", name: "OrderPilot" },
+        "Task for a team: Shipping documents",
+      ),
+    ],
+    payment: { prepaymentPercent: "30", amountDue: null, confirmations: [] },
+  });
+
+  it.each([
+    ["Support, who tells the customer", "SUPPORT", 8],
+    ["Logistics, who follows the papers", "LOGISTICS", 9],
+  ] as const)(
+    "is since the task of %s, because no step was finished before it",
+    (_, ownerRole, position) => {
+      expect(waitingInRecord(papersAt(ownerRole), position)).toEqual(
+        new Date(HANDED_ON),
+      );
+    },
+  );
+
+  it("is since the invoice for the warehouse, also when a hold gave it a newer task", () => {
+    expect(waitingInRecord(papersAt("WAREHOUSE"), 7)).toEqual(
+      new Date(INVOICED),
+    );
+  });
+
+  it("is since the invoice too where the record has no task", () => {
+    expect(waitingInRecord(papersAt("SUPPORT", "reminder.sent"), 8)).toEqual(
+      new Date(INVOICED),
+    );
+  });
+
+  it("is not known for an order whose step this page does not know", () => {
+    expect(waitingInRecord(papersAt("FINANCE"), null)).toBeUndefined();
   });
 });
 
