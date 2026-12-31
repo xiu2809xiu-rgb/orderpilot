@@ -1,6 +1,7 @@
-### Area 1: audit packs (P-94, ADR 0131). A pack is one ZIP file with every paper of an order, a
-### customer, a vendor or a month, and an index PDF that says what each paper is, when it came in
-### and who checked it. It is made while it is sent, and nothing of it is kept.
+### Area 1: audit packs (P-94, ADR 0131). A pack is one ZIP file with the papers of an order, a
+### customer, a vendor or a month that may go in, and an index PDF that lists every one: what it is,
+### when it came in, who checked it, and why it has no file if it has none. It is made while it is
+### sent, and no pack is kept.
 ### Sign in first (requests/auth.http) as Support or Finance, then paste the op_csrf cookie value below.
 ### Both routes need auditPacks.build and also orders.read, documents.read and workflows.read,
 ### because a pack shows what those open. Every other role gets 403, audited as a permission refusal.
@@ -10,8 +11,8 @@
 @orderNo = SO-0006
 @month = 2026-12
 
-### What the pack of an order would hold: how many files, how many papers have no file in it and
-### why, and whether it can be made. It writes no audit row, because nothing leaves.
+### What the pack of an order would hold: how many files, how many papers will have none as far as
+### it can tell and why, and whether it can be made. It writes no audit row, because nothing leaves.
 GET {{baseUrl}}/api/v1/audit-packs/contents?kind=order&value={{orderNo}}
 
 ### The same for a customer: its orders, and the papers filed under its number that hang on none of them.
@@ -34,7 +35,7 @@ X-CSRF-Token: {{csrf}}
 
 { "kind": "order", "value": "{{orderNo}}" }
 
-### A whole month. The first one of a day draws every sample paper and takes some seconds.
+### A whole month. The first one of a day draws the sample papers of that month and takes some seconds.
 POST {{baseUrl}}/api/v1/audit-packs
 Content-Type: application/json
 X-CSRF-Token: {{csrf}}
