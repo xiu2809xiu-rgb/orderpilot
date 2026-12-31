@@ -49,6 +49,7 @@ const ALSO_REFRESHED = [
   "/workflows/reminders",
   "/master-data",
   "/tracker",
+  "/documents/filters",
   HISTORY,
 ];
 

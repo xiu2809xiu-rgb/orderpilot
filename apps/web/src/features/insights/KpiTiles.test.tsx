@@ -36,6 +36,32 @@ describe("an Insights tile", () => {
     expect(withOrderPilot).toHaveClass("fs-28");
   });
 
+  it.each([
+    ["misses a lower-is-better target", true, 13, 12, "Missed target"],
+    ["meets a lower-is-better target", true, 10, 12, "Target met"],
+    ["misses a higher-is-better target", false, 10, 12, "Missed target"],
+    ["meets a higher-is-better target", false, 13, 12, "Target met"],
+    ["meets a target at the exact value", true, 12, 12, "Target met"],
+  ] as const)(
+    "says when it %s",
+    (_description, lowerIsBetter, withOrderPilot, target, status) => {
+      render(
+        <KpiTiles
+          measures={[{ ...measure, lowerIsBetter, withOrderPilot, target }]}
+        />,
+      );
+      expect(
+        screen.getByText(`${String(target)} ${measure.unit}`),
+      ).toBeVisible();
+      expect(screen.getByText(status)).toBeVisible();
+    },
+  );
+
+  it("says when no target is set", () => {
+    render(<KpiTiles measures={[measure]} />);
+    expect(screen.getByText("No target set")).toBeVisible();
+  });
+
   it("draws the draft definition in the body tier, which stays readable under the tile light", () => {
     render(<KpiTiles measures={[measure]} />);
     const definition = must(

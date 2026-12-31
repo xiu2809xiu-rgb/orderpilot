@@ -58,7 +58,10 @@ function PhoneSummary<Row>({
   return (
     <div className="mt-0.5 flex max-w-[60vw] flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground">
       {next.map((column) => (
-        <span key={column.id}>{column.cell(row)}</span>
+        // One with nothing to say leaves no gap before the next.
+        <span key={column.id} className="empty:hidden">
+          {column.cell(row)}
+        </span>
       ))}
     </div>
   );

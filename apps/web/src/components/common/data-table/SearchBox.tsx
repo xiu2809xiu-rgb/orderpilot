@@ -10,6 +10,10 @@ interface SearchBoxProps {
   /** Wait this long after the last key before asking the server. */
   debounceMs: number;
   label?: string;
+  /** What can be found, such as "PO number or company". Without it the box says "Type to search". */
+  placeholder?: string | undefined;
+  /** The fewest characters the list's API takes. Fewer stay in the box and search for nothing. */
+  min?: number | undefined;
 }
 
 /** The one quick search. What is typed shows at once; the server is asked after a short pause. */
@@ -18,6 +22,8 @@ export function SearchBox({
   onSearch,
   debounceMs,
   label,
+  placeholder,
+  min = 0,
 }: SearchBoxProps) {
   const { t } = useTranslation("components");
   const id = useId();
@@ -38,16 +44,17 @@ export function SearchBox({
     if (value !== sent) setDraft(value);
   }
 
+  const wanted = draft.trim().length < min ? "" : draft;
   useEffect(() => {
-    if (draft === latest.current.value) return;
+    if (wanted === latest.current.value) return;
     const timer = setTimeout(() => {
-      setSent(draft);
-      latest.current.onSearch(draft);
+      setSent(wanted);
+      latest.current.onSearch(wanted);
     }, debounceMs);
     return () => {
       clearTimeout(timer);
     };
-  }, [draft, debounceMs]);
+  }, [wanted, debounceMs]);
 
   return (
     <Field label={label ?? t("table.search")} htmlFor={id}>
@@ -60,7 +67,7 @@ export function SearchBox({
           onChange={(event) => {
             setDraft(event.target.value);
           }}
-          placeholder={t("table.searchPlaceholder")}
+          placeholder={placeholder ?? t("table.searchPlaceholder")}
           // The slash key finds this field (see app/shell/shortcuts.ts).
           data-quick-search=""
           aria-keyshortcuts="/"

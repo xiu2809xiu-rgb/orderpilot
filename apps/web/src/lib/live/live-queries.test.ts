@@ -1,7 +1,11 @@
 import type { LiveList } from "@orderpilot/shared";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import { getDocumentsFieldsQueryKey } from "@/lib/api/generated/endpoints/documents/documents";
+import {
+  getDocumentsFieldsQueryKey,
+  getDocumentsFiltersQueryKey,
+  getDocumentsListQueryKey,
+} from "@/lib/api/generated/endpoints/documents/documents";
 import { getExceptionsListQueryKey } from "@/lib/api/generated/endpoints/exceptions/exceptions";
 import { getMasterDataItemQueryKey } from "@/lib/api/generated/endpoints/master-data/master-data";
 import { getMatrixReadQueryKey } from "@/lib/api/generated/endpoints/governance/governance";
@@ -61,6 +65,18 @@ describe("what a query is about, by the address it reads", () => {
       getOrdersSeedQueryKey("d-1"),
       ["orders"],
       "tell",
+    ],
+    [
+      "a search of the documents",
+      getDocumentsListQueryKey({ search: "PO-4500123" }),
+      ["documents"],
+      "refresh",
+    ],
+    [
+      "what the filters of the documents offer",
+      getDocumentsFiltersQueryKey(),
+      ["documents"],
+      "refresh",
     ],
     [
       "the fields of a document",

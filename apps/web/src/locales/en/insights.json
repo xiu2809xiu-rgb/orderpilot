@@ -8,6 +8,13 @@
     "lab": "Lab estimate: {{note}}",
     "manual": "By hand today",
     "withOrderPilot": "With OrderPilot",
+    "target": "Target",
+    "notSet": "Not set",
+    "targetNotSet": "No target set",
+    "targetStatus": {
+      "met": "Target met",
+      "missed": "Missed target"
+    },
     "definition": "Draft definition",
     "chartTitle": "By hand against OrderPilot",
     "chartDescription": "Each measure has its own unit. The dashed line is its target.",
@@ -17,12 +24,15 @@
     "tableCaption": "The five measures",
     "colMeasure": "Measure",
     "colUnit": "Unit",
+    "colTarget": "Target",
+    "colTargetStatus": "Target status",
     "emptyTitle": "No measures yet",
     "emptyDescription": "The five measures appear here once the dashboard has figures.",
     "loadingChart": "Loading the charts"
   },
   "trend": {
     "title": "Last 12 weeks",
-    "label": "{{weeks}} weeks, from {{from}} to {{to}} {{unit}}"
+    "label": "{{weeks}} weeks, from {{from}} to {{to}} {{unit}}",
+    "noData": "No weekly trend data"
   }
 }

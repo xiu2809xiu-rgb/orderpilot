@@ -33,12 +33,12 @@ interface DataTableBodyProps<Row> {
   rowActions?: RowActionsColumn<Row> | undefined;
 }
 
-/** One cell-wide row that holds a state message in place of the data. */
+/** One cell-wide row that holds a state message in place of the data, in view however wide the columns are. */
 function StateRow({ span, children }: { span: number; children: ReactNode }) {
   return (
     <TableRow className="hover:bg-transparent">
-      <TableCell colSpan={span} className="p-s3">
-        {children}
+      <TableCell colSpan={span} className="p-0 whitespace-normal">
+        <div className="dt-state">{children}</div>
       </TableCell>
     </TableRow>
   );
