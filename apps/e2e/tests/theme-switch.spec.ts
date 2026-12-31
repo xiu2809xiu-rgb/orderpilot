@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { apiPath, authRoutes } from "@orderpilot/shared";
 import {
   expect,
   expectNoAxeFaults,
@@ -110,13 +111,28 @@ test.describe("on a phone", () => {
     await expectDay(page, knob);
   });
 
-  test("it stands in the middle of the sign-in page's bar", async ({
+  test("it stands in the middle of the sign-in page's bar, also while the page waits", async ({
     page,
   }) => {
+    // Until the server has said how one may sign in, the page is shorter than
+    // the screen and its rows are stretched, the bar's too.
+    let answer: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const options = `**${apiPath(authRoutes.options.path)}`;
+    await page.route(options, async (route) => {
+      await held;
+      await route.continue();
+    });
     await page.goto("/login");
     const knob = switchIn(page);
     await expectDay(page, knob);
     expect(await sizeOf(knob)).toBe("84 by 44");
+    expect(await belowTheMiddle(page, knob)).toBeCloseTo(0, 0);
+
+    answer();
+    await expect(page.getByRole("list", { name: "Demo roles" })).toBeVisible();
     expect(await belowTheMiddle(page, knob)).toBeCloseTo(0, 0);
   });
 });
