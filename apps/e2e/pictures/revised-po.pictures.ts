@@ -1,6 +1,12 @@
 import type { Page } from "@playwright/test";
-import { chooseWriter, discardIfOpen } from "../src/drafts.js";
-import { expect, holdShortOrder, signInAs, untilQuiet } from "../src/index.js";
+import { chooseWriter, discardIfOpen, storeRequest } from "../src/drafts.js";
+import {
+  expect,
+  holdShortOrder,
+  revisePo,
+  signInAs,
+  untilQuiet,
+} from "../src/index.js";
 import { deleteMail, mailWithSubject } from "../src/mail.js";
 import { test } from "../src/picture.js";
 
@@ -107,6 +113,28 @@ for (const { size, tall, use } of SIZES) {
         page.getByText("You have no open task on this order."),
       ).toBeVisible();
       await picture(`revised-po-sent-${size}`);
+    });
+
+    test("Support, with a request from before the PO was revised", async ({
+      page,
+      picture,
+    }) => {
+      const { orderNo, externalDocumentNo } = await holdShortOrder();
+      draftId = await storeRequest(orderNo);
+      await revisePo(orderNo, externalDocumentNo, "5000");
+      await signInAs(page, "SUPPORT");
+      await page.goto(`/orders/${orderNo}?tab=messages`);
+      const card = page.getByRole("article").first();
+      await expect(card.getByText(/not today's/)).toBeVisible();
+      await untilQuiet(page);
+      await page.setViewportSize({ width: use.viewport.width, height: tall });
+      await picture(`revised-po-old-${size}`);
+      await page.setViewportSize(use.viewport);
+      await card.getByRole("button", { name: "Send" }).click();
+      await expect(
+        page.getByRole("dialog", { name: "Send this message?" }),
+      ).toBeVisible();
+      await picture(`revised-po-old-send-${size}`);
     });
 
     test("the Product manager, who found it short", async ({

@@ -20,6 +20,7 @@ export {
   holdNewOrderForStock,
   holdShortOrder,
   packOrder,
+  revisePo,
   sendPiOfNewOrder,
   shortOrderToPack,
   storeNewDraft,

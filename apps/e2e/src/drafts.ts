@@ -32,6 +32,17 @@ export async function startDraft(page: Page, button: Writer): Promise<string> {
   return chooseWriter(page, "New message", button);
 }
 
+/** Support starts a request for a revised PO through the API. Gives the id of the draft. */
+export async function storeRequest(orderNo: string): Promise<string> {
+  const made = await callAs("SUPPORT", "POST", "/drafts", {
+    kind: "CUSTOMER_REVISE_PO",
+    mode: "blank",
+    subjectType: "ORDER",
+    subjectNo: orderNo,
+  });
+  return draftResponseSchema.parse(made.body).data.id;
+}
+
 /** An order holds at most five open drafts, so a test leaves none behind. */
 export async function discardIfOpen(id: string): Promise<void> {
   const read = await callAs("SUPPORT", "GET", `/drafts/${id}`);
