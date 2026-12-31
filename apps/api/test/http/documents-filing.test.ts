@@ -1,4 +1,5 @@
 import {
+  documentListSchema,
   documentPath,
   documentTypePath,
   documentFieldReviewPath,
@@ -18,12 +19,18 @@ import {
   storedFiling,
 } from "../support/document-filing-drift.js";
 import { documentsHarness } from "../support/documents-review-harness.js";
-import { makePdf, postDocument, prismaOf } from "../support/documents.js";
+import {
+  DOCUMENTS_PATH,
+  makePdf,
+  postDocument,
+  prismaOf,
+} from "../support/documents.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 
 // Synthetic data only: the demo PO of apps/web/public/demo-documents, read by
-// the Mock AI. The filing is read through its repository: no route reads it yet.
+// the Mock AI. The filing is read through its repository, and at the end through
+// the cabinet's search, whose own tests are in documents-search.test.ts.
 
 const READING = {
   DOCUMENT_READ_ENABLED: "true",
@@ -298,11 +305,46 @@ describe("document filing", () => {
       orderNo: order.orderNo,
       orderLinkKind: "ATTACHED",
     });
+    const list = await call(t, browser, "get", DOCUMENTS_PATH);
+    expect(documentListSchema.parse(list.body).data).toMatchObject([
+      { id, orderNo: order.orderNo, orderLink: "ATTACHED" },
+    ]);
     expect((await voidIt(browser, order)).status).toBe(200);
     expect(await expectFilingFresh(t, id)).toMatchObject({
       orderNo: null,
       orderLinkKind: null,
     });
+  });
+
+  it("a document is found the moment it is filed: by its PO number once it is read, and by its order while there is one", async () => {
+    const find = async (browser: Browser, typed: string) => {
+      const query = new URLSearchParams({ search: typed }).toString();
+      const res = await call(t, browser, "get", `${DOCUMENTS_PATH}?${query}`);
+      return documentListSchema.parse(res.body);
+    };
+    const read = await h.fresh(PO);
+    expect(await find(read.browser, "PO-IN-4807")).toMatchObject({
+      data: [{ id: read.id, valuesConfirmed: false, orderNo: null }],
+      meta: { total: 1, close: false },
+    });
+
+    const { browser, id } = await confirmed();
+    const order = await saveOrder(browser, await seedOf(browser, id));
+    expect(await find(browser, order.orderNo)).toMatchObject({
+      data: [
+        {
+          id,
+          state: "confirmed",
+          valuesConfirmed: true,
+          orderNo: order.orderNo,
+          orderLink: "MADE_FROM",
+        },
+      ],
+      meta: { total: 1, close: false },
+    });
+    expect((await voidIt(browser, order)).status).toBe(200);
+    const after = await find(browser, order.orderNo);
+    expect(after.data.map((row) => row.id)).toEqual([]);
   });
 
   it("a delete removes the filing", async () => {

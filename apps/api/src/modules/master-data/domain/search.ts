@@ -1,5 +1,6 @@
 // What a list's search box looks in. The rule is here, in one place, so that a
 // column a person can see on a list is a column the search can find.
+import { singularOf } from "../../../common/word-forms.js";
 import type {
   MasterDataCustomer,
   MasterDataItem,
@@ -86,25 +87,6 @@ const fromEachWord = (text: string): readonly string[] =>
   [...text.matchAll(/(?<![\p{L}\p{M}\p{N}])[\p{L}\p{N}]/gu)].map((start) =>
     text.slice(start.index),
   );
-
-/** Everyday plurals of this trade that the rules below leave alone. */
-const KNOWN_PLURALS: ReadonlyMap<string, string> = new Map([
-  ["mice", "mouse"],
-  ["pcs", "pc"],
-]);
-
-/** A shorter word that ends in "s", such as "GPS" or "UPS", is seldom a plural. */
-const SHORTEST_PLURAL = 4;
-
-/** "monitors" is a monitor, "switches" a switch and "batteries" a battery. */
-function singularOf(word: string): string {
-  const known = KNOWN_PLURALS.get(word);
-  if (known !== undefined) return known;
-  if (word.length < SHORTEST_PLURAL) return word;
-  if (word.endsWith("ies")) return `${word.slice(0, -3)}y`;
-  if (/(?:ch|sh|s|x|z)es$/.test(word)) return word.slice(0, -2);
-  return /[^s]s$/.test(word) ? word.slice(0, -1) : word;
-}
 
 /**
  * An item is found by its number, description and part number, and by its

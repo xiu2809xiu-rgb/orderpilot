@@ -7,9 +7,9 @@
 ###
 ### Every live document also has a filing record (P-92, ADR 0109): its type,
 ### company, PO number, document number, date, amount, uploader and order, kept
-### current by the code that changes a document. No route reads it yet, so there
-### is no request for it here. To rebuild every filing, for example after a
-### restore, run pnpm documents:refile. It is safe to run again.
+### current by the code that changes a document. The list below shows and searches
+### it. To rebuild every filing, for example after a restore, run
+### pnpm documents:refile. It is safe to run again.
 @baseUrl = http://localhost:3000
 @csrf = paste the op_csrf cookie value here after signing in
 @documentId = paste a document id from the answer to the upload
@@ -124,21 +124,49 @@ SYN-1002,Synthetic adapter,-12.50
 ### 404, as for an unknown id.
 GET {{baseUrl}}/api/v1/documents/{{documentId}}
 
-### Your own documents, newest first, a page at a time (documents.read). The rule
-### of GET /documents/:id for every row at once: only your own scope (your
-### account's, or in a demo only this sign-in's), never someone else's, and never
-### a deleted upload (its tombstone stays a day for the upload limits, ADR 0090).
-### A row is id, name, kind (pdf, png, jpeg, xlsx or csv, from the stored key),
-### byteSize, state and createdAt: no fingerprint, key, text or field, so no price
-### rule applies here (the fields and file routes keep theirs). state is one of
-### six (ADR 0094): uploaded, reading, needs_review, confirmed, unsupported or
-### failed. page from 1, pageSize 1 to 200 (default 25). page=0, pageSize=201 or
-### an unknown state is 400. A role that uploads nothing gets an empty page; a
-### role without documents.read, such as the system admin, gets 403.
+### The document cabinet (P-92, ADR 0130): your own documents, newest first, a
+### page at a time (documents.read). The rule of GET /documents/:id for every row
+### at once: only your own scope (your account's, or in a demo only this
+### sign-in's), never someone else's, and never a deleted upload (its tombstone
+### stays a day for the upload limits, ADR 0090). A row is the document's name,
+### kind (pdf, png, jpeg, xlsx or csv, from the stored key), size, state and time,
+### and what is filed about it: type, company, customer number, PO number,
+### document number, date, amount, currency, order and the role of whoever stored
+### it. valuesConfirmed says whether a person stands behind what was read. The
+### amount comes masked with its reason for a role that sees no prices. Never a
+### fingerprint, a key or the text of a page. state is one of six (ADR 0094):
+### uploaded, reading, needs_review, confirmed, unsupported or failed. page from 1,
+### pageSize 1 to 200 (default 25). page=0, pageSize=201 or an unknown state is
+### 400. A role that uploads nothing gets an empty page; a role without
+### documents.read, such as the system admin, gets 403.
 GET {{baseUrl}}/api/v1/documents?page=1&pageSize=25
 
 ### Only the documents waiting for a person to check their fields.
 GET {{baseUrl}}/api/v1/documents?state=needs_review
+
+### The search box: two characters or more, else 400. It looks in the file name,
+### the company, the customer number, the PO number, the document number, the
+### order, the type and the part numbers. Never in the amount or the text of a
+### page. All of it in one piece first, then its words one by one, in any order.
+GET {{baseUrl}}/api/v1/documents?search=PO-IN-4807
+
+### Words: "invoices" counts as "invoice", and PI, PL, BL, "air waybill" or
+### "commercial invoice" count as the type they are another name for.
+GET {{baseUrl}}/api/v1/documents?search=quillon%20commercial%20invoices
+
+### One wrong character in a part number. Nothing holds it, so meta.close is true
+### and the rows are what comes close to it, the closest first. foundParts names
+### the part numbers that brought a row up.
+GET {{baseUrl}}/api/v1/documents?search=90ZZ0065-M07
+
+### The filters, alone or beside a search: type, company (its whole name, capitals
+### do not count), poNo (the whole number, its marks do not count), the date
+### printed on the document (both days included) and the role of who stored it.
+GET {{baseUrl}}/api/v1/documents?type=CUSTOMER_PO&poNo=po%20in%204807&documentDateFrom=2026-10-01&documentDateTo=2026-10-31&storedBy=SUPPORT
+
+### What the filters can offer: the companies and PO numbers filed for your own
+### documents (the 200 most recent of each at most) and the roles that stored them.
+GET {{baseUrl}}/api/v1/documents/filters
 
 ### The pages of a document that was read (documents.read): each page's size in
 ### points and its rotation, and for each piece of text its id (s1, s2, ...), its

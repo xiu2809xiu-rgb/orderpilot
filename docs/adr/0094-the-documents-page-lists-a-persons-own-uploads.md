@@ -2,6 +2,7 @@
 
 - **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn (area 4) is still asked to confirm the first decision, that the list applies no price rule.
 - **Date:** 2026-12-18
+- **Amended:** 31 Dec 2026 by [ADR 0130](0130-how-the-document-cabinet-is-searched.md) ([#230](https://github.com/xiu2809xiu-rgb/orderpilot/issues/230)). In decision 1, a row now also carries what is filed about its document, and its amount goes through area 4's masking. In decision 3, the API takes a search and more filters. Whose documents a person sees stays as it is here.
 - **Story:** [#524](https://github.com/xiu2809xiu-rgb/orderpilot/issues/524), after [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md) (deleting an upload) and [ADR 0092](0092-spark-reads-a-persons-own-uploads.md) (the rule for a link to the review page).
 
 ## Context

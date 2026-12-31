@@ -755,7 +755,7 @@ The decision is recorded in [ADR 0099](../adr/0099-an-order-from-a-confirmed-po.
 
 ## The filing record of a document (P-92)
 
-The decision is recorded in [ADR 0109](../adr/0109-a-filing-record-for-every-document.md). The code is under `apps/api/src/modules/documents/`.
+The decisions are recorded in [ADR 0109](../adr/0109-a-filing-record-for-every-document.md) (the record) and [ADR 0130](../adr/0130-how-the-document-cabinet-is-searched.md) (its search). The code is under `apps/api/src/modules/documents/`.
 
 | Pattern                                | Where                                                                     | Why                                                                                                                                           |
 | -------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -765,6 +765,11 @@ The decision is recorded in [ADR 0109](../adr/0109-a-filing-record-for-every-doc
 | Write only when different              | `DocumentFilingRepository.save`                                           | A rebuild changes no row that is already right, so `updatedAt` means the facts changed and the refile script is safe to run again             |
 | Drift test from scratch                | `test/support/document-filing-drift.ts`, `documents-filing-drift.test.ts` | Facts are read through the repositories, not the writer's loader, and each flow also states literal values                                    |
 | Trigram index declared in the schema   | `DocumentFiling` and `DocumentFilingPart` in `ai.prisma`                  | `ops: raw("gin_trgm_ops")` keeps the index in Prisma's own model, so `migrate dev` never drops it                                             |
+| Rule as data, apart from the database  | `searchWays` in `domain/cabinet-search.ts`                                | What was typed becomes lists of terms with no SQL in them, so every rule about words is tested in a millisecond                               |
+| Exact first, near only after           | `DocumentCabinetService.find`                                             | The total of one step decides about the next, so a near hit never stands beside a real one and the answer can say which it is                 |
+| Hand-written SQL in one class          | `document-close.repository.ts`                                            | Prisma has no words for trigrams: its statements stand apart from the typed reads, and documents are only looked for in one scope             |
+| A `SELECT` for each way                | `documentsCloseTo` in `document-close.repository.ts`                      | Each way to come close is a branch of a `UNION ALL` and can use the index of its column. One condition over all of them could use none        |
+| One rule, two searches                 | `common/word-forms.ts`                                                    | The lists of master data and the cabinet read a plural in the same way                                                                        |
 
 ## Who a proforma invoice asks to be paid (#633)
 

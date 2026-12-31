@@ -2,7 +2,7 @@
 
 - **Status:** Accepted by Richie on 26 Dec 2026, with the default of each question below. Question 1, and the name in question 4, are also Angelyn's (area 4), because they decide who may read whose documents; until Angelyn names a permission the defaults hold.
 - **Date:** 2026-12-25
-- **Story:** [#230](https://github.com/xiu2809xiu-rgb/orderpilot/issues/230) (P-92), step 1 of 3. Step 2 (search in the API) and step 3 (the web grid) follow, after [ADR 0094](0094-the-documents-page-lists-a-persons-own-uploads.md) and [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md).
+- **Story:** [#230](https://github.com/xiu2809xiu-rgb/orderpilot/issues/230) (P-92), step 1 of 3. Step 2 (search in the API) is [ADR 0130](0130-how-the-document-cabinet-is-searched.md), and step 3 (the web grid) follows, after [ADR 0094](0094-the-documents-page-lists-a-persons-own-uploads.md) and [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md).
 
 ## Context
 

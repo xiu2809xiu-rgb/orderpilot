@@ -3,13 +3,18 @@ import type { DbClient } from "../../src/database/database.js";
 
 export const FILING_USER = "00000000-0000-4000-8000-0000000000f1";
 
-/** A live document row of the synthetic set. The hash is unique per name, so two names never collide on the unfinished-file index. */
+/** A live document row of the synthetic set. The hash is unique per name, so two names of one scope never collide on the unfinished-file index. */
 export async function makeDocument(
   client: DbClient,
   name: string,
-  over: { status?: "NEEDS_REVIEW" | "CONFIRMED" | "DELETED" } = {},
+  over: {
+    status?: "NEEDS_REVIEW" | "CONFIRMED" | "DELETED";
+    /** For a test of an order that must not hang on chance. */
+    id?: string;
+    dedupeScope?: string;
+  } = {},
 ): Promise<string> {
-  const id = randomUUID();
+  const id = over.id ?? randomUUID();
   const deleted = over.status === "DELETED";
   await client.document.create({
     data: {
@@ -17,11 +22,11 @@ export async function makeDocument(
       fileName: `${name}.pdf`,
       byteSize: 1000,
       sha256: createHash("sha256").update(name).digest("hex"),
-      objectKey: `documents/2026/12/${name}.pdf`,
+      objectKey: `documents/2026/12/${id}.pdf`,
       status: over.status ?? "NEEDS_REVIEW",
       attested: false,
       uploadedById: FILING_USER,
-      dedupeScope: `user:${FILING_USER}`,
+      dedupeScope: over.dedupeScope ?? `user:${FILING_USER}`,
       ...(deleted
         ? {
             deletedAt: new Date("2026-12-25T00:00:00.000Z"),

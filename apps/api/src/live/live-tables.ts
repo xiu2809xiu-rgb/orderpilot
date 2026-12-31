@@ -41,9 +41,8 @@ export const LISTS_OF_TABLE: Readonly<Record<TableName, readonly LiveList[]>> =
     DocumentClassification: ["documents"],
     DocumentField: ["documents"],
     DocumentPayee: ["documents"],
-    // No page shows the cabinet yet: P-92 step 2 brings it.
-    DocumentFiling: [],
-    DocumentFilingPart: [],
+    DocumentFiling: ["documents"],
+    DocumentFilingPart: ["documents"],
 
     // Checks. Nothing writes this table yet: area 3's checks engine will.
     CheckException: ["exceptions"],

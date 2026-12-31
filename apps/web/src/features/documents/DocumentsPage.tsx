@@ -32,8 +32,8 @@ export default function DocumentsPage() {
   const mayUpload = hasPermission(session, "documents.upload");
   const opens = useUploadEntry();
   const [address, setQuery] = useUrlQuery(URL_FILTERS, { pageSize: 25 });
-  // The API cannot search, so a search typed into the address is dropped here:
-  // no chip claims a filter the rows do not have and the request never sends it.
+  // This page has no search box yet (#230, step 3), so a search typed into the
+  // address is dropped here: no chip claims a filter that the page does not show.
   const query = useMemo(() => ({ ...address, search: "" }), [address]);
   const params: DocumentsListParams = apiParams(query, SORTABLE);
   const list = useDocumentsList(params, {

@@ -2,12 +2,16 @@ import { Inject, Module, type OnModuleInit } from "@nestjs/common";
 import { AuditModule } from "../../audit/audit.module.js";
 import { AppConfig } from "../../config/app-config.js";
 import { QueueModule } from "../../queue/queue.module.js";
+import { UsersModule } from "../../users/users.module.js";
 import { AiModule } from "../ai/ai.module.js";
 import { MockScriptRegistry } from "../ai/providers/mock-scripts.js";
 import { GovernanceModule } from "../governance/governance.module.js";
 import { MasterDataModule } from "../master-data/master-data.module.js";
 import { DocumentAuditor } from "./document-auditor.js";
+import { DocumentCabinetRepository } from "./document-cabinet.repository.js";
+import { DocumentCabinetService } from "./document-cabinet.service.js";
 import { DocumentClock, SystemDocumentClock } from "./document-clock.js";
+import { DocumentCloseRepository } from "./document-close.repository.js";
 import { DocumentDeleteAuditor } from "./document-delete-auditor.js";
 import { DocumentEraseService } from "./document-erase.service.js";
 import { DocumentEvents } from "./document-events.js";
@@ -81,6 +85,8 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     AiModule,
     GovernanceModule,
     MasterDataModule,
+    // The cabinet says the role of the person who stored a document.
+    UsersModule,
   ],
   controllers: [DocumentsController, DocumentPayeeController],
   providers: [
@@ -88,6 +94,9 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     DocumentRepository,
     DocumentFilingRepository,
     DocumentFilingService,
+    DocumentCabinetRepository,
+    DocumentCloseRepository,
+    DocumentCabinetService,
     DocumentAuditor,
     DocumentReviewAuditor,
     DocumentDeleteAuditor,

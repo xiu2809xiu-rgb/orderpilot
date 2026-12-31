@@ -46,12 +46,26 @@ function document_(
     byteSize: 86_016,
     state,
     createdAt: new Date(Date.now() - n * 60_000).toISOString(),
+    type: null,
+    typeDecided: false,
+    company: null,
+    customerNo: null,
+    poNo: null,
+    documentNo: null,
+    documentDate: null,
+    amount: null,
+    currency: null,
+    valuesConfirmed: false,
+    orderNo: null,
+    orderLink: null,
+    storedBy: "SUPPORT",
+    foundParts: [],
     ...over,
   };
 }
 
 function page(rows: DocumentListRow[], total = rows.length) {
-  return { data: rows, meta: { page: 1, pageSize: 25, total } };
+  return { data: rows, meta: { page: 1, pageSize: 25, total, close: false } };
 }
 
 beforeAll(async () => {

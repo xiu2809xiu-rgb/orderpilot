@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { classificationViewOf, toListRow, toView } from "./document-view.js";
+import {
+  classificationViewOf,
+  toListRow as rowOf,
+  toView,
+  type ListRowContext,
+} from "./document-view.js";
 import type {
   DocumentListRecord,
   DocumentRecord,
+  FiledFacts,
   StoredClassification,
 } from "./document-types.js";
 
@@ -15,19 +21,107 @@ const record = (
   objectKey: "documents/2026/12/a.pdf",
   status: "NEEDS_REVIEW",
   createdAt: new Date("2026-12-17T04:00:00.000Z"),
+  uploadedById: "0198f2c8-0000-7000-8000-0000000000aa",
+  filing: null,
   ...overrides,
 });
 
+const FILED: FiledFacts = {
+  docType: "CUSTOMER_PO",
+  typeDecided: true,
+  companyName: "Quillon Trading Pte Ltd",
+  customerNo: "C-0036",
+  poNo: "PO-4500123",
+  documentNo: null,
+  documentDate: "2026-12-16",
+  amount: "12500.00",
+  currency: "USD",
+  valuesConfirmed: true,
+  orderNo: "SO-20261217-0001",
+  orderLink: "MADE_FROM",
+};
+
+const toListRow = (
+  document: DocumentListRecord,
+  context: Partial<ListRowContext> = {},
+) =>
+  rowOf(document, {
+    viewer: "SUPPORT",
+    storedBy: "SUPPORT",
+    foundParts: [],
+    ...context,
+  });
+
 describe("toListRow", () => {
-  it("maps the six fields of a row", () => {
-    expect(toListRow(record({}))).toEqual({
+  it("shows what is filed about a document beside the document's own facts", () => {
+    expect(
+      toListRow(record({ filing: FILED }), { foundParts: ["HX-MK-750B"] }),
+    ).toEqual({
       id: "0198f2c8-0000-7000-8000-000000000001",
       name: "po.pdf",
       kind: "pdf",
       byteSize: 1234,
       state: "needs_review",
       createdAt: "2026-12-17T04:00:00.000Z",
+      type: "CUSTOMER_PO",
+      typeDecided: true,
+      company: "Quillon Trading Pte Ltd",
+      customerNo: "C-0036",
+      poNo: "PO-4500123",
+      documentNo: null,
+      documentDate: "2026-12-16",
+      amount: {
+        field: "item.unitPrice",
+        classification: "confidential",
+        masked: false,
+        value: "12500.00",
+        reason: null,
+      },
+      currency: "USD",
+      valuesConfirmed: true,
+      orderNo: "SO-20261217-0001",
+      orderLink: "MADE_FROM",
+      storedBy: "SUPPORT",
+      foundParts: ["HX-MK-750B"],
     });
+  });
+
+  it("still lists a document that nothing is filed about, with every fact unknown and nothing confirmed", () => {
+    const row = toListRow(record({ filing: null }), { storedBy: null });
+    expect(row).toMatchObject({
+      name: "po.pdf",
+      type: null,
+      typeDecided: false,
+      company: null,
+      customerNo: null,
+      poNo: null,
+      documentNo: null,
+      documentDate: null,
+      amount: null,
+      currency: null,
+      valuesConfirmed: false,
+      orderNo: null,
+      orderLink: null,
+      storedBy: null,
+    });
+  });
+
+  it("masks the amount for a role that never sees a price, whoever stored the document", () => {
+    for (const viewer of ["WAREHOUSE", "LOGISTICS"] as const) {
+      const row = toListRow(record({ filing: FILED }), {
+        viewer,
+        storedBy: "SUPPORT",
+      });
+      expect(row.amount, viewer).toMatchObject({ masked: true, value: null });
+      expect(JSON.stringify(row), viewer).not.toContain("12500");
+    }
+  });
+
+  it("has no amount to mask when none is filed", () => {
+    const filing = { ...FILED, amount: null };
+    expect(
+      toListRow(record({ filing }), { viewer: "WAREHOUSE" }).amount,
+    ).toBeNull();
   });
 
   it("reads jpeg from a .jpg key and null from an unknown extension", () => {
