@@ -2,39 +2,51 @@ import { Upload } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
-import { DOCUMENT_STATES, type DocumentListRow } from "@orderpilot/shared";
-import { apiParams, useUrlQuery } from "@/components/common";
-import {
-  ListPage,
-  type ListAction,
-  type ListFilter,
-} from "@/components/list-page";
-import { Button } from "@/components/ui/button";
+import { DOCUMENT_SEARCH_MIN, type DocumentListRow } from "@orderpilot/shared";
 import { UPLOAD_PATH, useUploadEntry } from "@/app/shell/demoParts";
-import { useDocumentsList } from "@/lib/api/generated/endpoints/documents/documents";
+import { apiParams, useUrlQuery } from "@/components/common";
+import { ListPage, type ListAction } from "@/components/list-page";
+import { Button } from "@/components/ui/button";
+import {
+  documentsList,
+  useDocumentsFilters,
+  useDocumentsList,
+} from "@/lib/api/generated/endpoints/documents/documents";
 import type { DocumentsListParams } from "@/lib/api/generated/model";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { documentColumns, reviewPath } from "./documentColumns";
+import {
+  DOCUMENT_ADDRESS,
+  DOCUMENT_FILTERS,
+  documentFilters,
+} from "./documentFilters";
+import { documentTitle } from "./documentNames";
 
-const URL_FILTERS = { state: DOCUMENT_STATES };
 // The order is fixed, newest first, so no column sorts.
 const SORTABLE: readonly string[] = [];
 
+const OUTPUTS = [
+  { id: "export", kind: "export", permission: "documents.read" },
+  { id: "print", kind: "print", permission: "documents.read" },
+] as const satisfies readonly ListAction<DocumentListRow>[];
+
+const toReview = (row: DocumentListRow) => reviewPath(UPLOAD_PATH, row.id);
+
 /**
- * The person's own uploads, newest first, with the state of each (#524, ADR
- * 0094). A name opens the review page only where the session can open it, so
- * no link ever lands on a refusal or a missing page.
+ * The document cabinet: a person's own uploads, newest first, with what is filed
+ * about each (ADR 0094, 0109 and 0130). One search box finds a document by its
+ * numbers, its company or a part number, and what only comes close is said to be
+ * that. A title opens the review page only where the session can open it, so no
+ * link ever leads to a refusal or a missing page.
  */
 export default function DocumentsPage() {
-  const { t } = useTranslation(["documents", "list-page", "form"]);
+  const { t } = useTranslation(["documents", "list-page", "form", "common"]);
   const navigate = useNavigate();
   const session = useSessionStore((state) => state.session);
   const mayUpload = hasPermission(session, "documents.upload");
+  const opensOrders = hasPermission(session, "orders.read");
   const opens = useUploadEntry();
-  const [address, setQuery] = useUrlQuery(URL_FILTERS, { pageSize: 25 });
-  // This page has no search box yet (#230, step 3), so a search typed into the
-  // address is dropped here: no chip claims a filter that the page does not show.
-  const query = useMemo(() => ({ ...address, search: "" }), [address]);
+  const [query, setQuery] = useUrlQuery(DOCUMENT_FILTERS, DOCUMENT_ADDRESS);
   const params: DocumentsListParams = apiParams(query, SORTABLE);
   const list = useDocumentsList(params, {
     query: {
@@ -44,29 +56,20 @@ export default function DocumentsPage() {
       staleTime: 0,
     },
   });
+  const choices = useDocumentsFilters({ query: { staleTime: 0 } }).data?.data;
+  const { search, filters: applied } = query;
   const columns = useMemo(
     () =>
-      documentColumns(
-        t,
-        opens
-          ? (row: DocumentListRow) => reviewPath(UPLOAD_PATH, row.id)
-          : undefined,
-      ),
-    [t, opens],
+      documentColumns(t, {
+        reviewHref: opens ? toReview : undefined,
+        opensOrders,
+        search,
+      }),
+    [t, opens, opensOrders, search],
   );
-  const filters = useMemo<ListFilter[]>(
-    () => [
-      {
-        id: "state",
-        label: t("filters.state"),
-        allLabel: t("filters.allStates"),
-        options: DOCUMENT_STATES.map((state) => ({
-          value: state,
-          label: t(`states.${state}`),
-        })),
-      },
-    ],
-    [t],
+  const filters = useMemo(
+    () => documentFilters(t, choices, applied),
+    [t, choices, applied],
   );
   // View, not rowHref: the review page is not a record page, and a row with an
   // href would send a Ctrl+click on a cell to the current tab.
@@ -79,13 +82,15 @@ export default function DocumentsPage() {
               kind: "view",
               permission: "documents.upload",
               onRun: ([row]) => {
-                if (row) void navigate(reviewPath(UPLOAD_PATH, row.id));
+                if (row) void navigate(toReview(row));
               },
             },
+            ...OUTPUTS,
           ]
-        : [],
+        : OUTPUTS,
     [opens, navigate],
   );
+  const within = Object.keys(applied).length > 0 ? "filters" : "all";
 
   return (
     <ListPage
@@ -95,13 +100,17 @@ export default function DocumentsPage() {
       caption={t("caption")}
       columns={columns}
       rowKey={(row) => row.id}
-      rowLabel={(row) => row.name}
+      rowLabel={documentTitle}
       query={query}
       onQueryChange={setQuery}
       list={list}
       actions={actions}
-      searchable={false}
+      searchPlaceholder={t("searchPlaceholder")}
+      searchMin={DOCUMENT_SEARCH_MIN}
       filters={filters}
+      notice={list.data?.meta.close ? t(`close.${within}`) : null}
+      loadPage={(page) => documentsList({ ...params, page, pageSize: 200 })}
+      exportOptions={{ fileName: "documents" }}
       empty={{
         title: t("empty.title"),
         description: mayUpload
