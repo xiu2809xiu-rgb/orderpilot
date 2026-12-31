@@ -58,6 +58,15 @@ export const LOOKUP_WALKS = {
       await expect(w.page).toHaveURL(/\/orders\/SO-/);
     },
   },
+  "spr-progress": {
+    as: "PRODUCT_MANAGER",
+    async go(w) {
+      await w.menu("SPRs");
+      await w.see("Status");
+      await firstRecord(w).click();
+      await expect(w.page).toHaveURL(/\/sprs\/SPR-/);
+    },
+  },
   checks: {
     as: "APPROVER",
     async go(w) {
