@@ -1,0 +1,4544 @@
+diff --git a/apps/api/openapi.json b/apps/api/openapi.json
+index 9ed6763f4..37198fe9d 100644
+--- a/apps/api/openapi.json
++++ b/apps/api/openapi.json
+@@ -26095,6 +26095,16 @@
+               "maximum": 200
+             }
+           },
++          {
++            "name": "search",
++            "required": false,
++            "in": "query",
++            "schema": {
++              "type": "string",
++              "minLength": 2,
++              "maxLength": 100
++            }
++          },
+           {
+             "name": "state",
+             "required": false,
+@@ -26110,6 +26120,83 @@
+                 "failed"
+               ]
+             }
++          },
++          {
++            "name": "type",
++            "required": false,
++            "in": "query",
++            "schema": {
++              "type": "string",
++              "enum": [
++                "CUSTOMER_PO",
++                "PROFORMA_INVOICE",
++                "SALES_INVOICE",
++                "PACKING_LIST",
++                "AWB",
++                "BILL_OF_LADING",
++                "OTHER"
++              ]
++            }
++          },
++          {
++            "name": "company",
++            "required": false,
++            "in": "query",
++            "schema": {
++              "type": "string",
++              "minLength": 1,
++              "maxLength": 200
++            }
++          },
++          {
++            "name": "poNo",
++            "required": false,
++            "in": "query",
++            "schema": {
++              "type": "string",
++              "minLength": 1,
++              "maxLength": 200,
++              "pattern": "[\\p{L}\\p{N}]"
++            }
++          },
++          {
++            "name": "documentDateFrom",
++            "required": false,
++            "in": "query",
++            "schema": {
++              "type": "string",
++              "format": "date",
++              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
++            }
++          },
++          {
++            "name": "documentDateTo",
++            "required": false,
++            "in": "query",
++            "schema": {
++              "type": "string",
++              "format": "date",
++              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
++            }
++          },
++          {
++            "name": "storedBy",
++            "required": false,
++            "in": "query",
++            "schema": {
++              "type": "string",
++              "enum": [
++                "SYSTEM_ADMIN",
++                "PRODUCT_MANAGER",
++                "APPROVER",
++                "SUPPORT",
++                "WAREHOUSE",
++                "FINANCE",
++                "LOGISTICS",
++                "MANAGEMENT",
++                "AUDITOR"
++              ]
++            }
+           }
+         ],
+         "responses": {
+@@ -26158,6 +26245,126 @@
+                             "type": "string",
+                             "format": "date-time",
+                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
++                          },
++                          "type": {
++                            "nullable": true,
++                            "type": "string",
++                            "enum": [
++                              "CUSTOMER_PO",
++                              "PROFORMA_INVOICE",
++                              "SALES_INVOICE",
++                              "PACKING_LIST",
++                              "AWB",
++                              "BILL_OF_LADING",
++                              "OTHER"
++                            ]
++                          },
++                          "typeDecided": {
++                            "type": "boolean"
++                          },
++                          "company": {
++                            "nullable": true,
++                            "type": "string"
++                          },
++                          "customerNo": {
++                            "nullable": true,
++                            "type": "string"
++                          },
++                          "poNo": {
++                            "nullable": true,
++                            "type": "string"
++                          },
++                          "documentNo": {
++                            "nullable": true,
++                            "type": "string"
++                          },
++                          "documentDate": {
++                            "nullable": true,
++                            "type": "string",
++                            "format": "date",
++                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
++                          },
++                          "amount": {
++                            "nullable": true,
++                            "type": "object",
++                            "properties": {
++                              "field": {
++                                "type": "string",
++                                "minLength": 1
++                              },
++                              "classification": {
++                                "type": "string",
++                                "enum": [
++                                  "public",
++                                  "internal",
++                                  "confidential",
++                                  "restricted"
++                                ]
++                              },
++                              "masked": {
++                                "type": "boolean"
++                              },
++                              "value": {
++                                "nullable": true,
++                                "type": "string"
++                              },
++                              "reason": {
++                                "nullable": true,
++                                "type": "string",
++                                "enum": [
++                                  "role",
++                                  "bankDetails",
++                                  "price",
++                                  "policy"
++                                ]
++                              }
++                            },
++                            "required": [
++                              "field",
++                              "classification",
++                              "masked",
++                              "value",
++                              "reason"
++                            ],
++                            "additionalProperties": false
++                          },
++                          "currency": {
++                            "nullable": true,
++                            "type": "string"
++                          },
++                          "valuesConfirmed": {
++                            "type": "boolean"
++                          },
++                          "orderNo": {
++                            "nullable": true,
++                            "type": "string"
++                          },
++                          "orderLink": {
++                            "nullable": true,
++                            "type": "string",
++                            "enum": ["MADE_FROM", "ATTACHED"]
++                          },
++                          "storedBy": {
++                            "nullable": true,
++                            "type": "string",
++                            "enum": [
++                              "SYSTEM_ADMIN",
++                              "PRODUCT_MANAGER",
++                              "APPROVER",
++                              "SUPPORT",
++                              "WAREHOUSE",
++                              "FINANCE",
++                              "LOGISTICS",
++                              "MANAGEMENT",
++                              "AUDITOR"
++                            ]
++                          },
++                          "foundParts": {
++                            "maxItems": 3,
++                            "type": "array",
++                            "items": {
++                              "type": "string"
++                            }
+                           }
+                         },
+                         "required": [
+@@ -26166,7 +26373,21 @@
+                           "kind",
+                           "byteSize",
+                           "state",
+-                          "createdAt"
++                          "createdAt",
++                          "type",
++                          "typeDecided",
++                          "company",
++                          "customerNo",
++                          "poNo",
++                          "documentNo",
++                          "documentDate",
++                          "amount",
++                          "currency",
++                          "valuesConfirmed",
++                          "orderNo",
++                          "orderLink",
++                          "storedBy",
++                          "foundParts"
+                         ],
+                         "additionalProperties": false
+                       }
+@@ -26188,9 +26409,12 @@
+                           "type": "integer",
+                           "minimum": 0,
+                           "maximum": 9007199254740991
++                        },
++                        "close": {
++                          "type": "boolean"
+                         }
+                       },
+-                      "required": ["page", "pageSize", "total"],
++                      "required": ["page", "pageSize", "total", "close"],
+                       "additionalProperties": false
+                     }
+                   },
+@@ -26201,7 +26425,67 @@
+             }
+           }
+         },
+-        "summary": "Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload",
++        "summary": "Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload",
++        "tags": ["Documents"]
++      }
++    },
++    "/api/v1/documents/filters": {
++      "get": {
++        "operationId": "Documents_filters",
++        "parameters": [],
++        "responses": {
++          "200": {
++            "description": "",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "type": "object",
++                  "properties": {
++                    "data": {
++                      "type": "object",
++                      "properties": {
++                        "companies": {
++                          "type": "array",
++                          "items": {
++                            "type": "string"
++                          }
++                        },
++                        "poNumbers": {
++                          "type": "array",
++                          "items": {
++                            "type": "string"
++                          }
++                        },
++                        "storedBy": {
++                          "type": "array",
++                          "items": {
++                            "type": "string",
++                            "enum": [
++                              "SYSTEM_ADMIN",
++                              "PRODUCT_MANAGER",
++                              "APPROVER",
++                              "SUPPORT",
++                              "WAREHOUSE",
++                              "FINANCE",
++                              "LOGISTICS",
++                              "MANAGEMENT",
++                              "AUDITOR"
++                            ]
++                          }
++                        }
++                      },
++                      "required": ["companies", "poNumbers", "storedBy"],
++                      "additionalProperties": false
++                    }
++                  },
++                  "required": ["data"],
++                  "additionalProperties": false
++                }
++              }
++            }
++          }
++        },
++        "summary": "What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them",
+         "tags": ["Documents"]
+       }
+     },
+diff --git a/apps/api/requests/documents.http b/apps/api/requests/documents.http
+index 932ef57f9..74d0f6fa6 100644
+--- a/apps/api/requests/documents.http
++++ b/apps/api/requests/documents.http
+@@ -7,9 +7,9 @@
+ ###
+ ### Every live document also has a filing record (P-92, ADR 0109): its type,
+ ### company, PO number, document number, date, amount, uploader and order, kept
+-### current by the code that changes a document. No route reads it yet, so there
+-### is no request for it here. To rebuild every filing, for example after a
+-### restore, run pnpm documents:refile. It is safe to run again.
++### current by the code that changes a document. The list below shows and searches
++### it. To rebuild every filing, for example after a restore, run
++### pnpm documents:refile. It is safe to run again.
+ @baseUrl = http://localhost:3000
+ @csrf = paste the op_csrf cookie value here after signing in
+ @documentId = paste a document id from the answer to the upload
+@@ -124,22 +124,50 @@ SYN-1002,Synthetic adapter,-12.50
+ ### 404, as for an unknown id.
+ GET {{baseUrl}}/api/v1/documents/{{documentId}}
+ 
+-### Your own documents, newest first, a page at a time (documents.read). The rule
+-### of GET /documents/:id for every row at once: only your own scope (your
+-### account's, or in a demo only this sign-in's), never someone else's, and never
+-### a deleted upload (its tombstone stays a day for the upload limits, ADR 0090).
+-### A row is id, name, kind (pdf, png, jpeg, xlsx or csv, from the stored key),
+-### byteSize, state and createdAt: no fingerprint, key, text or field, so no price
+-### rule applies here (the fields and file routes keep theirs). state is one of
+-### six (ADR 0094): uploaded, reading, needs_review, confirmed, unsupported or
+-### failed. page from 1, pageSize 1 to 200 (default 25). page=0, pageSize=201 or
+-### an unknown state is 400. A role that uploads nothing gets an empty page; a
+-### role without documents.read, such as the system admin, gets 403.
++### The document cabinet (P-92, ADR 0130): your own documents, newest first, a
++### page at a time (documents.read). The rule of GET /documents/:id for every row
++### at once: only your own scope (your account's, or in a demo only this
++### sign-in's), never someone else's, and never a deleted upload (its tombstone
++### stays a day for the upload limits, ADR 0090). A row is the document's name,
++### kind (pdf, png, jpeg, xlsx or csv, from the stored key), size, state and time,
++### and what is filed about it: type, company, customer number, PO number,
++### document number, date, amount, currency, order and the role of whoever stored
++### it. valuesConfirmed says whether a person stands behind what was read. The
++### amount comes masked with its reason for a role that sees no prices. Never a
++### fingerprint, a key or the text of a page. state is one of six (ADR 0094):
++### uploaded, reading, needs_review, confirmed, unsupported or failed. page from 1,
++### pageSize 1 to 200 (default 25). page=0, pageSize=201 or an unknown state is
++### 400. A role that uploads nothing gets an empty page; a role without
++### documents.read, such as the system admin, gets 403.
+ GET {{baseUrl}}/api/v1/documents?page=1&pageSize=25
+ 
+ ### Only the documents waiting for a person to check their fields.
+ GET {{baseUrl}}/api/v1/documents?state=needs_review
+ 
++### The search box: two characters or more, else 400. It looks in the file name,
++### the company, the customer number, the PO number, the document number, the
++### order, the type and the part numbers. Never in the amount or the text of a
++### page. All of it in one piece first, then its words one by one, in any order.
++GET {{baseUrl}}/api/v1/documents?search=PO-IN-4807
++
++### Words: "invoices" counts as "invoice", and PI, PL, BL, "air waybill" or
++### "commercial invoice" count as the type they are another name for.
++GET {{baseUrl}}/api/v1/documents?search=quillon%20commercial%20invoices
++
++### One wrong character in a part number. Nothing holds it, so meta.close is true
++### and the rows are what comes close to it, the closest first. foundParts names
++### the part numbers that brought a row up.
++GET {{baseUrl}}/api/v1/documents?search=90ZZ0065-M07
++
++### The filters, alone or beside a search: type, company (its whole name, capitals
++### do not count), poNo (the whole number, its marks do not count), the date
++### printed on the document (both days included) and the role of who stored it.
++GET {{baseUrl}}/api/v1/documents?type=CUSTOMER_PO&poNo=po%20in%204807&documentDateFrom=2026-10-01&documentDateTo=2026-10-31&storedBy=SUPPORT
++
++### What the filters can offer: the companies and PO numbers filed for your own
++### documents (the 200 most recent of each at most) and the roles that stored them.
++GET {{baseUrl}}/api/v1/documents/filters
++
+ ### The pages of a document that was read (documents.read): each page's size in
+ ### points and its rotation, and for each piece of text its id (s1, s2, ...), its
+ ### row, its box as fractions of the page [x, y, width, height] from the top left,
+diff --git a/apps/api/src/live/live-tables.ts b/apps/api/src/live/live-tables.ts
+index 609b4bbac..20a94c0fc 100644
+--- a/apps/api/src/live/live-tables.ts
++++ b/apps/api/src/live/live-tables.ts
+@@ -41,9 +41,8 @@ export const LISTS_OF_TABLE: Readonly<Record<TableName, readonly LiveList[]>> =
+     DocumentClassification: ["documents"],
+     DocumentField: ["documents"],
+     DocumentPayee: ["documents"],
+-    // No page shows the cabinet yet: P-92 step 2 brings it.
+-    DocumentFiling: [],
+-    DocumentFilingPart: [],
++    DocumentFiling: ["documents"],
++    DocumentFilingPart: ["documents"],
+ 
+     // Checks. Nothing writes this table yet: area 3's checks engine will.
+     CheckException: ["exceptions"],
+diff --git a/apps/api/src/modules/documents/document-read.service.test.ts b/apps/api/src/modules/documents/document-read.service.test.ts
+deleted file mode 100644
+index 17ccd5d91..000000000
+--- a/apps/api/src/modules/documents/document-read.service.test.ts
++++ /dev/null
+@@ -1,77 +0,0 @@
+-import { DOCUMENT_STATUSES, type DocumentStatus } from "@orderpilot/shared";
+-import { describe, expect, it } from "vitest";
+-import { DocumentReadService } from "./document-read.service.js";
+-import type { DocumentActor, DocumentListRecord } from "./document-types.js";
+-import type { DocumentRepository } from "./document.repository.js";
+-
+-const ME = "0198f2c8-0000-7000-8000-0000000000aa";
+-const SESSION = "0198f2c8-0000-7000-8000-0000000000bb";
+-
+-const actorOf = (demo: boolean): DocumentActor => ({
+-  userId: ME,
+-  role: "SUPPORT",
+-  displayName: "Support",
+-  demo,
+-  sessionId: SESSION,
+-});
+-
+-function setup(total = 0, rows: DocumentListRecord[] = []) {
+-  const asked: {
+-    scope: string;
+-    statuses: readonly DocumentStatus[];
+-    page: { page: number; pageSize: number };
+-  }[] = [];
+-  const repository = {
+-    pageInScope: (
+-      scope: string,
+-      statuses: readonly DocumentStatus[],
+-      page: { page: number; pageSize: number },
+-    ) => {
+-      asked.push({ scope, statuses, page });
+-      return Promise.resolve({ rows, total });
+-    },
+-  } as unknown as DocumentRepository;
+-  return { service: new DocumentReadService(repository), asked };
+-}
+-
+-describe("DocumentReadService.list", () => {
+-  it("asks for the sign-in's own scope in a demo and the account's own otherwise", async () => {
+-    const { service, asked } = setup();
+-    await service.list(actorOf(true), { page: 1, pageSize: 25 });
+-    await service.list(actorOf(false), { page: 1, pageSize: 25 });
+-    expect(asked.map((a) => a.scope)).toEqual([
+-      `family:${SESSION}`,
+-      `user:${ME}`,
+-    ]);
+-  });
+-
+-  it("asks for the eleven listed statuses when no state is given, never DELETED", async () => {
+-    const { service, asked } = setup();
+-    await service.list(actorOf(false), { page: 1, pageSize: 25 });
+-    expect(asked[0]?.statuses).toHaveLength(DOCUMENT_STATUSES.length - 1);
+-    expect(asked[0]?.statuses).not.toContain("DELETED");
+-  });
+-
+-  it("asks for READ, REFUSED, BLOCKED_BY_POLICY and UNSUPPORTED for unsupported", async () => {
+-    const { service, asked } = setup();
+-    await service.list(actorOf(false), {
+-      page: 1,
+-      pageSize: 25,
+-      state: "unsupported",
+-    });
+-    expect([...(asked[0]?.statuses ?? [])].sort()).toEqual([
+-      "BLOCKED_BY_POLICY",
+-      "READ",
+-      "REFUSED",
+-      "UNSUPPORTED",
+-    ]);
+-  });
+-
+-  it("passes page and page size through and returns them with the repository's total", async () => {
+-    const { service, asked } = setup(41);
+-    const page = await service.list(actorOf(false), { page: 3, pageSize: 10 });
+-    expect(asked[0]?.page).toEqual({ page: 3, pageSize: 10 });
+-    expect(page.meta).toEqual({ page: 3, pageSize: 10, total: 41 });
+-    expect(page.items).toEqual([]);
+-  });
+-});
+diff --git a/apps/api/src/modules/documents/document-read.service.ts b/apps/api/src/modules/documents/document-read.service.ts
+index 54a52c7b0..2466e6e16 100644
+--- a/apps/api/src/modules/documents/document-read.service.ts
++++ b/apps/api/src/modules/documents/document-read.service.ts
+@@ -1,21 +1,13 @@
+ import { Inject, Injectable } from "@nestjs/common";
+-import {
+-  LISTED_DOCUMENT_STATUSES,
+-  statusesInState,
+-  type DocumentListQuery,
+-  type DocumentListRow,
+-  type DocumentPages,
+-  type DocumentView,
+-} from "@orderpilot/shared";
+-import type { Page } from "../../common/repository.js";
++import type { DocumentPages, DocumentView } from "@orderpilot/shared";
+ import { ConflictError, NotFoundError } from "../../common/domain-error.js";
+-import { toListRow, toView } from "./document-view.js";
++import { toView } from "./document-view.js";
+ import type { DocumentActor } from "./document-types.js";
+ import { DocumentRepository } from "./document.repository.js";
+ import { isLive } from "./domain/document-erasure.js";
+-import { dedupeScopeOf, isInScope } from "./domain/document-scope.js";
++import { isInScope } from "./domain/document-scope.js";
+ 
+-/** Reading the person's own documents back: one, its pages, or a page of all of them. */
++/** Reading one of the person's own documents back, or its pages. The list of them is DocumentCabinetService. */
+ @Injectable()
+ export class DocumentReadService {
+   constructor(
+@@ -31,28 +23,6 @@ export class DocumentReadService {
+     return toView(document);
+   }
+ 
+-  /**
+-   * A page of the caller's own documents: the read rule of `read` for every
+-   * row at once, the same scope string and the same tombstone rule (a DELETED
+-   * status is never in the statuses asked for).
+-   */
+-  async list(
+-    actor: DocumentActor,
+-    query: DocumentListQuery,
+-  ): Promise<Page<DocumentListRow>> {
+-    const { rows, total } = await this.documents.pageInScope(
+-      dedupeScopeOf(actor),
+-      query.state === undefined
+-        ? LISTED_DOCUMENT_STATUSES
+-        : statusesInState(query.state),
+-      query,
+-    );
+-    return {
+-      items: rows.map(toListRow),
+-      meta: { page: query.page, pageSize: query.pageSize, total },
+-    };
+-  }
+-
+   /**
+    * The pages of a read document: each page's size, and for each segment its
+    * id, box, size and flags. Never the text: the page is for drawing, and the
+diff --git a/apps/api/src/modules/documents/document-types.ts b/apps/api/src/modules/documents/document-types.ts
+index faa0dd446..f50ece1f0 100644
+--- a/apps/api/src/modules/documents/document-types.ts
++++ b/apps/api/src/modules/documents/document-types.ts
+@@ -4,6 +4,7 @@ import type {
+   DocumentDeleteReason,
+   DocumentReason,
+   DocumentFieldCertainty,
++  DocumentOrderLink,
+   DocumentStatus,
+   DocumentTypeEvidence,
+   DocumentTypeReason,
+@@ -12,7 +13,7 @@ import type {
+ } from "@orderpilot/shared";
+ import type { ScopeActor } from "./domain/document-scope.js";
+ 
+-/** What a list row is made of: six columns, no content. */
++/** What a list row is made of: six columns of the document and what is filed about it, no content. */
+ export interface DocumentListRecord {
+   readonly id: string;
+   readonly fileName: string;
+@@ -20,6 +21,27 @@ export interface DocumentListRecord {
+   readonly objectKey: string;
+   readonly status: DocumentStatus;
+   readonly createdAt: Date;
++  readonly uploadedById: string;
++  /** Null only for a document whose filing was never written, which `documents:refile` mends. */
++  readonly filing: FiledFacts | null;
++}
++
++/** What the cabinet shows of a filing (ADR 0109): never the search text or a key. */
++export interface FiledFacts {
++  readonly docType: ClassifiedDocumentType | null;
++  readonly typeDecided: boolean;
++  readonly companyName: string | null;
++  readonly customerNo: string | null;
++  readonly poNo: string | null;
++  readonly documentNo: string | null;
++  /** YYYY-MM-DD. */
++  readonly documentDate: string | null;
++  /** With two decimals. Unmasked: whoever answers with it masks it. */
++  readonly amount: string | null;
++  readonly currency: string | null;
++  readonly valuesConfirmed: boolean;
++  readonly orderNo: string | null;
++  readonly orderLink: DocumentOrderLink | null;
+ }
+ 
+ /**
+diff --git a/apps/api/src/modules/documents/document-view.test.ts b/apps/api/src/modules/documents/document-view.test.ts
+index 2b31dc06d..0a7e4e7a6 100644
+--- a/apps/api/src/modules/documents/document-view.test.ts
++++ b/apps/api/src/modules/documents/document-view.test.ts
+@@ -1,8 +1,14 @@
+ import { describe, expect, it } from "vitest";
+-import { classificationViewOf, toListRow, toView } from "./document-view.js";
++import {
++  classificationViewOf,
++  toListRow as rowOf,
++  toView,
++  type ListRowContext,
++} from "./document-view.js";
+ import type {
+   DocumentListRecord,
+   DocumentRecord,
++  FiledFacts,
+   StoredClassification,
+ } from "./document-types.js";
+ 
+@@ -15,21 +21,109 @@ const record = (
+   objectKey: "documents/2026/12/a.pdf",
+   status: "NEEDS_REVIEW",
+   createdAt: new Date("2026-12-17T04:00:00.000Z"),
++  uploadedById: "0198f2c8-0000-7000-8000-0000000000aa",
++  filing: null,
+   ...overrides,
+ });
+ 
++const FILED: FiledFacts = {
++  docType: "CUSTOMER_PO",
++  typeDecided: true,
++  companyName: "Quillon Trading Pte Ltd",
++  customerNo: "C-0036",
++  poNo: "PO-4500123",
++  documentNo: null,
++  documentDate: "2026-12-16",
++  amount: "12500.00",
++  currency: "USD",
++  valuesConfirmed: true,
++  orderNo: "SO-20261217-0001",
++  orderLink: "MADE_FROM",
++};
++
++const toListRow = (
++  document: DocumentListRecord,
++  context: Partial<ListRowContext> = {},
++) =>
++  rowOf(document, {
++    viewer: "SUPPORT",
++    storedBy: "SUPPORT",
++    foundParts: [],
++    ...context,
++  });
++
+ describe("toListRow", () => {
+-  it("maps the six fields of a row", () => {
+-    expect(toListRow(record({}))).toEqual({
++  it("shows what is filed about a document beside the document's own facts", () => {
++    expect(
++      toListRow(record({ filing: FILED }), { foundParts: ["HX-MK-750B"] }),
++    ).toEqual({
+       id: "0198f2c8-0000-7000-8000-000000000001",
+       name: "po.pdf",
+       kind: "pdf",
+       byteSize: 1234,
+       state: "needs_review",
+       createdAt: "2026-12-17T04:00:00.000Z",
++      type: "CUSTOMER_PO",
++      typeDecided: true,
++      company: "Quillon Trading Pte Ltd",
++      customerNo: "C-0036",
++      poNo: "PO-4500123",
++      documentNo: null,
++      documentDate: "2026-12-16",
++      amount: {
++        field: "item.unitPrice",
++        classification: "confidential",
++        masked: false,
++        value: "12500.00",
++        reason: null,
++      },
++      currency: "USD",
++      valuesConfirmed: true,
++      orderNo: "SO-20261217-0001",
++      orderLink: "MADE_FROM",
++      storedBy: "SUPPORT",
++      foundParts: ["HX-MK-750B"],
+     });
+   });
+ 
++  it("still lists a document that nothing is filed about, with every fact unknown and nothing confirmed", () => {
++    const row = toListRow(record({ filing: null }), { storedBy: null });
++    expect(row).toMatchObject({
++      name: "po.pdf",
++      type: null,
++      typeDecided: false,
++      company: null,
++      customerNo: null,
++      poNo: null,
++      documentNo: null,
++      documentDate: null,
++      amount: null,
++      currency: null,
++      valuesConfirmed: false,
++      orderNo: null,
++      orderLink: null,
++      storedBy: null,
++    });
++  });
++
++  it("masks the amount for a role that never sees a price, whoever stored the document", () => {
++    for (const viewer of ["WAREHOUSE", "LOGISTICS"] as const) {
++      const row = toListRow(record({ filing: FILED }), {
++        viewer,
++        storedBy: "SUPPORT",
++      });
++      expect(row.amount, viewer).toMatchObject({ masked: true, value: null });
++      expect(JSON.stringify(row), viewer).not.toContain("12500");
++    }
++  });
++
++  it("has no amount to mask when none is filed", () => {
++    const filing = { ...FILED, amount: null };
++    expect(
++      toListRow(record({ filing }), { viewer: "WAREHOUSE" }).amount,
++    ).toBeNull();
++  });
++
+   it("reads jpeg from a .jpg key and null from an unknown extension", () => {
+     expect(
+       toListRow(record({ objectKey: "documents/2026/12/a.jpg" })).kind,
+diff --git a/apps/api/src/modules/documents/document-view.ts b/apps/api/src/modules/documents/document-view.ts
+index 649cd4299..4fdb65280 100644
+--- a/apps/api/src/modules/documents/document-view.ts
++++ b/apps/api/src/modules/documents/document-view.ts
+@@ -5,7 +5,9 @@ import {
+   type DocumentClassification,
+   type DocumentListRow,
+   type DocumentView,
++  type Role,
+ } from "@orderpilot/shared";
++import { maskAmount } from "../governance/domain/masking.js";
+ import type {
+   DocumentListRecord,
+   DocumentRecord,
+@@ -95,14 +97,29 @@ export function toView(document: DocumentRecord): DocumentView {
+   };
+ }
+ 
++/** Who asks for a page of the cabinet, and what each row needs besides its own document. */
++export interface ListRowContext {
++  /** The role of the person asking: the amount is masked for it. */
++  readonly viewer: Role;
++  /** The role of the person who stored it, or null when the account is gone. */
++  readonly storedBy: Role | null;
++  /** The part numbers the search found it by. */
++  readonly foundParts: readonly string[];
++}
++
+ /**
+- * A row of the Documents page. The kind comes from the key the server made at
++ * A row of the document cabinet. The kind comes from the key the server made at
+  * upload, never from the person's file name. A deleted upload has no state, so
+  * one that reaches here is a broken query: fail loudly instead of drawing it.
+  */
+-export function toListRow(document: DocumentListRecord): DocumentListRow {
++export function toListRow(
++  document: DocumentListRecord,
++  { viewer, storedBy, foundParts }: ListRowContext,
++): DocumentListRow {
+   const state = documentStateOf(document.status);
+   if (state === null) throw new Error("A deleted upload reached the list");
++  const filed = document.filing;
++  const amount = filed?.amount ?? null;
+   return {
+     id: document.id,
+     name: document.fileName,
+@@ -110,5 +127,19 @@ export function toListRow(document: DocumentListRecord): DocumentListRow {
+     byteSize: document.byteSize,
+     state,
+     createdAt: document.createdAt.toISOString(),
++    type: filed?.docType ?? null,
++    typeDecided: filed?.typeDecided ?? false,
++    company: filed?.companyName ?? null,
++    customerNo: filed?.customerNo ?? null,
++    poNo: filed?.poNo ?? null,
++    documentNo: filed?.documentNo ?? null,
++    documentDate: filed?.documentDate ?? null,
++    amount: amount === null ? null : maskAmount(viewer, amount),
++    currency: filed?.currency ?? null,
++    valuesConfirmed: filed?.valuesConfirmed ?? false,
++    orderNo: filed?.orderNo ?? null,
++    orderLink: filed?.orderLink ?? null,
++    storedBy,
++    foundParts: [...foundParts],
+   };
+ }
+diff --git a/apps/api/src/modules/documents/document.repository.ts b/apps/api/src/modules/documents/document.repository.ts
+index c2ee00652..9abffe195 100644
+--- a/apps/api/src/modules/documents/document.repository.ts
++++ b/apps/api/src/modules/documents/document.repository.ts
+@@ -30,7 +30,6 @@ import type {
+ } from "../../generated/prisma/client.js";
+ import { classificationOf } from "./document-classification.repository.js";
+ import type {
+-  DocumentListRecord,
+   DocumentRecord,
+   NewClassification,
+   NewDocument,
+@@ -348,42 +347,6 @@ export class DocumentRepository {
+     return rows.map((row) => this.recordOf(row));
+   }
+ 
+-  /**
+-   * One page of a scope's uploads in the given statuses, newest first, and how
+-   * many there are in all. The (dedupeScope, createdAt) index serves the scope
+-   * and the createdAt order only; the status filter and the id, which breaks a tie of two uploads in one millisecond, so a
+-   * page never repeats or skips a row. Six columns, no join, no content.
+-   */
+-  async pageInScope(
+-    dedupeScope: string,
+-    statuses: readonly DocumentRecord["status"][],
+-    page: { readonly page: number; readonly pageSize: number },
+-  ): Promise<{
+-    readonly rows: readonly DocumentListRecord[];
+-    readonly total: number;
+-  }> {
+-    // One where for both statements, so the total cannot disagree with the rows.
+-    const where = { dedupeScope, status: { in: [...statuses] } };
+-    const [rows, total] = await Promise.all([
+-      this.database.client.document.findMany({
+-        where,
+-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+-        skip: (page.page - 1) * page.pageSize,
+-        take: page.pageSize,
+-        select: {
+-          id: true,
+-          fileName: true,
+-          byteSize: true,
+-          objectKey: true,
+-          status: true,
+-          createdAt: true,
+-        },
+-      }),
+-      this.database.client.document.count({ where }),
+-    ]);
+-    return { rows, total };
+-  }
+-
+   /** Throws DocumentAlreadyStoredError when the partial unique index refuses the row. */
+   async insert(document: NewDocument): Promise<DocumentRecord> {
+     try {
+diff --git a/apps/api/src/modules/documents/documents.controller.ts b/apps/api/src/modules/documents/documents.controller.ts
+index 2a96ec6b4..a4a5af26f 100644
+--- a/apps/api/src/modules/documents/documents.controller.ts
++++ b/apps/api/src/modules/documents/documents.controller.ts
+@@ -23,6 +23,7 @@ import {
+ import {
+   DOCUMENT_HEADERS,
+   documentConfirmationResponseSchema,
++  documentChoicesResponseSchema,
+   documentListQuerySchema,
+   documentListSchema,
+   documentDeletedResponseSchema,
+@@ -62,6 +63,7 @@ import {
+   documentLineDoc,
+   documentLineParams,
+ } from "./document-params.js";
++import { DocumentCabinetService } from "./document-cabinet.service.js";
+ import { DocumentEraseService } from "./document-erase.service.js";
+ import { DocumentFieldsReadService } from "./document-fields-read.service.js";
+ import { DocumentFieldsReviewService } from "./document-fields-review.service.js";
+@@ -122,6 +124,8 @@ export class DocumentsController {
+     @Inject(AppConfig) private readonly config: AppConfig,
+     @Inject(DocumentUploadService)
+     private readonly uploads: DocumentUploadService,
++    @Inject(DocumentCabinetService)
++    private readonly cabinet: DocumentCabinetService,
+     @Inject(DocumentReadService) private readonly reads: DocumentReadService,
+     @Inject(DocumentFileService) private readonly files: DocumentFileService,
+     @Inject(DocumentFieldsReadService)
+@@ -230,7 +234,7 @@ export class DocumentsController {
+   @RequirePermission("documents.read")
+   @ApiOperation({
+     summary:
+-      "Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload",
++      "Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload",
+   })
+   @openApiQuery(documentListQuerySchema)
+   @ApiOkResponse({ schema: openApiSchema(documentListSchema) })
+@@ -239,8 +243,19 @@ export class DocumentsController {
+     query: DocumentListQuery,
+     @Auth() auth: AuthContext,
+   ) {
+-    const page = await this.reads.list(actorOf(auth), query);
+-    return { data: page.items, meta: page.meta };
++    return this.cabinet.list(actorOf(auth), query);
++  }
++
++  /** Before ":id", which would take the word for an id. */
++  @Get("filters")
++  @RequirePermission("documents.read")
++  @ApiOperation({
++    summary:
++      "What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them",
++  })
++  @ApiOkResponse({ schema: openApiSchema(documentChoicesResponseSchema) })
++  async filters(@Auth() auth: AuthContext) {
++    return { data: await this.cabinet.choices(actorOf(auth)) };
+   }
+ 
+   @Get(":id")
+diff --git a/apps/api/src/modules/documents/documents.module.ts b/apps/api/src/modules/documents/documents.module.ts
+index d5ac81627..257339ecf 100644
+--- a/apps/api/src/modules/documents/documents.module.ts
++++ b/apps/api/src/modules/documents/documents.module.ts
+@@ -2,12 +2,16 @@ import { Inject, Module, type OnModuleInit } from "@nestjs/common";
+ import { AuditModule } from "../../audit/audit.module.js";
+ import { AppConfig } from "../../config/app-config.js";
+ import { QueueModule } from "../../queue/queue.module.js";
++import { UsersModule } from "../../users/users.module.js";
+ import { AiModule } from "../ai/ai.module.js";
+ import { MockScriptRegistry } from "../ai/providers/mock-scripts.js";
+ import { GovernanceModule } from "../governance/governance.module.js";
+ import { MasterDataModule } from "../master-data/master-data.module.js";
+ import { DocumentAuditor } from "./document-auditor.js";
++import { DocumentCabinetRepository } from "./document-cabinet.repository.js";
++import { DocumentCabinetService } from "./document-cabinet.service.js";
+ import { DocumentClock, SystemDocumentClock } from "./document-clock.js";
++import { DocumentCloseRepository } from "./document-close.repository.js";
+ import { DocumentDeleteAuditor } from "./document-delete-auditor.js";
+ import { DocumentEraseService } from "./document-erase.service.js";
+ import { DocumentEvents } from "./document-events.js";
+@@ -81,6 +85,8 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
+     AiModule,
+     GovernanceModule,
+     MasterDataModule,
++    // The cabinet says the role of the person who stored a document.
++    UsersModule,
+   ],
+   controllers: [DocumentsController, DocumentPayeeController],
+   providers: [
+@@ -88,6 +94,9 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
+     DocumentRepository,
+     DocumentFilingRepository,
+     DocumentFilingService,
++    DocumentCabinetRepository,
++    DocumentCloseRepository,
++    DocumentCabinetService,
+     DocumentAuditor,
+     DocumentReviewAuditor,
+     DocumentDeleteAuditor,
+diff --git a/apps/api/src/modules/master-data/domain/search.ts b/apps/api/src/modules/master-data/domain/search.ts
+index 1e06076ed..b9d98e5de 100644
+--- a/apps/api/src/modules/master-data/domain/search.ts
++++ b/apps/api/src/modules/master-data/domain/search.ts
+@@ -1,5 +1,6 @@
+ // What a list's search box looks in. The rule is here, in one place, so that a
+ // column a person can see on a list is a column the search can find.
++import { singularOf } from "../../../common/word-forms.js";
+ import type {
+   MasterDataCustomer,
+   MasterDataItem,
+@@ -87,25 +88,6 @@ const fromEachWord = (text: string): readonly string[] =>
+     text.slice(start.index),
+   );
+ 
+-/** Everyday plurals of this trade that the rules below leave alone. */
+-const KNOWN_PLURALS: ReadonlyMap<string, string> = new Map([
+-  ["mice", "mouse"],
+-  ["pcs", "pc"],
+-]);
+-
+-/** A shorter word that ends in "s", such as "GPS" or "UPS", is seldom a plural. */
+-const SHORTEST_PLURAL = 4;
+-
+-/** "monitors" is a monitor, "switches" a switch and "batteries" a battery. */
+-function singularOf(word: string): string {
+-  const known = KNOWN_PLURALS.get(word);
+-  if (known !== undefined) return known;
+-  if (word.length < SHORTEST_PLURAL) return word;
+-  if (word.endsWith("ies")) return `${word.slice(0, -3)}y`;
+-  if (/(?:ch|sh|s|x|z)es$/.test(word)) return word.slice(0, -2);
+-  return /[^s]s$/.test(word) ? word.slice(0, -1) : word;
+-}
+-
+ /**
+  * An item is found by its number, description and part number, and by its
+  * vendor's number and name and the vendor's own number for it, because Vendor
+diff --git a/apps/api/test/http/documents-filing.test.ts b/apps/api/test/http/documents-filing.test.ts
+index 7e18ef1d4..a9febd544 100644
+--- a/apps/api/test/http/documents-filing.test.ts
++++ b/apps/api/test/http/documents-filing.test.ts
+@@ -1,4 +1,5 @@
+ import {
++  documentListSchema,
+   documentPath,
+   documentTypePath,
+   documentFieldReviewPath,
+@@ -18,12 +19,18 @@ import {
+   storedFiling,
+ } from "../support/document-filing-drift.js";
+ import { documentsHarness } from "../support/documents-review-harness.js";
+-import { makePdf, postDocument, prismaOf } from "../support/documents.js";
++import {
++  DOCUMENTS_PATH,
++  makePdf,
++  postDocument,
++  prismaOf,
++} from "../support/documents.js";
+ import { resetTestData } from "../support/reset.js";
+ import { createTestApp, type TestApp } from "../support/test-app.js";
+ 
+ // Synthetic data only: the demo PO of apps/web/public/demo-documents, read by
+-// the Mock AI. The filing is read through its repository: no route reads it yet.
++// the Mock AI. The filing is read through its repository, and at the end through
++// the cabinet's search, whose own tests are in documents-search.test.ts.
+ 
+ const READING = {
+   DOCUMENT_READ_ENABLED: "true",
+@@ -305,6 +312,37 @@ describe("document filing", () => {
+     });
+   });
+ 
++  it("a document is found the moment it is filed: by its PO number once it is read, and by its order while there is one", async () => {
++    const find = async (browser: Browser, typed: string) => {
++      const query = new URLSearchParams({ search: typed }).toString();
++      const res = await call(t, browser, "get", `${DOCUMENTS_PATH}?${query}`);
++      return documentListSchema.parse(res.body);
++    };
++    const read = await h.fresh(PO);
++    expect(await find(read.browser, "PO-IN-4807")).toMatchObject({
++      data: [{ id: read.id, valuesConfirmed: false, orderNo: null }],
++      meta: { total: 1, close: false },
++    });
++
++    const { browser, id } = await confirmed();
++    const order = await saveOrder(browser, await seedOf(browser, id));
++    expect(await find(browser, order.orderNo)).toMatchObject({
++      data: [
++        {
++          id,
++          state: "confirmed",
++          valuesConfirmed: true,
++          orderNo: order.orderNo,
++          orderLink: "MADE_FROM",
++        },
++      ],
++      meta: { total: 1, close: false },
++    });
++    expect((await voidIt(browser, order)).status).toBe(200);
++    const after = await find(browser, order.orderNo);
++    expect(after.data.map((row) => row.id)).toEqual([]);
++  });
++
+   it("a delete removes the filing", async () => {
+     const { browser, id } = await h.fresh(PO);
+     expect(await storedFiling(t, id)).not.toBeNull();
+diff --git a/apps/api/test/http/documents-list.test.ts b/apps/api/test/http/documents-list.test.ts
+index 722c21075..b312de4e1 100644
+--- a/apps/api/test/http/documents-list.test.ts
++++ b/apps/api/test/http/documents-list.test.ts
+@@ -3,6 +3,7 @@ import {
+   DEFAULT_ROLE_PERMISSIONS,
+   DOCUMENT_STATES,
+   DOCUMENT_STATUSES,
++  documentListRowSchema,
+   documentListSchema,
+   documentPath,
+   documentStateOf,
+@@ -158,7 +159,7 @@ describe("listing a person's own documents (#524, ADR 0094)", () => {
+     }
+   });
+ 
+-  it("lists a person's own uploads newest first with name, kind, size, state and time, and nothing else", async () => {
++  it("lists a person's own uploads newest first, each with the fields of a row and nothing else", async () => {
+     const v = await demoVisitor();
+     await seed(v, { fileName: "older.pdf", createdAt: minutesAgo(30) });
+     await seed(v, { fileName: "newer.pdf", createdAt: minutesAgo(20) });
+@@ -171,15 +172,11 @@ describe("listing a person's own documents (#524, ADR 0094)", () => {
+       "older.pdf",
+     ]);
+     expect(body.data[0]?.id).toBe(v.firstId);
+-    for (const row of body.data) {
+-      expect(Object.keys(row).sort()).toEqual([
+-        "byteSize",
+-        "createdAt",
+-        "id",
+-        "kind",
+-        "name",
+-        "state",
+-      ]);
++    // On the answer itself: the schema that reads it would drop a key too many.
++    for (const row of (res.body as { data: object[] }).data) {
++      expect(Object.keys(row).sort()).toEqual(
++        Object.keys(documentListRowSchema.shape).sort(),
++      );
+     }
+     const raw = JSON.stringify(res.body);
+     const stored = await prismaOf(t).document.findMany({
+@@ -273,7 +270,7 @@ describe("listing a person's own documents (#524, ADR 0094)", () => {
+       new Set([...one.data, ...two.data, ...three.data].map((r) => r.id)).size,
+     ).toBe(7);
+     for (const p of [one, two, three, past]) expect(p.meta.total).toBe(7);
+-    expect(two.meta).toEqual({ page: 2, pageSize: 3, total: 7 });
++    expect(two.meta).toEqual({ page: 2, pageSize: 3, total: 7, close: false });
+     expect(past.data).toEqual([]);
+   });
+ 
+diff --git a/apps/web/src/features/documents/DocumentsPage.test.tsx b/apps/web/src/features/documents/DocumentsPage.test.tsx
+index fda4df818..71e068d99 100644
+--- a/apps/web/src/features/documents/DocumentsPage.test.tsx
++++ b/apps/web/src/features/documents/DocumentsPage.test.tsx
+@@ -46,12 +46,26 @@ function document_(
+     byteSize: 86_016,
+     state,
+     createdAt: new Date(Date.now() - n * 60_000).toISOString(),
++    type: null,
++    typeDecided: false,
++    company: null,
++    customerNo: null,
++    poNo: null,
++    documentNo: null,
++    documentDate: null,
++    amount: null,
++    currency: null,
++    valuesConfirmed: false,
++    orderNo: null,
++    orderLink: null,
++    storedBy: "SUPPORT",
++    foundParts: [],
+     ...over,
+   };
+ }
+ 
+ function page(rows: DocumentListRow[], total = rows.length) {
+-  return { data: rows, meta: { page: 1, pageSize: 25, total } };
++  return { data: rows, meta: { page: 1, pageSize: 25, total, close: false } };
+ }
+ 
+ beforeAll(async () => {
+diff --git a/apps/web/src/lib/api/generated/endpoints/documents/documents.msw.ts b/apps/web/src/lib/api/generated/endpoints/documents/documents.msw.ts
+index 9950aa0c8..63f0f1a41 100644
+--- a/apps/web/src/lib/api/generated/endpoints/documents/documents.msw.ts
++++ b/apps/web/src/lib/api/generated/endpoints/documents/documents.msw.ts
+@@ -31,6 +31,7 @@ import type {
+   DocumentsDecideType200,
+   DocumentsDecideTypeBody,
+   DocumentsFields200,
++  DocumentsFilters200,
+   DocumentsList200,
+   DocumentsPages200,
+   DocumentsRead200,
+@@ -41,7 +42,9 @@ import type {
+ } from '../../model';
+ 
+ 
+-export const getDocumentsListResponseMock = (overrideResponse: Partial<Extract<DocumentsList200, object>> = {}): DocumentsList200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), kind: faker.helpers.arrayElement([faker.helpers.arrayElement(['pdf','png','jpeg','xlsx','csv'] as const), null]), byteSize: faker.number.int({min: 0, max: 9007199254740991}), state: faker.helpers.arrayElement(['uploaded','reading','needs_review','confirmed','unsupported','failed'] as const), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z'})), meta: {page: faker.number.int({min: 1, max: 9007199254740991}), pageSize: faker.number.int({min: 1, max: 200}), total: faker.number.int({min: 0, max: 9007199254740991})}, ...overrideResponse})
++export const getDocumentsListResponseMock = (overrideResponse: Partial<Extract<DocumentsList200, object>> = {}): DocumentsList200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), kind: faker.helpers.arrayElement([faker.helpers.arrayElement(['pdf','png','jpeg','xlsx','csv'] as const), null]), byteSize: faker.number.int({min: 0, max: 9007199254740991}), state: faker.helpers.arrayElement(['uploaded','reading','needs_review','confirmed','unsupported','failed'] as const), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', type: faker.helpers.arrayElement([faker.helpers.arrayElement(['CUSTOMER_PO','PROFORMA_INVOICE','SALES_INVOICE','PACKING_LIST','AWB','BILL_OF_LADING','OTHER'] as const), null]), typeDecided: faker.datatype.boolean(), company: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), customerNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), poNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), documentNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), documentDate: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), amount: faker.helpers.arrayElement([{field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null])},null,]), currency: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), valuesConfirmed: faker.datatype.boolean(), orderNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), orderLink: faker.helpers.arrayElement([faker.helpers.arrayElement(['MADE_FROM','ATTACHED'] as const), null]), storedBy: faker.helpers.arrayElement([faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), null]), foundParts: Array.from({ length: faker.number.int({min: 1, max: 3}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}})))})), meta: {page: faker.number.int({min: 1, max: 9007199254740991}), pageSize: faker.number.int({min: 1, max: 200}), total: faker.number.int({min: 0, max: 9007199254740991}), close: faker.datatype.boolean()}, ...overrideResponse})
++
++export const getDocumentsFiltersResponseMock = (overrideResponse: Partial<Extract<DocumentsFilters200, object>> = {}): DocumentsFilters200 => ({data: {companies: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), poNumbers: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), storedBy: faker.helpers.arrayElements(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const)}, ...overrideResponse})
+ 
+ export const getDocumentsReadResponseMock = (overrideResponse: Partial<Extract<DocumentsRead200, object>> = {}): DocumentsRead200 => ({data: {id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), byteSize: faker.number.int({min: 0, max: 9007199254740991}), fingerprint: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['UPLOADED','READING','READ','CLASSIFYING','EXTRACTING','NEEDS_REVIEW','CONFIRMED','FAILED','REFUSED','BLOCKED_BY_POLICY','UNSUPPORTED','DELETED'] as const), attested: faker.datatype.boolean(), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', reasonCode: faker.helpers.arrayElement([faker.helpers.arrayElement(['active_content','encrypted','too_many_pages','too_much_text','too_large_unpacked','unreadable','image_too_large','no_text_layer','not_attested','needs_vision','no_cells','too_long','too_many_lines','scan_too_long','nothing_legible','ai_not_allowed','timed_out','crashed','bad_output','reader_error','storage_error','ai_unavailable','ai_timed_out','ai_key_refused','ai_bad_answer','ai_daily_limit','fields_error'] as const), null]), traceId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), objectDeleted: faker.datatype.boolean(), steps: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.helpers.arrayElement(['stored','read','type','fields'] as const), state: faker.helpers.arrayElement(['done','active','waiting','stopped'] as const), startedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), finishedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])})), counts: faker.helpers.arrayElement([{pages: faker.number.int({min: 0, max: 9007199254740991}), segments: faker.number.int({min: 0, max: 9007199254740991}), characters: faker.number.int({min: 0, max: 9007199254740991}), hidden: faker.number.int({min: 0, max: 9007199254740991})},null,]), canRetry: faker.datatype.boolean(), vision: faker.helpers.arrayElement([{pagesRead: faker.number.int({min: 0, max: 9007199254740991}), pagesTotal: faker.number.int({min: 1, max: 9007199254740991})},null,]), documentVersion: faker.number.int({min: 1, max: 9007199254740991}), classification: faker.helpers.arrayElement([{type: faker.helpers.arrayElement(['CUSTOMER_PO','PROFORMA_INVOICE','SALES_INVOICE','PACKING_LIST','AWB','BILL_OF_LADING','OTHER'] as const), confidence: faker.number.float({min: 0, max: 1, fractionDigits: 2}), uncertain: faker.datatype.boolean(), reasons: faker.helpers.arrayElements(['not_found_on_page','hidden_text','instruction_text','line_unsure','reader_unsure','title_does_not_name_type','cited_words_not_a_title','line_faint','close_match','reader_probable','found_elsewhere','document_hidden_text','document_instruction_text','text_read_by_model','matched_ignoring_spacing','ids_dropped','found_where_pointed'] as const), mustBeChosen: faker.datatype.boolean(), page: faker.helpers.arrayElement([faker.number.int({min: 1, max: 9007199254740991}), null]), box: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),]))), null]), segmentIds: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), reader: {mock: faker.datatype.boolean(), model: faker.string.alpha({length: {min: 10, max: 20}}), promptVersion: faker.string.alpha({length: {min: 10, max: 20}}), readAt: faker.date.past().toISOString().slice(0, 19) + 'Z'}, decision: faker.helpers.arrayElement([{type: faker.helpers.arrayElement(['CUSTOMER_PO','PROFORMA_INVOICE','SALES_INVOICE','PACKING_LIST','AWB','BILL_OF_LADING','OTHER'] as const), decidedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', decidedById: faker.string.uuid()},null,])},null,]), fieldsRead: faker.datatype.boolean(), fieldsReadAs: faker.helpers.arrayElement([faker.helpers.arrayElement(['CUSTOMER_PO','PROFORMA_INVOICE','SALES_INVOICE','PACKING_LIST'] as const), null]), orderNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])}, ...overrideResponse})
+ 
+@@ -80,6 +83,18 @@ export const getDocumentsListMockHandler = (overrideResponse?: DocumentsList200
+   }, options)
+ }
+ 
++export const getDocumentsFiltersMockHandler = (overrideResponse?: DocumentsFilters200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<DocumentsFilters200> | DocumentsFilters200), options?: RequestHandlerOptions) => {
++  return http.get('*/api/v1/documents/filters', async (info: Parameters<HttpResponseResolver>[0]) => {
++
++
++    return HttpResponse.json(overrideResponse !== undefined
++    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
++    : getDocumentsFiltersResponseMock(),
++      { status: 200
++      })
++  }, options)
++}
++
+ export const getDocumentsReadMockHandler = (overrideResponse?: DocumentsRead200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<DocumentsRead200> | DocumentsRead200), options?: RequestHandlerOptions) => {
+   return http.get<{ id: string }>('*/api/v1/documents/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+ 
+@@ -225,6 +240,7 @@ export const getDocumentPayeeDecideMockHandler = (overrideResponse?: DocumentPay
+ }
+ export const getDocumentsMock = () => [
+   getDocumentsListMockHandler(),
++  getDocumentsFiltersMockHandler(),
+   getDocumentsReadMockHandler(),
+   getDocumentsRemoveMockHandler(),
+   getDocumentsPagesMockHandler(),
+diff --git a/apps/web/src/lib/api/generated/endpoints/documents/documents.ts b/apps/web/src/lib/api/generated/endpoints/documents/documents.ts
+index 9054fc972..046129a7b 100644
+--- a/apps/web/src/lib/api/generated/endpoints/documents/documents.ts
++++ b/apps/web/src/lib/api/generated/endpoints/documents/documents.ts
+@@ -33,6 +33,7 @@ import type {
+   DocumentsDecideType200,
+   DocumentsDecideTypeBody,
+   DocumentsFields200,
++  DocumentsFilters200,
+   DocumentsList200,
+   DocumentsListParams,
+   DocumentsPages200,
+@@ -65,7 +66,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
+ };
+ 
+ /**
+- * @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload
++ * @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload
+  */
+ export const documentsList = (
+     params?: DocumentsListParams,
+@@ -112,7 +113,7 @@ export type DocumentsListQueryResult = NonNullable<Awaited<ReturnType<typeof doc
+ export type DocumentsListQueryError = ErrorType<unknown>
+ 
+ 
+-/** @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload */
++/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
+ export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
+  params: undefined |  DocumentsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>> & Pick<
+         DefinedInitialDataOptions<
+@@ -123,7 +124,7 @@ export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList
+       >, }
+  , queryClient?: QueryClient
+   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+-/** @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload */
++/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
+ export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
+  params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>> & Pick<
+         UndefinedInitialDataOptions<
+@@ -134,12 +135,12 @@ export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList
+       >, }
+  , queryClient?: QueryClient
+   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+-/** @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload */
++/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
+ export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
+  params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>>, }
+  , queryClient?: QueryClient
+   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+-/** @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload */
++/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
+ export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
+  params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>>, }
+  , queryClient?: QueryClient
+@@ -157,6 +158,98 @@ export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList
+ 
+ 
+ 
++/**
++ * @summary What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them
++ */
++export const documentsFilters = (
++
++ signal?: AbortSignal
++) => {
++
++
++      return apiMutator<DocumentsFilters200>(
++      {url: `/api/v1/documents/filters`, method: 'GET', signal
++    },
++      );
++    }
++
++
++
++
++export const getDocumentsFiltersQueryKey = () => {
++    return [
++    `/api/v1/documents/filters`
++    ] as const;
++    }
++
++
++export const getDocumentsFiltersQueryOptions = <TData = Awaited<ReturnType<typeof documentsFilters>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFilters>>, TError, TData>>, }
++) => {
++
++const {query: queryOptions} = options ?? {};
++
++  const queryKey =  queryOptions?.queryKey ?? getDocumentsFiltersQueryKey();
++
++
++
++    const queryFn: QueryFunction<Awaited<ReturnType<typeof documentsFilters>>> = ({ signal }) => documentsFilters(signal);
++
++
++
++
++
++   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof documentsFilters>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
++}
++
++export type DocumentsFiltersQueryResult = NonNullable<Awaited<ReturnType<typeof documentsFilters>>>
++export type DocumentsFiltersQueryError = ErrorType<unknown>
++
++
++/** @summary What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them */
++export function useDocumentsFilters<TData = Awaited<ReturnType<typeof documentsFilters>>, TError = ErrorType<unknown>>(
++  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFilters>>, TError, TData>> & Pick<
++        DefinedInitialDataOptions<
++          Awaited<ReturnType<typeof documentsFilters>>,
++          TError,
++          Awaited<ReturnType<typeof documentsFilters>>
++        > , 'initialData'
++      >, }
++ , queryClient?: QueryClient
++  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
++/** @summary What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them */
++export function useDocumentsFilters<TData = Awaited<ReturnType<typeof documentsFilters>>, TError = ErrorType<unknown>>(
++  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFilters>>, TError, TData>> & Pick<
++        UndefinedInitialDataOptions<
++          Awaited<ReturnType<typeof documentsFilters>>,
++          TError,
++          Awaited<ReturnType<typeof documentsFilters>>
++        > , 'initialData'
++      >, }
++ , queryClient?: QueryClient
++  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
++/** @summary What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them */
++export function useDocumentsFilters<TData = Awaited<ReturnType<typeof documentsFilters>>, TError = ErrorType<unknown>>(
++  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFilters>>, TError, TData>>, }
++ , queryClient?: QueryClient
++  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
++/** @summary What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them */
++export function useDocumentsFilters<TData = Awaited<ReturnType<typeof documentsFilters>>, TError = ErrorType<unknown>>(
++  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFilters>>, TError, TData>>, }
++ , queryClient?: QueryClient
++ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
++
++  const queryOptions = getDocumentsFiltersQueryOptions(options)
++
++  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
++
++  return withQueryKey(query, queryOptions.queryKey);
++}
++
++
++
++
++
++
+ /**
+  * @summary One of your own documents: its name, size, a short fingerprint, its state, the steps it went through with their times, what reading found and why it stopped. Someone else's answers 404, as an unknown id does
+  */
+diff --git a/apps/web/src/lib/api/generated/model/documentsList200DataItem.ts b/apps/web/src/lib/api/generated/model/documentsList200DataItem.ts
+index 91f0e86ba..575e75c75 100644
+--- a/apps/web/src/lib/api/generated/model/documentsList200DataItem.ts
++++ b/apps/web/src/lib/api/generated/model/documentsList200DataItem.ts
+@@ -5,8 +5,12 @@
+  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
+  * OpenAPI spec version: 0.0.0
+  */
++import type { DocumentsList200DataItemAmount } from './documentsList200DataItemAmount.ts';
+ import type { DocumentsList200DataItemKind } from './documentsList200DataItemKind.ts';
++import type { DocumentsList200DataItemOrderLink } from './documentsList200DataItemOrderLink.ts';
+ import type { DocumentsList200DataItemState } from './documentsList200DataItemState.ts';
++import type { DocumentsList200DataItemStoredBy } from './documentsList200DataItemStoredBy.ts';
++import type { DocumentsList200DataItemType } from './documentsList200DataItemType.ts';
+ 
+ export type DocumentsList200DataItem = {
+   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+@@ -22,4 +26,33 @@ export type DocumentsList200DataItem = {
+   state: DocumentsList200DataItemState;
+   /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+   createdAt: string;
++  /** @nullable */
++  type: DocumentsList200DataItemType;
++  typeDecided: boolean;
++  /** @nullable */
++  company: string | null;
++  /** @nullable */
++  customerNo: string | null;
++  /** @nullable */
++  poNo: string | null;
++  /** @nullable */
++  documentNo: string | null;
++  /**
++     * @nullable
++     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
++     */
++  documentDate: string | null;
++  /** @nullable */
++  amount: DocumentsList200DataItemAmount;
++  /** @nullable */
++  currency: string | null;
++  valuesConfirmed: boolean;
++  /** @nullable */
++  orderNo: string | null;
++  /** @nullable */
++  orderLink: DocumentsList200DataItemOrderLink;
++  /** @nullable */
++  storedBy: DocumentsList200DataItemStoredBy;
++  /** @maxItems 3 */
++  foundParts: string[];
+ };
+diff --git a/apps/web/src/lib/api/generated/model/documentsList200Meta.ts b/apps/web/src/lib/api/generated/model/documentsList200Meta.ts
+index 3b2908b75..fea0a3c01 100644
+--- a/apps/web/src/lib/api/generated/model/documentsList200Meta.ts
++++ b/apps/web/src/lib/api/generated/model/documentsList200Meta.ts
+@@ -22,4 +22,5 @@ export type DocumentsList200Meta = {
+      * @maximum 9007199254740991
+      */
+   total: number;
++  close: boolean;
+ };
+diff --git a/apps/web/src/lib/api/generated/model/documentsListParams.ts b/apps/web/src/lib/api/generated/model/documentsListParams.ts
+index 52685afb4..a8790452e 100644
+--- a/apps/web/src/lib/api/generated/model/documentsListParams.ts
++++ b/apps/web/src/lib/api/generated/model/documentsListParams.ts
+@@ -6,6 +6,8 @@
+  * OpenAPI spec version: 0.0.0
+  */
+ import type { DocumentsListState } from './documentsListState.ts';
++import type { DocumentsListStoredBy } from './documentsListStoredBy.ts';
++import type { DocumentsListType } from './documentsListType.ts';
+ 
+ export type DocumentsListParams = {
+   /**
+@@ -18,5 +20,27 @@ export type DocumentsListParams = {
+    * @maximum 200
+    */
+   pageSize?: number;
++  /**
++   * @minLength 2
++   * @maxLength 100
++   */
++  search?: string;
+   state?: DocumentsListState;
++  type?: DocumentsListType;
++  /**
++   * @minLength 1
++   * @maxLength 200
++   */
++  company?: string;
++  /**
++   * @minLength 1
++   * @maxLength 200
++   * @pattern [\p{L}\p{N}]
++   */
++  poNo?: string;
++  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
++  documentDateFrom?: string;
++  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
++  documentDateTo?: string;
++  storedBy?: DocumentsListStoredBy;
+ };
+diff --git a/apps/web/src/lib/api/generated/model/index.ts b/apps/web/src/lib/api/generated/model/index.ts
+index c08c15ef0..5024b2332 100644
+--- a/apps/web/src/lib/api/generated/model/index.ts
++++ b/apps/web/src/lib/api/generated/model/index.ts
+@@ -318,13 +318,24 @@ export * from './documentsFields200DataModelReadLinesItemLegibility.ts';
+ export * from './documentsFields200DataReader.ts';
+ export * from './documentsFields200DataStatus.ts';
+ export * from './documentsFields200DataWarningsItem.ts';
++export * from './documentsFilters200.ts';
++export * from './documentsFilters200Data.ts';
++export * from './documentsFilters200DataStoredByItem.ts';
+ export * from './documentsList200.ts';
+ export * from './documentsList200DataItem.ts';
++export * from './documentsList200DataItemAmount.ts';
++export * from './documentsList200DataItemAmountClassification.ts';
++export * from './documentsList200DataItemAmountReason.ts';
+ export * from './documentsList200DataItemKind.ts';
++export * from './documentsList200DataItemOrderLink.ts';
+ export * from './documentsList200DataItemState.ts';
++export * from './documentsList200DataItemStoredBy.ts';
++export * from './documentsList200DataItemType.ts';
+ export * from './documentsList200Meta.ts';
+ export * from './documentsListParams.ts';
+ export * from './documentsListState.ts';
++export * from './documentsListStoredBy.ts';
++export * from './documentsListType.ts';
+ export * from './documentsPages200.ts';
+ export * from './documentsPages200Data.ts';
+ export * from './documentsPages200DataPagesItem.ts';
+diff --git a/packages/shared/src/documents.test.ts b/packages/shared/src/documents.test.ts
+index 4c6377c31..1f79b94d6 100644
+--- a/packages/shared/src/documents.test.ts
++++ b/packages/shared/src/documents.test.ts
+@@ -21,8 +21,6 @@ import {
+   DOCUMENT_KIND_IDS,
+   DOCUMENT_STATES,
+   LISTED_DOCUMENT_STATUSES,
+-  documentListQuerySchema,
+-  documentListRowSchema,
+   documentStateOf,
+   statusesInState,
+   documentKindOf,
+@@ -436,38 +434,9 @@ describe("the six states of the Documents page", () => {
+     expect(statusesInState("failed")).toEqual(["FAILED"]);
+   });
+ 
+-  it("takes page 1 and 25 by default, and refuses page 0, a page size of 201, NEEDS_REVIEW and DELETED as a state", () => {
+-    expect(documentListQuerySchema.parse({})).toEqual({
+-      page: 1,
+-      pageSize: 25,
+-    });
+-    expect(documentListQuerySchema.safeParse({ page: "0" }).success).toBe(
+-      false,
+-    );
+-    expect(documentListQuerySchema.safeParse({ pageSize: "201" }).success).toBe(
+-      false,
+-    );
+-    for (const state of ["NEEDS_REVIEW", "DELETED"]) {
+-      expect(documentListQuerySchema.safeParse({ state }).success, state).toBe(
+-        false,
+-      );
+-    }
+-  });
+-
+   it("names every kind of DOCUMENT_KINDS in the kind schema", () => {
+     expect([...DOCUMENT_KIND_IDS].sort()).toEqual(
+       Object.keys(DOCUMENT_KINDS).sort(),
+     );
+   });
+-
+-  it("gives a list row exactly id, name, kind, byteSize, state and createdAt", () => {
+-    expect(Object.keys(documentListRowSchema.shape).sort()).toEqual([
+-      "byteSize",
+-      "createdAt",
+-      "id",
+-      "kind",
+-      "name",
+-      "state",
+-    ]);
+-  });
+ });
+diff --git a/packages/shared/src/documents.ts b/packages/shared/src/documents.ts
+index 896c78e10..77768ce7e 100644
+--- a/packages/shared/src/documents.ts
++++ b/packages/shared/src/documents.ts
+@@ -4,7 +4,7 @@ import {
+   documentClassificationSchema,
+   readableDocumentTypeSchema,
+ } from "./document-classification.js";
+-import { dataEnvelope, pageEnvelope, pageQuerySchema } from "./envelope.js";
++import { dataEnvelope } from "./envelope.js";
+ 
+ // A person's own document, uploaded to the API and stored (P-18, step 1,
+ // ADR 0075), then read for its text and the position of every piece (step 2,
+@@ -378,25 +378,6 @@ export const DOCUMENT_KIND_IDS = [
+ ] as const satisfies readonly DocumentKind[];
+ export const documentKindSchema = z.enum(DOCUMENT_KIND_IDS);
+ 
+-export const documentListQuerySchema = pageQuerySchema.extend({
+-  /** One of the six states; none lists every state. Text in the address bar, never a boolean. */
+-  state: documentStateSchema.optional(),
+-});
+-export type DocumentListQuery = z.infer<typeof documentListQuerySchema>;
+-
+-/** One row of the Documents page: enough to find a document, and nothing of its content. */
+-export const documentListRowSchema = z.object({
+-  id: z.uuid(),
+-  name: z.string(),
+-  /** From the stored key the server made at upload. Null only for a kind the upload no longer takes. */
+-  kind: documentKindSchema.nullable(),
+-  byteSize: z.int().min(0),
+-  state: documentStateSchema,
+-  createdAt: z.iso.datetime(),
+-});
+-export type DocumentListRow = z.infer<typeof documentListRowSchema>;
+-export const documentListSchema = pageEnvelope(documentListRowSchema);
+-
+ /** The answer to an upload: the document, and whether it was already there. */
+ export const documentUploadSchema = documentViewSchema.extend({
+   duplicate: z.boolean(),
+diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index 96c29a3bb..d0570b392 100644
+--- a/packages/shared/src/index.ts
++++ b/packages/shared/src/index.ts
+@@ -6,6 +6,7 @@ export * from "./auth-routes.js";
+ export * from "./checks.js";
+ export * from "./close-names.js";
+ export * from "./confidence.js";
++export * from "./document-cabinet.js";
+ export * from "./document-classification.js";
+ export * from "./document-fields.js";
+ export * from "./document-handoff.js";
+diff --git a/apps/api/src/common/like-pattern.test.ts b/apps/api/src/common/like-pattern.test.ts
+new file mode 100644
+index 000000000..6218d0a91
+--- /dev/null
++++ b/apps/api/src/common/like-pattern.test.ts
+@@ -0,0 +1,14 @@
++import { describe, expect, it } from "vitest";
++import { likeLiteral } from "./like-pattern.js";
++
++describe("likeLiteral", () => {
++  it("leaves a plain word as it was typed", () => {
++    expect(likeLiteral("quillon 4500123")).toBe("quillon 4500123");
++  });
++
++  it("makes the two wildcards and the backslash stand for themselves, each time they are typed", () => {
++    expect(likeLiteral("100%")).toBe("100\\%");
++    expect(likeLiteral("a_b_c")).toBe("a\\_b\\_c");
++    expect(likeLiteral("c:\\po")).toBe("c:\\\\po");
++  });
++});
+diff --git a/apps/api/src/common/like-pattern.ts b/apps/api/src/common/like-pattern.ts
+new file mode 100644
+index 000000000..b44c7970c
+--- /dev/null
++++ b/apps/api/src/common/like-pattern.ts
+@@ -0,0 +1,11 @@
++/** `%`, `_` and the backslash itself: what LIKE reads as something else than the character. */
++const LIKE_MARKS = /[\\%_]/g;
++
++/**
++ * What a person typed, for a LIKE that has to find it letter by letter. Prisma's
++ * `contains` and its `equals` without regard to capitals both become a LIKE and
++ * escape nothing, so "100%" would find every row that has "100" in it.
++ */
++export function likeLiteral(typed: string): string {
++  return typed.replace(LIKE_MARKS, "\\$&");
++}
+diff --git a/apps/api/src/common/word-forms.test.ts b/apps/api/src/common/word-forms.test.ts
+new file mode 100644
+index 000000000..1bbc7478f
+--- /dev/null
++++ b/apps/api/src/common/word-forms.test.ts
+@@ -0,0 +1,25 @@
++import { describe, expect, it } from "vitest";
++import { singularOf } from "./word-forms.js";
++
++describe("singularOf", () => {
++  it.each([
++    ["monitors", "monitor"],
++    ["invoices", "invoice"],
++    ["lists", "list"],
++    ["batteries", "battery"],
++    ["switches", "switch"],
++    ["brushes", "brush"],
++    ["boxes", "box"],
++    ["mice", "mouse"],
++    ["pcs", "pc"],
++  ])("%s is %s", (plural, singular) => {
++    expect(singularOf(plural)).toBe(singular);
++  });
++
++  it.each(["invoice", "gps", "ups", "wireless", "4500123", "hx-mk-750b"])(
++    "leaves %s alone",
++    (word) => {
++      expect(singularOf(word)).toBe(word);
++    },
++  );
++});
+diff --git a/apps/api/src/common/word-forms.ts b/apps/api/src/common/word-forms.ts
+new file mode 100644
+index 000000000..2cfa965ea
+--- /dev/null
++++ b/apps/api/src/common/word-forms.ts
+@@ -0,0 +1,22 @@
++/** Everyday plurals of this trade that the rules below leave alone. */
++const KNOWN_PLURALS: ReadonlyMap<string, string> = new Map([
++  ["mice", "mouse"],
++  ["pcs", "pc"],
++]);
++
++/** A shorter word that ends in "s", such as "GPS" or "UPS", is seldom a plural. */
++const SHORTEST_PLURAL = 4;
++
++/**
++ * "monitors" is a monitor, "switches" a switch and "batteries" a battery. A word
++ * in lower case that is no plural comes back as it is. For a search box: what it
++ * gives is looked for beside what was typed, and never in its place.
++ */
++export function singularOf(word: string): string {
++  const known = KNOWN_PLURALS.get(word);
++  if (known !== undefined) return known;
++  if (word.length < SHORTEST_PLURAL) return word;
++  if (word.endsWith("ies")) return `${word.slice(0, -3)}y`;
++  if (/(?:ch|sh|s|x|z)es$/.test(word)) return word.slice(0, -2);
++  return /[^s]s$/.test(word) ? word.slice(0, -1) : word;
++}
+diff --git a/apps/api/src/modules/documents/document-cabinet.repository.ts b/apps/api/src/modules/documents/document-cabinet.repository.ts
+new file mode 100644
+index 000000000..6d0a338fc
+--- /dev/null
++++ b/apps/api/src/modules/documents/document-cabinet.repository.ts
+@@ -0,0 +1,314 @@
++import { Inject, Injectable } from "@nestjs/common";
++import {
++  classifiedDocumentTypeSchema,
++  DOCUMENT_CHOICES_MAX,
++  DOCUMENT_FILTER_MAX,
++  documentOrderLinkSchema,
++  type ClassifiedDocumentType,
++  type DocumentStatus,
++} from "@orderpilot/shared";
++import { likeLiteral } from "../../common/like-pattern.js";
++import { Database } from "../../database/database.js";
++import type { Prisma } from "../../generated/prisma/client.js";
++import type { DocumentListRecord, FiledFacts } from "./document-types.js";
++import type { CabinetTerm } from "./domain/cabinet-search.js";
++import { partsByDocument, type FoundParts } from "./domain/found-parts.js";
++
++/** Which documents a page of the cabinet is cut from, before anything that was typed. */
++export interface CabinetFilter {
++  readonly dedupeScope: string;
++  readonly statuses: readonly DocumentStatus[];
++  readonly type?: ClassifiedDocumentType | undefined;
++  readonly company?: string | undefined;
++  /** In the form of `filingKey`. */
++  readonly poKey?: string | undefined;
++  /** YYYY-MM-DD, both days included. */
++  readonly documentDateFrom?: string | undefined;
++  readonly documentDateTo?: string | undefined;
++  readonly storedByIds?: readonly string[] | undefined;
++}
++
++export interface PageCut {
++  readonly page: number;
++  readonly pageSize: number;
++}
++
++export interface CabinetPage {
++  readonly rows: readonly DocumentListRecord[];
++  readonly total: number;
++}
++
++/** What stands before a word of the labels: they are joined by blanks, and a file name has marks of its own. */
++const BEFORE_A_WORD = [" ", "-", "_", ".", "/", "(", "[", "#", "+"];
++
++const ROW = {
++  id: true,
++  fileName: true,
++  byteSize: true,
++  objectKey: true,
++  status: true,
++  createdAt: true,
++  uploadedById: true,
++  filing: {
++    select: {
++      docType: true,
++      typeDecided: true,
++      companyName: true,
++      customerNo: true,
++      poNo: true,
++      documentNo: true,
++      documentDate: true,
++      amount: true,
++      currency: true,
++      valuesConfirmed: true,
++      orderNo: true,
++      orderLinkKind: true,
++    },
++  },
++} as const satisfies Prisma.DocumentSelect;
++
++type StoredRow = Prisma.DocumentGetPayload<{ select: typeof ROW }>;
++
++/** Newest first. The id breaks a tie of two uploads in one millisecond, so a page never repeats or skips a row. */
++const NEWEST_FIRST: Prisma.DocumentOrderByWithRelationInput[] = [
++  { createdAt: "desc" },
++  { id: "desc" },
++];
++
++const ALPHABET = new Intl.Collator("en", { numeric: true });
++
++/**
++ * The reads of the document cabinet (P-92 step 2, ADR 0130): a scope's
++ * documents with what is filed about them, narrowed by filters and by what was
++ * typed. The scope is in every statement, so nothing here can reach another
++ * person's document. It writes nothing: DocumentFilingRepository does.
++ */
++@Injectable()
++export class DocumentCabinetRepository {
++  constructor(@Inject(Database) private readonly database: Database) {}
++
++  /**
++   * One page of the documents that hold every one of the terms, newest first,
++   * and how many there are in all. With no term, all that the filter lets through.
++   */
++  async page(
++    filter: CabinetFilter,
++    terms: readonly CabinetTerm[],
++    cut: PageCut,
++  ): Promise<CabinetPage> {
++    // One where for both statements, so the total cannot disagree with the rows.
++    const where = documentsOf(filter, terms);
++    const documents = this.database.client.document;
++    const [rows, total] = await Promise.all([
++      documents.findMany({
++        where,
++        orderBy: NEWEST_FIRST,
++        skip: skipped(cut),
++        take: cut.pageSize,
++        select: ROW,
++      }),
++      documents.count({ where }),
++    ]);
++    return { rows: rows.map(toListRecord), total };
++  }
++
++  /** One page of those of the documents that the filter lets through, in the order they are given in. */
++  async pageAmong(
++    filter: CabinetFilter,
++    ids: readonly string[],
++    cut: PageCut,
++  ): Promise<CabinetPage> {
++    if (ids.length === 0) return { rows: [], total: 0 };
++    const among = await this.database.client.document.findMany({
++      where: { AND: [documentsOf(filter, []), { id: { in: [...ids] } }] },
++      select: ROW,
++    });
++    const byId = new Map(among.map((row) => [row.id, row]));
++    const inOrder = ids.flatMap((id) => byId.get(id) ?? []);
++    const from = skipped(cut);
++    return {
++      rows: inOrder.slice(from, from + cut.pageSize).map(toListRecord),
++      total: inOrder.length,
++    };
++  }
++
++  /** The part numbers of these documents that hold one of the terms. */
++  async partsHolding(
++    documentIds: readonly string[],
++    terms: readonly CabinetTerm[],
++  ): Promise<FoundParts> {
++    const holding = terms.flatMap((term) => numberHolding(term) ?? []);
++    if (documentIds.length === 0 || holding.length === 0) return new Map();
++    const rows = await this.database.client.documentFilingPart.findMany({
++      where: {
++        documentId: { in: [...documentIds] },
++        OR: holding.map((partKey) => ({ partKey })),
++      },
++      orderBy: { partKey: "asc" },
++      select: { documentId: true, partNo: true },
++    });
++    return partsByDocument(rows);
++  }
++
++  /** The company names and PO numbers of one scope: the most recently filed when there are too many, by the alphabet. */
++  async choices(dedupeScope: string): Promise<{
++    readonly companies: readonly string[];
++    readonly poNumbers: readonly string[];
++  }> {
++    const filings = this.database.client.documentFiling;
++    const [companies, poNumbers] = await Promise.all([
++      filings.groupBy({
++        by: ["companyName"],
++        where: { dedupeScope, companyName: { not: null } },
++        _max: { filedAt: true },
++        orderBy: { _max: { filedAt: "desc" } },
++        take: DOCUMENT_CHOICES_MAX,
++      }),
++      filings.groupBy({
++        by: ["poKey"],
++        where: { dedupeScope, poKey: { not: null } },
++        _max: { filedAt: true, poNo: true },
++        orderBy: { _max: { filedAt: "desc" } },
++        take: DOCUMENT_CHOICES_MAX,
++      }),
++    ]);
++    return {
++      companies: offered(companies.map((row) => row.companyName)),
++      poNumbers: offered(poNumbers.map((row) => row._max.poNo)),
++    };
++  }
++
++  /** The accounts that stored a live document of this scope. */
++  async storersOf(dedupeScope: string): Promise<readonly string[]> {
++    const rows = await this.database.client.documentFiling.groupBy({
++      by: ["storedById"],
++      where: { dedupeScope },
++    });
++    return rows.map((row) => row.storedById);
++  }
++}
++
++const skipped = ({ page, pageSize }: PageCut): number => (page - 1) * pageSize;
++
++const midnight = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
++
++function documentsOf(
++  filter: CabinetFilter,
++  terms: readonly CabinetTerm[],
++): Prisma.DocumentWhereInput {
++  const { dedupeScope, statuses, storedByIds } = filter;
++  const asked = filingsOf(filter, terms);
++  return {
++    dedupeScope,
++    status: { in: [...statuses] },
++    ...(storedByIds === undefined
++      ? {}
++      : { uploadedById: { in: [...storedByIds] } }),
++    // Only when something is asked of it: a document without a filing is still listed.
++    ...(Object.keys(asked).length === 0
++      ? {}
++      : { filing: { dedupeScope, ...asked } }),
++  };
++}
++
++function filingsOf(
++  filter: CabinetFilter,
++  terms: readonly CabinetTerm[],
++): Prisma.DocumentFilingWhereInput {
++  const { type, company, poKey, documentDateFrom, documentDateTo } = filter;
++  const dated = documentDateFrom !== undefined || documentDateTo !== undefined;
++  return {
++    ...(type === undefined ? {} : { docType: type }),
++    ...(company === undefined
++      ? {}
++      : {
++          companyName: { equals: likeLiteral(company), mode: "insensitive" },
++        }),
++    ...(poKey === undefined ? {} : { poKey }),
++    ...(dated
++      ? {
++          documentDate: {
++            ...(documentDateFrom === undefined
++              ? {}
++              : { gte: midnight(documentDateFrom) }),
++            ...(documentDateTo === undefined
++              ? {}
++              : { lte: midnight(documentDateTo) }),
++          },
++        }
++      : {}),
++    ...(terms.length === 0 ? {} : { AND: terms.map(holding) }),
++  };
++}
++
++/** Whether a filing holds a term: in its labels, in one of its numbers or parts, or by its type. */
++function holding(term: CabinetTerm): Prisma.DocumentFilingWhereInput {
++  const number = numberHolding(term);
++  return {
++    OR: [
++      ...labelHolding(term).map((searchText) => ({ searchText })),
++      {
++        customerNo: {
++          contains: likeLiteral(term.texts[0]),
++          mode: "insensitive",
++        },
++      },
++      ...(number === null
++        ? []
++        : [
++            { poKey: number },
++            { documentNoKey: number },
++            { parts: { some: { partKey: number } } },
++          ]),
++      ...(term.type === null ? [] : [{ docType: term.type }]),
++    ],
++  };
++}
++
++function labelHolding({
++  texts,
++  atStart,
++}: CabinetTerm): readonly Prisma.StringFilter[] {
++  const wanted = texts.map(likeLiteral);
++  if (!atStart) return wanted.map((contains) => ({ contains }));
++  return wanted.flatMap((text) => [
++    { startsWith: text },
++    ...BEFORE_A_WORD.map((mark) => ({ contains: likeLiteral(mark) + text })),
++  ]);
++}
++
++/** A key holds letters and digits only, so LIKE reads it as it is. */
++function numberHolding({
++  key,
++  atStart,
++}: CabinetTerm): Prisma.StringFilter | null {
++  if (key === null) return null;
++  return atStart ? { startsWith: key } : { contains: key };
++}
++
++/** What a filter may offer: once each whatever the capitals, no longer than the filter takes, by the alphabet. */
++function offered(values: readonly (string | null)[]): readonly string[] {
++  const seen = new Map<string, string>();
++  for (const value of values) {
++    if (value === null || value.length > DOCUMENT_FILTER_MAX) continue;
++    const same = value.toLowerCase();
++    if (!seen.has(same)) seen.set(same, value);
++  }
++  return [...seen.values()].sort(ALPHABET.compare);
++}
++
++function toListRecord({ filing, ...document }: StoredRow): DocumentListRecord {
++  return { ...document, filing: filing === null ? null : filedFacts(filing) };
++}
++
++/** The two word columns are free text: one that is not a known word reads as none rather than reaching a response. */
++function filedFacts(filing: NonNullable<StoredRow["filing"]>): FiledFacts {
++  const { docType, documentDate, amount, orderLinkKind, ...rest } = filing;
++  return {
++    ...rest,
++    docType: classifiedDocumentTypeSchema.safeParse(docType).data ?? null,
++    documentDate: documentDate?.toISOString().slice(0, 10) ?? null,
++    amount: amount?.toFixed(2) ?? null,
++    orderLink: documentOrderLinkSchema.safeParse(orderLinkKind).data ?? null,
++  };
++}
+diff --git a/apps/api/src/modules/documents/document-cabinet.service.test.ts b/apps/api/src/modules/documents/document-cabinet.service.test.ts
+new file mode 100644
+index 000000000..55ced210f
+--- /dev/null
++++ b/apps/api/src/modules/documents/document-cabinet.service.test.ts
+@@ -0,0 +1,381 @@
++import {
++  DOCUMENT_STATUSES,
++  type DocumentListQuery,
++  type Role,
++} from "@orderpilot/shared";
++import { describe, expect, it } from "vitest";
++import type { UserRepository } from "../../users/user.repository.js";
++import type {
++  CabinetFilter,
++  DocumentCabinetRepository,
++  PageCut,
++} from "./document-cabinet.repository.js";
++import { DocumentCabinetService } from "./document-cabinet.service.js";
++import type { DocumentCloseRepository } from "./document-close.repository.js";
++import type { DocumentActor, DocumentListRecord } from "./document-types.js";
++import type { CabinetTerm } from "./domain/cabinet-search.js";
++
++const ME = "0198f2c8-0000-7000-8000-0000000000aa";
++const COLLEAGUE = "0198f2c8-0000-7000-8000-0000000000ab";
++const SESSION = "0198f2c8-0000-7000-8000-0000000000bb";
++
++const actorOf = (demo: boolean, role: Role = "SUPPORT"): DocumentActor => ({
++  userId: ME,
++  role,
++  displayName: "Support",
++  demo,
++  sessionId: SESSION,
++});
++
++const PAGE = { page: 1, pageSize: 25 };
++
++/** Document `n`, stored by me with an amount filed. */
++const stored = (
++  n: number,
++  over: Partial<DocumentListRecord> = {},
++): DocumentListRecord => ({
++  id: `0198f2c8-0000-7000-8000-00000000000${String(n)}`,
++  fileName: `document-${String(n)}.pdf`,
++  byteSize: 1234,
++  objectKey: "documents/2026/12/a.pdf",
++  status: "NEEDS_REVIEW",
++  createdAt: new Date("2026-12-17T04:00:00.000Z"),
++  uploadedById: ME,
++  filing: {
++    docType: "CUSTOMER_PO",
++    typeDecided: false,
++    companyName: "Quillon Trading Pte Ltd",
++    customerNo: null,
++    poNo: "PO-4500123",
++    documentNo: null,
++    documentDate: "2026-12-16",
++    amount: "12500.00",
++    currency: "USD",
++    valuesConfirmed: false,
++    orderNo: null,
++    orderLink: null,
++  },
++  ...over,
++});
++
++interface Stored {
++  /** What holds the terms of a way, by the way's texts. Everything, when no term is asked. */
++  readonly holding?: Readonly<Record<string, readonly DocumentListRecord[]>>;
++  /** What comes close to the terms of a way, by the way's texts. */
++  readonly closeTo?: Readonly<Record<string, readonly DocumentListRecord[]>>;
++  readonly all?: readonly DocumentListRecord[];
++  readonly total?: number;
++  readonly parts?: Readonly<Record<string, readonly string[]>>;
++  readonly storers?: readonly string[];
++  readonly people?: Readonly<Record<string, Role>>;
++}
++
++const wayOf = (terms: readonly CabinetTerm[]) =>
++  terms.map((term) => term.texts[0]).join(" + ");
++
++/** The service over stand-ins that write down what they are asked, in order. */
++function setup(given: Stored = {}) {
++  const asked: string[] = [];
++  const filters: CabinetFilter[] = [];
++  const cuts: PageCut[] = [];
++  const parts = () =>
++    Promise.resolve(new Map(Object.entries(given.parts ?? {})));
++  const repository = {
++    page: (
++      filter: CabinetFilter,
++      terms: readonly CabinetTerm[],
++      cut: PageCut,
++    ) => {
++      asked.push(`holds: ${wayOf(terms)}`);
++      filters.push(filter);
++      cuts.push(cut);
++      const rows =
++        terms.length === 0
++          ? (given.all ?? [])
++          : (given.holding?.[wayOf(terms)] ?? []);
++      return Promise.resolve({ rows, total: given.total ?? rows.length });
++    },
++    pageAmong: (
++      filter: CabinetFilter,
++      ids: readonly string[],
++      cut: PageCut,
++    ) => {
++      filters.push(filter);
++      cuts.push(cut);
++      const known = Object.values(given.closeTo ?? {}).flat();
++      const rows = ids.flatMap(
++        (id) => known.find((one) => one.id === id) ?? [],
++      );
++      return Promise.resolve({ rows, total: rows.length });
++    },
++    partsHolding: (ids: readonly string[], terms: readonly CabinetTerm[]) => {
++      asked.push(`parts of ${String(ids.length)} holding: ${wayOf(terms)}`);
++      return parts();
++    },
++    choices: (scope: string) => {
++      asked.push(`choices of ${scope}`);
++      return Promise.resolve({
++        companies: ["Quillon Trading Pte Ltd"],
++        poNumbers: ["PO-4500123"],
++      });
++    },
++    storersOf: (scope: string) => {
++      asked.push(`storers of ${scope}`);
++      return Promise.resolve(given.storers ?? [ME]);
++    },
++  } as unknown as DocumentCabinetRepository;
++  const close = {
++    documentsCloseTo: (scope: string, terms: readonly CabinetTerm[]) => {
++      asked.push(`close in ${scope}: ${wayOf(terms)}`);
++      const rows = given.closeTo?.[wayOf(terms)] ?? [];
++      return Promise.resolve(rows.map((row) => row.id));
++    },
++    partsCloseTo: (ids: readonly string[], terms: readonly CabinetTerm[]) => {
++      asked.push(`parts of ${String(ids.length)} close to: ${wayOf(terms)}`);
++      return parts();
++    },
++  } as unknown as DocumentCloseRepository;
++  const people = given.people ?? { [ME]: "SUPPORT" };
++  const users = {
++    findRefsByIds: (ids: readonly string[]) =>
++      Promise.resolve(
++        ids.flatMap((id) => {
++          const role = people[id];
++          return role === undefined ? [] : [{ id, role }];
++        }),
++      ),
++  } as unknown as UserRepository;
++  return {
++    service: new DocumentCabinetService(repository, close, users),
++    asked,
++    filters,
++    cuts,
++  };
++}
++
++const MINE = `user:${ME}`;
++
++describe("whose documents and which of them", () => {
++  it("asks for the sign-in's own scope in a demo and the account's own otherwise", async () => {
++    const { service, filters } = setup();
++    await service.list(actorOf(true), PAGE);
++    await service.list(actorOf(false), PAGE);
++    expect(filters.map((filter) => filter.dedupeScope)).toEqual([
++      `family:${SESSION}`,
++      MINE,
++    ]);
++  });
++
++  it("asks for the eleven listed statuses when no state is given, never DELETED", async () => {
++    const { service, filters } = setup();
++    await service.list(actorOf(false), PAGE);
++    expect(filters[0]?.statuses).toHaveLength(DOCUMENT_STATUSES.length - 1);
++    expect(filters[0]?.statuses).not.toContain("DELETED");
++  });
++
++  it("asks for READ, REFUSED, BLOCKED_BY_POLICY and UNSUPPORTED for unsupported", async () => {
++    const { service, filters } = setup();
++    await service.list(actorOf(false), { ...PAGE, state: "unsupported" });
++    expect([...(filters[0]?.statuses ?? [])].sort()).toEqual([
++      "BLOCKED_BY_POLICY",
++      "READ",
++      "REFUSED",
++      "UNSUPPORTED",
++    ]);
++  });
++
++  it("passes the page through and returns it with the repository's total", async () => {
++    const { service, cuts } = setup({ all: [stored(1)], total: 41 });
++    const list = await service.list(actorOf(false), { page: 3, pageSize: 10 });
++    expect(cuts[0]).toMatchObject({ page: 3, pageSize: 10 });
++    expect(list.data.map((row) => row.name)).toEqual(["document-1.pdf"]);
++    expect(list.meta).toEqual({
++      page: 3,
++      pageSize: 10,
++      total: 41,
++      close: false,
++    });
++  });
++
++  it("passes every filter through, the PO number as the key it is filed under", async () => {
++    const { service, filters } = setup();
++    const query: DocumentListQuery = {
++      ...PAGE,
++      type: "CUSTOMER_PO",
++      company: "Quillon Trading Pte Ltd",
++      poNo: "po 4500123",
++      documentDateFrom: "2026-12-01",
++      documentDateTo: "2026-12-31",
++    };
++    await service.list(actorOf(false), query);
++    expect(filters[0]).toMatchObject({
++      type: "CUSTOMER_PO",
++      company: "Quillon Trading Pte Ltd",
++      poKey: "po4500123",
++      documentDateFrom: "2026-12-01",
++      documentDateTo: "2026-12-31",
++      storedByIds: undefined,
++    });
++  });
++
++  it("turns a role into the accounts of that role which stored something here, and into none when nobody did", async () => {
++    const { service, filters } = setup({
++      storers: [ME, COLLEAGUE],
++      people: { [ME]: "SUPPORT", [COLLEAGUE]: "FINANCE" },
++    });
++    await service.list(actorOf(false), { ...PAGE, storedBy: "FINANCE" });
++    await service.list(actorOf(false), { ...PAGE, storedBy: "LOGISTICS" });
++    expect(filters.map((filter) => filter.storedByIds)).toEqual([
++      [COLLEAGUE],
++      [],
++    ]);
++  });
++});
++
++describe("the search", () => {
++  const search = (typed: string) => ({ ...PAGE, search: typed });
++
++  it("asks for nothing by word when nothing was typed", async () => {
++    const { service, asked } = setup({ all: [stored(1)] });
++    const list = await service.list(actorOf(false), PAGE);
++    expect(asked).toEqual(["holds: "]);
++    expect(list.data[0]?.foundParts).toEqual([]);
++  });
++
++  it("stops at the first way that finds something, and says that it holds what was typed", async () => {
++    const { service, asked } = setup({
++      holding: { "quillon trading": [stored(1)] },
++    });
++    const list = await service.list(actorOf(false), search("Quillon Trading"));
++    expect(asked).toEqual([
++      "holds: quillon trading",
++      "parts of 1 holding: quillon trading",
++    ]);
++    expect(list.meta).toMatchObject({ total: 1, close: false });
++  });
++
++  it("looks for the words one by one only when nothing holds them in one piece", async () => {
++    const { service, asked } = setup({
++      holding: { "trading + quillon": [stored(1), stored(2)] },
++    });
++    const list = await service.list(actorOf(false), search("Trading Quillon"));
++    expect(asked).toEqual([
++      "holds: trading quillon",
++      "holds: trading + quillon",
++      "parts of 2 holding: trading + quillon",
++    ]);
++    expect(list.meta).toMatchObject({ total: 2, close: false });
++  });
++
++  it("asks for what comes close only when nothing holds it in any way, in the caller's own scope, and says so", async () => {
++    const { service, asked } = setup({
++      closeTo: { "quilon + tradng": [stored(1)] },
++    });
++    const list = await service.list(actorOf(false), search("Quilon Tradng"));
++    expect(asked).toEqual([
++      "holds: quilon tradng",
++      "holds: quilon + tradng",
++      `close in ${MINE}: quilon tradng`,
++      `close in ${MINE}: quilon + tradng`,
++      "parts of 1 close to: quilon + tradng",
++    ]);
++    expect(list.data.map((row) => row.name)).toEqual(["document-1.pdf"]);
++    expect(list.meta).toMatchObject({ total: 1, close: true });
++  });
++
++  it("keeps the filters and the page for what comes close", async () => {
++    const { service, filters, cuts } = setup({
++      closeTo: { quilon: [stored(1)] },
++    });
++    await service.list(actorOf(false), {
++      page: 2,
++      pageSize: 10,
++      search: "quilon",
++      type: "CUSTOMER_PO",
++    });
++    expect(filters.map((filter) => filter.type)).toEqual([
++      "CUSTOMER_PO",
++      "CUSTOMER_PO",
++    ]);
++    expect(cuts.at(-1)).toMatchObject({ page: 2, pageSize: 10 });
++  });
++
++  it("says nothing of coming close when not even that finds anything", async () => {
++    const { service } = setup();
++    const list = await service.list(actorOf(false), search("zebra"));
++    expect(list).toEqual({
++      data: [],
++      meta: { ...PAGE, total: 0, close: false },
++    });
++  });
++
++  it("goes by the total and not by the rows, so a page past the end is found in the same way as the first", async () => {
++    const { service, asked } = setup({ total: 30 });
++    const list = await service.list(actorOf(false), {
++      ...search("quillon trading"),
++      page: 9,
++    });
++    expect(asked).toEqual([
++      "holds: quillon trading",
++      "parts of 0 holding: quillon trading",
++    ]);
++    expect(list.meta).toMatchObject({ total: 30, close: false });
++  });
++
++  it("names three part numbers at most on the row they belong to", async () => {
++    const [one, two] = [stored(1), stored(2)];
++    const { service } = setup({
++      holding: { "750": [one, two] },
++      parts: { [one.id]: ["HX-750A", "HX-750B", "HX-750C", "HX-750D"] },
++    });
++    const list = await service.list(actorOf(false), search("750"));
++    expect(list.data.map((row) => row.foundParts)).toEqual([
++      ["HX-750A", "HX-750B", "HX-750C"],
++      [],
++    ]);
++  });
++});
++
++describe("what a row says of people and money", () => {
++  it("says the role of the person who stored it, from their account and never from the person asking", async () => {
++    const { service } = setup({
++      all: [stored(1), stored(2, { uploadedById: COLLEAGUE })],
++      people: { [ME]: "SUPPORT", [COLLEAGUE]: "FINANCE" },
++    });
++    const list = await service.list(actorOf(false, "WAREHOUSE"), PAGE);
++    expect(list.data.map((row) => row.storedBy)).toEqual([
++      "SUPPORT",
++      "FINANCE",
++    ]);
++  });
++
++  it("says nobody when the account is gone", async () => {
++    const { service } = setup({ all: [stored(1)], people: {} });
++    const list = await service.list(actorOf(false), PAGE);
++    expect(list.data[0]?.storedBy).toBeNull();
++  });
++
++  it("masks the amount for the role that asks", async () => {
++    const { service } = setup({ all: [stored(1)] });
++    const seen = await service.list(actorOf(false, "SUPPORT"), PAGE);
++    const hidden = await service.list(actorOf(false, "WAREHOUSE"), PAGE);
++    expect(seen.data[0]?.amount?.value).toBe("12500.00");
++    expect(hidden.data[0]?.amount).toMatchObject({ masked: true, value: null });
++  });
++});
++
++describe("what the filters offer", () => {
++  it("offers the caller's own companies and PO numbers, and each role once", async () => {
++    const third = "0198f2c8-0000-7000-8000-0000000000ac";
++    const { service, asked } = setup({
++      storers: [ME, COLLEAGUE, third],
++      people: { [ME]: "SUPPORT", [COLLEAGUE]: "FINANCE", [third]: "SUPPORT" },
++    });
++    expect(await service.choices(actorOf(false))).toEqual({
++      companies: ["Quillon Trading Pte Ltd"],
++      poNumbers: ["PO-4500123"],
++      storedBy: ["FINANCE", "SUPPORT"],
++    });
++    expect(asked.sort()).toEqual([`choices of ${MINE}`, `storers of ${MINE}`]);
++  });
++});
+diff --git a/apps/api/src/modules/documents/document-cabinet.service.ts b/apps/api/src/modules/documents/document-cabinet.service.ts
+new file mode 100644
+index 000000000..5dca9ffcd
+--- /dev/null
++++ b/apps/api/src/modules/documents/document-cabinet.service.ts
+@@ -0,0 +1,164 @@
++import { Inject, Injectable } from "@nestjs/common";
++import {
++  DOCUMENT_FOUND_PARTS_MAX,
++  LISTED_DOCUMENT_STATUSES,
++  statusesInState,
++  type DocumentChoices,
++  type DocumentList,
++  type DocumentListQuery,
++  type Role,
++} from "@orderpilot/shared";
++import { UserRepository } from "../../users/user.repository.js";
++import {
++  DocumentCabinetRepository,
++  type CabinetFilter,
++  type CabinetPage,
++} from "./document-cabinet.repository.js";
++import { DocumentCloseRepository } from "./document-close.repository.js";
++import type { DocumentActor } from "./document-types.js";
++import { toListRow } from "./document-view.js";
++import { searchWays } from "./domain/cabinet-search.js";
++import { filingKey } from "./domain/document-filing-record.js";
++import { dedupeScopeOf } from "./domain/document-scope.js";
++import type { FoundParts } from "./domain/found-parts.js";
++
++/** A page of the cabinet, and how the search came to it. */
++interface Found extends CabinetPage {
++  readonly parts: FoundParts;
++  /** True when no document holds what was typed and these only come close. */
++  readonly close: boolean;
++}
++
++const NOTHING: Found = { rows: [], total: 0, parts: new Map(), close: false };
++
++/**
++ * The document cabinet (P-92 step 2, ADR 0130): a page of the caller's own
++ * documents, found from one search box and a few filters. It has the read rule
++ * of one document (ADR 0094): the same scope, and never a deleted upload.
++ */
++@Injectable()
++export class DocumentCabinetService {
++  constructor(
++    @Inject(DocumentCabinetRepository)
++    private readonly cabinet: DocumentCabinetRepository,
++    @Inject(DocumentCloseRepository)
++    private readonly close: DocumentCloseRepository,
++    @Inject(UserRepository) private readonly users: UserRepository,
++  ) {}
++
++  async list(
++    actor: DocumentActor,
++    query: DocumentListQuery,
++  ): Promise<DocumentList> {
++    const found = await this.find(await this.filterOf(actor, query), query);
++    const roles = await this.rolesOf(found.rows.map((row) => row.uploadedById));
++    return {
++      data: found.rows.map((row) =>
++        toListRow(row, {
++          viewer: actor.role,
++          storedBy: roles.get(row.uploadedById) ?? null,
++          foundParts: (found.parts.get(row.id) ?? []).slice(
++            0,
++            DOCUMENT_FOUND_PARTS_MAX,
++          ),
++        }),
++      ),
++      meta: {
++        page: query.page,
++        pageSize: query.pageSize,
++        total: found.total,
++        close: found.close,
++      },
++    };
++  }
++
++  /** What the filters can offer the caller. */
++  async choices(actor: DocumentActor): Promise<DocumentChoices> {
++    const dedupeScope = dedupeScopeOf(actor);
++    const [{ companies, poNumbers }, storers] = await Promise.all([
++      this.cabinet.choices(dedupeScope),
++      this.cabinet.storersOf(dedupeScope),
++    ]);
++    const roles = await this.rolesOf(storers);
++    return {
++      companies: [...companies],
++      poNumbers: [...poNumbers],
++      storedBy: [...new Set(roles.values())].sort(),
++    };
++  }
++
++  /**
++   * What holds what was typed, one way and then the other, and only when nothing
++   * does, what comes close to it (ADR 0130). The total decides, so every page of
++   * a search is found in the same way.
++   */
++  private async find(
++    filter: CabinetFilter,
++    query: DocumentListQuery,
++  ): Promise<Found> {
++    if (query.search === undefined) {
++      return { ...NOTHING, ...(await this.cabinet.page(filter, [], query)) };
++    }
++    const ways = searchWays(query.search);
++    for (const terms of ways) {
++      const page = await this.cabinet.page(filter, terms, query);
++      if (page.total === 0) continue;
++      const parts = await this.cabinet.partsHolding(idsOf(page), terms);
++      return { ...page, parts, close: false };
++    }
++    for (const terms of ways) {
++      const close = await this.close.documentsCloseTo(
++        filter.dedupeScope,
++        terms,
++      );
++      const page = await this.cabinet.pageAmong(filter, close, query);
++      if (page.total === 0) continue;
++      const parts = await this.close.partsCloseTo(idsOf(page), terms);
++      return { ...page, parts, close: true };
++    }
++    return NOTHING;
++  }
++
++  private async filterOf(
++    actor: DocumentActor,
++    query: DocumentListQuery,
++  ): Promise<CabinetFilter> {
++    const dedupeScope = dedupeScopeOf(actor);
++    return {
++      dedupeScope,
++      statuses:
++        query.state === undefined
++          ? LISTED_DOCUMENT_STATUSES
++          : statusesInState(query.state),
++      type: query.type,
++      company: query.company,
++      poKey: filingKey(query.poNo) ?? undefined,
++      documentDateFrom: query.documentDateFrom,
++      documentDateTo: query.documentDateTo,
++      storedByIds:
++        query.storedBy === undefined
++          ? undefined
++          : await this.storersWith(dedupeScope, query.storedBy),
++    };
++  }
++
++  /** The accounts of one role that stored a document of this scope. */
++  private async storersWith(
++    dedupeScope: string,
++    role: Role,
++  ): Promise<readonly string[]> {
++    const storers = await this.cabinet.storersOf(dedupeScope);
++    const roles = await this.rolesOf(storers);
++    return storers.filter((id) => roles.get(id) === role);
++  }
++
++  private async rolesOf(
++    ids: readonly string[],
++  ): Promise<ReadonlyMap<string, Role>> {
++    const people = await this.users.findRefsByIds([...new Set(ids)]);
++    return new Map(people.map((person) => [person.id, person.role]));
++  }
++}
++
++const idsOf = (page: CabinetPage): readonly string[] =>
++  page.rows.map((row) => row.id);
+diff --git a/apps/api/src/modules/documents/document-close.repository.ts b/apps/api/src/modules/documents/document-close.repository.ts
+new file mode 100644
+index 000000000..a702f6bfc
+--- /dev/null
++++ b/apps/api/src/modules/documents/document-close.repository.ts
+@@ -0,0 +1,146 @@
++import { Inject, Injectable } from "@nestjs/common";
++import { Database } from "../../database/database.js";
++import { Prisma } from "../../generated/prisma/client.js";
++import type { CabinetTerm } from "./domain/cabinet-search.js";
++import { partsByDocument, type FoundParts } from "./domain/found-parts.js";
++
++/**
++ * How close is just close enough, on pg_trgm's scale from 0 to 1. A label
++ * counts by its best stretch of letters (`word_similarity`), a number only as a
++ * whole. One wrong character inside a part number of eleven gives 0.6, and two
++ * products of one maker about 0.2.
++ */
++const CLOSE_LABEL = 0.6;
++const CLOSE_NUMBER = 0.4;
++
++/** What was typed is a number when it holds a digit, as PO, part and order numbers do. */
++const DIGIT = /\d/;
++
++/** The most documents that may come close to one search, before the filters. */
++const CLOSEST_MAX = 500;
++
++/**
++ * What comes close to a search that found nothing (P-92 step 2, ADR 0130), by
++ * the trigrams that pg_trgm cuts a word into. Prisma has no words for them, so
++ * these statements are written by hand. The scope is in both reads.
++ */
++@Injectable()
++export class DocumentCloseRepository {
++  constructor(@Inject(Database) private readonly database: Database) {}
++
++  /** The documents of one scope that come close to every term, the closest first. */
++  async documentsCloseTo(
++    dedupeScope: string,
++    terms: readonly CabinetTerm[],
++  ): Promise<readonly string[]> {
++    const measured = Prisma.join(
++      terms.flatMap((term, at) => measuresOf(dedupeScope, term, at)),
++      " UNION ALL ",
++    );
++    const rows = await this.database.transaction(async () => {
++      await this.setLimits();
++      return this.database.client.$queryRaw<{ id: string }[]>`
++        SELECT best.id
++        FROM (
++          SELECT measured.term, measured.id, max(measured.closeness) AS closeness
++          FROM (${measured}) AS measured
++          GROUP BY measured.term, measured.id
++        ) AS best
++        GROUP BY best.id
++        HAVING count(*) = ${terms.length}
++        ORDER BY sum(best.closeness) DESC, best.id DESC
++        LIMIT ${CLOSEST_MAX}`;
++    });
++    return rows.map((row) => row.id);
++  }
++
++  /** The part numbers of these documents that come close to one of the terms, the closest first. */
++  async partsCloseTo(
++    documentIds: readonly string[],
++    terms: readonly CabinetTerm[],
++  ): Promise<FoundParts> {
++    const keys = terms.flatMap(({ key }) => key ?? []);
++    if (documentIds.length === 0 || keys.length === 0) return new Map();
++    const closest = Prisma.join(
++      keys.map((key) => Prisma.sql`similarity(${key}, p."partKey")`),
++    );
++    const rows = await this.database.client.$queryRaw<
++      { documentId: string; partNo: string }[]
++    >`
++      SELECT p."documentId", p."partNo"
++      FROM "DocumentFilingPart" p
++      WHERE p."documentId" = ANY(${[...documentIds]}::uuid[])
++        AND GREATEST(${closest}) >= ${CLOSE_NUMBER}
++      ORDER BY GREATEST(${closest}) DESC, p."partKey"`;
++    return partsByDocument(rows);
++  }
++
++  /**
++   * The limits that the operators below go by. Only the operators can use the
++   * trigram indexes, and they take no limit of their own. `true` ends the
++   * setting with the transaction, so the next user of the connection never
++   * meets it.
++   */
++  private async setLimits(): Promise<void> {
++    await this.database.client.$queryRaw`
++      SELECT set_config('pg_trgm.word_similarity_threshold', ${String(CLOSE_LABEL)}, true),
++             set_config('pg_trgm.strict_word_similarity_threshold', ${String(CLOSE_NUMBER)}, true),
++             set_config('pg_trgm.similarity_threshold', ${String(CLOSE_NUMBER)}, true)`;
++  }
++}
++
++/**
++ * Every way in which a filing can come close to one term, a statement each, so
++ * that each is answered from an index of its own. Each says how close, where 1
++ * is just close enough.
++ */
++function measuresOf(
++  dedupeScope: string,
++  { texts: [text], key, type }: CabinetTerm,
++  term: number,
++): readonly Prisma.Sql[] {
++  const filings = (closeness: Prisma.Sql, isClose: Prisma.Sql): Prisma.Sql =>
++    Prisma.sql`
++      SELECT ${term}::int AS term, f."documentId" AS id, ${closeness} AS closeness
++      FROM "DocumentFiling" f
++      WHERE f."dedupeScope" = ${dedupeScope} AND ${isClose}`;
++  const measures = [
++    filings(
++      Prisma.sql`word_similarity(${text}, f."searchText") / ${CLOSE_LABEL}::float8`,
++      Prisma.sql`f."searchText" %> ${text}`,
++    ),
++  ];
++  // "4500723" for "PO-4500123": people leave the "PO" out, and the key of the
++  // PO number begins with it. In the labels the number is a word of its own.
++  if (DIGIT.test(text)) {
++    measures.push(
++      filings(
++        Prisma.sql`strict_word_similarity(${text}, f."searchText") / ${CLOSE_NUMBER}::float8`,
++        Prisma.sql`f."searchText" %>> ${text}`,
++      ),
++    );
++  }
++  if (type !== null) {
++    measures.push(
++      filings(Prisma.sql`1::float8`, Prisma.sql`f."docType" = ${type}`),
++    );
++  }
++  if (key !== null) {
++    measures.push(
++      filings(
++        Prisma.sql`similarity(${key}, f."poKey") / ${CLOSE_NUMBER}::float8`,
++        Prisma.sql`f."poKey" % ${key}`,
++      ),
++      filings(
++        Prisma.sql`similarity(${key}, f."documentNoKey") / ${CLOSE_NUMBER}::float8`,
++        Prisma.sql`f."documentNoKey" % ${key}`,
++      ),
++      Prisma.sql`
++        SELECT ${term}::int, p."documentId", similarity(${key}, p."partKey") / ${CLOSE_NUMBER}::float8
++        FROM "DocumentFilingPart" p
++        JOIN "DocumentFiling" f ON f."documentId" = p."documentId"
++        WHERE p."partKey" % ${key} AND f."dedupeScope" = ${dedupeScope}`,
++    );
++  }
++  return measures;
++}
+diff --git a/apps/api/src/modules/documents/domain/cabinet-search.test.ts b/apps/api/src/modules/documents/domain/cabinet-search.test.ts
+new file mode 100644
+index 000000000..f31a785b8
+--- /dev/null
++++ b/apps/api/src/modules/documents/domain/cabinet-search.test.ts
+@@ -0,0 +1,148 @@
++import type { ClassifiedDocumentType } from "@orderpilot/shared";
++import { describe, expect, it } from "vitest";
++import { searchWays, type CabinetTerm } from "./cabinet-search.js";
++
++const term = (
++  text: string,
++  over: Partial<Omit<CabinetTerm, "texts">> = {},
++): CabinetTerm => ({
++  texts: [text],
++  key: text.replace(/[^\p{L}\p{N}]/gu, ""),
++  type: null,
++  atStart: false,
++  ...over,
++});
++
++/** The words a way looks for, as they were typed. */
++const words = (typed: string) =>
++  searchWays(typed)
++    .at(-1)
++    ?.map((one) => one.texts[0]);
++
++/** The types the terms of the last way are another name for. */
++const types = (typed: string) =>
++  searchWays(typed)
++    .at(-1)
++    ?.map((one) => one.type);
++
++describe("the ways to look for what was typed", () => {
++  it("has one way for one word", () => {
++    expect(searchWays("quillon")).toEqual([[term("quillon")]]);
++    expect(searchWays("PO-4500123")).toEqual([[term("po-4500123")]]);
++  });
++
++  it("looks for several words in one piece first, and then for each of them", () => {
++    expect(searchWays("Quillon  Trading ")).toEqual([
++      [term("quillon trading")],
++      [term("quillon"), term("trading")],
++    ]);
++  });
++
++  it("splits a number from the marks people put before it", () => {
++    for (const typed of ["PO#4500123", "PO: 4500123", "po, 4500123"]) {
++      expect(words(typed), typed).toEqual(["po", "4500123"]);
++    }
++  });
++
++  it("drops the marks around a word and keeps those inside it", () => {
++    expect(words('"HX-MK-750B" (Quillon).')).toEqual(["hx-mk-750b", "quillon"]);
++    expect(searchWays("(7731)")).toEqual([[term("(7731)")], [term("7731")]]);
++  });
++
++  it("leaves out little words that say nothing about a document", () => {
++    expect(words("all the documents from Quillon")).toEqual(["quillon"]);
++    expect(words("PO no. 4500123")).toEqual(["po", "4500123"]);
++    expect(words("invoice number 7731")).toEqual(["invoice", "7731"]);
++  });
++
++  it("still looks for a little word when nothing else was typed", () => {
++    expect(searchWays("from")).toEqual([[term("from")]]);
++    expect(searchWays("the file")).toEqual([[term("the file")]]);
++  });
++
++  it("asks for each word once, and for ten at most", () => {
++    expect(words("Quillon quillon QUILLON trading")).toEqual([
++      "quillon",
++      "trading",
++    ]);
++    const many = Array.from({ length: 14 }, (_, at) => `word${String(at)}`);
++    expect(words(many.join(" "))).toEqual(many.slice(0, 10));
++  });
++
++  it("has a way even for marks alone, which hold no word and no number", () => {
++    expect(searchWays("--")).toEqual([[term("--", { key: null })]]);
++  });
++});
++
++describe("one thing to look for", () => {
++  it("counts a plural in the singular as well, at once and not only when the plural finds nothing", () => {
++    expect(searchWays("invoices")).toEqual([
++      [{ ...term("invoices"), texts: ["invoices", "invoice"] }],
++    ]);
++    expect(searchWays("Quillon invoices").at(-1)?.[1]?.texts).toEqual([
++      "invoices",
++      "invoice",
++    ]);
++  });
++
++  it("counts two letters only where a word or a number begins", () => {
++    expect(searchWays("HP")[0]?.[0]?.atStart).toBe(true);
++    expect(searchWays("b/l")[0]?.[0]?.atStart).toBe(true);
++    // Two digits are how a number ends, and two Chinese characters are a name.
++    for (const typed of ["23", "h2", "hpx", "华为"]) {
++      expect(searchWays(typed)[0]?.[0]?.atStart, typed).toBe(false);
++    }
++  });
++
++  it("has no number to compare when less than two letters or digits are left", () => {
++    expect(searchWays("c-")[0]?.[0]?.key).toBeNull();
++    expect(searchWays("c-1")[0]?.[0]?.key).toBe("c1");
++  });
++});
++
++describe("what Spectra's staff call a type", () => {
++  it.each<[string, ClassifiedDocumentType]>([
++    ["purchase order", "CUSTOMER_PO"],
++    ["Purchase Orders", "CUSTOMER_PO"],
++    ["POs", "CUSTOMER_PO"],
++    ["PI", "PROFORMA_INVOICE"],
++    ["PIs", "PROFORMA_INVOICE"],
++    ["commercial invoice", "SALES_INVOICE"],
++    ["tax invoices", "SALES_INVOICE"],
++    ["PL", "PACKING_LIST"],
++    ["air waybill", "AWB"],
++    ["airway bill", "AWB"],
++    ["waybills", "AWB"],
++    ["BL", "BILL_OF_LADING"],
++    ["B/L", "BILL_OF_LADING"],
++    ["BOL", "BILL_OF_LADING"],
++  ])("%s is one thing to look for, and a %s", (typed, type) => {
++    expect(types(typed)).toEqual([type]);
++    expect(searchWays(typed)).toHaveLength(1);
++  });
++
++  it("knows the name beside other words, wherever it stands", () => {
++    expect(words("PI 7731")).toEqual(["pi", "7731"]);
++    expect(types("PI 7731")).toEqual(["PROFORMA_INVOICE", null]);
++    expect(words("Quillon commercial invoice 7731")).toEqual([
++      "quillon",
++      "commercial invoice",
++      "7731",
++    ]);
++    expect(types("Quillon commercial invoice 7731")).toEqual([
++      null,
++      "SALES_INVOICE",
++      null,
++    ]);
++  });
++
++  it("takes half a name for the word it is", () => {
++    expect(types("purchase")).toEqual([null]);
++    expect(types("commercial 7731")).toEqual([null, null]);
++    expect(types("invoice")).toEqual([null]);
++  });
++
++  it("never reads a type into all that was typed in one piece", () => {
++    expect(searchWays("PI 7731")[0]).toEqual([term("pi 7731")]);
++  });
++});
+diff --git a/apps/api/src/modules/documents/domain/cabinet-search.ts b/apps/api/src/modules/documents/domain/cabinet-search.ts
+new file mode 100644
+index 000000000..6434a5504
+--- /dev/null
++++ b/apps/api/src/modules/documents/domain/cabinet-search.ts
+@@ -0,0 +1,145 @@
++import {
++  DOCUMENT_SEARCH_MIN,
++  type ClassifiedDocumentType,
++} from "@orderpilot/shared";
++import { singularOf } from "../../../common/word-forms.js";
++import { filingKey } from "./document-filing-record.js";
++
++/** One thing to look for, and where it counts. */
++export interface CabinetTerm {
++  /**
++   * In lower case: as it was typed, and then in the singular when it is a plural.
++   * One of them in the labels is enough. The labels are a document's file name,
++   * company, numbers, type and order.
++   */
++  readonly texts: readonly [string, ...string[]];
++  /** Its letters and digits alone, for the PO number, the document number and the part numbers. Null when it is too short to mean one. */
++  readonly key: string | null;
++  /** The type it is another name for, or null. */
++  readonly type: ClassifiedDocumentType | null;
++  /**
++   * True when it counts only where a word or a number begins. Two letters stand
++   * inside half the words there are: "pi" is in "shipping" and in "capital".
++   */
++  readonly atStart: boolean;
++}
++
++interface OtherName {
++  /** Its words in the singular. */
++  readonly words: readonly string[];
++  readonly type: ClassifiedDocumentType;
++}
++
++/**
++ * What Spectra's staff call a type besides the words it is filed under, such as
++ * "proforma invoice". Without these "PI 7731" would find nothing.
++ */
++const OTHER_NAMES: readonly OtherName[] = [
++  { words: ["purchase", "order"], type: "CUSTOMER_PO" },
++  { words: ["pos"], type: "CUSTOMER_PO" },
++  { words: ["pi"], type: "PROFORMA_INVOICE" },
++  { words: ["pis"], type: "PROFORMA_INVOICE" },
++  { words: ["commercial", "invoice"], type: "SALES_INVOICE" },
++  { words: ["tax", "invoice"], type: "SALES_INVOICE" },
++  { words: ["pl"], type: "PACKING_LIST" },
++  { words: ["air", "waybill"], type: "AWB" },
++  { words: ["airway", "bill"], type: "AWB" },
++  { words: ["waybill"], type: "AWB" },
++  { words: ["bl"], type: "BILL_OF_LADING" },
++  { words: ["b/l"], type: "BILL_OF_LADING" },
++  { words: ["bol"], type: "BILL_OF_LADING" },
++];
++
++/** Blanks, and the marks people put between words, as in "PO#4500123" and "PI: 7731". */
++const BETWEEN_WORDS = /[\s#:;,]+/;
++
++/** They say nothing about a document: "all files for Quillon", "PO number 4500123". */
++const LITTLE_WORDS: ReadonlySet<string> = new Set([
++  "a",
++  "all",
++  "an",
++  "and",
++  "by",
++  "document",
++  "documents",
++  "file",
++  "files",
++  "for",
++  "from",
++  "in",
++  "my",
++  "no",
++  "number",
++  "of",
++  "on",
++  "the",
++  "to",
++  "with",
++]);
++
++/** Each word is one more condition for the database, and nobody names a document with more. */
++const WORDS_MAX = 10;
++
++/** Two Latin letters. Two digits count anywhere, because people remember how a number ends, and two Chinese characters are a name. */
++const TWO_LETTERS = /^[a-z]{2}$/;
++
++/**
++ * The ways to look for what a person typed into the cabinet's search box, in
++ * their order (P-92 step 2, ADR 0130): all of it in one piece, and then its
++ * words one by one. A document has to hold every term of a way. The next way is
++ * taken only when the one before it finds nothing, so a search that finds
++ * something finds no more than that. One word alone has one way, because all of
++ * it is that word.
++ */
++export function searchWays(typed: string): readonly (readonly CabinetTerm[])[] {
++  const text = typed.trim().toLowerCase().replace(/\s+/g, " ");
++  const words = termsOf(wordsOf(text));
++  const [first, second] = words;
++  if (second === undefined && first?.texts[0] === text) return [words];
++  const whole = [termOf([text], null)];
++  return first === undefined ? [whole] : [whole, words];
++}
++
++function wordsOf(text: string): readonly string[] {
++  const words = text
++    .split(BETWEEN_WORDS)
++    .map(withoutMarks)
++    .filter((word) => word !== "" && !LITTLE_WORDS.has(word));
++  return [...new Set(words)].slice(0, WORDS_MAX);
++}
++
++/** A word without the marks around it, as in "(7731)". The slash inside "b/l" stays. */
++const withoutMarks = (word: string): string =>
++  word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
++
++/** One term for each word, or for the words of another name of a type together. */
++function termsOf(words: readonly string[]): readonly CabinetTerm[] {
++  const terms: CabinetTerm[] = [];
++  let rest = words;
++  while (rest.length > 0) {
++    const name = OTHER_NAMES.find((one) =>
++      one.words.every((word, at) => word === singularOf(rest[at] ?? "")),
++    );
++    const own = rest.slice(0, name?.words.length ?? 1);
++    const text = own.join(" ");
++    const singular = own.map(singularOf).join(" ");
++    terms.push(
++      termOf(singular === text ? [text] : [text, singular], name?.type ?? null),
++    );
++    rest = rest.slice(own.length);
++  }
++  return terms;
++}
++
++function termOf(
++  texts: CabinetTerm["texts"],
++  type: ClassifiedDocumentType | null,
++): CabinetTerm {
++  const key = filingKey(texts[0]);
++  return {
++    texts,
++    key: key !== null && key.length >= DOCUMENT_SEARCH_MIN ? key : null,
++    type,
++    atStart: TWO_LETTERS.test(key ?? ""),
++  };
++}
+diff --git a/apps/api/src/modules/documents/domain/found-parts.test.ts b/apps/api/src/modules/documents/domain/found-parts.test.ts
+new file mode 100644
+index 000000000..7d848b344
+--- /dev/null
++++ b/apps/api/src/modules/documents/domain/found-parts.test.ts
+@@ -0,0 +1,20 @@
++import { describe, expect, it } from "vitest";
++import { partsByDocument } from "./found-parts.js";
++
++describe("partsByDocument", () => {
++  it("keeps the parts of each document together, in the order they came in", () => {
++    const parts = partsByDocument([
++      { documentId: "a", partNo: "HX-MK-750B" },
++      { documentId: "b", partNo: "HX-MS-310" },
++      { documentId: "a", partNo: "HX-MK-750A" },
++    ]);
++    expect([...parts]).toEqual([
++      ["a", ["HX-MK-750B", "HX-MK-750A"]],
++      ["b", ["HX-MS-310"]],
++    ]);
++  });
++
++  it("has nothing for a document that no part brought up", () => {
++    expect(partsByDocument([]).get("a")).toBeUndefined();
++  });
++});
+diff --git a/apps/api/src/modules/documents/domain/found-parts.ts b/apps/api/src/modules/documents/domain/found-parts.ts
+new file mode 100644
+index 000000000..2ff4411fd
+--- /dev/null
++++ b/apps/api/src/modules/documents/domain/found-parts.ts
+@@ -0,0 +1,15 @@
++/** The part numbers that brought documents up, as printed, by the document's id. */
++export type FoundParts = ReadonlyMap<string, readonly string[]>;
++
++/** The parts of each document, in the order the rows came in. */
++export function partsByDocument(
++  rows: readonly { readonly documentId: string; readonly partNo: string }[],
++): FoundParts {
++  const parts = new Map<string, string[]>();
++  for (const { documentId, partNo } of rows) {
++    const own = parts.get(documentId);
++    if (own === undefined) parts.set(documentId, [partNo]);
++    else own.push(partNo);
++  }
++  return parts;
++}
+diff --git a/apps/api/test/database/document-close.test.ts b/apps/api/test/database/document-close.test.ts
+new file mode 100644
+index 000000000..41fb3f33d
+--- /dev/null
++++ b/apps/api/test/database/document-close.test.ts
+@@ -0,0 +1,89 @@
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++import { Database } from "../../src/database/database.js";
++import { DocumentCloseRepository } from "../../src/modules/documents/document-close.repository.js";
++import { DocumentFilingService } from "../../src/modules/documents/document-filing.service.js";
++import { searchWays } from "../../src/modules/documents/domain/cabinet-search.js";
++import {
++  FILING_USER,
++  makeDocument,
++  makeExtraction,
++} from "../support/document-filing-fixtures.js";
++import { resetTestData } from "../support/reset.js";
++import { createTestContext, type TestContext } from "../support/test-app.js";
++
++// What the search finds is in test/http/documents-search.test.ts. This is about
++// the limits, which pg_trgm keeps as settings of a connection.
++
++const SCOPE = `user:${FILING_USER}`;
++/** pg_trgm's own limits. */
++const OWN_LIMITS = ["0.6", "0.5", "0.3"];
++
++describe("DocumentCloseRepository", () => {
++  const open: TestContext[] = [];
++  let id: string;
++
++  /** The app again, with connections that have never met pg_trgm. */
++  async function freshApp(): Promise<{
++    readonly db: Database;
++    readonly close: DocumentCloseRepository;
++  }> {
++    const t = await createTestContext();
++    open.push(t);
++    return {
++      db: t.app.get(Database),
++      close: t.app.get(DocumentCloseRepository),
++    };
++  }
++
++  const closeTo = (close: DocumentCloseRepository, typed: string) =>
++    close.documentsCloseTo(SCOPE, searchWays(typed)[0] ?? []);
++
++  beforeAll(async () => {
++    await resetTestData({ seed: false });
++    const t = await createTestContext();
++    open.push(t);
++    const { client } = t.app.get(Database);
++    id = await makeDocument(client, "close");
++    await makeExtraction(client, id, "CUSTOMER_PO", [
++      { key: "poNumber", value: "PO-4500123" },
++      { key: "lines.partNumber", value: "HX-MK-750B", lineIndex: 0 },
++    ]);
++    await t.app.get(DocumentFilingService).refresh(id);
++  });
++  afterAll(async () => {
++    for (const t of open) await t.close();
++    await resetTestData();
++  });
++
++  // 0.45 on pg_trgm's scale: over our limit for a number, under its own.
++  it("goes by our limits from the first search of a connection on", async () => {
++    const { close } = await freshApp();
++    expect(await closeTo(close, "4500723")).toEqual([id]);
++  });
++
++  // 0.33 for the part number: over pg_trgm's own limit, under ours.
++  it("does not take for close what only pg_trgm would", async () => {
++    const { db, close } = await freshApp();
++    const [row] = await db.client.$queryRaw<{ alike: number }[]>`
++      SELECT similarity('hxmk31', 'hxmk750b')::float8 AS alike`;
++    expect(row?.alike).toBeGreaterThan(0.3);
++    expect(row?.alike).toBeLessThan(0.4);
++    expect(await closeTo(close, "HX-MK-31")).toEqual([]);
++  });
++
++  it("leaves no connection with our limits behind", async () => {
++    const { db, close } = await freshApp();
++    await closeTo(close, "4500723");
++    const seen = await Promise.all(
++      Array.from(
++        { length: 10 },
++        () => db.client.$queryRaw<{ limits: string[] }[]>`
++          SELECT ARRAY[word_similarity('a', 'a')::text,
++                       current_setting('pg_trgm.word_similarity_threshold'),
++                       current_setting('pg_trgm.strict_word_similarity_threshold'),
++                       current_setting('pg_trgm.similarity_threshold')] AS limits`,
++      ),
++    );
++    for (const [row] of seen) expect(row?.limits.slice(1)).toEqual(OWN_LIMITS);
++  });
++});
+diff --git a/apps/api/test/http/documents-search.test.ts b/apps/api/test/http/documents-search.test.ts
+new file mode 100644
+index 000000000..88603d5bc
+--- /dev/null
++++ b/apps/api/test/http/documents-search.test.ts
+@@ -0,0 +1,589 @@
++import {
++  DEFAULT_ROLE_PERMISSIONS,
++  documentChoicesResponseSchema,
++  documentListSchema,
++  documentPath,
++  errorEnvelopeSchema,
++  ROLES,
++} from "@orderpilot/shared";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++import {
++  auditEvents,
++  call,
++  demoSignIn,
++  emailForRole,
++} from "../support/auth.js";
++import {
++  putInCabinet,
++  visitorOf,
++  type CabinetDocument,
++  type Visitor,
++} from "../support/cabinet.js";
++import { DOCUMENTS_PATH, prismaOf } from "../support/documents.js";
++import { resetTestData } from "../support/reset.js";
++import { createTestApp, type TestApp } from "../support/test-app.js";
++
++// Synthetic data only. The documents are stored straight into a visitor's scope
++// and filed by the app's own writer. A document that goes the whole way, from
++// its upload to its order, is in documents-filing.test.ts.
++
++const FILTERS_PATH = `${DOCUMENTS_PATH}/filters`;
++const QUILLON = "Quillon Trading Pte Ltd";
++
++/** Newest first, as the cabinet lists them. */
++const CABINET: readonly CabinetDocument[] = [
++  {
++    fileName: "scan_0031.pdf",
++    type: "CUSTOMER_PO",
++    fields: {
++      poNumber: "PO-4500123",
++      customerName: QUILLON,
++      customerNumber: "C-0036",
++      poDate: "2 Dec 2026",
++      total: "12,500.00",
++      currency: "USD",
++    },
++    parts: ["HX-MK-750B", "HX-MS-310"],
++    confirmed: true,
++    status: "CONFIRMED",
++    orderNo: "SO-20261202-0001",
++  },
++  {
++    fileName: "proforma.pdf",
++    type: "PROFORMA_INVOICE",
++    fields: {
++      piNumber: "PI-7731",
++      poNumber: "PO-4500123",
++      customerName: QUILLON,
++      piDate: "5 Dec 2026",
++      total: "12,500.00",
++      currency: "USD",
++    },
++    parts: ["HX-MK-750B"],
++  },
++  {
++    fileName: "december.pdf",
++    type: "SALES_INVOICE",
++    fields: {
++      invoiceNumber: "88020",
++      poNumber: "BC/2026/77",
++      customerName: "Barrow 100% Cables",
++      invoiceDate: "12 Dec 2026",
++      total: "980.00",
++      currency: "USD",
++    },
++    parts: ["CB-USB4-1M"],
++  },
++  {
++    fileName: "scan-0031.pdf",
++    type: "PACKING_LIST",
++    fields: {
++      packingListNumber: "PK-5512",
++      poNumber: "BC/2026/77",
++      customerName: "Barrow 100 Cables",
++      packingListDate: "14 Dec 2026",
++    },
++    parts: ["CB-USB4-1M"],
++  },
++  { fileName: "618-55512345.pdf", type: "AWB" },
++  { fileName: "shipping costs.pdf", type: "OTHER" },
++  { fileName: "trading quillon.pdf" },
++];
++
++describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
++  let t: TestApp;
++  let me: Visitor;
++
++  const accountOf = async (role: "LOGISTICS") =>
++    prismaOf(t).user.findFirstOrThrow({
++      where: { email: await emailForRole(role) },
++    });
++
++  /** A new visitor with these documents, the first one the newest. */
++  async function visitorWith(
++    documents: readonly CabinetDocument[],
++    role: "SUPPORT" | "WAREHOUSE" = "SUPPORT",
++  ): Promise<Visitor> {
++    const visitor = await visitorOf(t, role);
++    for (const [at, document] of documents.entries()) {
++      await putInCabinet(t, visitor, { minutesAgo: at + 1, ...document });
++    }
++    return visitor;
++  }
++
++  beforeAll(async () => {
++    await resetTestData();
++    t = await createTestApp();
++    const logistics = await accountOf("LOGISTICS");
++    me = await visitorWith(
++      CABINET.map((document) =>
++        document.type === "AWB"
++          ? { ...document, storedBy: logistics.id }
++          : document,
++      ),
++    );
++  }, 60_000);
++  afterAll(async () => {
++    await t.close();
++  });
++
++  const ask = (visitor: Visitor, query: Record<string, string>) =>
++    call(
++      t,
++      visitor.browser,
++      "get",
++      `${DOCUMENTS_PATH}?${new URLSearchParams(query).toString()}`,
++    );
++
++  /** The page that a query finds, read with the contract's own schema. */
++  async function found(visitor: Visitor, query: Record<string, string>) {
++    const res = await ask(visitor, query);
++    expect(res.status, res.text).toBe(200);
++    const { data, meta } = documentListSchema.parse(res.body);
++    return {
++      names: data.map((row) => row.name),
++      data,
++      meta,
++      raw: res.text,
++    };
++  }
++  const search = (typed: string, visitor = me) =>
++    found(visitor, { search: typed });
++
++  describe("who may ask, and for what", () => {
++    it("answers the filters' choices with 401 to nobody, and with an audited 403 to a role without documents.read", async () => {
++      const nobody = await call(t, null, "get", FILTERS_PATH);
++      expect(nobody.status).toBe(401);
++      errorEnvelopeSchema.parse(nobody.body);
++      const refused = ROLES.filter(
++        (role) => !DEFAULT_ROLE_PERMISSIONS[role].includes("documents.read"),
++      );
++      expect(refused).toContain("SYSTEM_ADMIN");
++      for (const role of refused) {
++        const before = (await auditEvents(t)).length;
++        const res = await call(
++          t,
++          await demoSignIn(t, role),
++          "get",
++          FILTERS_PATH,
++        );
++        expect(res.status, role).toBe(403);
++        const events = (await auditEvents(t)).slice(before);
++        expect(
++          events.filter((event) => event.action === "auth.permission.refused"),
++          role,
++        ).toHaveLength(1);
++      }
++    });
++
++    it.each([
++      ["one letter", { search: "p" }],
++      ["one letter among blanks", { search: "  p " }],
++      ["an unknown type", { type: "INVOICE" }],
++      ["an unknown role", { storedBy: "SUPPLIER" }],
++      ["a day that is none", { documentDateFrom: "2026-02-30" }],
++      ["a PO number of marks alone", { poNo: "--" }],
++    ])("refuses %s with 400 in the one envelope", async (_, query) => {
++      const res = await ask(me, query);
++      expect(res.status).toBe(400);
++      expect(errorEnvelopeSchema.parse(res.body).error.code).toBe(
++        "VALIDATION_FAILED",
++      );
++    });
++  });
++
++  describe("what holds what was typed", () => {
++    it.each<[string, string, readonly string[]]>([
++      ["a file name", "december", ["december.pdf"]],
++      ["a company", "Quillon Trading Pte", ["scan_0031.pdf", "proforma.pdf"]],
++      ["a customer number", "c-0036", ["scan_0031.pdf"]],
++      [
++        "a PO number, on the PI that quotes it too",
++        "4500123",
++        ["scan_0031.pdf", "proforma.pdf"],
++      ],
++      [
++        "a PO number with other marks",
++        "bc 2026-77",
++        ["december.pdf", "scan-0031.pdf"],
++      ],
++      ["the number of a document", "7731", ["proforma.pdf"]],
++      ["an order", "so-20261202-0001", ["scan_0031.pdf"]],
++      ["the word for a type", "packing list", ["scan-0031.pdf"]],
++      ["a part number", "HX-MS-310", ["scan_0031.pdf"]],
++      [
++        "a part number without its marks, and only the start of it",
++        "hxmk75",
++        ["scan_0031.pdf", "proforma.pdf"],
++      ],
++    ])("finds a document by %s", async (_, typed, names) => {
++      const page = await search(typed);
++      expect(page.names).toEqual(names);
++      expect(page.meta).toMatchObject({ total: names.length, close: false });
++    });
++
++    it.each<[string, string, readonly string[]]>([
++      ["in another order", "invoice barrow", ["december.pdf"]],
++      ["in the plural", "Barrow invoices", ["december.pdf"]],
++      [
++        "with little words between them",
++        "all documents of Quillon",
++        ["scan_0031.pdf", "proforma.pdf", "trading quillon.pdf"],
++      ],
++      [
++        "by what people call a type",
++        "Barrow commercial invoice",
++        ["december.pdf"],
++      ],
++      ["by the short name of a type", "PI 4500123", ["proforma.pdf"]],
++      [
++        "by the word before a number",
++        "PO number 4500123",
++        ["scan_0031.pdf", "proforma.pdf"],
++      ],
++      ["by a type nobody reads fields of", "air waybill", ["618-55512345.pdf"]],
++    ])("finds the words %s", async (_, typed, names) => {
++      const page = await search(typed);
++      expect(page.names).toEqual(names);
++      expect(page.meta).toMatchObject({ total: names.length, close: false });
++    });
++
++    it("prefers what holds all of it in one piece, and then finds no more than that", async () => {
++      expect((await search("trading quillon")).names).toEqual([
++        "trading quillon.pdf",
++      ]);
++      expect((await search("quillon trading")).names).toEqual([
++        "scan_0031.pdf",
++        "proforma.pdf",
++      ]);
++    });
++
++    it("takes two letters only where a word begins: PI is no part of shipping", async () => {
++      expect((await search("pi")).names).toEqual(["proforma.pdf"]);
++      expect((await search("ship")).names).toEqual(["shipping costs.pdf"]);
++    });
++
++    it("takes % and _ for the marks they are", async () => {
++      expect((await search("100%")).names).toEqual(["december.pdf"]);
++      expect((await search("scan_0031")).names).toEqual(["scan_0031.pdf"]);
++      expect((await search("%%")).meta).toMatchObject({
++        total: 0,
++        close: false,
++      });
++    });
++
++    it("never finds a document by its amount", async () => {
++      for (const typed of ["12500", "12,500.00", "980.00"]) {
++        expect((await search(typed)).meta, typed).toMatchObject({
++          total: 0,
++          close: false,
++        });
++      }
++    });
++
++    it("names the part numbers that brought a document up, and none when it came up by something else", async () => {
++      const byPart = await search("hx-m");
++      expect(byPart.data.map((row) => row.foundParts)).toEqual([
++        ["HX-MK-750B", "HX-MS-310"],
++        ["HX-MK-750B"],
++      ]);
++      const byCompany = await search("quillon trading");
++      expect(byCompany.data.map((row) => row.foundParts)).toEqual([[], []]);
++    });
++  });
++
++  describe("what only comes close", () => {
++    it("finds a part number with one wrong character, says that it only comes close, and names the real one", async () => {
++      const page = await search("HX-MK-750D");
++      expect([...page.names].sort()).toEqual(["proforma.pdf", "scan_0031.pdf"]);
++      expect(page.meta).toMatchObject({ total: 2, close: true });
++      for (const row of page.data) {
++        expect(row.foundParts, row.name).toEqual(["HX-MK-750B"]);
++      }
++    });
++
++    it.each<[string, string, readonly string[]]>([
++      [
++        "a company that is spelt wrong, whatever stands first",
++        "Quilon Trading",
++        ["proforma.pdf", "scan_0031.pdf", "trading quillon.pdf"],
++      ],
++      [
++        "a PO number with one wrong digit",
++        "PO-4500723",
++        ["proforma.pdf", "scan_0031.pdf"],
++      ],
++      [
++        "the same without the PO before it",
++        "4500723",
++        ["proforma.pdf", "scan_0031.pdf"],
++      ],
++      [
++        "a misspelt company beside a type that is right",
++        "Barow invoices",
++        ["december.pdf"],
++      ],
++    ])("finds %s", async (_, typed, names) => {
++      const page = await search(typed);
++      expect([...page.names].sort()).toEqual(names);
++      expect(page.meta).toMatchObject({ total: names.length, close: true });
++    });
++
++    it("finds nothing at all by a word that is close to nothing", async () => {
++      expect((await search("zebra")).meta).toMatchObject({
++        total: 0,
++        close: false,
++      });
++    });
++
++    it("puts the closest first and not the newest, on every page", async () => {
++      const visitor = await visitorWith([
++        { fileName: "near.pdf", type: "CUSTOMER_PO", parts: ["HX-MK-75"] },
++        { fileName: "nearer.pdf", type: "CUSTOMER_PO", parts: ["HX-MK-750B"] },
++      ]);
++      const query = { search: "HX-MK-750D", pageSize: "1" };
++      const first = await found(visitor, { ...query, page: "1" });
++      const second = await found(visitor, { ...query, page: "2" });
++      const third = await found(visitor, { ...query, page: "3" });
++      expect([first.names, second.names, third.names]).toEqual([
++        ["nearer.pdf"],
++        ["near.pdf"],
++        [],
++      ]);
++      for (const page of [first, second, third]) {
++        expect(page.meta).toMatchObject({ total: 2, close: true });
++      }
++    });
++
++    it("keeps the filters", async () => {
++      const page = await found(me, {
++        search: "HX-MK-750D",
++        type: "PROFORMA_INVOICE",
++      });
++      expect(page.names).toEqual(["proforma.pdf"]);
++      expect(page.meta).toMatchObject({ total: 1, close: true });
++    });
++  });
++
++  describe("the filters", () => {
++    it.each<[string, Record<string, string>, readonly string[]]>([
++      ["a type", { type: "PACKING_LIST" }, ["scan-0031.pdf"]],
++      [
++        "a company, whatever the capitals",
++        { company: "QUILLON TRADING PTE LTD" },
++        ["scan_0031.pdf", "proforma.pdf"],
++      ],
++      [
++        "a company letter by letter",
++        { company: "Barrow 100% Cables" },
++        ["december.pdf"],
++      ],
++      ["the whole name of a company", { company: "Quillon" }, []],
++      [
++        "a PO number, whatever its marks",
++        { poNo: "bc 2026 77" },
++        ["december.pdf", "scan-0031.pdf"],
++      ],
++      ["a whole PO number", { poNo: "4500123" }, []],
++      [
++        "a first day, itself included",
++        { documentDateFrom: "2026-12-12" },
++        ["december.pdf", "scan-0031.pdf"],
++      ],
++      [
++        "a last day, itself included",
++        { documentDateTo: "2026-12-05" },
++        ["scan_0031.pdf", "proforma.pdf"],
++      ],
++      [
++        "both days",
++        { documentDateFrom: "2026-12-05", documentDateTo: "2026-12-12" },
++        ["proforma.pdf", "december.pdf"],
++      ],
++      [
++        "the role of who stored it",
++        { storedBy: "LOGISTICS" },
++        ["618-55512345.pdf"],
++      ],
++      ["a role that stored nothing", { storedBy: "FINANCE" }, []],
++      ["a state", { state: "confirmed" }, ["scan_0031.pdf"]],
++      [
++        "two things at once",
++        { company: QUILLON, type: "PROFORMA_INVOICE" },
++        ["proforma.pdf"],
++      ],
++      [
++        "a type beside a search",
++        { search: "barrow", type: "SALES_INVOICE" },
++        ["december.pdf"],
++      ],
++    ])("narrow by %s", async (_, query, names) => {
++      const page = await found(me, query);
++      expect(page.names).toEqual(names);
++      expect(page.meta).toMatchObject({ total: names.length, close: false });
++    });
++
++    it("offer the visitor's own companies and PO numbers by the alphabet, and the roles that stored something", async () => {
++      const res = await call(t, me.browser, "get", FILTERS_PATH);
++      expect(res.status).toBe(200);
++      expect(documentChoicesResponseSchema.parse(res.body).data).toEqual({
++        companies: ["Barrow 100 Cables", "Barrow 100% Cables", QUILLON],
++        poNumbers: ["BC/2026/77", "PO-4500123"],
++        storedBy: ["LOGISTICS", "SUPPORT"],
++      });
++    });
++
++    it("offer a company once whatever its capitals, and only what the filter then finds", async () => {
++      const po = (company: string, poNumber: string): CabinetDocument => ({
++        fileName: `${poNumber.replaceAll("/", "-")}.pdf`,
++        type: "CUSTOMER_PO",
++        fields: { customerName: company, poNumber },
++      });
++      const visitor = await visitorWith([
++        po("QUILLON TRADING", "PO 77/A"),
++        po("Quillon Trading", "PO-77-A"),
++        // Longer than the filter takes, so it could never be chosen.
++        po("Q".repeat(201), "PO-78"),
++      ]);
++      const res = await call(t, visitor.browser, "get", FILTERS_PATH);
++      const { data } = documentChoicesResponseSchema.parse(res.body);
++      expect(data.companies).toHaveLength(1);
++      expect(data.poNumbers).toHaveLength(2);
++      const [company = ""] = data.companies;
++      expect((await found(visitor, { company })).meta.total).toBe(2);
++      const [poNo = ""] = data.poNumbers;
++      expect((await found(visitor, { poNo })).meta.total).toBe(2);
++    });
++
++    it("offer the 200 most recently filed when there are more", async () => {
++      const visitor = await visitorOf(t, "SUPPORT");
++      const id = await putInCabinet(t, visitor, { fileName: "first.pdf" });
++      const document = await prismaOf(t).document.findUniqueOrThrow({
++        where: { id },
++      });
++      const many = Array.from({ length: 201 }, (_, at) => ({
++        id: `0198f2c8-0000-7000-9000-${String(at).padStart(12, "0")}`,
++        name: `Company ${String(at)}`,
++        filedAt: new Date(Date.UTC(2026, 10, 1, 0, at)),
++      }));
++      await prismaOf(t).document.createMany({
++        data: many.map((one, at) => ({
++          ...document,
++          id: one.id,
++          sha256: String(at).padStart(64, "0"),
++          objectKey: `documents/2026/11/${one.id}.pdf`,
++        })),
++      });
++      await prismaOf(t).documentFiling.createMany({
++        data: many.map((one) => ({
++          documentId: one.id,
++          companyName: one.name,
++          storedById: visitor.userId,
++          dedupeScope: document.dedupeScope,
++          searchText: one.name.toLowerCase(),
++          filedAt: one.filedAt,
++        })),
++      });
++      const res = await call(t, visitor.browser, "get", FILTERS_PATH);
++      const { companies } = documentChoicesResponseSchema.parse(res.body).data;
++      expect(companies).toHaveLength(200);
++      expect(companies).not.toContain("Company 0");
++      expect(companies.slice(0, 2)).toEqual(["Company 1", "Company 2"]);
++      expect(companies.at(-1)).toBe("Company 200");
++    });
++  });
++
++  describe("what a row may say", () => {
++    it("tells a role that never sees prices everything but the amount, on the bytes of the answer", async () => {
++      const warehouse = await visitorWith(CABINET.slice(0, 1), "WAREHOUSE");
++      const page = await search("4500123", warehouse);
++      expect(page.data[0]).toMatchObject({
++        company: QUILLON,
++        poNo: "PO-4500123",
++        amount: { masked: true, value: null },
++        currency: "USD",
++      });
++      expect(page.raw).not.toMatch(/12,?500/);
++      expect((await search("4500123")).data[0]?.amount?.value).toBe("12500.00");
++    });
++
++    it("never says a scope, a key, a hash, a storage key or anybody's id", async () => {
++      const page = await search("quillon");
++      const stored = await prismaOf(t).document.findMany({
++        where: { dedupeScope: `family:${me.familyId}` },
++      });
++      expect(page.data.length).toBeGreaterThan(0);
++      for (const secret of [
++        me.familyId,
++        me.userId,
++        "searchText",
++        "poKey",
++        ...stored.flatMap((one) => [one.sha256, one.objectKey]),
++      ]) {
++        expect(page.raw).not.toContain(secret);
++      }
++    });
++
++    it("lists a document that was never filed, and finds it by no word and no filter", async () => {
++      const visitor = await visitorOf(t, "SUPPORT");
++      const id = await putInCabinet(t, visitor, CABINET[0] ?? { fileName: "" });
++      await prismaOf(t).documentFiling.delete({ where: { documentId: id } });
++      const all = await found(visitor, {});
++      expect(all.data).toMatchObject([
++        {
++          name: "scan_0031.pdf",
++          type: null,
++          amount: null,
++          storedBy: "SUPPORT",
++        },
++      ]);
++      expect((await search("4500123", visitor)).meta.total).toBe(0);
++      expect((await found(visitor, { type: "CUSTOMER_PO" })).meta.total).toBe(
++        0,
++      );
++    });
++  });
++
++  describe("another person's documents", () => {
++    it("are never found, never counted, never close and never offered", async () => {
++      const other = await visitorOf(t, "SUPPORT");
++      for (const typed of ["4500123", "Quillon Trading", "HX-MK-750D", "pi"]) {
++        expect((await search(typed, other)).meta, typed).toMatchObject({
++          total: 0,
++          close: false,
++        });
++      }
++      expect((await found(other, { type: "CUSTOMER_PO" })).meta.total).toBe(0);
++      const res = await call(t, other.browser, "get", FILTERS_PATH);
++      expect(documentChoicesResponseSchema.parse(res.body).data).toEqual({
++        companies: [],
++        poNumbers: [],
++        storedBy: [],
++      });
++    });
++
++    it("are not found by the part numbers of one's own either", async () => {
++      const other = await visitorWith([
++        { fileName: "other.pdf", type: "CUSTOMER_PO", parts: ["HX-MK-750B"] },
++      ]);
++      expect((await search("HX-MK-750B", other)).names).toEqual(["other.pdf"]);
++      expect((await search("HX-MK-750D", other)).names).toEqual(["other.pdf"]);
++    });
++  });
++
++  it("no longer finds an upload once it is deleted, not even as one that comes close", async () => {
++    const visitor = await visitorOf(t, "SUPPORT");
++    const id = await putInCabinet(t, visitor, CABINET[1] ?? { fileName: "" });
++    expect((await search("7731", visitor)).meta.total).toBe(1);
++    const res = await call(t, visitor.browser, "delete", documentPath(id), {
++      csrf: true,
++    });
++    expect(res.status, res.text).toBe(200);
++    for (const typed of ["7731", "PI-7732"]) {
++      expect((await search(typed, visitor)).meta, typed).toMatchObject({
++        total: 0,
++        close: false,
++      });
++    }
++  });
++});
+diff --git a/apps/api/test/support/cabinet.ts b/apps/api/test/support/cabinet.ts
+new file mode 100644
+index 000000000..507385b46
+--- /dev/null
++++ b/apps/api/test/support/cabinet.ts
+@@ -0,0 +1,127 @@
++import { randomBytes, randomUUID } from "node:crypto";
++import {
++  isReadable,
++  type ClassifiedDocumentType,
++  type DocumentStatus,
++  type Role,
++} from "@orderpilot/shared";
++import { Database } from "../../src/database/database.js";
++import { DocumentFilingService } from "../../src/modules/documents/document-filing.service.js";
++import { demoSignIn, type Browser } from "./auth.js";
++import {
++  makeExtraction,
++  type FixtureField,
++} from "./document-filing-fixtures.js";
++import { prismaOf } from "./documents.js";
++import type { TestApp } from "./test-app.js";
++
++/** A demo visitor, and what the documents of that sign-in are stored under. */
++export interface Visitor {
++  readonly browser: Browser;
++  readonly userId: string;
++  readonly familyId: string;
++}
++
++/** Signs a new visitor in. The newest sign-in of all is theirs, because the tests of a file take turns. */
++export async function visitorOf(t: TestApp, role: Role): Promise<Visitor> {
++  const browser = await demoSignIn(t, role);
++  const { userId, familyId } = await prismaOf(t).refreshToken.findFirstOrThrow({
++    orderBy: { createdAt: "desc" },
++  });
++  return { browser, userId, familyId };
++}
++
++/** A document as it lies in the cabinet: what was read from it, and how it was stored. */
++export interface CabinetDocument {
++  readonly fileName: string;
++  /** Unread without one. */
++  readonly type?: ClassifiedDocumentType;
++  /** Header and total fields by their key, as they are printed. */
++  readonly fields?: Readonly<Record<string, string>>;
++  readonly parts?: readonly string[];
++  /** True when a person has confirmed every field. */
++  readonly confirmed?: boolean;
++  readonly status?: DocumentStatus;
++  /** The order made from it. */
++  readonly orderNo?: string;
++  readonly minutesAgo?: number;
++  /** The visitor when it is left out. */
++  readonly storedBy?: string;
++}
++
++/**
++ * Stores a document for a visitor and has the app's own writer file it, so a
++ * test searches what a real document would be filed under. Returns its id.
++ */
++export async function putInCabinet(
++  t: TestApp,
++  visitor: Visitor,
++  document: CabinetDocument,
++): Promise<string> {
++  const id = randomUUID();
++  const status = document.status ?? "NEEDS_REVIEW";
++  const uploadedById = document.storedBy ?? visitor.userId;
++  const createdAt = new Date(Date.now() - (document.minutesAgo ?? 1) * 60_000);
++  await prismaOf(t).document.create({
++    data: {
++      id,
++      fileName: document.fileName,
++      byteSize: 1234,
++      sha256: randomBytes(32).toString("hex"),
++      objectKey: `documents/2026/12/${id}.pdf`,
++      status,
++      attested: false,
++      uploadedById,
++      sessionFamilyId: visitor.familyId,
++      dedupeScope: `family:${visitor.familyId}`,
++      createdAt,
++      orderNo: document.orderNo ?? null,
++      ...(status === "CONFIRMED"
++        ? { confirmedAt: new Date(), confirmedById: uploadedById }
++        : {}),
++    },
++  });
++  if (document.type !== undefined) await readAs(t, id, document.type, document);
++  const filings = t.app.get(DocumentFilingService);
++  await t.app.get(Database).transaction(() => filings.refresh(id));
++  return id;
++}
++
++async function readAs(
++  t: TestApp,
++  documentId: string,
++  type: ClassifiedDocumentType,
++  { fields = {}, parts = [], confirmed = false }: CabinetDocument,
++): Promise<void> {
++  if (!isReadable(type)) {
++    // Nobody reads the fields of an AWB: the type is all that is known of it.
++    await prismaOf(t).documentClassification.create({
++      data: {
++        documentId,
++        runNo: 1,
++        mock: true,
++        model: "mock",
++        promptVersion: "fixture/1",
++        type,
++        certainty: "clear",
++        confidence: 0.95,
++        reasons: [],
++        evidence: "exact",
++        segmentIds: [],
++      },
++    });
++    return;
++  }
++  const field = (key: string, value: string): FixtureField => ({
++    key,
++    value,
++    ...(confirmed ? { final: { status: "CONFIRMED", value } } : {}),
++  });
++  await makeExtraction(prismaOf(t), documentId, type, [
++    ...Object.entries(fields).map(([key, value]) => field(key, value)),
++    ...parts.map((part, lineIndex) => ({
++      ...field("lines.partNumber", part),
++      lineIndex,
++    })),
++  ]);
++}
+diff --git a/apps/web/src/lib/api/generated/model/documentsFilters200.ts b/apps/web/src/lib/api/generated/model/documentsFilters200.ts
+new file mode 100644
+index 000000000..3295980d8
+--- /dev/null
++++ b/apps/web/src/lib/api/generated/model/documentsFilters200.ts
+@@ -0,0 +1,12 @@
++/**
++ * Generated by orval 🍺
++ * Do not edit manually.
++ * OrderPilot API
++ * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
++ * OpenAPI spec version: 0.0.0
++ */
++import type { DocumentsFilters200Data } from './documentsFilters200Data.ts';
++
++export type DocumentsFilters200 = {
++  data: DocumentsFilters200Data;
++};
+diff --git a/apps/web/src/lib/api/generated/model/documentsFilters200Data.ts b/apps/web/src/lib/api/generated/model/documentsFilters200Data.ts
+new file mode 100644
+index 000000000..cde636113
+--- /dev/null
++++ b/apps/web/src/lib/api/generated/model/documentsFilters200Data.ts
+@@ -0,0 +1,14 @@
++/**
++ * Generated by orval 🍺
++ * Do not edit manually.
++ * OrderPilot API
++ * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
++ * OpenAPI spec version: 0.0.0
++ */
++import type { DocumentsFilters200DataStoredByItem } from './documentsFilters200DataStoredByItem.ts';
++
++export type DocumentsFilters200Data = {
++  companies: string[];
++  poNumbers: string[];
++  storedBy: DocumentsFilters200DataStoredByItem[];
++};
+diff --git a/apps/web/src/lib/api/generated/model/documentsFilters200DataStoredByItem.ts b/apps/web/src/lib/api/generated/model/documentsFilters200DataStoredByItem.ts
+new file mode 100644
+index 000000000..4d2a1621a
+--- /dev/null
++++ b/apps/web/src/lib/api/generated/model/documentsFilters200DataStoredByItem.ts
+@@ -0,0 +1,22 @@
++/**
++ * Generated by orval 🍺
++ * Do not edit manually.
++ * OrderPilot API
++ * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
++ * OpenAPI spec version: 0.0.0
++ */
++
++export type DocumentsFilters200DataStoredByItem = typeof DocumentsFilters200DataStoredByItem[keyof typeof DocumentsFilters200DataStoredByItem];
++
++
++export const DocumentsFilters200DataStoredByItem = {
++  SYSTEM_ADMIN: 'SYSTEM_ADMIN',
++  PRODUCT_MANAGER: 'PRODUCT_MANAGER',
++  APPROVER: 'APPROVER',
++  SUPPORT: 'SUPPORT',
++  WAREHOUSE: 'WAREHOUSE',
++  FINANCE: 'FINANCE',
++  LOGISTICS: 'LOGISTICS',
++  MANAGEMENT: 'MANAGEMENT',
++  AUDITOR: 'AUDITOR',
++} as const;
+diff --git a/apps/web/src/lib/api/generated/model/documentsList200DataItemAmount.ts b/apps/web/src/lib/api/generated/model/documentsList200DataItemAmount.ts
+new file mode 100644
+index 000000000..f1a59c31a
+--- /dev/null
++++ b/apps/web/src/lib/api/generated/model/documentsList200DataItemAmount.ts
+@@ -0,0 +1,23 @@
++/**
++ * Generated by orval 🍺
++ * Do not edit manually.
++ * OrderPilot API
++ * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
++ * OpenAPI spec version: 0.0.0
++ */
++import type { DocumentsList200DataItemAmountClassification } from './documentsList200DataItemAmountClassification.ts';
++import type { DocumentsList200DataItemAmountReason } from './documentsList200DataItemAmountReason.ts';
++
++/**
++ * @nullable
++ */
++export type DocumentsList200DataItemAmount = {
++  /** @minLength 1 */
++  field: string;
++  classification: DocumentsList200DataItemAmountClassification;
++  masked: boolean;
++  /** @nullable */
++  value: string | null;
++  /** @nullable */
++  reason: DocumentsList200DataItemAmountReason;
++} | null;
+diff --git a/apps/web/src/lib/api/generated/model/documentsList200DataItemAmountClassification.ts b/apps/web/src/lib/api/generated/model/documentsList200DataItemAmountClassification.ts
+new file mode 100644
+index 000000000..b55191c5d
+--- /dev/null
++++ b/apps/web/src/lib/api/generated/model/documentsList200DataItemAmountClassification.ts
+@@ -0,0 +1,17 @@
++/**
++ * Generated by orval 🍺
++ * Do not edit manually.
++ * OrderPilot API
++ * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
++ * OpenAPI spec version: 0.0.0
++ */
++
++export type DocumentsList200DataItemAmountClassification = typeof DocumentsList200DataItemAmountClassification[keyof typeof DocumentsList200DataItemAmountClassification];
++
++
++export const DocumentsList200DataItemAmountClassification = {
++  public: 'public',
++  internal: 'internal',
++  confidential: 'confidential',
++  restricted: 'restricted',
++} as const;
+diff --git a/apps/web/src/lib/api/generated/model/documentsList200DataItemAmountReason.ts b/apps/web/src/lib/api/generated/model/documentsList200DataItemAmountReason.ts
+new file mode 100644
+index 000000000..4c36a15b3
+--- /dev/null
++++ b/apps/web/src/lib/api/generated/model/documentsList200DataItemAmountReason.ts
+@@ -0,0 +1,20 @@
++/**
++ * Generated by orval 🍺
++ * Do not edit manually.
++ * OrderPilot API
++ * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
++ * OpenAPI spec version: 0.0.0
++ */
++
++/**
++ * @nullable
++ */
++export type DocumentsList200DataItemAmountReason = typeof DocumentsList200DataItemAmountReason[keyof typeof DocumentsList200DataItemAmountReason] | null;
++
++
++export const DocumentsList200DataItemAmountReason = {
++  role: 'role',
++  bankDetails: 'bankDetails',
++  price: 'price',
++  policy: 'policy',
++} as const;
+diff --git a/apps/web/src/lib/api/generated/model/documentsList200DataItemOrderLink.ts b/apps/web/src/lib/api/generated/model/documentsList200DataItemOrderLink.ts
+new file mode 100644
+index 000000000..91cc5fabb
+--- /dev/null
++++ b/apps/web/src/lib/api/generated/model/documentsList200DataItemOrderLink.ts
+@@ -0,0 +1,18 @@
++/**
++ * Generated by orval 🍺
++ * Do not edit manually.
++ * OrderPilot API
++ * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
++ * OpenAPI spec version: 0.0.0
++ */
++
++/**
++ * @nullable
++ */
++export type DocumentsList200DataItemOrderLink = typeof DocumentsList200DataItemOrderLink[keyof typeof DocumentsList200DataItemOrderLink] | null;
++
++
++export const DocumentsList200DataItemOrderLink = {
++  MADE_FROM: 'MADE_FROM',
++  ATTACHED: 'ATTACHED',
++} as const;
+diff --git a/apps/web/src/lib/api/generated/model/documentsList200DataItemStoredBy.ts b/apps/web/src/lib/api/generated/model/documentsList200DataItemStoredBy.ts
+new file mode 100644
+index 000000000..b0e2b2542
+--- /dev/null
++++ b/apps/web/src/lib/api/generated/model/documentsList200DataItemStoredBy.ts
+@@ -0,0 +1,25 @@
++/**
++ * Generated by orval 🍺
++ * Do not edit manually.
++ * OrderPilot API
++ * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
++ * OpenAPI spec version: 0.0.0
++ */
++
++/**
++ * @nullable
++ */
++export type DocumentsList200DataItemStoredBy = typeof DocumentsList200DataItemStoredBy[keyof typeof DocumentsList200DataItemStoredBy] | null;
++
++
++export const DocumentsList200DataItemStoredBy = {
++  SYSTEM_ADMIN: 'SYSTEM_ADMIN',
++  PRODUCT_MANAGER: 'PRODUCT_MANAGER',
++  APPROVER: 'APPROVER',
++  SUPPORT: 'SUPPORT',
++  WAREHOUSE: 'WAREHOUSE',
++  FINANCE: 'FINANCE',
++  LOGISTICS: 'LOGISTICS',
++  MANAGEMENT: 'MANAGEMENT',
++  AUDITOR: 'AUDITOR',
++} as const;
+diff --git a/apps/web/src/lib/api/generated/model/documentsList200DataItemType.ts b/apps/web/src/lib/api/generated/model/documentsList200DataItemType.ts
+new file mode 100644
+index 000000000..4d46caec4
+--- /dev/null
++++ b/apps/web/src/lib/api/generated/model/documentsList200DataItemType.ts
+@@ -0,0 +1,23 @@
++/**
++ * Generated by orval 🍺
++ * Do not edit manually.
++ * OrderPilot API
++ * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
++ * OpenAPI spec version: 0.0.0
++ */
++
++/**
++ * @nullable
++ */
++export type DocumentsList200DataItemType = typeof DocumentsList200DataItemType[keyof typeof DocumentsList200DataItemType] | null;
++
++
++export const DocumentsList200DataItemType = {
++  CUSTOMER_PO: 'CUSTOMER_PO',
++  PROFORMA_INVOICE: 'PROFORMA_INVOICE',
++  SALES_INVOICE: 'SALES_INVOICE',
++  PACKING_LIST: 'PACKING_LIST',
++  AWB: 'AWB',
++  BILL_OF_LADING: 'BILL_OF_LADING',
++  OTHER: 'OTHER',
++} as const;
+diff --git a/apps/web/src/lib/api/generated/model/documentsListStoredBy.ts b/apps/web/src/lib/api/generated/model/documentsListStoredBy.ts
+new file mode 100644
+index 000000000..805fa2b62
+--- /dev/null
++++ b/apps/web/src/lib/api/generated/model/documentsListStoredBy.ts
+@@ -0,0 +1,22 @@
++/**
++ * Generated by orval 🍺
++ * Do not edit manually.
++ * OrderPilot API
++ * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
++ * OpenAPI spec version: 0.0.0
++ */
++
++export type DocumentsListStoredBy = typeof DocumentsListStoredBy[keyof typeof DocumentsListStoredBy];
++
++
++export const DocumentsListStoredBy = {
++  SYSTEM_ADMIN: 'SYSTEM_ADMIN',
++  PRODUCT_MANAGER: 'PRODUCT_MANAGER',
++  APPROVER: 'APPROVER',
++  SUPPORT: 'SUPPORT',
++  WAREHOUSE: 'WAREHOUSE',
++  FINANCE: 'FINANCE',
++  LOGISTICS: 'LOGISTICS',
++  MANAGEMENT: 'MANAGEMENT',
++  AUDITOR: 'AUDITOR',
++} as const;
+diff --git a/apps/web/src/lib/api/generated/model/documentsListType.ts b/apps/web/src/lib/api/generated/model/documentsListType.ts
+new file mode 100644
+index 000000000..12cc4f873
+--- /dev/null
++++ b/apps/web/src/lib/api/generated/model/documentsListType.ts
+@@ -0,0 +1,20 @@
++/**
++ * Generated by orval 🍺
++ * Do not edit manually.
++ * OrderPilot API
++ * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
++ * OpenAPI spec version: 0.0.0
++ */
++
++export type DocumentsListType = typeof DocumentsListType[keyof typeof DocumentsListType];
++
++
++export const DocumentsListType = {
++  CUSTOMER_PO: 'CUSTOMER_PO',
++  PROFORMA_INVOICE: 'PROFORMA_INVOICE',
++  SALES_INVOICE: 'SALES_INVOICE',
++  PACKING_LIST: 'PACKING_LIST',
++  AWB: 'AWB',
++  BILL_OF_LADING: 'BILL_OF_LADING',
++  OTHER: 'OTHER',
++} as const;
+diff --git a/docs/adr/0130-how-the-document-cabinet-is-searched.md b/docs/adr/0130-how-the-document-cabinet-is-searched.md
+new file mode 100644
+index 000000000..262a9ea69
+--- /dev/null
++++ b/docs/adr/0130-how-the-document-cabinet-is-searched.md
+@@ -0,0 +1,43 @@
++# ADR 0130: How the document cabinet is searched
++
++- **Status:** Accepted
++- **Date:** 2026-12-31
++- **Story:** [#230](https://github.com/xiu2809xiu-rgb/orderpilot/issues/230) (P-92), step 2 of 3. Step 1 is the filing record ([ADR 0109](0109-a-filing-record-for-every-document.md)), and step 3 is the web page. The rule of who sees which document stays the one of [ADR 0094](0094-the-documents-page-lists-a-persons-own-uploads.md).
++
++## Context
++
++- Every live document has a filing: its type, company, numbers, date, amount, order, part numbers and a short text of its labels. Until now nothing read it.
++- People look for a document by whatever they remember: a PO number without its "PO", a company and "invoice", the start of a part number, or a number they misread by one character.
++- An exact hit and a near one must not look alike. A PO number that is one digit off is another customer's order.
++
++## Decisions
++
++1. **One route, the list that was there.** `GET /documents` answers each row with what is filed about it and takes a search and filters. `GET /documents/filters` says what the filters can offer. Both have the read rule of ADR 0094: the caller's own scope, never a deleted upload, `documents.read`.
++2. **The search finds what a row shows, except its amount.** It looks in the file name, the company, the customer number, the PO number, the document number, the order, the word for the type, and the part numbers. A number is compared by its letters and digits, so `bc 2026-77` finds `BC/2026/77`. An amount is never searched, because a role that gets it masked could then find it by trying figures. Nor is the text of a page. The date and the state have filters.
++3. **In one piece first, then word by word.** All that was typed is looked for as it stands. Only when no document holds it, its words are looked for one by one, in any order, and a document has to hold every one. So `quillon trading` finds that company and not a file called "trading quillon", and `invoice barrow` still finds Barrow's invoice. The lists of items, customers and vendors work the same way (#760).
++4. **Words as people use them.** A plural counts in its singular too, by the rule the lists use, which is now shared. Little words ("the", "from", "no.", "number", "documents") are left out. What Spectra's staff call a type counts as that type: PO, PI, PL, BL, "air waybill", "commercial invoice", "tax invoice".
++5. **Two letters count only where a word or a number begins.** "PI" is a type and not a part of "shipping". Two digits count anywhere, because people remember how a number ends. One character is refused with 400: it is in nearly every document.
++6. **What was typed is taken letter by letter.** Prisma's `contains` becomes a `LIKE` and escapes neither `%` nor `_`, so the search escapes them.
++7. **Only when nothing holds it, what comes close.** `pg_trgm` cuts words into groups of three letters and says how many two words share, from 0 to 1. Words of the labels need 0.6 and a number, compared as a whole, 0.4. Every word has to come close to something in the document, and the closest documents come first, 500 at most before the filters. A row names the part numbers that brought it up.
++8. **The answer says which it was.** `meta.close` is true when no document holds what was typed. The page has to say so in words, and nothing may act on a near hit.
++9. **The filters:** type, company, PO number, the document's own date from and to, state, and the role of the person who stored it. The company and the PO number are taken whole, capitals and marks aside, and the choices offered are the 200 most recent of each. A company filter goes by the name as it is filed. That is a filter over what a person sees, and no document is matched to a customer by it.
++10. **Who stored a document is a role, never a name.** It is read from the account of the person who stored it, not from the caller, so it stays right if area 4 ever lets one person read another's documents. Today it is always the caller's own role, so the page offers this filter only when there is a choice.
++11. **The amount goes through `maskAmount`,** with the role of the person asking. A role that sees no prices gets it masked, with the reason, on the server.
++12. **No sorting.** A list is newest first, and a near search is closest first.
++13. **One service and two repositories of their own.** `DocumentCabinetService` holds the order of the steps, `DocumentCabinetRepository` the typed reads, and `DocumentCloseRepository` the two statements written by hand, because Prisma has no words for trigrams. The pure rule, `searchWays`, has no database in it.
++
++## Consequences
++
++- MEASURED
++- Two characters that changed places in a short number are not found: `4500132` shares too little with `4500123` when other digits differ as well, and `qullion` with "quillon". Neither is a number of three characters with one of them wrong.
++- A near hit of a common beginning can be long: every order number of one month comes close to the others. The closest come first.
++- The live list of documents now refreshes when a filing changes.
++- A document whose filing was never written is listed with no type and found by no word. `pnpm documents:refile` mends it, and `pnpm local:setup` runs that.
++
++## Alternatives rejected
++
++- **Exact and near hits in one list, by closeness.** The near ones would stand beside the real one, and the number of hits would say nothing.
++- **A `tsvector` of PostgreSQL.** It knows words of a language, and a part number is none (ADR 0109, decision 8).
++- **The operators `%` and `<%` of `pg_trgm`.** Their limits are settings of a connection, and connections are shared. The functions take the limits in the statement, at the price of reading every filing of the caller's scope.
++- **A route of its own for the search.** The page would have two lists with two rules of who sees what.
++- **Searching on the customer's number only.** Most documents have none until a person confirms it.
+diff --git a/packages/shared/src/document-cabinet.test.ts b/packages/shared/src/document-cabinet.test.ts
+new file mode 100644
+index 000000000..f89650330
+--- /dev/null
++++ b/packages/shared/src/document-cabinet.test.ts
+@@ -0,0 +1,185 @@
++import { describe, expect, it } from "vitest";
++import {
++  DOCUMENT_FILTER_MAX,
++  DOCUMENT_FOUND_PARTS_MAX,
++  documentChoicesResponseSchema,
++  documentListQuerySchema,
++  documentListRowSchema,
++  documentListSchema,
++} from "./document-cabinet.js";
++
++const asked = (query: Record<string, string>) =>
++  documentListQuerySchema.safeParse(query);
++
++describe("what the document cabinet can be asked", () => {
++  it("takes page 1 and 25 by default, and asks for nothing else", () => {
++    expect(documentListQuerySchema.parse({})).toEqual({
++      page: 1,
++      pageSize: 25,
++    });
++  });
++
++  it("refuses page 0, a page size of 201, NEEDS_REVIEW and DELETED as a state", () => {
++    expect(asked({ page: "0" }).success).toBe(false);
++    expect(asked({ pageSize: "201" }).success).toBe(false);
++    for (const state of ["NEEDS_REVIEW", "DELETED"]) {
++      expect(asked({ state }).success, state).toBe(false);
++    }
++  });
++
++  it("takes a search of two characters and up to a hundred, without the blanks around it", () => {
++    expect(asked({ search: " pi " }).data?.search).toBe("pi");
++    expect(asked({ search: "x".repeat(100) }).success).toBe(true);
++    // One letter is in nearly every document, blanks around it or not.
++    for (const search of ["", " ", "p", " p ", "x".repeat(101)]) {
++      expect(asked({ search }).success, search).toBe(false);
++    }
++  });
++
++  it("takes a type, a company, a PO number, two dates and a role to filter by", () => {
++    const filters = {
++      type: "PROFORMA_INVOICE",
++      company: "Quillon Trading Pte Ltd",
++      poNo: "PO-4500123",
++      documentDateFrom: "2026-12-01",
++      documentDateTo: "2026-12-31",
++      storedBy: "SUPPORT",
++    };
++    expect(asked(filters).data).toEqual({ page: 1, pageSize: 25, ...filters });
++  });
++
++  it("refuses a filter that can match nothing: an unknown type or role, a day that is none, an empty name, a PO number of marks alone", () => {
++    const refused: Record<string, string>[] = [
++      { type: "INVOICE" },
++      { storedBy: "SUPPLIER" },
++      { documentDateFrom: "2026-02-30" },
++      { documentDateTo: "31/12/2026" },
++      { company: " " },
++      { company: "x".repeat(DOCUMENT_FILTER_MAX + 1) },
++      { poNo: "--/--" },
++      { poNo: "9".repeat(DOCUMENT_FILTER_MAX + 1) },
++    ];
++    for (const query of refused) {
++      expect(asked(query).success, JSON.stringify(query)).toBe(false);
++    }
++  });
++
++  it("takes a PO number in any script, because a customer writes its own", () => {
++    for (const poNo of ["4500123", "订单-77", "PO/2026/77"]) {
++      expect(asked({ poNo }).success, poNo).toBe(true);
++    }
++  });
++});
++
++const row = {
++  id: "0198f2c8-0000-7000-8000-000000000001",
++  name: "po.pdf",
++  kind: "pdf",
++  byteSize: 1234,
++  state: "confirmed",
++  createdAt: "2026-12-17T04:00:00.000Z",
++  type: "CUSTOMER_PO",
++  typeDecided: true,
++  company: "Quillon Trading Pte Ltd",
++  customerNo: "C-0036",
++  poNo: "PO-4500123",
++  documentNo: null,
++  documentDate: "2026-12-16",
++  amount: {
++    field: "amount",
++    classification: "confidential",
++    masked: true,
++    value: null,
++    reason: "role",
++  },
++  currency: "USD",
++  valuesConfirmed: true,
++  orderNo: "SO-20261217-0001",
++  orderLink: "MADE_FROM",
++  storedBy: "SUPPORT",
++  foundParts: ["HX-MK-750B"],
++};
++
++describe("what the document cabinet answers", () => {
++  it("gives a row exactly these twenty things, so nothing else of a document can slip out", () => {
++    expect(Object.keys(documentListRowSchema.shape).sort()).toEqual([
++      "amount",
++      "byteSize",
++      "company",
++      "createdAt",
++      "currency",
++      "customerNo",
++      "documentDate",
++      "documentNo",
++      "foundParts",
++      "id",
++      "kind",
++      "name",
++      "orderLink",
++      "orderNo",
++      "poNo",
++      "state",
++      "storedBy",
++      "type",
++      "typeDecided",
++      "valuesConfirmed",
++    ]);
++    expect(documentListRowSchema.parse(row)).toEqual(row);
++  });
++
++  it("knows a document that nobody has read yet, stored by an account that is gone", () => {
++    const unread = {
++      ...row,
++      state: "uploaded",
++      type: null,
++      typeDecided: false,
++      company: null,
++      customerNo: null,
++      poNo: null,
++      documentDate: null,
++      amount: null,
++      currency: null,
++      valuesConfirmed: false,
++      orderNo: null,
++      orderLink: null,
++      storedBy: null,
++      foundParts: [],
++    };
++    expect(documentListRowSchema.parse(unread)).toEqual(unread);
++  });
++
++  it("never lets an amount out without saying whether it is masked", () => {
++    expect(
++      documentListRowSchema.safeParse({ ...row, amount: "12500.00" }).success,
++    ).toBe(false);
++  });
++
++  it("names at most three part numbers", () => {
++    const parts = Array.from({ length: DOCUMENT_FOUND_PARTS_MAX + 1 }, String);
++    expect(
++      documentListRowSchema.safeParse({ ...row, foundParts: parts }).success,
++    ).toBe(false);
++  });
++
++  it("must say of every page whether it holds what was typed or only comes close to it", () => {
++    const meta = { page: 1, pageSize: 25, total: 1 };
++    expect(documentListSchema.safeParse({ data: [row], meta }).success).toBe(
++      false,
++    );
++    expect(
++      documentListSchema.parse({ data: [row], meta: { ...meta, close: true } })
++        .meta.close,
++    ).toBe(true);
++  });
++
++  it("offers companies, PO numbers and roles to filter by", () => {
++    const choices = {
++      data: {
++        companies: ["Quillon Trading Pte Ltd"],
++        poNumbers: ["PO-4500123"],
++        storedBy: ["SUPPORT"],
++      },
++    };
++    expect(documentChoicesResponseSchema.parse(choices)).toEqual(choices);
++  });
++});
+diff --git a/packages/shared/src/document-cabinet.ts b/packages/shared/src/document-cabinet.ts
+new file mode 100644
+index 000000000..d480d5a8f
+--- /dev/null
++++ b/packages/shared/src/document-cabinet.ts
+@@ -0,0 +1,113 @@
++import { z } from "zod";
++import { classifiedDocumentTypeSchema } from "./document-classification.js";
++import { documentKindSchema, documentStateSchema } from "./documents.js";
++import { dataEnvelope, pageMetaSchema, pageQuerySchema } from "./envelope.js";
++import { maskedFieldSchema } from "./governance/masking.js";
++import { roleSchema } from "./roles.js";
++
++// The document cabinet (P-92, ADR 0109 and ADR 0130): the documents a person may
++// read, as one list that a search box and a few filters narrow. A row shows what
++// was filed about a document. What stands on its pages stays with its own routes.
++
++/** One letter is in nearly every document. The API refuses it, so the page waits for a second one. */
++export const DOCUMENT_SEARCH_MIN = 2;
++
++/** The longest company name or PO number a filter takes. */
++export const DOCUMENT_FILTER_MAX = 200;
++
++/** How many company names, and how many PO numbers, the filters offer at most. */
++export const DOCUMENT_CHOICES_MAX = 200;
++
++/** How many part numbers a row names when the search found it by them. */
++export const DOCUMENT_FOUND_PARTS_MAX = 3;
++
++const filterText = z.string().trim().min(1).max(DOCUMENT_FILTER_MAX);
++
++export const documentListQuerySchema = pageQuerySchema.extend({
++  /**
++   * What the one search box holds. It is looked for in the labels of a document
++   * (its file name, company, numbers, type and order) and in its part numbers,
++   * never in the text of its pages and never in its amount.
++   */
++  search: z.string().trim().min(DOCUMENT_SEARCH_MIN).max(100).optional(),
++  /** One of the six states; none lists every state. Text in the address bar, never a boolean. */
++  state: documentStateSchema.optional(),
++  type: classifiedDocumentTypeSchema.optional(),
++  /** A company's name as it is filed, whole. Capitals do not count. */
++  company: filterText.optional(),
++  /** A PO number, whole. Capitals, blanks and marks do not count. */
++  poNo: filterText.regex(/[\p{L}\p{N}]/u).optional(),
++  /** The date printed on the document, not the day it came in. */
++  documentDateFrom: z.iso.date().optional(),
++  documentDateTo: z.iso.date().optional(),
++  /** The role of the person who stored it. */
++  storedBy: roleSchema.optional(),
++});
++export type DocumentListQuery = z.infer<typeof documentListQuerySchema>;
++
++/** How a document came to its order: the order was made from it, or it was attached to one. */
++export const DOCUMENT_ORDER_LINKS = ["MADE_FROM", "ATTACHED"] as const;
++export const documentOrderLinkSchema = z.enum(DOCUMENT_ORDER_LINKS);
++export type DocumentOrderLink = z.infer<typeof documentOrderLinkSchema>;
++
++/** One row of the cabinet: enough to find a document and to tell it from the next one. */
++export const documentListRowSchema = z.object({
++  id: z.uuid(),
++  name: z.string(),
++  /** From the stored key the server made at upload. Null only for a kind the upload no longer takes. */
++  kind: documentKindSchema.nullable(),
++  byteSize: z.int().min(0),
++  state: documentStateSchema,
++  /** When it came in. */
++  createdAt: z.iso.datetime(),
++  /** The type a person decided, else the one that was read. Null while it is unread. */
++  type: classifiedDocumentTypeSchema.nullable(),
++  typeDecided: z.boolean(),
++  company: z.string().nullable(),
++  /** The customer's number in Business Central, only once a person has confirmed it. A name is never a key. */
++  customerNo: z.string().nullable(),
++  poNo: z.string().nullable(),
++  /** The number of a PI, an invoice or a packing list. A PO's own number is its PO number. */
++  documentNo: z.string().nullable(),
++  documentDate: z.iso.date().nullable(),
++  /** Null when none is filed. A role that may not see prices gets it masked. */
++  amount: maskedFieldSchema.nullable(),
++  currency: z.string().nullable(),
++  /** True once a person stands behind every value of this row that was read. Until then the AI's reading shows. */
++  valuesConfirmed: z.boolean(),
++  orderNo: z.string().nullable(),
++  /** Set exactly when `orderNo` is. */
++  orderLink: documentOrderLinkSchema.nullable(),
++  /** The role of the person who stored it, a word and never a name. Null when the account is gone. */
++  storedBy: roleSchema.nullable(),
++  /** The part numbers the search found it by, as they are printed. Empty without a search. */
++  foundParts: z.array(z.string()).max(DOCUMENT_FOUND_PARTS_MAX),
++});
++export type DocumentListRow = z.infer<typeof documentListRowSchema>;
++
++export const documentListSchema = z.object({
++  data: z.array(documentListRowSchema),
++  meta: pageMetaSchema.extend({
++    /**
++     * True when no document holds what was typed and these only come close to
++     * it. The page has to say so: a PO number that is one digit off is another PO.
++     */
++    close: z.boolean(),
++  }),
++});
++export type DocumentList = z.infer<typeof documentListSchema>;
++
++/**
++ * What the filters can offer: the company names and PO numbers of the documents
++ * the person may read, the most recently filed when there are more than
++ * `DOCUMENT_CHOICES_MAX`, in the order of the alphabet, and the roles that stored them.
++ */
++export const documentChoicesSchema = z.object({
++  companies: z.array(z.string()),
++  poNumbers: z.array(z.string()),
++  storedBy: z.array(roleSchema),
++});
++export type DocumentChoices = z.infer<typeof documentChoicesSchema>;
++export const documentChoicesResponseSchema = dataEnvelope(
++  documentChoicesSchema,
++);
