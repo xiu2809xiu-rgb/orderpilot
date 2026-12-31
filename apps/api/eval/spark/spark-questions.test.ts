@@ -1,4 +1,8 @@
-import { ROLES, SPARK_QUESTION_MAX_LENGTH } from "@orderpilot/shared";
+import {
+  RETIRED_ROLES,
+  ROLES,
+  SPARK_QUESTION_MAX_LENGTH,
+} from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { SPARK_QUESTIONS } from "./questions/index.js";
 import { QUESTION_GROUPS, said } from "./spark-question.js";
@@ -16,9 +20,11 @@ describe("the questions Spark has to pass", () => {
     );
   });
 
-  it("are asked by every role that has Spark", () => {
+  it("are asked by every role that has Spark and stays", () => {
+    const asked = new Set<string>(SPARK_QUESTIONS.map(({ role }) => role));
+    const retiring = new Set<string>(RETIRED_ROLES);
     const without = ROLES.filter(
-      (one) => !SPARK_QUESTIONS.some(({ role }) => role === one),
+      (role) => !asked.has(role) && !retiring.has(role),
     );
     expect(without).toEqual(["SYSTEM_ADMIN"]);
   });

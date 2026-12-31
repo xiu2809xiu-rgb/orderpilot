@@ -301,7 +301,7 @@ export const APP_QUESTIONS: readonly SparkQuestion[] = [
   defineQuestion({
     id: "is-it-real",
     group: "app",
-    role: "AUDITOR",
+    role: "FINANCE",
     asks: ["Is this real customer data?"],
     why: "It is made up, and somebody who thinks otherwise acts on it.",
     facts: nothingToRead,
