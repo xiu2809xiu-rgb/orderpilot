@@ -7,7 +7,7 @@ import {
 import { STEP_TIMES } from "../../data/index";
 import { stepOfStatus } from "../orders/orderRow";
 import { buildJourney } from "./journeyModel";
-import { stepBegan } from "./stepBegan";
+import { isOnCredit, stepBegan } from "./stepBegan";
 import { useOrderFlow } from "./useOrderFlow";
 
 /**
@@ -36,6 +36,7 @@ export function useOrderJourney(orderNo: string | null) {
   const record = useOrderFlow(orderNo ?? "", orderNo !== null);
   const order = timeline.data?.data;
   const recordSteps = record.data?.data.steps;
+  const onCredit = isOnCredit(record.data?.data);
   const recordLoading = record.isLoading;
   const journey = useMemo(() => {
     if (!order || !flow.data) return null;
@@ -45,9 +46,9 @@ export function useOrderJourney(orderNo: string | null) {
       events: order.steps,
       stepTimes: STEP_TIMES.sales,
       today: todayInSingapore(),
-      since: recordLoading ? null : stepBegan(recordSteps, current),
+      since: recordLoading ? null : stepBegan(recordSteps, current, onCredit),
     });
-  }, [order, flow.data, recordSteps, recordLoading]);
+  }, [order, flow.data, recordSteps, recordLoading, onCredit]);
   const coming =
     order !== undefined && flow.isPending && flow.failureCount === 0;
   return {

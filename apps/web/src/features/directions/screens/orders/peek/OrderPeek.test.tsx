@@ -24,7 +24,7 @@ import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
 import { sessionFor } from "@/test/fixtures";
 import { must } from "@/test/must";
-import { flowOf, step, stubFlow } from "../../order/orderPageTestKit";
+import { entry, flowOf, step, stubFlow } from "../../order/orderPageTestKit";
 import { ALL_DONE, type OrderRow } from "../orderRow";
 import {
   amount,
@@ -475,7 +475,20 @@ describe("the steps of an order entered here", () => {
 
   it("come from the workflow's record, and nothing asks the tracker for them", async () => {
     const calls = stubApi();
-    stubFlow(() => flowOf(RUNNING.orderNo, { steps }));
+    stubFlow(() =>
+      flowOf(RUNNING.orderNo, {
+        steps,
+        timeline: [
+          entry(
+            1,
+            "2026-11-05T08:00:00.000Z",
+            "step.completed",
+            { kind: "user", name: "Mei Tan" },
+            "Step done: Fields confirmed",
+          ),
+        ],
+      }),
+    );
     const user = userEvent.setup();
     const panel = open(RUNNING);
     expect(within(panel).getByText("Loading the steps")).toBeInTheDocument();
@@ -491,12 +504,47 @@ describe("the steps of an order entered here", () => {
         /^Since 5 Nov 2026, \d+ days/,
       ),
     ).toBeVisible();
-    // The record dates every step it has passed with the latest move, so a
-    // finished one says that it is done and gives no day.
     await user.click(stepNamed(panel, /PO received/));
     const details = within(panel).getByRole("tabpanel");
-    expect(details).toHaveTextContent(/^PO receivedDone$/);
+    expect(details).toHaveTextContent(/^PO receivedDoneMei Tan, 5 Nov 2026$/);
     expect(calls.filter((call) => call.includes("/tracker/"))).toEqual([]);
+  });
+
+  it("leave the payment to come on credit terms, and wait since the goods were packed", async () => {
+    stubApi();
+    const packed = "2026-11-06T08:00:00.000Z";
+    const afterPacking = (payment: ReturnType<typeof step>) =>
+      flowOf(RUNNING.orderNo, {
+        prepaymentPercent: "0",
+        steps: [
+          step("pi-sent", "done"),
+          payment,
+          { ...step("packed", "done", "WAREHOUSE"), completedAt: packed },
+          step("invoiced", "current"),
+        ],
+      });
+    let answer = afterPacking(step("payment-confirmed", "upcoming", "FINANCE"));
+    stubFlow(() => answer);
+    const client = createQueryClient();
+    renderAt(<Panel rows={[RUNNING]} />, "/orders", client);
+    const panel = screen.getByRole("dialog");
+    expect(
+      await within(panel).findByRole("tab", { name: /^Step 4 of 9/ }),
+    ).toHaveAccessibleName("Step 4 of 9: Payment received, Later");
+    expect(within(panel).getByText(/^Since 6 Nov 2026/)).toBeVisible();
+
+    // Finance confirms the money a day later. Nothing waited for it.
+    answer = afterPacking({
+      ...step("payment-confirmed", "done", "FINANCE"),
+      completedAt: "2026-11-07T08:00:00.000Z",
+    });
+    await client.invalidateQueries();
+    await waitFor(() => {
+      expect(stepNamed(panel, /^Step 4 of 9/)).toHaveAccessibleName(
+        "Step 4 of 9: Payment received, Done",
+      );
+    });
+    expect(within(panel).getByText(/^Since 6 Nov 2026/)).toBeVisible();
   });
 
   it("follow the order when it moves on, until a person picks one", async () => {

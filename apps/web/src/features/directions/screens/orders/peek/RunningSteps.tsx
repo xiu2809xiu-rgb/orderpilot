@@ -7,8 +7,12 @@ import { formatDay, todayInSingapore } from "@/lib/format";
 import { STEP_TIMES } from "../../../data/index";
 import { stepsHref } from "../../home/homeLinks";
 import { buildJourney } from "../../order/journeyModel";
-import { positionInRecord } from "../../order/recordPosition";
-import { stepBegan } from "../../order/stepBegan";
+import {
+  finishedInRecord,
+  openInRecord,
+  positionInRecord,
+} from "../../order/recordPosition";
+import { isOnCredit, stepBegan } from "../../order/stepBegan";
 import { useOrderFlow } from "../../order/useOrderFlow";
 import { NoJourney } from "../NoJourney";
 import type { OrderRow } from "../orderRow";
@@ -17,11 +21,9 @@ import { StepLineSkeleton } from "./StepLineSkeleton";
 
 /**
  * The steps of an order entered here that a team has. The tracker follows only
- * the sample orders, so the workflow's own record says where this one is. The
- * record gives every step it has passed the time of the latest move, so a
- * finished step says that it is done and no more: a date here would be wrong
- * for all but one of them. An order that was cancelled has no line, because it
- * is at no step: it says when and why.
+ * the sample orders, so the workflow's own record says where this one is, and
+ * who finished each step and when. An order that was cancelled has no line,
+ * because it is at no step: it says when and why.
  */
 export function RunningSteps({ row }: { row: OrderRow }) {
   const { t } = useTranslation("directions-orders");
@@ -33,9 +35,11 @@ export function RunningSteps({ row }: { row: OrderRow }) {
     return buildJourney({
       current,
       events: [],
+      finished: finishedInRecord(flow),
+      open: openInRecord(flow.steps),
       stepTimes: STEP_TIMES.sales,
       today: todayInSingapore(),
-      since: stepBegan(flow.steps, current),
+      since: stepBegan(flow.steps, current, isOnCredit(flow)),
     });
   }, [flow]);
   if (flow?.cancelled) {
