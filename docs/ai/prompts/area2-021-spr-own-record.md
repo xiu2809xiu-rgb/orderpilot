@@ -17,7 +17,7 @@ yes draft the plan for #251 point 1
 
 ## The design
 
-**An SPR gets a flow of its own.** A second definition, `stock-purchase`, beside `sales-order`. One SPR is one instance, its reference is its own number (`SPR-20261231-0001`), and its details are in its `WorkflowRecord`. Tasks, events, the reminder sweep and the version check then work for it as they are, with no migration. The definition's row comes with the seed, as the sales flow's does. No order's status is touched.
+**An SPR gets a flow of its own.** A second definition, `stock-purchase`, beside `sales-order`. One SPR is one instance, its reference is its own number (`SPR-20261231-0001`), and its details are in its `WorkflowRecord`. Tasks, events, the reminder sweep and the version check then work for it as they are, with no change to a table. The definition's row comes with a migration and with the seed, under one fixed id (see Richie's answers). No order's status is touched.
 
 The alternative is a new table with its own tasks. It names things more plainly, but a task and an event must belong to an instance today, so it means migrating both tables and changing the sweep.
 
@@ -31,8 +31,8 @@ The alternative is a new table with its own tasks. It names things more plainly,
 | `REJECTED`            | `WithApprovers`                 | `Rejected`        | area 4's policy, with a reason   | The product manager: correct it (`RAISE_SPR`)       |
 | `DECISION_UNDONE`     | `Approved`, `Rejected`          | `WithApprovers`   | only the person who decided      | `APPROVE_SPR` again                                 |
 | `HANDED_BACK`         | `Approved`                      | `HandedBack`      | area 4's policy, `spr.route`     | The product manager: `PLACE_VENDOR_PO`              |
-| `VENDOR_PO_PLACED`    | `HandedBack`                    | `Ordered`         | `PRODUCT_MANAGER`                | None                                                |
-| `PLACEMENT_UNDONE`    | `Ordered`                       | `HandedBack`      | `PRODUCT_MANAGER`                | `PLACE_VENDOR_PO` again                             |
+| `VENDOR_PO_PLACED`    | `HandedBack`                    | `Ordered`         | area 4's policy (A-51)           | None                                                |
+| `PLACEMENT_UNDONE`    | `Ordered`                       | `HandedBack`      | area 4's policy (A-51)           | `PLACE_VENDOR_PO` again                             |
 | `WITHDRAWN`           | `WithCoordinator`, `WithApprovers`, `Rejected` | `Withdrawn`     | the person who raised it, with a reason | None                                         |
 
 `Withdrawn` is final, and nothing follows `Ordered` here. Every move and every refusal is audited, a refusal outside the transaction so that its row is kept (#402).
@@ -61,13 +61,38 @@ yes to all four, commit the plan on its own
 4. **One pull request or two?**
    - _Chosen:_ two, as for prompts 019 and 020. The first is steps 1 to 6, the API. The second is steps 7 and 8, what people see.
 
+## Richie's answers
+
+Richie answered on #251 on 31 Dec 2026, after step 1 and before any code of step 2. Both questions got a yes, with additions. This section was written before that code. The steps below are changed to match.
+
+1. **The port is area 2's.** `SprHandoff` is declared here, bound in `WorkflowsModule` and exported from it, because P-60's module will import ours and never the other way round. It reuses `HandoffPerson`, `HandoffRequest` and `HandoffAnswer` from area 1's `order-handoff.ts`.
+2. **The call carries more than the plan listed:**
+   - a submission number, 1 the first time and one higher for each correction, so that a late repeat of the first is never taken for the correction;
+   - when the stock figures were read, because the approvers decide on them a day or more later;
+   - where the vendor, the quantity and the date needed came from (`FIELD_ORIGINS`). The unit cost stays out of `fields`, since only `unitCost` and `amount` are masked;
+   - the currency of the unit cost, and the request (`ip` and `traceId`).
+
+   It carries no order number: a short order is only a hint beside the item (A-52).
+
+3. **Area 1 reads back** for many SPR numbers at once: the step, who holds it, since when, when it is due, and whether it is still open.
+4. **`ordered` and `shortfall`** are null together or given together, held by a test.
+5. **Each new stage needs its own answer on the SPR page** before anybody can open such an SPR. Today the page shows every SPR that is not `suggested` as with the approvers or decided. So step 7 merges before the first SPR can exist, whether seeded or submitted by P-60.
+6. **Step 1 let only the product manager place the vendor PO.** The team assumes that Support may too, by permission (A-51). The machine now leaves it to the policy, and P-101 brings the permission. Until then no route calls it. The task still goes to the product manager.
+7. **The definition's row cannot come with the seed alone.** A release runs the migrations and not the seed (ADR 0086, decision 7), so the live site would have no definition until its nightly reset, and a server without that reset would never get one. A migration adds the row, under the fixed id that the seed uses, because the seeded SPRs point at it.
+
+Three points the answers left open, and what this plan does:
+
+- **A cost that is not above zero, or not in US dollars, is refused** when the SPR is submitted, without naming it. The approval limits are in US dollars, so a negative cost, or one in another currency, would be judged against the wrong figure.
+- **The new record has a repository of its own,** `StockSprRepository`, instead of a second half of `SprRecordRepository`. The old one is then deleted whole when the samples leave with P-90.
+- **`SPR_TARGET_COVER_MONTHS` was decided (point 3 above) and had no step.** It is in step 6 now, with what area 1 reads, since P-61's form is what shows a suggestion.
+
 ## The plan
 
 ### First pull request: the flow
 
 1. **The state machine.** `domain/spr-state-machine.ts` and its tests: every legal move, every illegal one refused.
-2. **The record.** `SprRecordRepository` also stores an SPR with no order: the item, the vendor, the quantity, the unit cost, the reason, the date needed, the stock figures, who raised it and who routed it. The amount is the quantity times the unit cost, worked out here. `ordered` and `shortfall` in the shared `sprBasisSchema` become nullable, null when no order is behind the SPR. `SPR_STAGES` gets a value for each new step, such as with the coordinator and handed back, because its three (suggested, with approvers, decided) cannot say them. The samples keep those three.
-3. **The port.** `SprHandoff.submitted(...)`, shaped like area 1's `OrderHandoff`: called inside the caller's transaction, a repeat changes nothing, a refusal rolls the caller's write back, and no refusal names a cost. It comes with a contract test that Richie's side can run. The same call sends a corrected SPR again after a rejection.
+2. **The record.** `StockSprRepository` stores an SPR with no order: the item, the vendor, the quantity, the unit cost and its currency, the reason, the date needed, the stock figures and when they were read, where each field came from, the submission number, who raised it and who routed it. The amount is the quantity times the unit cost, worked out here. The migration and the seed add the flow's definition. `ordered` and `shortfall` in the shared `sprBasisSchema` become nullable, null when no order is behind the SPR. `SPR_STAGES` gets a value for each new step, such as with the coordinator and handed back, because its three (suggested, with approvers, decided) cannot say them. The samples keep those three.
+3. **The port.** `SprHandoff.submitted(...)`, shaped like area 1's `OrderHandoff`: called inside the caller's transaction, a repeat changes nothing, a refusal rolls the caller's write back, and no refusal names a cost. It comes with a contract test that Richie's side can run. The same call sends a corrected SPR again after a rejection, under the next submission number.
 4. **The commands.** `SprFlowService` runs the machine in one transaction with the record, the tasks and the audit row. New routes, each with a `.http` request:
    - `POST /workflows/sprs/:recordNo/route` and `.../hand-back` (`spr.route`);
    - `POST /workflows/sprs/:recordNo/withdraw`, with a reason.
@@ -75,18 +100,19 @@ yes to all four, commit the plan on its own
    Approve, reject and undo look at the record: an SPR with its own flow goes to the new service, a sample's goes the way it goes today. Who routed it is passed to area 4's policy, which refuses them the decision.
 
 5. **Tasks and timing.** Two new kinds, `ROUTE_SPR` and `HAND_BACK_SPR`, with draft due times beside the others (A-37), and "cost" in `task-amounts.ts` so that their amounts are masked. The sweep then reminds and escalates them, and calls #372's email port for `APPROVE_SPR`.
-6. **Who holds each SPR.** `GET /workflows/sprs`, paged: each SPR's step, who holds it, since when and when it is due. P-60's list and P-100's stuck list read it.
+6. **Who holds each SPR.** A reader that P-60 asks for many SPR numbers at once: the step, who holds it, since when, when it is due and whether it is open. `GET /workflows/sprs`, paged, answers the same for P-100's stuck list. The suggested quantity, only with `SPR_TARGET_COVER_MONTHS` set, is exported beside it for P-61.
 
 ### Second pull request: what people see
 
-7. **The SPR page without an order.** It shows the stock on hand, the run rate and the months of cover, hides the order's lines, names the step and who holds it, and gives Support its one button (Route, then Hand back). My tasks and Home word the two new tasks. Home is area 1's, so Richie reviews that part.
+7. **The SPR page without an order.** It shows the stock on hand, the run rate and the months of cover, hides the order's lines, names the step and who holds it, with an answer of its own for each new stage on the page, its decision form and its history, and gives Support its one button (Route, then Hand back). My tasks and Home word the two new tasks. Home is area 1's, so Richie reviews that part.
 8. **The seed and the pictures.** Two sample items low on cover become the two seeded SPRs, read from the sample data without changing it. One is walked from route to placed on a Docker build, with screenshots.
 
 Each pull request brings its docs: an ADR for the second flow, the area 2 guide, the traceability matrix, A-36 and the AI usage log.
 
 ## How it will be tested
 
-- **Unit:** the machine's table, and the suggestion with and without a target, with no sales, and with stock above the target.
+- **Unit:** the machine's table, the amount and what a submission is refused for, and the suggestion with and without a target, with no sales, and with stock above the target.
+- **The database:** the record written, corrected and read back, a stale write refused, and the migration's definition the same as the seed's.
 - **Integration (Supertest):**
   - submitted, routed, approved, handed back and placed, with the right team's task open at each step and only that one;
   - rejected, corrected and sent again; withdrawn; a decision undone;
@@ -110,5 +136,5 @@ Each pull request brings its docs: an ADR for the second flow, the area 2 guide,
 ## What it waits on
 
 - **#784** changes the same task repository, and **#372** adds the email port to the sweep. Both should merge first. If one has not, its branch is merged in and the pull request says so.
-- **Richie** to agree the port in step 3, since P-60 calls it, and the shared contract in step 2.
+- **Richie** agreed the port and the shared contract on 31 Dec (see Richie's answers).
 - **Angelyn** only to know: `spr.route` and its duty rule are used as they are. Nothing in area 4 changes.
