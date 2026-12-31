@@ -1,0 +1,4359 @@
+[
+ {
+  "id": 1001,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-own-words.test.ts"
+  ],
+  "from": 10196,
+  "to": 10231,
+  "put": "\"AI\",\n        null,\n        input,",
+  "line": 264,
+  "what": "own words not given to the guard for an AI text",
+  "was": "\"AI\", order, input,"
+ },
+ {
+  "id": 1002,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-own-words.test.ts"
+  ],
+  "from": 7733,
+  "to": 7770,
+  "put": "\"PERSON\",\n      null,\n      current,",
+  "line": 190,
+  "what": "own words not given to the guard for an edit",
+  "was": "\"PERSON\", order, current,"
+ },
+ {
+  "id": 1003,
+  "file": "apps/api/src/modules/drafts/draft-send.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-own-words.test.ts"
+  ],
+  "from": 4149,
+  "to": 4192,
+  "put": "const own: string[] = [];",
+  "line": 91,
+  "what": "own words not given to the guard at the send",
+  "was": "const own = order ? ownWordsOf(order) : [];"
+ },
+ {
+  "id": 1004,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-revise-po.test.ts"
+  ],
+  "from": 12836,
+  "to": 12901,
+  "put": "kind === input.kind,",
+  "line": 347,
+  "what": "a request with old quantities stops a new one",
+  "was": "kind === input.kind && quantitiesNow(body, order.short) === null,"
+ },
+ {
+  "id": 1005,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-revise-po.test.ts"
+  ],
+  "from": 12913,
+  "to": 12954,
+  "put": "",
+  "line": 349,
+  "what": "a second request is let through",
+  "was": "if (isOpen) throw new RequestOpenError();"
+ },
+ {
+  "id": 1006,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 13814,
+  "to": 13879,
+  "put": "        const stored",
+  "line": 377,
+  "what": "the room is not looked at again under the lock",
+  "was": " await this.assertRoom(input, order); const stored"
+ },
+ {
+  "id": 1007,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 6676,
+  "to": 6790,
+  "put": "",
+  "line": 163,
+  "what": "the room is not looked at before the text is made",
+  "was": " await this.assertRoom(input, order).catch((error: unknown) => this.noRoom(caller, input, error), ); "
+ },
+ {
+  "id": 1008,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-revise-po.test.ts"
+  ],
+  "from": 13211,
+  "to": 13269,
+  "put": "\"cap\"",
+  "line": 359,
+  "what": "the refusal is audited under the other rule",
+  "was": "error instanceof RequestOpenError ? \"request-open\" : \"cap\""
+ },
+ {
+  "id": 1009,
+  "file": "apps/api/src/modules/drafts/draft.mapper.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-revise-po.test.ts"
+  ],
+  "from": 2379,
+  "to": 2426,
+  "put": "    quantitiesNow: null,",
+  "line": 77,
+  "what": "no draft says that its quantities are old",
+  "was": " quantitiesNow: quantitiesNowOf(row, order),"
+ },
+ {
+  "id": 1010,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-revise-po.test.ts"
+  ],
+  "from": 3913,
+  "to": 3948,
+  "put": "",
+  "line": 94,
+  "what": "the list of one order does not compare",
+  "was": "orders.set(query.subjectNo, order);"
+ },
+ {
+  "id": 1011,
+  "file": "apps/api/src/modules/drafts/draft-send.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-send-validation.test.ts"
+  ],
+  "from": 5772,
+  "to": 5804,
+  "put": "if (row.body === \"\") {",
+  "line": 141,
+  "what": "a note to the writer goes to the customer",
+  "was": "if (hasNoteToWriter(row.body)) {"
+ },
+ {
+  "id": 1012,
+  "file": "apps/api/src/modules/drafts/draft-ai.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-revise-po.test.ts"
+  ],
+  "from": 2626,
+  "to": 2660,
+  "put": "this.prompt.answerSchemaFor({ ...facts, kind: \"CUSTOMER_ORDER_UPDATE\" })",
+  "line": 67,
+  "what": "an answer without our lines is taken",
+  "was": "this.prompt.answerSchemaFor(facts)"
+ },
+ {
+  "id": 1013,
+  "file": "apps/api/src/modules/workflows/workflows.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflows.test.ts"
+  ],
+  "from": 4964,
+  "to": 5027,
+  "put": ",",
+  "line": 140,
+  "what": "the filter on the order does nothing",
+  "was": " && (!query.orderNo || task.orderNo === query.orderNo),"
+ },
+ {
+  "id": 1014,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts",
+   "test/http/drafts-revise-po.test.ts"
+  ],
+  "from": 849,
+  "to": 914,
+  "put": "SalesOrderLine: [\"orders\", \"workflows\", \"master-data\"],",
+  "line": 18,
+  "what": "a revised PO does not refresh an open order's messages",
+  "was": "SalesOrderLine: [\"orders\", \"workflows\", \"master-data\", \"drafts\"],"
+ },
+ {
+  "id": 1015,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.action.test.tsx"
+  ],
+  "from": 1139,
+  "to": 1165,
+  "put": "{ pageSize: 50 },",
+  "line": 28,
+  "what": "the order's task is looked for among the first 50",
+  "was": "{ orderNo, pageSize: 50 },"
+ },
+ {
+  "id": 1016,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3286,
+  "to": 3323,
+  "put": ",",
+  "line": 77,
+  "what": "a request with old quantities counts as the one that is there",
+  "was": " && one.quantitiesNow === null,"
+ },
+ {
+  "id": 1017,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4396,
+  "to": 4421,
+  "put": "",
+  "line": 108,
+  "what": "the note comes before the tasks are known",
+  "was": " !taskComing && "
+ },
+ {
+  "id": 1018,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4493,
+  "to": 4523,
+  "put": "hasTask={false}",
+  "line": 112,
+  "what": "sending is off and the task is not named",
+  "was": "hasTask={finishAsked !== null}"
+ },
+ {
+  "id": 1019,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3514,
+  "to": 3546,
+  "put": "{open && draft.quantitiesNow && false ? (",
+  "line": 104,
+  "what": "the card says nothing of old quantities",
+  "was": "{open && draft.quantitiesNow ? ("
+ },
+ {
+  "id": 1020,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3514,
+  "to": 3546,
+  "put": "{draft.quantitiesNow ? (",
+  "line": 104,
+  "what": "a request that has left says it too",
+  "was": "{open && draft.quantitiesNow ? ("
+ },
+ {
+  "id": 1021,
+  "file": "apps/web/src/features/drafts/SendDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 2110,
+  "to": 2134,
+  "put": "{draft.quantitiesNow && busy ? (",
+  "line": 70,
+  "what": "the question before the send says nothing of old quantities",
+  "was": "{draft.quantitiesNow ? ("
+ },
+ {
+  "id": 1022,
+  "file": "apps/web/src/features/drafts/OldQuantities.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 714,
+  "to": 734,
+  "put": "lines.length < 0 ?",
+  "line": 17,
+  "what": "an empty list instead of: stock covers it",
+  "was": "lines.length === 0 ?"
+ },
+ {
+  "id": 1023,
+  "file": "apps/web/src/features/drafts/useFinishAsked.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1244,
+  "to": 1275,
+  "put": "await client.invalidateQueries({",
+  "line": 27,
+  "what": "the send waits for the whole page",
+  "was": "void client.invalidateQueries({"
+ },
+ {
+  "id": 1024,
+  "file": "apps/web/src/features/drafts/useFinishAsked.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1311,
+  "to": 1336,
+  "put": "queryKey[0] === messages,",
+  "line": 28,
+  "what": "the order's page is not read again",
+  "was": "queryKey[0] !== messages,"
+ },
+ {
+  "id": 1025,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 2091,
+  "to": 2150,
+  "put": "return as(\"unknown\");",
+  "line": 67,
+  "what": "a note to the writer is an unknown problem",
+  "was": "return as(names(error, \"body\") ? \"unfinished\" : \"unknown\");"
+ },
+ {
+  "id": 1026,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3618,
+  "to": 3663,
+  "put": "return \"cap\";",
+  "line": 126,
+  "what": "a second request says that there are five",
+  "was": "return names(error, \"kind\") ? \"open\" : \"cap\";"
+ },
+ {
+  "id": 1027,
+  "file": "apps/web/src/features/workflows/StockCheckLines.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 1661,
+  "to": 1708,
+  "put": "compareDecimal(line.availableStock, line.quantity) < 0;",
+  "line": 53,
+  "what": "the stock check compares line by line",
+  "was": "compareDecimal(line.availableStock, total) < 0;"
+ },
+ {
+  "id": 1028,
+  "file": "apps/web/src/features/workflows/StockCheckLines.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 2768,
+  "to": 2775,
+  "put": "{!alone\n",
+  "line": 79,
+  "what": "the total is named for the wrong lines",
+  "was": "{alone "
+ },
+ {
+  "id": 1,
+  "file": "apps/api/src/modules/drafts/domain/by-hand.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 873,
+  "to": 875,
+  "put": "&&",
+  "line": 19,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 2,
+  "file": "apps/api/src/modules/drafts/domain/by-hand.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 810,
+  "to": 902,
+  "put": "(line.includes(WRITE_STATUS) ||\n    line.includes(LIST_BY_HAND))",
+  "line": 18,
+  "what": "right half gone",
+  "was": "line.includes(WRITE_STATUS) || line.includes(LIST_BY_HAND) || ADD_BY_HAND.test(line)"
+ },
+ {
+  "id": 3,
+  "file": "apps/api/src/modules/drafts/domain/by-hand.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 810,
+  "to": 902,
+  "put": "(ADD_BY_HAND.test(line))",
+  "line": 18,
+  "what": "left half gone",
+  "was": "line.includes(WRITE_STATUS) || line.includes(LIST_BY_HAND) || ADD_BY_HAND.test(line)"
+ },
+ {
+  "id": 4,
+  "file": "apps/api/src/modules/drafts/domain/by-hand.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 838,
+  "to": 840,
+  "put": "&&",
+  "line": 18,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 5,
+  "file": "apps/api/src/modules/drafts/domain/by-hand.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 810,
+  "to": 872,
+  "put": "(line.includes(WRITE_STATUS))",
+  "line": 18,
+  "what": "right half gone",
+  "was": "line.includes(WRITE_STATUS) || line.includes(LIST_BY_HAND)"
+ },
+ {
+  "id": 6,
+  "file": "apps/api/src/modules/drafts/domain/by-hand.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 810,
+  "to": 872,
+  "put": "(line.includes(LIST_BY_HAND))",
+  "line": 18,
+  "what": "left half gone",
+  "was": "line.includes(WRITE_STATUS) || line.includes(LIST_BY_HAND)"
+ },
+ {
+  "id": 7,
+  "file": "apps/api/src/modules/drafts/domain/draft-content-guard.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 2904,
+  "to": 2933,
+  "put": "!(this.holdsBankDetail(written))",
+  "line": 57,
+  "what": "condition turned round",
+  "was": "this.holdsBankDetail(written)"
+ },
+ {
+  "id": 8,
+  "file": "apps/api/src/modules/drafts/domain/draft-content-guard.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3041,
+  "to": 3066,
+  "put": "!(this.holdsAmount(written))",
+  "line": 60,
+  "what": "condition turned round",
+  "was": "this.holdsAmount(written)"
+ },
+ {
+  "id": 9,
+  "file": "apps/api/src/modules/drafts/domain/draft-content-guard.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3382,
+  "to": 3384,
+  "put": "||",
+  "line": 71,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 10,
+  "file": "apps/api/src/modules/drafts/domain/draft-content-guard.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3359,
+  "to": 3416,
+  "put": "(NUMBER_ONLY.test(word))",
+  "line": 71,
+  "what": "right half gone",
+  "was": "NUMBER_ONLY.test(word) && word.search(LONG_DIGIT_RUN) < 0"
+ },
+ {
+  "id": 11,
+  "file": "apps/api/src/modules/drafts/domain/draft-content-guard.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3359,
+  "to": 3416,
+  "put": "(word.search(LONG_DIGIT_RUN) < 0)",
+  "line": 71,
+  "what": "left half gone",
+  "was": "NUMBER_ONLY.test(word) && word.search(LONG_DIGIT_RUN) < 0"
+ },
+ {
+  "id": 12,
+  "file": "apps/api/src/modules/drafts/domain/draft-content-guard.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3413,
+  "to": 3414,
+  "put": "<=",
+  "line": 71,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 13,
+  "file": "apps/api/src/modules/drafts/domain/draft-content-guard.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3444,
+  "to": 3446,
+  "put": "||",
+  "line": 72,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 14,
+  "file": "apps/api/src/modules/drafts/domain/draft-content-guard.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3429,
+  "to": 3474,
+  "put": "(!isShortNumber)",
+  "line": 72,
+  "what": "right half gone",
+  "was": "!isShortNumber && !this.holdsBankDetail(word)"
+ },
+ {
+  "id": 15,
+  "file": "apps/api/src/modules/drafts/domain/draft-content-guard.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3429,
+  "to": 3474,
+  "put": "(!this.holdsBankDetail(word))",
+  "line": 72,
+  "what": "left half gone",
+  "was": "!isShortNumber && !this.holdsBankDetail(word)"
+ },
+ {
+  "id": 16,
+  "file": "apps/api/src/modules/drafts/domain/draft-errors.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 739,
+  "to": 780,
+  "put": "",
+  "line": 23,
+  "what": "item gone",
+  "was": "{ path: \"kind\", message: \"request_open\" }"
+ },
+ {
+  "id": 17,
+  "file": "apps/api/src/modules/drafts/domain/draft-errors.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 741,
+  "to": 755,
+  "put": "",
+  "line": 23,
+  "what": "property gone",
+  "was": "path: \"kind\", "
+ },
+ {
+  "id": 18,
+  "file": "apps/api/src/modules/drafts/domain/draft-errors.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 753,
+  "to": 778,
+  "put": "",
+  "line": 23,
+  "what": "property gone",
+  "was": ", message: \"request_open\""
+ },
+ {
+  "id": 19,
+  "file": "apps/api/src/modules/drafts/domain/draft-errors.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 963,
+  "to": 1093,
+  "put": "",
+  "line": 32,
+  "what": "item gone",
+  "was": "{ path: \"body\", message: \"The text still has a note in brackets for the person who writes it.\", },"
+ },
+ {
+  "id": 20,
+  "file": "apps/api/src/modules/drafts/domain/draft-errors.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 973,
+  "to": 995,
+  "put": "",
+  "line": 33,
+  "what": "property gone",
+  "was": "path: \"body\", "
+ },
+ {
+  "id": 21,
+  "file": "apps/api/src/modules/drafts/domain/draft-errors.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 985,
+  "to": 1083,
+  "put": "",
+  "line": 33,
+  "what": "property gone",
+  "was": ", message: \"The text still has a note in brackets for the person who writes it.\""
+ },
+ {
+  "id": 22,
+  "file": "apps/api/src/modules/drafts/domain/draft-kinds.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 980,
+  "to": 1034,
+  "put": "",
+  "line": 31,
+  "what": "property gone",
+  "was": "subject: `Update on your order ${reference}`, "
+ },
+ {
+  "id": 23,
+  "file": "apps/api/src/modules/drafts/domain/draft-kinds.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1024,
+  "to": 1131,
+  "put": "",
+  "line": 31,
+  "what": "property gone",
+  "was": ", body: `Hello,\\n\\nThis is an update on your order ${reference}.\\n\\n${WRITE_STATUS}\\n\\n${SIGN_OFF}`"
+ },
+ {
+  "id": 24,
+  "file": "apps/api/src/modules/drafts/domain/draft-kinds.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1310,
+  "to": 1334,
+  "put": "",
+  "line": 40,
+  "what": "property gone",
+  "was": "subject: words.subject, "
+ },
+ {
+  "id": 25,
+  "file": "apps/api/src/modules/drafts/domain/draft-kinds.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1332,
+  "to": 1361,
+  "put": "",
+  "line": 40,
+  "what": "property gone",
+  "was": ", body: revisionBodyOf(words)"
+ },
+ {
+  "id": 26,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1503,
+  "to": 1867,
+  "put": "",
+  "line": 29,
+  "what": "item gone",
+  "was": "\"In a request to revise the PO, `subject`, `reason` and `ask` are written for the customer: keep what they say"
+ },
+ {
+  "id": 27,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 4423,
+  "to": 4447,
+  "put": "",
+  "line": 96,
+  "what": "item gone",
+  "was": "...facts.canSupply, "
+ },
+ {
+  "id": 28,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 4447,
+  "to": 4466,
+  "put": "",
+  "line": 97,
+  "what": "item gone",
+  "was": "facts.orderNo, "
+ },
+ {
+  "id": 29,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 4466,
+  "to": 4488,
+  "put": "",
+  "line": 98,
+  "what": "item gone",
+  "was": "facts.customerNo, "
+ },
+ {
+  "id": 30,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 4488,
+  "to": 4518,
+  "put": "",
+  "line": 99,
+  "what": "item gone",
+  "was": "facts.customerName ?? \"\", "
+ },
+ {
+  "id": 31,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 4518,
+  "to": 4549,
+  "put": "",
+  "line": 100,
+  "what": "item gone",
+  "was": "facts.customerPoReference, "
+ },
+ {
+  "id": 32,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 4549,
+  "to": 4595,
+  "put": "",
+  "line": 101,
+  "what": "item gone",
+  "was": "tidyReference(facts.customerPoReference), "
+ },
+ {
+  "id": 33,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 4589,
+  "to": 4610,
+  "put": "",
+  "line": 101,
+  "what": "item gone",
+  "was": ", facts.orderDate"
+ },
+ {
+  "id": 34,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 4507,
+  "to": 4509,
+  "put": "&&",
+  "line": 99,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 35,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 5025,
+  "to": 5031,
+  "put": "",
+  "line": 115,
+  "what": "property gone",
+  "was": "kind, "
+ },
+ {
+  "id": 36,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 5031,
+  "to": 5041,
+  "put": "",
+  "line": 115,
+  "what": "property gone",
+  "was": "...facts, "
+ },
+ {
+  "id": 37,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 5039,
+  "to": 5080,
+  "put": "",
+  "line": 115,
+  "what": "property gone",
+  "was": ", ...revisionWordsOf(order, AI_LIST_ROOM)"
+ },
+ {
+  "id": 38,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 5307,
+  "to": 5355,
+  "put": "",
+  "line": 124,
+  "what": "property gone",
+  "was": "description: oneLine(line.description), "
+ },
+ {
+  "id": 39,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 5345,
+  "to": 5394,
+  "put": "",
+  "line": 124,
+  "what": "property gone",
+  "was": ", quantity: formatQuantity(line.quantity)"
+ },
+ {
+  "id": 40,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6199,
+  "to": 6268,
+  "put": ";",
+  "line": 146,
+  "what": "statement gone",
+  "was": "context.addIssue({ code: \"custom\", path: [path], params: { hint } });"
+ },
+ {
+  "id": 41,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6218,
+  "to": 6234,
+  "put": "",
+  "line": 146,
+  "what": "property gone",
+  "was": "code: \"custom\", "
+ },
+ {
+  "id": 42,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6234,
+  "to": 6248,
+  "put": "",
+  "line": 146,
+  "what": "property gone",
+  "was": "path: [path], "
+ },
+ {
+  "id": 43,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6246,
+  "to": 6264,
+  "put": "",
+  "line": 146,
+  "what": "property gone",
+  "was": ", params: { hint }"
+ },
+ {
+  "id": 44,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6241,
+  "to": 6245,
+  "put": "",
+  "line": 146,
+  "what": "item gone",
+  "was": "path"
+ },
+ {
+  "id": 45,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6258,
+  "to": 6262,
+  "put": "",
+  "line": 146,
+  "what": "property gone",
+  "was": "hint"
+ },
+ {
+  "id": 46,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6329,
+  "to": 6396,
+  "put": "!(facts.canSupply.some((line) => withoutWords(body, [line]) === body))",
+  "line": 149,
+  "what": "condition turned round",
+  "was": "facts.canSupply.some((line) => withoutWords(body, [line]) === body)"
+ },
+ {
+  "id": 47,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6387,
+  "to": 6390,
+  "put": "!==",
+  "line": 149,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 48,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6380,
+  "to": 6384,
+  "put": "",
+  "line": 149,
+  "what": "item gone",
+  "was": "line"
+ },
+ {
+  "id": 49,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6408,
+  "to": 6514,
+  "put": ";",
+  "line": 150,
+  "what": "statement gone",
+  "was": "refuse( \"body\", \"must hold every line of `canSupply` exactly as it stands\", );"
+ },
+ {
+  "id": 50,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6566,
+  "to": 6603,
+  "put": "",
+  "line": 156,
+  "what": "item gone",
+  "was": "[\"subject\", answer.subject], "
+ },
+ {
+  "id": 51,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6593,
+  "to": 6617,
+  "put": "",
+  "line": 156,
+  "what": "item gone",
+  "was": ", [\"body\", body]"
+ },
+ {
+  "id": 52,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6567,
+  "to": 6578,
+  "put": "",
+  "line": 156,
+  "what": "item gone",
+  "was": "\"subject\", "
+ },
+ {
+  "id": 53,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6576,
+  "to": 6592,
+  "put": "",
+  "line": 156,
+  "what": "item gone",
+  "was": ", answer.subject"
+ },
+ {
+  "id": 54,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6604,
+  "to": 6612,
+  "put": "",
+  "line": 157,
+  "what": "item gone",
+  "was": "\"body\", "
+ },
+ {
+  "id": 55,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6610,
+  "to": 6616,
+  "put": "",
+  "line": 157,
+  "what": "item gone",
+  "was": ", body"
+ },
+ {
+  "id": 56,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6651,
+  "to": 6691,
+  "put": "!(/\\p{N}/u.test(withoutWords(text, given)))",
+  "line": 159,
+  "what": "condition turned round",
+  "was": "/\\p{N}/u.test(withoutWords(text, given))"
+ },
+ {
+  "id": 57,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6705,
+  "to": 6775,
+  "put": ";",
+  "line": 160,
+  "what": "statement gone",
+  "was": "refuse(path, \"must hold no figure that the data block does not give\");"
+ },
+ {
+  "id": 58,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 655,
+  "to": 658,
+  "put": "===",
+  "line": 16,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 59,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 692,
+  "to": 693,
+  "put": "+",
+  "line": 17,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 60,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 780,
+  "to": 787,
+  "put": "!(at >= 0)",
+  "line": 20,
+  "what": "condition turned round",
+  "was": "at >= 0"
+ },
+ {
+  "id": 61,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 783,
+  "to": 785,
+  "put": ">",
+  "line": 20,
+  "what": "operator changed",
+  "was": ">="
+ },
+ {
+  "id": 62,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 865,
+  "to": 866,
+  "put": "-",
+  "line": 22,
+  "what": "operator changed",
+  "was": "+"
+ },
+ {
+  "id": 63,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 891,
+  "to": 943,
+  "put": "!(!ENDS_IN_A_WORD.test(before) && !GOES_ON.test(after))",
+  "line": 23,
+  "what": "condition turned round",
+  "was": "!ENDS_IN_A_WORD.test(before) && !GOES_ON.test(after)"
+ },
+ {
+  "id": 64,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 920,
+  "to": 922,
+  "put": "||",
+  "line": 23,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 65,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 891,
+  "to": 943,
+  "put": "(!ENDS_IN_A_WORD.test(before))",
+  "line": 23,
+  "what": "right half gone",
+  "was": "!ENDS_IN_A_WORD.test(before) && !GOES_ON.test(after)"
+ },
+ {
+  "id": 66,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 891,
+  "to": 943,
+  "put": "(!GOES_ON.test(after))",
+  "line": 23,
+  "what": "left half gone",
+  "was": "!ENDS_IN_A_WORD.test(before) && !GOES_ON.test(after)"
+ },
+ {
+  "id": 67,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 955,
+  "to": 1003,
+  "put": ";",
+  "line": 24,
+  "what": "statement gone",
+  "was": "left = before + \"*\".repeat(word.length) + after;"
+ },
+ {
+  "id": 68,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 995,
+  "to": 996,
+  "put": "-",
+  "line": 24,
+  "what": "operator changed",
+  "was": "+"
+ },
+ {
+  "id": 69,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 969,
+  "to": 970,
+  "put": "-",
+  "line": 24,
+  "what": "operator changed",
+  "was": "+"
+ },
+ {
+  "id": 70,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1018,
+  "to": 1060,
+  "put": ";",
+  "line": 26,
+  "what": "statement gone",
+  "was": "at = left.indexOf(word, at + word.length);"
+ },
+ {
+  "id": 71,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1045,
+  "to": 1046,
+  "put": "-",
+  "line": 26,
+  "what": "operator changed",
+  "was": "+"
+ },
+ {
+  "id": 72,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1339,
+  "to": 1358,
+  "put": "",
+  "line": 40,
+  "what": "item gone",
+  "was": "order.orderNo, "
+ },
+ {
+  "id": 73,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1358,
+  "to": 1380,
+  "put": "",
+  "line": 41,
+  "what": "item gone",
+  "was": "order.customerNo, "
+ },
+ {
+  "id": 74,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1380,
+  "to": 1410,
+  "put": "",
+  "line": 42,
+  "what": "item gone",
+  "was": "order.customerName ?? \"\", "
+ },
+ {
+  "id": 75,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1410,
+  "to": 1441,
+  "put": "",
+  "line": 43,
+  "what": "item gone",
+  "was": "order.customerPoReference, "
+ },
+ {
+  "id": 76,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1441,
+  "to": 1487,
+  "put": "",
+  "line": 44,
+  "what": "item gone",
+  "was": "tidyReference(order.customerPoReference), "
+ },
+ {
+  "id": 77,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1481,
+  "to": 1561,
+  "put": "",
+  "line": 44,
+  "what": "item gone",
+  "was": ", ...order.lines.flatMap(({ itemNo, description }) => [itemNo, description])"
+ },
+ {
+  "id": 78,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1399,
+  "to": 1401,
+  "put": "&&",
+  "line": 42,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 79,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1540,
+  "to": 1548,
+  "put": "",
+  "line": 45,
+  "what": "item gone",
+  "was": "itemNo, "
+ },
+ {
+  "id": 80,
+  "file": "apps/api/src/modules/drafts/domain/own-words.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1546,
+  "to": 1559,
+  "put": "",
+  "line": 45,
+  "what": "item gone",
+  "was": ", description"
+ },
+ {
+  "id": 81,
+  "file": "apps/api/src/modules/drafts/domain/revision-request.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3357,
+  "to": 3367,
+  "put": "!(left === 0)",
+  "line": 94,
+  "what": "choice turned round",
+  "was": "left === 0"
+ },
+ {
+  "id": 82,
+  "file": "apps/api/src/modules/drafts/domain/revision-request.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3362,
+  "to": 3365,
+  "put": "!==",
+  "line": 94,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 83,
+  "file": "apps/api/src/modules/drafts/domain/revision-request.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3378,
+  "to": 3387,
+  "put": "",
+  "line": 94,
+  "what": "item gone",
+  "was": "...kept, "
+ },
+ {
+  "id": 84,
+  "file": "apps/api/src/modules/drafts/domain/revision-request.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3385,
+  "to": 3402,
+  "put": "",
+  "line": 94,
+  "what": "item gone",
+  "was": ", addByHand(left)"
+ },
+ {
+  "id": 85,
+  "file": "apps/api/src/modules/drafts/domain/revision-request.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 3814,
+  "to": 3869,
+  "put": "!(A_LINE_OF_OURS.test(withoutWords(oneLine(text), lines)))",
+  "line": 109,
+  "what": "choice turned round",
+  "was": "A_LINE_OF_OURS.test(withoutWords(oneLine(text), lines))"
+ },
+ {
+  "id": 86,
+  "file": "apps/api/src/modules/drafts/domain/revision-request.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 4531,
+  "to": 4579,
+  "put": "",
+  "line": 128,
+  "what": "property gone",
+  "was": "subject: `About your order ${reference}`, "
+ },
+ {
+  "id": 87,
+  "file": "apps/api/src/modules/drafts/domain/revision-request.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 4909,
+  "to": 4963,
+  "put": "",
+  "line": 139,
+  "what": "property gone",
+  "was": "subject: `Please revise your order ${reference}`, "
+ },
+ {
+  "id": 88,
+  "file": "apps/api/src/modules/drafts/draft.mapper.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1070,
+  "to": 1114,
+  "put": "!(order === null || row.status === \"DISCARDED\")",
+  "line": 32,
+  "what": "condition turned round",
+  "was": "order === null || row.status === \"DISCARDED\""
+ },
+ {
+  "id": 89,
+  "file": "apps/api/src/modules/drafts/draft.mapper.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1085,
+  "to": 1087,
+  "put": "&&",
+  "line": 32,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 90,
+  "file": "apps/api/src/modules/drafts/draft.mapper.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1070,
+  "to": 1114,
+  "put": "(order === null)",
+  "line": 32,
+  "what": "right half gone",
+  "was": "order === null || row.status === \"DISCARDED\""
+ },
+ {
+  "id": 91,
+  "file": "apps/api/src/modules/drafts/draft.mapper.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1070,
+  "to": 1114,
+  "put": "(row.status === \"DISCARDED\")",
+  "line": 32,
+  "what": "left half gone",
+  "was": "order === null || row.status === \"DISCARDED\""
+ },
+ {
+  "id": 92,
+  "file": "apps/api/src/modules/drafts/draft.mapper.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1076,
+  "to": 1079,
+  "put": "!==",
+  "line": 32,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 93,
+  "file": "apps/api/src/modules/drafts/draft.mapper.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1099,
+  "to": 1102,
+  "put": "!==",
+  "line": 32,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 94,
+  "file": "apps/api/src/modules/drafts/draft.mapper.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1138,
+  "to": 1171,
+  "put": "!(row.kind === \"CUSTOMER_REVISE_PO\")",
+  "line": 33,
+  "what": "choice turned round",
+  "was": "row.kind === \"CUSTOMER_REVISE_PO\""
+ },
+ {
+  "id": 95,
+  "file": "apps/api/src/modules/drafts/draft.mapper.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1147,
+  "to": 1150,
+  "put": "!==",
+  "line": 33,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 96,
+  "file": "apps/api/src/modules/drafts/draft.mapper.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 2383,
+  "to": 2431,
+  "put": "",
+  "line": 77,
+  "what": "property gone",
+  "was": "quantitiesNow: quantitiesNowOf(row, order), "
+ },
+ {
+  "id": 97,
+  "file": "apps/api/src/modules/drafts/draft-order.reader.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1992,
+  "to": 2016,
+  "put": "",
+  "line": 44,
+  "what": "property gone",
+  "was": "...this.reduced(order), "
+ },
+ {
+  "id": 98,
+  "file": "apps/api/src/modules/drafts/draft-order.reader.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 2014,
+  "to": 2046,
+  "put": "",
+  "line": 44,
+  "what": "property gone",
+  "was": ", told: await this.toldOf(order)"
+ },
+ {
+  "id": 99,
+  "file": "apps/api/src/modules/drafts/draft-order.reader.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 2022,
+  "to": 2028,
+  "put": "",
+  "line": 44,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 100,
+  "file": "apps/api/src/modules/drafts/draft-order.reader.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 2254,
+  "to": 2260,
+  "put": "",
+  "line": 50,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 101,
+  "file": "apps/api/src/modules/drafts/draft-order.reader.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 2325,
+  "to": 2355,
+  "put": "!(error instanceof NotFoundError)",
+  "line": 52,
+  "what": "condition turned round",
+  "was": "error instanceof NotFoundError"
+ },
+ {
+  "id": 102,
+  "file": "apps/api/src/modules/drafts/drafts.mock-script.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 2441,
+  "to": 2465,
+  "put": "",
+  "line": 72,
+  "what": "property gone",
+  "was": "subject: facts.subject, "
+ },
+ {
+  "id": 103,
+  "file": "apps/api/src/modules/drafts/drafts.mock-script.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 2463,
+  "to": 2492,
+  "put": "",
+  "line": 72,
+  "what": "property gone",
+  "was": ", body: revisionBodyOf(facts)"
+ },
+ {
+  "id": 104,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3709,
+  "to": 3769,
+  "put": "!(query.subjectNo !== undefined && query.subjectType !== \"SPR\")",
+  "line": 91,
+  "what": "condition turned round",
+  "was": "query.subjectNo !== undefined && query.subjectType !== \"SPR\""
+ },
+ {
+  "id": 105,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3739,
+  "to": 3741,
+  "put": "||",
+  "line": 91,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 106,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3709,
+  "to": 3769,
+  "put": "(query.subjectNo !== undefined)",
+  "line": 91,
+  "what": "right half gone",
+  "was": "query.subjectNo !== undefined && query.subjectType !== \"SPR\""
+ },
+ {
+  "id": 107,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3709,
+  "to": 3769,
+  "put": "(query.subjectType !== \"SPR\")",
+  "line": 91,
+  "what": "left half gone",
+  "was": "query.subjectNo !== undefined && query.subjectType !== \"SPR\""
+ },
+ {
+  "id": 108,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3725,
+  "to": 3728,
+  "put": "===",
+  "line": 91,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 109,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3760,
+  "to": 3763,
+  "put": "===",
+  "line": 91,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 110,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3793,
+  "to": 3799,
+  "put": "",
+  "line": 92,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 111,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3857,
+  "to": 3871,
+  "put": "!(order === null)",
+  "line": 93,
+  "what": "condition turned round",
+  "was": "order === null"
+ },
+ {
+  "id": 112,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3863,
+  "to": 3866,
+  "put": "!==",
+  "line": 93,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 113,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3913,
+  "to": 3948,
+  "put": ";",
+  "line": 94,
+  "what": "statement gone",
+  "was": "orders.set(query.subjectNo, order);"
+ },
+ {
+  "id": 114,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 4248,
+  "to": 4293,
+  "put": "",
+  "line": 105,
+  "what": "property gone",
+  "was": "items: await this.views.many(items, orders), "
+ },
+ {
+  "id": 115,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 4291,
+  "to": 4298,
+  "put": "",
+  "line": 105,
+  "what": "property gone",
+  "was": ", total"
+ },
+ {
+  "id": 116,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 4255,
+  "to": 4261,
+  "put": "",
+  "line": 105,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 117,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 4877,
+  "to": 4924,
+  "put": "",
+  "line": 116,
+  "what": "property gone",
+  "was": "items: await this.views.many(shown, openable), "
+ },
+ {
+  "id": 118,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 4922,
+  "to": 4929,
+  "put": "",
+  "line": 116,
+  "what": "property gone",
+  "was": ", total"
+ },
+ {
+  "id": 119,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 4884,
+  "to": 4890,
+  "put": "",
+  "line": 116,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 120,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 5318,
+  "to": 5324,
+  "put": "",
+  "line": 127,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 121,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 5344,
+  "to": 5355,
+  "put": "",
+  "line": 128,
+  "what": "item gone",
+  "was": "...orderNos"
+ },
+ {
+  "id": 122,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 5481,
+  "to": 5486,
+  "put": "!(order)",
+  "line": 132,
+  "what": "choice turned round",
+  "was": "order"
+ },
+ {
+  "id": 123,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 5490,
+  "to": 5521,
+  "put": "",
+  "line": 132,
+  "what": "item gone",
+  "was": "[order.orderNo, order] as const"
+ },
+ {
+  "id": 124,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 5491,
+  "to": 5506,
+  "put": "",
+  "line": 132,
+  "what": "item gone",
+  "was": "order.orderNo, "
+ },
+ {
+  "id": 125,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 5504,
+  "to": 5511,
+  "put": "",
+  "line": 132,
+  "what": "item gone",
+  "was": ", order"
+ },
+ {
+  "id": 126,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 5692,
+  "to": 5698,
+  "put": "",
+  "line": 139,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 127,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 6680,
+  "to": 6789,
+  "put": ";",
+  "line": 163,
+  "what": "statement gone",
+  "was": "await this.assertRoom(input, order).catch((error: unknown) => this.noRoom(caller, input, error), );"
+ },
+ {
+  "id": 128,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 6680,
+  "to": 6686,
+  "put": "",
+  "line": 163,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 129,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 7179,
+  "to": 7185,
+  "put": "",
+  "line": 177,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 130,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 7658,
+  "to": 7777,
+  "put": ";",
+  "line": 187,
+  "what": "statement gone",
+  "was": "await this.assertContent( caller, `${subject}\\n${body}`, \"PERSON\", order, current, );"
+ },
+ {
+  "id": 131,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 7658,
+  "to": 7664,
+  "put": "",
+  "line": 187,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 132,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 8842,
+  "to": 8848,
+  "put": "",
+  "line": 227,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 133,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 12062,
+  "to": 12067,
+  "put": "!(order)",
+  "line": 326,
+  "what": "choice turned round",
+  "was": "order"
+ },
+ {
+  "id": 134,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 12615,
+  "to": 12621,
+  "put": "",
+  "line": 342,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 135,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 12679,
+  "to": 12718,
+  "put": ";",
+  "line": 343,
+  "what": "statement gone",
+  "was": "this.lifecycle.assertRoom(open.length);"
+ },
+ {
+  "id": 136,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 12727,
+  "to": 12762,
+  "put": "!(input.kind !== \"CUSTOMER_REVISE_PO\")",
+  "line": 344,
+  "what": "condition turned round",
+  "was": "input.kind !== \"CUSTOMER_REVISE_PO\""
+ },
+ {
+  "id": 137,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 12738,
+  "to": 12741,
+  "put": "===",
+  "line": 344,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 138,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 12764,
+  "to": 12771,
+  "put": ";",
+  "line": 344,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 139,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 12856,
+  "to": 12858,
+  "put": "||",
+  "line": 347,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 140,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 12836,
+  "to": 12900,
+  "put": "(kind === input.kind)",
+  "line": 347,
+  "what": "right half gone",
+  "was": "kind === input.kind && quantitiesNow(body, order.short) === null"
+ },
+ {
+  "id": 141,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 12836,
+  "to": 12900,
+  "put": "(quantitiesNow(body, order.short) === null)",
+  "line": 347,
+  "what": "left half gone",
+  "was": "kind === input.kind && quantitiesNow(body, order.short) === null"
+ },
+ {
+  "id": 142,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 12841,
+  "to": 12844,
+  "put": "!==",
+  "line": 347,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 143,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 12892,
+  "to": 12895,
+  "put": "!==",
+  "line": 347,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 144,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 12917,
+  "to": 12923,
+  "put": "!(isOpen)",
+  "line": 349,
+  "what": "condition turned round",
+  "was": "isOpen"
+ },
+ {
+  "id": 145,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 13158,
+  "to": 13188,
+  "put": "!(error instanceof ConflictError)",
+  "line": 358,
+  "what": "condition turned round",
+  "was": "error instanceof ConflictError"
+ },
+ {
+  "id": 146,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 13211,
+  "to": 13244,
+  "put": "!(error instanceof RequestOpenError)",
+  "line": 359,
+  "what": "choice turned round",
+  "was": "error instanceof RequestOpenError"
+ },
+ {
+  "id": 147,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 13277,
+  "to": 13324,
+  "put": ";",
+  "line": 360,
+  "what": "statement gone",
+  "was": "await this.auditor.refuse(caller, rule, input);"
+ },
+ {
+  "id": 148,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 13277,
+  "to": 13283,
+  "put": "",
+  "line": 360,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 149,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 13822,
+  "to": 13858,
+  "put": ";",
+  "line": 377,
+  "what": "statement gone",
+  "was": "await this.assertRoom(input, order);"
+ },
+ {
+  "id": 150,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 13822,
+  "to": 13828,
+  "put": "",
+  "line": 377,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 151,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 14737,
+  "to": 14743,
+  "put": "",
+  "line": 403,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 152,
+  "file": "apps/api/src/modules/drafts/draft-access.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 2002,
+  "to": 2029,
+  "put": "!(row.subjectType !== \"ORDER\")",
+  "line": 46,
+  "what": "condition turned round",
+  "was": "row.subjectType !== \"ORDER\""
+ },
+ {
+  "id": 153,
+  "file": "apps/api/src/modules/drafts/draft-access.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 2018,
+  "to": 2021,
+  "put": "===",
+  "line": 46,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 154,
+  "file": "apps/api/src/modules/drafts/draft-access.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 2040,
+  "to": 2045,
+  "put": "",
+  "line": 46,
+  "what": "property gone",
+  "was": "row, "
+ },
+ {
+  "id": 155,
+  "file": "apps/api/src/modules/drafts/draft-access.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 2043,
+  "to": 2056,
+  "put": "",
+  "line": 46,
+  "what": "property gone",
+  "was": ", order: null"
+ },
+ {
+  "id": 156,
+  "file": "apps/api/src/modules/drafts/draft-access.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 2078,
+  "to": 2084,
+  "put": "",
+  "line": 47,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 157,
+  "file": "apps/api/src/modules/drafts/draft-access.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 2138,
+  "to": 2152,
+  "put": "!(order === null)",
+  "line": 48,
+  "what": "condition turned round",
+  "was": "order === null"
+ },
+ {
+  "id": 158,
+  "file": "apps/api/src/modules/drafts/draft-access.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 2144,
+  "to": 2147,
+  "put": "!==",
+  "line": 48,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 159,
+  "file": "apps/api/src/modules/drafts/draft-access.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 2201,
+  "to": 2206,
+  "put": "",
+  "line": 49,
+  "what": "property gone",
+  "was": "row, "
+ },
+ {
+  "id": 160,
+  "file": "apps/api/src/modules/drafts/draft-access.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 2204,
+  "to": 2211,
+  "put": "",
+  "line": 49,
+  "what": "property gone",
+  "was": ", order"
+ },
+ {
+  "id": 161,
+  "file": "apps/api/src/modules/drafts/draft-views.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts"
+  ],
+  "from": 953,
+  "to": 955,
+  "put": "&&",
+  "line": 23,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 162,
+  "file": "apps/api/src/modules/drafts/draft-views.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts"
+  ],
+  "from": 1073,
+  "to": 1079,
+  "put": "",
+  "line": 28,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 163,
+  "file": "apps/api/src/modules/drafts/draft-views.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts"
+  ],
+  "from": 1094,
+  "to": 1097,
+  "put": "",
+  "line": 28,
+  "what": "item gone",
+  "was": "row"
+ },
+ {
+  "id": 164,
+  "file": "apps/api/src/modules/drafts/draft.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3844,
+  "to": 3856,
+  "put": "",
+  "line": 125,
+  "what": "property gone",
+  "was": "kind: true, "
+ },
+ {
+  "id": 165,
+  "file": "apps/api/src/modules/drafts/draft.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3854,
+  "to": 3866,
+  "put": "",
+  "line": 125,
+  "what": "property gone",
+  "was": ", body: true"
+ },
+ {
+  "id": 166,
+  "file": "apps/api/src/modules/drafts/draft.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3850,
+  "to": 3854,
+  "put": "false",
+  "line": 125,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 167,
+  "file": "apps/api/src/modules/drafts/draft.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 3862,
+  "to": 3866,
+  "put": "false",
+  "line": 125,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 168,
+  "file": "apps/api/src/modules/drafts/draft-send.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts-send-validation.test.ts"
+  ],
+  "from": 3542,
+  "to": 3548,
+  "put": "",
+  "line": 81,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 169,
+  "file": "apps/api/src/modules/drafts/draft-send.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts-send-validation.test.ts"
+  ],
+  "from": 4161,
+  "to": 4166,
+  "put": "!(order)",
+  "line": 91,
+  "what": "choice turned round",
+  "was": "order"
+ },
+ {
+  "id": 170,
+  "file": "apps/api/src/modules/drafts/draft-send.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts-send-validation.test.ts"
+  ],
+  "from": 5776,
+  "to": 5801,
+  "put": "!(hasNoteToWriter(row.body))",
+  "line": 141,
+  "what": "condition turned round",
+  "was": "hasNoteToWriter(row.body)"
+ },
+ {
+  "id": 171,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 783,
+  "to": 849,
+  "put": "",
+  "line": 17,
+  "what": "property gone",
+  "was": "SalesOrder: [\"orders\", \"workflows\", \"master-data\", \"drafts\"], "
+ },
+ {
+  "id": 172,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 849,
+  "to": 919,
+  "put": "",
+  "line": 18,
+  "what": "property gone",
+  "was": "SalesOrderLine: [\"orders\", \"workflows\", \"master-data\", \"drafts\"], "
+ },
+ {
+  "id": 173,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 1144,
+  "to": 1218,
+  "put": "",
+  "line": 24,
+  "what": "property gone",
+  "was": "WorkflowDefinition: [\"workflows\", \"orders\", \"master-data\", \"drafts\"], "
+ },
+ {
+  "id": 174,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 1218,
+  "to": 1290,
+  "put": "",
+  "line": 25,
+  "what": "property gone",
+  "was": "WorkflowInstance: [\"workflows\", \"orders\", \"master-data\", \"drafts\"], "
+ },
+ {
+  "id": 175,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 796,
+  "to": 806,
+  "put": "",
+  "line": 17,
+  "what": "item gone",
+  "was": "\"orders\", "
+ },
+ {
+  "id": 176,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 806,
+  "to": 819,
+  "put": "",
+  "line": 17,
+  "what": "item gone",
+  "was": "\"workflows\", "
+ },
+ {
+  "id": 177,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 819,
+  "to": 834,
+  "put": "",
+  "line": 17,
+  "what": "item gone",
+  "was": "\"master-data\", "
+ },
+ {
+  "id": 178,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 832,
+  "to": 842,
+  "put": "",
+  "line": 17,
+  "what": "item gone",
+  "was": ", \"drafts\""
+ },
+ {
+  "id": 179,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 866,
+  "to": 876,
+  "put": "",
+  "line": 18,
+  "what": "item gone",
+  "was": "\"orders\", "
+ },
+ {
+  "id": 180,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 876,
+  "to": 889,
+  "put": "",
+  "line": 18,
+  "what": "item gone",
+  "was": "\"workflows\", "
+ },
+ {
+  "id": 181,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 889,
+  "to": 904,
+  "put": "",
+  "line": 18,
+  "what": "item gone",
+  "was": "\"master-data\", "
+ },
+ {
+  "id": 182,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 902,
+  "to": 912,
+  "put": "",
+  "line": 18,
+  "what": "item gone",
+  "was": ", \"drafts\""
+ },
+ {
+  "id": 183,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 1165,
+  "to": 1178,
+  "put": "",
+  "line": 24,
+  "what": "item gone",
+  "was": "\"workflows\", "
+ },
+ {
+  "id": 184,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 1178,
+  "to": 1188,
+  "put": "",
+  "line": 24,
+  "what": "item gone",
+  "was": "\"orders\", "
+ },
+ {
+  "id": 185,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 1188,
+  "to": 1203,
+  "put": "",
+  "line": 24,
+  "what": "item gone",
+  "was": "\"master-data\", "
+ },
+ {
+  "id": 186,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 1201,
+  "to": 1211,
+  "put": "",
+  "line": 24,
+  "what": "item gone",
+  "was": ", \"drafts\""
+ },
+ {
+  "id": 187,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 1237,
+  "to": 1250,
+  "put": "",
+  "line": 25,
+  "what": "item gone",
+  "was": "\"workflows\", "
+ },
+ {
+  "id": 188,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 1250,
+  "to": 1260,
+  "put": "",
+  "line": 25,
+  "what": "item gone",
+  "was": "\"orders\", "
+ },
+ {
+  "id": 189,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 1260,
+  "to": 1275,
+  "put": "",
+  "line": 25,
+  "what": "item gone",
+  "was": "\"master-data\", "
+ },
+ {
+  "id": 190,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts"
+  ],
+  "from": 1273,
+  "to": 1283,
+  "put": "",
+  "line": 25,
+  "what": "item gone",
+  "was": ", \"drafts\""
+ },
+ {
+  "id": 191,
+  "file": "apps/api/src/modules/workflows/workflows.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflows.test.ts"
+  ],
+  "from": 4965,
+  "to": 4967,
+  "put": "||",
+  "line": 140,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 192,
+  "file": "apps/api/src/modules/workflows/workflows.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflows.test.ts"
+  ],
+  "from": 4928,
+  "to": 4930,
+  "put": "&&",
+  "line": 140,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 193,
+  "file": "apps/api/src/modules/workflows/workflows.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflows.test.ts"
+  ],
+  "from": 4912,
+  "to": 4963,
+  "put": "(!query.priority)",
+  "line": 140,
+  "what": "right half gone",
+  "was": "!query.priority || task.priority === query.priority"
+ },
+ {
+  "id": 194,
+  "file": "apps/api/src/modules/workflows/workflows.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflows.test.ts"
+  ],
+  "from": 4912,
+  "to": 4963,
+  "put": "(task.priority === query.priority)",
+  "line": 140,
+  "what": "left half gone",
+  "was": "!query.priority || task.priority === query.priority"
+ },
+ {
+  "id": 195,
+  "file": "apps/api/src/modules/workflows/workflows.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflows.test.ts"
+  ],
+  "from": 4945,
+  "to": 4948,
+  "put": "!==",
+  "line": 140,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 196,
+  "file": "apps/api/src/modules/workflows/workflows.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflows.test.ts"
+  ],
+  "from": 4992,
+  "to": 4994,
+  "put": "&&",
+  "line": 141,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 197,
+  "file": "apps/api/src/modules/workflows/workflows.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflows.test.ts"
+  ],
+  "from": 4977,
+  "to": 5025,
+  "put": "(!query.orderNo)",
+  "line": 141,
+  "what": "right half gone",
+  "was": "!query.orderNo || task.orderNo === query.orderNo"
+ },
+ {
+  "id": 198,
+  "file": "apps/api/src/modules/workflows/workflows.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflows.test.ts"
+  ],
+  "from": 4977,
+  "to": 5025,
+  "put": "(task.orderNo === query.orderNo)",
+  "line": 141,
+  "what": "left half gone",
+  "was": "!query.orderNo || task.orderNo === query.orderNo"
+ },
+ {
+  "id": 199,
+  "file": "apps/api/src/modules/workflows/workflows.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflows.test.ts"
+  ],
+  "from": 5008,
+  "to": 5011,
+  "put": "!==",
+  "line": 141,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 200,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3515,
+  "to": 3542,
+  "put": "!(open && draft.quantitiesNow)",
+  "line": 104,
+  "what": "choice turned round",
+  "was": "open && draft.quantitiesNow"
+ },
+ {
+  "id": 201,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3520,
+  "to": 3522,
+  "put": "||",
+  "line": 104,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 202,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3515,
+  "to": 3542,
+  "put": "(open)",
+  "line": 104,
+  "what": "right half gone",
+  "was": "open && draft.quantitiesNow"
+ },
+ {
+  "id": 203,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3515,
+  "to": 3542,
+  "put": "(draft.quantitiesNow)",
+  "line": 104,
+  "what": "left half gone",
+  "was": "open && draft.quantitiesNow"
+ },
+ {
+  "id": 204,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3570,
+  "to": 3597,
+  "put": "",
+  "line": 105,
+  "what": "attribute gone",
+  "was": "lines={draft.quantitiesNow}"
+ },
+ {
+  "id": 205,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4489,
+  "to": 4550,
+  "put": "!(finishTask && draft.status === \"SENT\" && !draft.quantitiesNow)",
+  "line": 137,
+  "what": "choice turned round",
+  "was": "finishTask && draft.status === \"SENT\" && !draft.quantitiesNow"
+ },
+ {
+  "id": 206,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4527,
+  "to": 4529,
+  "put": "||",
+  "line": 137,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 207,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4489,
+  "to": 4550,
+  "put": "(finishTask && draft.status === \"SENT\")",
+  "line": 137,
+  "what": "right half gone",
+  "was": "finishTask && draft.status === \"SENT\" && !draft.quantitiesNow"
+ },
+ {
+  "id": 208,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4489,
+  "to": 4550,
+  "put": "(!draft.quantitiesNow)",
+  "line": 137,
+  "what": "left half gone",
+  "was": "finishTask && draft.status === \"SENT\" && !draft.quantitiesNow"
+ },
+ {
+  "id": 209,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4500,
+  "to": 4502,
+  "put": "||",
+  "line": 137,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 210,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4489,
+  "to": 4526,
+  "put": "(finishTask)",
+  "line": 137,
+  "what": "right half gone",
+  "was": "finishTask && draft.status === \"SENT\""
+ },
+ {
+  "id": 211,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4489,
+  "to": 4526,
+  "put": "(draft.status === \"SENT\")",
+  "line": 137,
+  "what": "left half gone",
+  "was": "finishTask && draft.status === \"SENT\""
+ },
+ {
+  "id": 212,
+  "file": "apps/web/src/features/drafts/DraftCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4516,
+  "to": 4519,
+  "put": "!==",
+  "line": 137,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 213,
+  "file": "apps/web/src/features/drafts/MessagesNotes.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 2978,
+  "to": 2985,
+  "put": "!(hasTask)",
+  "line": 91,
+  "what": "choice turned round",
+  "was": "hasTask"
+ },
+ {
+  "id": 214,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3287,
+  "to": 3289,
+  "put": "||",
+  "line": 77,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 215,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3230,
+  "to": 3322,
+  "put": "(one.kind === REQUEST &&\n      one.status !== \"DISCARDED\")",
+  "line": 76,
+  "what": "right half gone",
+  "was": "one.kind === REQUEST && one.status !== \"DISCARDED\" && one.quantitiesNow === null"
+ },
+ {
+  "id": 216,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3230,
+  "to": 3322,
+  "put": "(one.quantitiesNow === null)",
+  "line": 76,
+  "what": "left half gone",
+  "was": "one.kind === REQUEST && one.status !== \"DISCARDED\" && one.quantitiesNow === null"
+ },
+ {
+  "id": 217,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3251,
+  "to": 3253,
+  "put": "||",
+  "line": 76,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 218,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3230,
+  "to": 3286,
+  "put": "(one.kind === REQUEST)",
+  "line": 76,
+  "what": "right half gone",
+  "was": "one.kind === REQUEST && one.status !== \"DISCARDED\""
+ },
+ {
+  "id": 219,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3230,
+  "to": 3286,
+  "put": "(one.status !== \"DISCARDED\")",
+  "line": 76,
+  "what": "left half gone",
+  "was": "one.kind === REQUEST && one.status !== \"DISCARDED\""
+ },
+ {
+  "id": 220,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3239,
+  "to": 3242,
+  "put": "!==",
+  "line": 76,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 221,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3271,
+  "to": 3274,
+  "put": "===",
+  "line": 77,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 222,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3314,
+  "to": 3317,
+  "put": "!==",
+  "line": 78,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 223,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4444,
+  "to": 4446,
+  "put": "||",
+  "line": 109,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 224,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4368,
+  "to": 4474,
+  "put": "(!messages.list.isPending &&\n          !taskComing &&\n          !finishAsked)",
+  "line": 107,
+  "what": "right half gone",
+  "was": "!messages.list.isPending && !taskComing && !finishAsked && !requests?.length"
+ },
+ {
+  "id": 225,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4368,
+  "to": 4474,
+  "put": "(!requests?.length)",
+  "line": 107,
+  "what": "left half gone",
+  "was": "!messages.list.isPending && !taskComing && !finishAsked && !requests?.length"
+ },
+ {
+  "id": 226,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4418,
+  "to": 4420,
+  "put": "||",
+  "line": 108,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 227,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4368,
+  "to": 4443,
+  "put": "(!messages.list.isPending &&\n          !taskComing)",
+  "line": 107,
+  "what": "right half gone",
+  "was": "!messages.list.isPending && !taskComing && !finishAsked"
+ },
+ {
+  "id": 228,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4368,
+  "to": 4443,
+  "put": "(!finishAsked)",
+  "line": 107,
+  "what": "left half gone",
+  "was": "!messages.list.isPending && !taskComing && !finishAsked"
+ },
+ {
+  "id": 229,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4393,
+  "to": 4395,
+  "put": "||",
+  "line": 107,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 230,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4368,
+  "to": 4417,
+  "put": "(!messages.list.isPending)",
+  "line": 107,
+  "what": "right half gone",
+  "was": "!messages.list.isPending && !taskComing"
+ },
+ {
+  "id": 231,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4368,
+  "to": 4417,
+  "put": "(!taskComing)",
+  "line": 107,
+  "what": "left half gone",
+  "was": "!messages.list.isPending && !taskComing"
+ },
+ {
+  "id": 232,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4493,
+  "to": 4523,
+  "put": "",
+  "line": 112,
+  "what": "attribute gone",
+  "was": "hasTask={finishAsked !== null}"
+ },
+ {
+  "id": 233,
+  "file": "apps/web/src/features/drafts/MessagesTab.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4514,
+  "to": 4517,
+  "put": "===",
+  "line": 112,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 234,
+  "file": "apps/web/src/features/drafts/OldQuantities.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 714,
+  "to": 732,
+  "put": "!(lines.length === 0)",
+  "line": 17,
+  "what": "choice turned round",
+  "was": "lines.length === 0"
+ },
+ {
+  "id": 235,
+  "file": "apps/web/src/features/drafts/OldQuantities.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 727,
+  "to": 730,
+  "put": "!==",
+  "line": 17,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 236,
+  "file": "apps/web/src/features/drafts/SendDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1971,
+  "to": 1978,
+  "put": "",
+  "line": 67,
+  "what": "attribute gone",
+  "was": "asChild"
+ },
+ {
+  "id": 237,
+  "file": "apps/web/src/features/drafts/SendDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 2041,
+  "to": 2053,
+  "put": "!(finishesTask)",
+  "line": 69,
+  "what": "choice turned round",
+  "was": "finishesTask"
+ },
+ {
+  "id": 238,
+  "file": "apps/web/src/features/drafts/SendDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 2111,
+  "to": 2130,
+  "put": "!(draft.quantitiesNow)",
+  "line": 70,
+  "what": "choice turned round",
+  "was": "draft.quantitiesNow"
+ },
+ {
+  "id": 239,
+  "file": "apps/web/src/features/drafts/SendDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 2166,
+  "to": 2193,
+  "put": "",
+  "line": 71,
+  "what": "attribute gone",
+  "was": "lines={draft.quantitiesNow}"
+ },
+ {
+  "id": 240,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 719,
+  "to": 722,
+  "put": "!==",
+  "line": 30,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 241,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 2034,
+  "to": 2059,
+  "put": "!(names(error, \"recipient\"))",
+  "line": 66,
+  "what": "condition turned round",
+  "was": "names(error, \"recipient\")"
+ },
+ {
+  "id": 242,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 2101,
+  "to": 2121,
+  "put": "!(names(error, \"body\"))",
+  "line": 67,
+  "what": "choice turned round",
+  "was": "names(error, \"body\")"
+ },
+ {
+  "id": 243,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3288,
+  "to": 3298,
+  "put": "",
+  "line": 113,
+  "what": "item gone",
+  "was": "\"open\", "
+ },
+ {
+  "id": 244,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3294,
+  "to": 3304,
+  "put": "",
+  "line": 113,
+  "what": "item gone",
+  "was": ", \"gone\""
+ },
+ {
+  "id": 245,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3371,
+  "to": 3385,
+  "put": "",
+  "line": 117,
+  "what": "item gone",
+  "was": "...NO_ROOM, "
+ },
+ {
+  "id": 246,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 3625,
+  "to": 3645,
+  "put": "!(names(error, \"kind\"))",
+  "line": 126,
+  "what": "choice turned round",
+  "was": "names(error, \"kind\")"
+ },
+ {
+  "id": 247,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4279,
+  "to": 4281,
+  "put": "||",
+  "line": 151,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 248,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4265,
+  "to": 4300,
+  "put": "(mode === \"ai\")",
+  "line": 151,
+  "what": "right half gone",
+  "was": "mode === \"ai\" && !NO_ROOM.has(kind)"
+ },
+ {
+  "id": 249,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4265,
+  "to": 4300,
+  "put": "(!NO_ROOM.has(kind))",
+  "line": 151,
+  "what": "left half gone",
+  "was": "mode === \"ai\" && !NO_ROOM.has(kind)"
+ },
+ {
+  "id": 250,
+  "file": "apps/web/src/features/drafts/problems.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 4270,
+  "to": 4273,
+  "put": "!==",
+  "line": 151,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 251,
+  "file": "apps/web/src/features/drafts/useDraftActions.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1147,
+  "to": 1208,
+  "put": ";",
+  "line": 30,
+  "what": "statement gone",
+  "was": "toast.done(words, description ? { description } : undefined);"
+ },
+ {
+  "id": 252,
+  "file": "apps/web/src/features/drafts/useDraftActions.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1165,
+  "to": 1176,
+  "put": "!(description)",
+  "line": 30,
+  "what": "choice turned round",
+  "was": "description"
+ },
+ {
+  "id": 253,
+  "file": "apps/web/src/features/drafts/useDraftActions.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1181,
+  "to": 1192,
+  "put": "",
+  "line": 30,
+  "what": "property gone",
+  "was": "description"
+ },
+ {
+  "id": 254,
+  "file": "apps/web/src/features/drafts/useDraftActions.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1421,
+  "to": 1423,
+  "put": "&&",
+  "line": 36,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 255,
+  "file": "apps/web/src/features/drafts/useDraftActions.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1399,
+  "to": 1405,
+  "put": "",
+  "line": 36,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 256,
+  "file": "apps/web/src/features/drafts/useDraftActions.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1424,
+  "to": 1429,
+  "put": "true",
+  "line": 36,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 257,
+  "file": "apps/web/src/features/drafts/useDraftActions.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1437,
+  "to": 1507,
+  "put": ";",
+  "line": 37,
+  "what": "statement gone",
+  "was": "await after(t(\"toast.sent\"), finished ? t(\"toast.asked\") : undefined);"
+ },
+ {
+  "id": 258,
+  "file": "apps/web/src/features/drafts/useDraftActions.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1437,
+  "to": 1443,
+  "put": "",
+  "line": 37,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 259,
+  "file": "apps/web/src/features/drafts/useDraftActions.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1466,
+  "to": 1474,
+  "put": "!(finished)",
+  "line": 37,
+  "what": "choice turned round",
+  "was": "finished"
+ },
+ {
+  "id": 260,
+  "file": "apps/web/src/features/drafts/useFinishAsked.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1244,
+  "to": 1344,
+  "put": ";",
+  "line": 27,
+  "what": "statement gone",
+  "was": "void client.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] !== messages, });"
+ },
+ {
+  "id": 261,
+  "file": "apps/web/src/features/drafts/useFinishAsked.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1282,
+  "to": 1336,
+  "put": "",
+  "line": 28,
+  "what": "property gone",
+  "was": "predicate: ({ queryKey }) => queryKey[0] !== messages,"
+ },
+ {
+  "id": 262,
+  "file": "apps/web/src/features/drafts/useFinishAsked.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts"
+  ],
+  "from": 1323,
+  "to": 1326,
+  "put": "===",
+  "line": 28,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 263,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/drafts/MessagesTab.request.test.tsx"
+  ],
+  "from": 1141,
+  "to": 1150,
+  "put": "",
+  "line": 28,
+  "what": "property gone",
+  "was": "orderNo, "
+ },
+ {
+  "id": 264,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/drafts/MessagesTab.request.test.tsx"
+  ],
+  "from": 1148,
+  "to": 1162,
+  "put": "",
+  "line": 28,
+  "what": "property gone",
+  "was": ", pageSize: 50"
+ },
+ {
+  "id": 265,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/drafts/MessagesTab.request.test.tsx"
+  ],
+  "from": 1160,
+  "to": 1162,
+  "put": "51",
+  "line": 28,
+  "what": "number plus one",
+  "was": "50"
+ },
+ {
+  "id": 266,
+  "file": "apps/web/src/features/workflows/StockCheckLines.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 1509,
+  "to": 1512,
+  "put": "!==",
+  "line": 48,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 267,
+  "file": "apps/web/src/features/workflows/StockCheckLines.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 1704,
+  "to": 1705,
+  "put": "<=",
+  "line": 53,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 268,
+  "file": "apps/web/src/features/workflows/StockCheckLines.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 1770,
+  "to": 1773,
+  "put": "!==",
+  "line": 54,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 269,
+  "file": "apps/web/src/features/workflows/StockCheckLines.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 2769,
+  "to": 2774,
+  "put": "!(alone)",
+  "line": 79,
+  "what": "choice turned round",
+  "was": "alone"
+ },
+ {
+  "id": 270,
+  "file": "apps/web/src/features/workflows/StockCheckLines.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 2922,
+  "to": 2951,
+  "put": "",
+  "line": 82,
+  "what": "property gone",
+  "was": "total: formatQuantity(total),"
+ }
+]
