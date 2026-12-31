@@ -297,7 +297,7 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
       expect((await search("mk")).meta.total).toBe(0);
     });
 
-    it("takes two letters of a customer number only where it begins", async () => {
+    it("takes a part of a customer number, but two letters only where it begins", async () => {
       const visitor = await visitorWith([
         {
           fileName: "own.pdf",
@@ -306,6 +306,7 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
           confirmed: true,
         },
       ]);
+      expect((await search("gx-0036", visitor)).names).toEqual(["own.pdf"]);
       expect((await search("sg", visitor)).names).toEqual(["own.pdf"]);
       expect((await search("gx", visitor)).meta.total).toBe(0);
     });

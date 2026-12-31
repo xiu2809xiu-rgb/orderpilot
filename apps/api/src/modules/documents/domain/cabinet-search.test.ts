@@ -37,6 +37,8 @@ describe("the ways to look for what was typed", () => {
       [term("quillon trading")],
       [term("quillon"), term("trading")],
     ]);
+    // One word of two characters is enough.
+    expect(words("7 PI")).toEqual(["7", "pi"]);
   });
 
   it("splits a number from the marks people put before it", () => {
