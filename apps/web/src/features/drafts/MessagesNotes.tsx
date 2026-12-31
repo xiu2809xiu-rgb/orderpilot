@@ -22,6 +22,7 @@ export function MessagesNotes({
   sendingEnabled,
   headingRef,
   offersRequest,
+  hasTask,
   onNew,
   onRevise,
 }: {
@@ -29,8 +30,10 @@ export function MessagesNotes({
   rights: DraftRights;
   sendingEnabled: boolean;
   headingRef: Ref<HTMLHeadingElement>;
-  /** Whether a short order is offered the request: none was made, and no task offers it. */
+  /** Whether a short order is offered the request: none has today's quantities, and no task offers it. */
   offersRequest: boolean;
+  /** Asking for a revised PO is this person's open task. */
+  hasTask: boolean;
   onNew: () => void;
   onRevise: () => void;
 }) {
@@ -84,7 +87,9 @@ export function MessagesNotes({
         </div>
       ) : null}
       {sendingEnabled ? null : (
-        <p className="fs-14 max-w-[72ch]">{t("sendingOff")}</p>
+        <p className="fs-14 max-w-[72ch]">
+          {t(hasTask ? "sendingOffWithTask" : "sendingOff")}
+        </p>
       )}
       {rights.edit && rights.send ? null : (
         <p className="fs-14 max-w-[72ch] text-muted-foreground">

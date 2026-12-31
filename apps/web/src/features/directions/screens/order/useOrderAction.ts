@@ -4,9 +4,10 @@ import { useSessionStore } from "@/stores/session";
 
 /**
  * The one thing this person can do about an order: the open task of theirs
- * that belongs to it, from the same tasks the home screen lists. A role with
- * no task on this order has no action here, and the page says so rather than
- * showing a button that does nothing.
+ * that belongs to it. The server is asked for this order's tasks alone, so it
+ * is found however many others are waiting. A role with no task on this order
+ * has no action here, and the page says so rather than showing a button that
+ * does nothing.
  */
 export function useOrderAction(orderNo: string): {
   task: WorkflowTask | null;
@@ -24,7 +25,7 @@ export function useOrderAction(orderNo: string): {
     (state) => state.session?.permissions.includes("tasks.complete") ?? false,
   );
   const tasks = useWorkflowsMyTasks(
-    { pageSize: 50 },
+    { orderNo, pageSize: 50 },
     { query: { enabled: mayHaveTasks } },
   );
   const mine = tasks.data?.data;

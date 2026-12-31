@@ -14,11 +14,12 @@ import {
 } from "@/components/ui/dialog";
 import { DraftAddress } from "./DraftAddress";
 import { DraftText } from "./DraftText";
+import { OldQuantities } from "./OldQuantities";
 
 /**
  * Exactly what will leave, and the one press that sends it, with the task it
- * finishes. Focus starts on Cancel, and a second press while it is on its way
- * does nothing.
+ * finishes and a word on quantities that are not today's. Focus starts on
+ * Cancel, and a second press while it is on its way does nothing.
  */
 export function SendDialog({
   draft,
@@ -63,8 +64,13 @@ export function SendDialog({
       >
         <DialogHeader className="text-left">
           <DialogTitle>{t("send.title")}</DialogTitle>
-          <DialogDescription>
-            {t(finishesTask ? "send.lineWithTask" : "send.line")}
+          <DialogDescription asChild>
+            <div className="space-y-s2">
+              <p>{t(finishesTask ? "send.lineWithTask" : "send.line")}</p>
+              {draft.quantitiesNow ? (
+                <OldQuantities lines={draft.quantitiesNow} />
+              ) : null}
+            </div>
           </DialogDescription>
         </DialogHeader>
         <DraftAddress draft={draft} />

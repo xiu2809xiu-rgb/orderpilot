@@ -38,7 +38,7 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
   const messages = useMessages(orderNo);
   const { create, attempts, dismiss } = useCreateDraft(orderNo);
   const { setDirty, blocker, rememberField, lastField } = useLeaveGuard();
-  const { task } = useOrderAction(orderNo);
+  const { task, coming: taskComing } = useOrderAction(orderNo);
   const finishAsked = useFinishAsked(task);
   const heading = useRef<HTMLHeadingElement>(null);
   /** The question on screen: about any message, or about the one asked for. */
@@ -70,8 +70,12 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
     });
   };
 
+  // Open or sent, with the quantities of today: the customer needs no other.
   const requests = messages.list.data?.data.filter(
-    (one) => one.kind === REQUEST && one.status !== "DISCARDED",
+    (one) =>
+      one.kind === REQUEST &&
+      one.status !== "DISCARDED" &&
+      one.quantitiesNow === null,
   );
   const askRevisedPo = () => {
     // One is enough: one that is still open is read and sent instead.
@@ -100,8 +104,12 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
         headingRef={heading}
         // The task has its own button at the top of the page.
         offersRequest={
-          !messages.list.isPending && !finishAsked && !requests?.length
+          !messages.list.isPending &&
+          !taskComing &&
+          !finishAsked &&
+          !requests?.length
         }
+        hasTask={finishAsked !== null}
         onNew={() => {
           setAsking("any");
         }}

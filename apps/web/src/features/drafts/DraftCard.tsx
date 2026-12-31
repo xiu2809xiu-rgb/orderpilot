@@ -7,6 +7,7 @@ import { CardDialogs, type Asked } from "./CardDialogs";
 import { CardHeading } from "./CardHeading";
 import { DraftBody } from "./DraftBody";
 import { DraftEditor } from "./DraftEditor";
+import { OldQuantities } from "./OldQuantities";
 import { needsRead } from "./problems";
 import { useCardProblem } from "./useCardProblem";
 import { useDraftActions } from "./useDraftActions";
@@ -100,6 +101,9 @@ export function DraftCard({
       className="space-y-s2 rounded-[var(--radius-control)] border p-s2"
     >
       <CardHeading draft={draft} id={headingId} headingRef={heading} />
+      {open && draft.quantitiesNow ? (
+        <OldQuantities lines={draft.quantitiesNow} />
+      ) : null}
       {editing ? (
         <DraftEditor
           draft={draft}
@@ -130,7 +134,7 @@ export function DraftCard({
           }
         />
       ) : null}
-      {finishTask && draft.status === "SENT" ? (
+      {finishTask && draft.status === "SENT" && !draft.quantitiesNow ? (
         <p className="fs-14 max-w-[72ch]">{t("next.markAsked")}</p>
       ) : null}
       <CardActions

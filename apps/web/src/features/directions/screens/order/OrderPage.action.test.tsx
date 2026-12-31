@@ -266,6 +266,17 @@ describe("the task to ask for a revised PO", () => {
     expect(filled()).toEqual(["Ask for a revised PO"]);
   });
 
+  it("finds the task behind fifty others of the same person", async () => {
+    const others = Array.from({ length: 50 }, () =>
+      taskOn("SO-0002", "REQUEST_PO_REVISION"),
+    );
+    stubApi({ tasks: [...others, ...asked.tasks] });
+    open();
+    expect(
+      await screen.findByRole("link", { name: "Ask for a revised PO" }),
+    ).toBeVisible();
+  });
+
   it("leaves only Mark as asked to who may not write a message", async () => {
     useSessionStore.setState({
       status: "active",

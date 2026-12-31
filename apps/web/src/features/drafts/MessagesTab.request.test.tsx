@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -52,6 +53,13 @@ const request = (over: Parameters<typeof draft>[0] = {}) =>
     kind: "CUSTOMER_REVISE_PO",
     subject: "Your order PO-7731: a revised PO, please",
     ...over,
+  });
+/** What our rules would write today of the item that is short. */
+const NOW = "USB hub (I-0001): you ordered 5, we can supply 3";
+/** When every answer the page waits for is here, nothing changes any more. */
+const settled = (queries: QueryClient) =>
+  waitFor(() => {
+    expect(queries.isFetching()).toBe(0);
   });
 const panelHeading = () =>
   screen.getByRole("heading", { name: "Messages to the customer" });
@@ -139,6 +147,14 @@ describe("a link that asks for a revised PO", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("asks when the quantities of the open request are not today's", async () => {
+    serveDrafts({ drafts: [request({ quantitiesNow: [NOW] })] });
+    renderMessages({ search: ASK });
+    expect(
+      await screen.findByRole("dialog", { name: TITLE }),
+    ).toBeInTheDocument();
+  });
+
   it("asks although an earlier request was sent or discarded", async () => {
     serveDrafts({
       drafts: [
@@ -206,6 +222,39 @@ describe("a link that asks for a revised PO", () => {
     expect(
       await screen.findByRole("dialog", { name: TITLE }),
     ).toBeInTheDocument();
+  });
+
+  it("says that one is already open when somebody else has just started it", async () => {
+    const api: DraftsApi = {
+      fail: {
+        create: {
+          status: 409,
+          code: "CONFLICT",
+          details: [{ path: "kind", message: "request_open" }],
+        },
+      },
+    };
+    serveDrafts(api);
+    const user = userEvent.setup();
+    renderMessages({ search: ASK });
+    const write = await screen.findByRole("button", { name: "Draft with AI" });
+    api.drafts = [request()];
+    await user.click(write);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "A request for a revised PO is already open for this order. Send it, or discard it first.",
+    );
+    // Trying again would bring the same answer, whoever writes it.
+    expect(
+      within(alert).queryByRole("button", { name: "Try again" }),
+    ).toBeNull();
+    expect(
+      within(alert).queryByRole("button", { name: "Write it myself" }),
+    ).toBeNull();
+    // It is there to be read and sent.
+    expect(
+      await screen.findByRole("article", { name: "Request for a revised PO" }),
+    ).toBeVisible();
   });
 
   it("still asks when the messages could not be read", async () => {
@@ -281,10 +330,26 @@ describe("the note on a short order", () => {
     ["was sent", "SENT"],
   ] as const)("goes once a request %s", async (_, status) => {
     serveDrafts({ detail: short(), drafts: [request({ status })] });
-    renderMessages();
+    const { queries } = renderMessages();
     await screen.findByRole("article");
+    await settled(queries);
     expect(screen.queryByText(NOTE)).toBeNull();
   });
+
+  it.each([
+    ["is open", "DRAFT"],
+    ["was sent", "SENT"],
+  ] as const)(
+    "is back when the request that %s has quantities that are not today's",
+    async (_, status) => {
+      serveDrafts({
+        detail: short(),
+        drafts: [request({ status, quantitiesNow: [NOW] })],
+      });
+      renderMessages();
+      expect(await screen.findByText(NOTE)).toBeVisible();
+    },
+  );
 
   it("is back when the only request was discarded", async () => {
     serveDrafts({
@@ -297,12 +362,23 @@ describe("the note on a short order", () => {
   });
 
   it("stands back while the person's own task offers the same at the top of the page", async () => {
-    serveDrafts({ detail: short(), tasks: [requestTask()] });
-    renderMessages();
+    serveDrafts({ detail: shortSample(), tasks: [requestTask()] });
+    const { queries } = renderMessages();
+    await screen.findByText(/This is a sample order/);
     await screen.findByText(/No message has been written/);
-    await waitFor(() => {
-      expect(screen.queryByText(NOTE)).toBeNull();
-    });
+    await settled(queries);
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+
+  it("waits until it is known whether the person has that task", async () => {
+    serveDrafts({ detail: shortSample() });
+    const release = holdBack("*/api/v1/workflows/tasks");
+    renderMessages();
+    await screen.findByText(/This is a sample order/);
+    await screen.findByText(/No message has been written/);
+    expect(screen.queryByText(NOTE)).toBeNull();
+    release();
+    expect(await screen.findByText(NOTE)).toBeVisible();
   });
 });
 
@@ -353,7 +429,7 @@ describe("sending the request while it is the person's task", () => {
       {
         message: "Message sent to the test inbox",
         description:
-          "Your task is done too. The order stays on hold until the customer sends a revised PO.",
+          "Your task is done too. The order stays on hold until a revised PO comes or the order is cancelled.",
         // A message that has left cannot be taken back, so neither can its task.
         undo: false,
       },
@@ -381,6 +457,34 @@ describe("sending the request while it is the person's task", () => {
     await waitFor(() => {
       expect(toasts()).toHaveLength(1);
     });
+  });
+
+  it("waits for the messages alone, and not for the rest of the page", async () => {
+    const { card, confirm } = await sending({
+      drafts: [request()],
+      tasks: [requestTask()],
+    });
+    const release = holdBack("*/api/v1/orders/:orderNo");
+    await confirm();
+    expect(await within(card).findByText(/Sent by Sara Tan/)).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(toasts()).toHaveLength(1);
+    release();
+  });
+
+  it("finds the task behind fifty others", async () => {
+    const others = Array.from({ length: 50 }, (_, at) =>
+      requestTask({ id: `other-${String(at)}`, orderNo: "SO-20261109-0099" }),
+    );
+    const { dialog } = await sending({
+      drafts: [request()],
+      tasks: [...others, requestTask()],
+    });
+    expect(dialog).toHaveAccessibleDescription(
+      `${LINE} Sending it also finishes your task.`,
+    );
   });
 
   it("counts as sent although the task could not be finished, and says how to finish it", async () => {
@@ -449,5 +553,86 @@ describe("sending the request while it is the person's task", () => {
     });
     renderMessages();
     expect(await screen.findByText(HINT)).toBeVisible();
+  });
+
+  it("does not take a request with other quantities than today's for the one that was asked for", async () => {
+    serveDrafts({
+      drafts: [request({ status: "SENT", quantitiesNow: [NOW] })],
+      tasks: [requestTask()],
+    });
+    const { queries } = renderMessages();
+    await screen.findByRole("article");
+    await settled(queries);
+    expect(screen.queryByText(HINT)).toBeNull();
+  });
+
+  it("says how to finish the task where nothing can be sent", async () => {
+    serveDrafts({ sendingEnabled: false, tasks: [requestTask()] });
+    renderMessages();
+    expect(
+      await screen.findByText(
+        "Sending is switched off here. Ask in another way, then press Mark as asked at the top of this page.",
+      ),
+    ).toBeVisible();
+  });
+});
+
+describe("a request whose quantities are not today's", () => {
+  const CHANGED =
+    "The quantities in this request are not today's. Today they are:";
+  const COVERED =
+    "Our stock covers the whole order today, so the customer may not need to revise the PO.";
+
+  it("says so on its card, and once more before it is sent", async () => {
+    serveDrafts({ drafts: [request({ quantitiesNow: [NOW] })] });
+    const user = userEvent.setup();
+    renderMessages();
+    const card = await screen.findByRole("article");
+    expect(within(card).getByText(CHANGED)).toBeVisible();
+    expect(within(card).getByRole("listitem")).toHaveTextContent(NOW);
+    expect(await axeViolations(document.body)).toEqual([]);
+    await user.click(within(card).getByRole("button", { name: "Send" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Send this message?",
+    });
+    // Read out with the question, and not only seen.
+    expect(dialog).toHaveAccessibleDescription(
+      `This exact text goes to the Mailpit test inbox. No customer receives it. ${CHANGED} ${NOW}`,
+    );
+    expect(within(dialog).getByRole("button", { name: "Send" })).toBeEnabled();
+    expect(await axeViolations(document.body)).toEqual([]);
+  });
+
+  it("keeps today's in sight while the person changes the text", async () => {
+    serveDrafts({ drafts: [request({ quantitiesNow: [NOW] })] });
+    const user = userEvent.setup();
+    renderMessages();
+    const card = await screen.findByRole("article");
+    await user.click(within(card).getByRole("button", { name: "Edit" }));
+    await within(card).findByLabelText("Message");
+    expect(within(card).getByText(CHANGED)).toBeVisible();
+    expect(within(card).getByRole("listitem")).toHaveTextContent(NOW);
+  });
+
+  it("says when our stock covers the order by now", async () => {
+    serveDrafts({ drafts: [request({ quantitiesNow: [] })] });
+    renderMessages();
+    const card = await screen.findByRole("article");
+    expect(within(card).getByText(COVERED)).toBeVisible();
+    expect(within(card).queryByText(CHANGED)).toBeNull();
+    expect(within(card).queryByRole("listitem")).toBeNull();
+  });
+
+  it("says nothing of a request with today's quantities, or of one that has left", async () => {
+    serveDrafts({
+      drafts: [
+        request({ id: "r-now" }),
+        request({ id: "r-sent", status: "SENT", quantitiesNow: [NOW] }),
+      ],
+    });
+    renderMessages();
+    expect(await screen.findAllByRole("article")).toHaveLength(2);
+    expect(screen.queryByText(CHANGED)).toBeNull();
+    expect(screen.queryByText(COVERED)).toBeNull();
   });
 });
