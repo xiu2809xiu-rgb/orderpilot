@@ -50,6 +50,15 @@ const ring = () => document.querySelector<HTMLElement>(".cf-ring");
 const digits = () =>
   [...document.querySelectorAll(".cf-cell")].map((c) => c.textContent);
 
+/** Six cells of 30 px with 10 px between them, from 100 px on. jsdom lays nothing out. */
+function layOutTheCells() {
+  document.querySelectorAll(".cf-cell").forEach((cell, i) => {
+    vi.spyOn(cell, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(100 + i * 40, 0, 30, 56),
+    );
+  });
+}
+
 function reducedMotion(reduce: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: reduce && query.includes("reduce"),
@@ -198,28 +207,84 @@ describe("typing", () => {
     expect(ring()?.style.getPropertyValue("--cf-i")).toBe("5");
   });
 
-  it("picks the cell under the pointer, never past the first empty one", () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 0, 240, 56),
-    );
+  it("picks the cell a person presses, never past the first empty one", () => {
     render(<Harness initial="123" />);
-    fireEvent.click(input(), { clientX: 70 });
+    layOutTheCells();
+    fireEvent.click(input(), { clientX: 155 });
     expect(ring()?.style.getPropertyValue("--cf-i")).toBe("1");
-    fireEvent.click(input(), { clientX: 230 });
+    expect([input().selectionStart, input().selectionEnd]).toEqual([1, 2]);
+    fireEvent.click(input(), { clientX: 315 });
     expect(ring()?.style.getPropertyValue("--cf-i")).toBe("3");
+    // An empty cell has nothing to select: the caret goes in alone.
+    expect([input().selectionStart, input().selectionEnd]).toEqual([3, 3]);
   });
 
   it("selects the digit in the chosen cell, so a digit typed next replaces it", async () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 0, 240, 56),
-    );
     const onChange = vi.fn();
     render(<Harness initial="123456" onChange={onChange} />);
+    layOutTheCells();
     input().focus();
-    fireEvent.click(input(), { clientX: 70 });
+    fireEvent.click(input(), { clientX: 155 });
     expect([input().selectionStart, input().selectionEnd]).toEqual([1, 2]);
     await userEvent.setup().keyboard("9");
     expect(onChange).toHaveBeenLastCalledWith("193456");
+  });
+
+  it("chooses at the press of a mouse, before the button comes up again", async () => {
+    render(<Harness initial="123456" />);
+    layOutTheCells();
+    const user = userEvent.setup();
+    await user.pointer({
+      keys: "[MouseLeft>]",
+      target: input(),
+      coords: { clientX: 235 },
+    });
+    expect(input()).toHaveFocus();
+    expect([input().selectionStart, input().selectionEnd]).toEqual([3, 4]);
+    expect(ring()?.style.getPropertyValue("--cf-i")).toBe("3");
+    await user.pointer({
+      keys: "[/MouseLeft]",
+      target: input(),
+      coords: { clientX: 235 },
+    });
+    expect([input().selectionStart, input().selectionEnd]).toEqual([3, 4]);
+  });
+
+  it("leaves the mouse's other buttons to the browser", () => {
+    render(<Harness initial="123456" />);
+    layOutTheCells();
+    fireEvent.pointerDown(input(), { pointerType: "mouse" });
+    // fireEvent answers false when a handler has prevented the default.
+    expect(fireEvent.mouseDown(input(), { button: 2, clientX: 235 })).toBe(
+      true,
+    );
+    expect(fireEvent.mouseDown(input(), { button: 0, clientX: 235 })).toBe(
+      false,
+    );
+  });
+
+  it("leaves a finger's press to the browser, and chooses at the click", async () => {
+    render(<Harness initial="123456" />);
+    layOutTheCells();
+    const pressed = vi.fn((event: MouseEvent) => event.defaultPrevented);
+    document.addEventListener("mousedown", pressed, { once: true });
+    await userEvent.setup().pointer({
+      keys: "[TouchA]",
+      target: input(),
+      coords: { clientX: 235 },
+    });
+    expect(pressed).toHaveReturnedWith(false);
+    expect([input().selectionStart, input().selectionEnd]).toEqual([3, 4]);
+    expect(ring()?.style.getPropertyValue("--cf-i")).toBe("3");
+  });
+
+  it("chooses nothing while a code is checked", () => {
+    render(<Harness initial="123456" state="verifying" />);
+    layOutTheCells();
+    const before = ring()?.style.getPropertyValue("--cf-i");
+    fireEvent.click(input(), { clientX: 155 });
+    expect(ring()?.style.getPropertyValue("--cf-i")).toBe(before);
+    expect(before).toBe("5");
   });
 });
 

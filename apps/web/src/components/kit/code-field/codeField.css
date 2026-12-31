@@ -15,7 +15,11 @@
   --cf-ink: var(--foreground);
   --cf-ease: var(--ease-out);
   --cf-shake: 240ms;
-  --cf-spin: 750ms;
+  /* One turn a second, as every other spinner of the app. */
+  --cf-spin: 1000ms;
+  /* The pill's word waits this long, so that it is there when the fold ends:
+     --motion-base less --motion-fast. */
+  --cf-word-wait: 60ms;
 
   display: block;
   inline-size: 100%;
@@ -52,7 +56,6 @@
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--cf-gap);
   block-size: 100%;
-  transform-origin: center;
   transition:
     opacity var(--motion-base) var(--cf-ease),
     visibility 0s linear 0s;
@@ -75,9 +78,6 @@
 
 .cf-digit {
   display: block;
-  transition:
-    transform var(--motion-fast) var(--cf-ease),
-    opacity var(--motion-fast) var(--cf-ease);
 }
 
 .cf[data-state="input"]:not([data-disabled]) .cf-shell:hover .cf-cell {
@@ -202,16 +202,11 @@
     visibility 0s linear var(--motion-base);
 }
 
-.cf[data-state="verifying"] .cf-digit {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-
 .cf[data-state="verifying"] .cf-verifying {
   opacity: 1;
   visibility: visible;
   transition:
-    opacity var(--motion-fast) var(--cf-ease) 80ms,
+    opacity var(--motion-fast) var(--cf-ease) var(--cf-word-wait),
     visibility 0s linear 0s;
 }
 
@@ -241,7 +236,7 @@
   opacity: 1;
   visibility: visible;
   transition:
-    opacity var(--motion-fast) var(--cf-ease) 80ms,
+    opacity var(--motion-fast) var(--cf-ease) var(--cf-word-wait),
     visibility 0s linear 0s;
 }
 
@@ -261,7 +256,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* On mount: the shell unfolds from the pill width, the cells fade in. */
+  /* On mount: the shell unfolds from the pill width, and the cells, which are as
+     wide as the shell lets them be, fade in and widen with it. */
   .cf[data-intro][data-state="input"] .cf-shell {
     animation: cf-unfold var(--motion-slow) var(--cf-ease) backwards;
   }
@@ -287,7 +283,7 @@
   }
 
   .cf[data-state="success"] .cf-success svg {
-    animation: cf-pop var(--motion-slow) var(--cf-ease) backwards;
+    animation: cf-tick var(--motion-slow) var(--cf-ease) backwards;
   }
 }
 
@@ -300,36 +296,29 @@
 @keyframes cf-cells-in {
   from {
     opacity: 0;
-    transform: scaleX(0.76);
   }
 }
 
+/* A quarter of the digit's own height. */
 @keyframes cf-rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(25%);
   }
 }
 
+/* Three swings, each smaller than the one before, and back to rest. */
 @keyframes cf-shake {
-  20% {
-    transform: translateX(-8px);
+  25% {
+    transform: translateX(6px);
   }
 
-  40% {
-    transform: translateX(8px);
+  50% {
+    transform: translateX(-4px);
   }
 
-  60% {
-    transform: translateX(-5px);
-  }
-
-  80% {
-    transform: translateX(3px);
-  }
-
-  100% {
-    transform: translateX(0);
+  75% {
+    transform: translateX(2px);
   }
 }
 
@@ -345,9 +334,13 @@
   }
 }
 
-@keyframes cf-pop {
+/* The tick is written from left to right. */
+@keyframes cf-tick {
   from {
-    opacity: 0;
-    transform: scale(0.9);
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
   }
 }
