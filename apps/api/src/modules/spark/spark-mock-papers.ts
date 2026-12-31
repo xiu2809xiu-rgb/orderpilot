@@ -74,12 +74,23 @@ const JUST_NOW = setOf("today yesterday morning");
 
 /** "Has PO 4500123 been confirmed?" asks how it stands with one paper. */
 const HOW_IT_STANDS =
-  /^\s*(?:is|was|has|have|did)\b.*\b(?:confirmed|checked|reviewed|read)\b/i;
-/** What stands on a paper, and not which paper it is. */
+  /^\s*(?:is|was|has|have|did)\b.*\b(?:confirmed|checked|reviewed|read|ready)\b/i;
+/** What stands on a paper or how it is with it, and not which paper it is. */
 const WHAT_IT_SAYS =
-  /\bwhat(?:['\u2019]?s| is| are| was)\s+(?:written\s+)?(?:in|on|inside)\b|\bwhat\b.*\b(?:say|says|contain|contains)\b|\bread\s+(?:me\s+)?(?:the|my|our|page)\b|\bsummar(?:y|i[sz]e)\b|\btell me (?:about|what)\b|\b(?:total|amount|quantity|quantities|currency|terms|lines?)\b.*\b(?:on|in|of)\b/i;
+  /\bwhat(?:['\u2019]?s| is| are| was)\s+(?:written\s+)?(?:in|on|inside)\b|\bwhat\b.*\b(?:say|says|contain|contains)\b|\bread\s+(?:me\s+)?(?:the|my|our|page)\b|\b(?:summar(?:y|i[sz]e)|explain|describe)\b|\btell me (?:about|what)\b|\bwhat (?:type|kind)\b|\bhow much\b|\b(?:find|found|read|missing)\s+(?:in|on|from)\b/i;
+const A_FIELD =
+  /\b(?:total|amount|price|quantity|quantities|currency|terms|lines?|items|fields?|pages?|date|customer|vendor|supplier|company|type|kind|state|status|(?:po|pi|order|invoice|document|part) numbers?)\b/i;
+/** "The total on it" is one, and "the papers of a company" is none. */
+const asksWhatItSays = (text: string): boolean => {
+  const field = text.search(A_FIELD);
+  return (
+    WHAT_IT_SAYS.test(text) ||
+    (field !== -1 && /\b(?:on|in|of)\b/i.test(text.slice(field)))
+  );
+};
 
 const LATEST = setOf("latest last newest recent");
+const OWN = setOf("my our");
 const JUST_UPLOADED = /\b(?:i|we)\s+(?:have\s+|just\s+)*uploaded\b/i;
 const OPENS =
   /^\s*(?:(?:please|can you|could you|would you)\s+)*(?:open|go to|take me to)\b/i;
@@ -90,9 +101,11 @@ const POLITE = setOf(
 const ASKS_FOR = setOf(
   "find show search look list get got give fetch locate see any which what whats where wheres have has is are was were need want pull bring display check tell open read did do does go take send",
 );
+/** They ask about one paper, and for none. */
+const ASKS_ABOUT = setOf("who when how summarise summarize explain describe");
 const WANTS = setOf("need want like looking find search see");
 const BEFORE_A_KIND = setOf(
-  "a an the my our all any some every each both this that these those latest last newest recent confirmed unconfirmed new customer vendor supplier today yesterday",
+  "a an the my our own all any some every each both this that these those latest last newest most recent uploaded confirmed unconfirmed new customer vendor supplier today yesterday",
 );
 
 /** Whether a sentence asks for papers, or only speaks of them: "The customer sent the invoice twice." */
@@ -131,18 +144,50 @@ function pageIn({ words, used }: Sentence): number | undefined {
   return Number(words[at + 1]?.low);
 }
 
-/** "my latest upload", "the last invoice from Halvorn": one paper, and the newest of them. */
-const meansTheNewest = (
+/** Whether one paper is named, with one of these words before it. */
+const oneAfter = (
   { words, used }: Sentence,
   kinds: readonly KindAt[],
+  before: ReadonlySet<string>,
 ): boolean =>
   kinds.some(
     ({ at, many }) =>
       !many &&
       [at - 1, at - 2, at - 3].some(
-        (place) => !used.has(place) && LATEST.has(words[place]?.low ?? ""),
+        (place) => !used.has(place) && before.has(words[place]?.low ?? ""),
       ),
   );
+
+/** "my latest upload", "the last invoice from Halvorn": one paper, and the newest of them. */
+const meansTheNewest = (
+  sentence: Sentence,
+  kinds: readonly KindAt[],
+): boolean => oneAfter(sentence, kinds, LATEST);
+
+const TO_CHECK = /\bcheck(?:ed|ing|s)?\b/i;
+
+/**
+ * "What is the total on my last invoice?": what is asked of one paper that is
+ * the person's own or the newest, whatever it is. "My upload limit" is none,
+ * and "I uploaded the invoice, but ..." asks for something else.
+ */
+function asksOfOne(
+  sentence: Sentence,
+  kinds: readonly KindAt[],
+  text: string,
+): boolean {
+  const { words } = sentence;
+  const first = words.find(({ low }) => !POLITE.has(low))?.low ?? "";
+  const starts = new Set(kinds.map(({ at }) => at));
+  return (
+    (ASKS_ABOUT.has(first) || asksForThem(sentence, starts)) &&
+    (asksWhatItSays(text) || A_FIELD.test(text) || TO_CHECK.test(text)) &&
+    (meansTheNewest(sentence, kinds) ||
+      oneAfter(sentence, kinds, OWN) ||
+      JUST_UPLOADED.test(text)) &&
+    kinds.every(({ next }) => isKnown(words[next]?.low ?? "the"))
+  );
+}
 
 /** The most that the search takes, and no question names a paper with more. */
 const SEARCH_MAX = 100;
@@ -186,7 +231,7 @@ const saysNoMore = (
       used.has(at) ||
       isKnown(low) ||
       /^\d{1,2}$/.test(low) ||
-      (stands && /^(?:confirmed|checked|reviewed)$/.test(low)) ||
+      (stands && /^(?:confirmed|checked|reviewed|ready)$/.test(low)) ||
       (time === "upload-day" && JUST_NOW.has(low)),
   );
 
@@ -212,8 +257,8 @@ function asksByNumber(
 
 /**
  * Whether a sentence that gives no number asks for papers. With nothing that
- * narrows them either, they have to be the person's own or several, and nothing
- * more may be said of them.
+ * narrows them either, they have to be the person's own, the newest or several,
+ * and nothing more may be said of them.
  */
 function asksWithoutNumber(
   sentence: Sentence,
@@ -229,12 +274,26 @@ function asksWithoutNumber(
   // "Which of my uploads has this part number on it?" does not say which number.
   if (words.some(({ low }) => /^(?:numbers?|parts?)$/.test(low))) return false;
   // "PO already confirmed" says how one stands, and asks for none.
-  const own = words.some(({ low }) => /^(?:i|we|my|our|mine)$/.test(low));
-  if (!own && !kinds.some(({ many }) => many)) return false;
+  const which =
+    words.some(({ low }) => /^(?:i|we|my|our|mine)$/.test(low)) ||
+    meansTheNewest(sentence, kinds) ||
+    kinds.some(({ many }) => many);
+  if (!which) return false;
   if (narrowed) return true;
   // One word, "invoices", is left to the guide.
   if (starts.has(0) && time === "none") return false;
   return saysNoMore(sentence, understood);
+}
+
+/**
+ * The state that narrows the papers. "What needs checking on my last upload?"
+ * asks it of that one paper, and does not choose the paper by it.
+ */
+function stateIn(text: string, ofOne: boolean): DocumentState | undefined {
+  const state = STATES.find(([pattern]) => pattern.test(text))?.[1];
+  const ofIt =
+    ofOne && state === "needs_review" && !/\bun\p{L}+ed\b/iu.test(text);
+  return ofIt ? undefined : state;
 }
 
 function papersIn(text: string, today: string | null): PapersAsked | null {
@@ -247,14 +306,14 @@ function papersIn(text: string, today: string | null): PapersAsked | null {
   const kinds = kindsIn(sentence);
   const name = nameIn(sentence, kinds);
   const stands = HOW_IT_STANDS.test(text) && !kinds.some(({ many }) => many);
-  const state = stands
-    ? undefined
-    : STATES.find(([pattern]) => pattern.test(text))?.[1];
+  const ofOne = asksOfOne(sentence, kinds, text);
+  const state = stands ? undefined : stateIn(text, ofOne);
   const narrowed = state !== undefined || days !== null;
   const understood = { name, narrowed, stands, time };
   const asks =
     numbers.texts.length === 0
-      ? kinds.length > 0 && asksWithoutNumber(sentence, kinds, understood)
+      ? kinds.length > 0 &&
+        (ofOne || asksWithoutNumber(sentence, kinds, understood))
       : kinds.length > 0 || asksByNumber(sentence, text, numbers, understood);
   if (!asks) return null;
 
@@ -271,7 +330,7 @@ function papersIn(text: string, today: string | null): PapersAsked | null {
       search === "" &&
       !narrowed &&
       kinds.some(({ many }) => !many));
-  const reads = stands || page !== undefined || WHAT_IT_SAYS.test(text);
+  const reads = stands || page !== undefined || asksWhatItSays(text);
   return {
     filters: {
       ...(search === "" ? {} : { search }),

@@ -522,7 +522,11 @@ describe("a model that is not to be believed", () => {
   });
 
   it.each([
-    ["a filter that does not exist", { customer: "Quillon" }, "customer"],
+    [
+      "a filter that does not exist",
+      { customer: "Quillon" },
+      "has a field that is not allowed",
+    ],
     ["a kind that does not exist", { type: "PL" }, "type"],
     [
       "a day that is none",
@@ -536,7 +540,7 @@ describe("a model that is not to be believed", () => {
     ],
   ])(
     "is told of %s, and can put it right; if it does not, the answer fails",
-    async (_, wrong, field) => {
+    async (_, wrong, told) => {
       const mended = await askWith([wrong, { search: "Barrow" }]);
       expect(mended.steps).toEqual([
         { tool: "find_documents", status: "refused" },
@@ -546,7 +550,7 @@ describe("a model that is not to be believed", () => {
       expect(namesUnder(mended)).toEqual(["barrow.pdf"]);
       const [refusal] = toolResultsIn(provider.requests);
       expect(refusal?.isError).toBe(true);
-      expect(refusal?.output).toContain(field);
+      expect(refusal?.output).toContain(told);
 
       const failed = await askWith([wrong], "I found nothing of Quillon.");
       expect(failed.status).toBe("FAILED");

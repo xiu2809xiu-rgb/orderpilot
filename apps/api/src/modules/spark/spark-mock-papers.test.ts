@@ -407,6 +407,104 @@ describe("what becomes of what is found", () => {
   });
 });
 
+describe("a question about one paper", () => {
+  it.each<[string, Filters]>([
+    ["What is the total on my latest upload?", {}],
+    ["Summarise my latest upload", {}],
+    ["Does my last upload have a PO number?", {}],
+    ["How many pages has the file I uploaded?", {}],
+    ["What did the AI find in the last document?", {}],
+    ["I'd like to see the newest upload", {}],
+    ["the latest packing list", { type: "PACKING_LIST" }],
+    ["What does the last PO say about delivery?", { type: "CUSTOMER_PO" }],
+    // What stands on it is no kind of its own.
+    ["What is the PO number on my last invoice?", { type: "SALES_INVOICE" }],
+    // What is asked of it does not choose it.
+    ["What needs checking on my last upload?", {}],
+    [
+      "What is in my last confirmed invoice?",
+      { type: "SALES_INVOICE", state: "confirmed" },
+    ],
+    [
+      "What is in my last unconfirmed invoice?",
+      { type: "SALES_INVOICE", state: "needs_review" },
+    ],
+  ])("reads the newest: %s", (question, filters) => {
+    expect(asked(question)).toMatchObject({ filters, then: "read-newest" });
+    expect(filtersOf(question)).toEqual(filters);
+  });
+
+  it.each<[string, Filters]>([
+    ["What type is my upload?", {}],
+    ["What is the status of my invoice?", { type: "SALES_INVOICE" }],
+    ["What is the PO number of PK-5512?", { search: "PK-5512" }],
+  ])("reads it if there is only one: %s", (question, filters) => {
+    expect(asked(question)).toMatchObject({ then: "read-only-one" });
+    expect(filtersOf(question)).toEqual(filters);
+  });
+
+  it("is offered when it is to be opened, without a word of whose it is", () => {
+    expect(asked("Open the last packing list")).toMatchObject({
+      filters: { type: "PACKING_LIST" },
+      then: "offer-newest",
+    });
+    expect(asked("Open the latest upload")).toMatchObject({
+      filters: {},
+      then: "offer-newest",
+    });
+  });
+
+  // Spark read the newest upload for all of these before it could search.
+  it("is understood in every way that it was before", () => {
+    const one = [
+      "my upload",
+      "the latest upload",
+      "my last document",
+      "my most recent file",
+      "the document I just uploaded",
+      "the last uploaded file",
+    ];
+    const ways = [
+      "What is in it?",
+      "What does it say?",
+      "Show me it",
+      "Read it",
+      "Tell me about it",
+      "Explain it",
+      "Has it been read?",
+      "What is the total on it?",
+      "What fields are in it?",
+      "Who is the customer on it?",
+      "I want to know what is in it",
+      "Could you summarise it?",
+      "it",
+    ];
+    for (const paper of one) {
+      for (const way of ways) {
+        const question = way.replace(/\bit\b/, paper);
+        expect(filtersOf(question), question).toEqual({});
+      }
+    }
+  });
+
+  it("is left to the guide when it asks how the app treats it", () => {
+    for (const question of [
+      "Who can see my upload?",
+      "What happens to my upload?",
+      "What does the AI do with my document?",
+      "What is my upload limit?",
+      "What type of document should I upload?",
+      "Explain my upload page",
+      "Explain the packing list",
+      "What is the invoice number?",
+      "I uploaded the invoice, but it read none of the fields",
+      "I have sent our purchase order to the supplier",
+    ]) {
+      expect(asked(question), question).toBeNull();
+    }
+  });
+});
+
 describe("a question that asks for no paper", () => {
   it("is about the app, or a task that the guide has", () => {
     for (const question of [

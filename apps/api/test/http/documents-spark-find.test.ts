@@ -154,6 +154,20 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
     },
   );
 
+  // The labels of nearly every paper hold a "PO".
+  it.each(["PO 9999999", "PO-9999999", "PO 98", "P.O. 999"])(
+    "does not take papers for close to %s that share no more than the PO with it",
+    async (search) => {
+      expect(await gateFinds(me, { search })).toMatchObject({
+        kind: "nothing",
+      });
+      expect((await pageLists(me, { search })).meta).toMatchObject({
+        total: 0,
+        close: false,
+      });
+    },
+  );
+
   it("names the parts that a mistyped one was found by", async () => {
     const found = await gateFinds(me, { search: "HX-MK-705B" });
     expect(found.kind === "found" && found.papers).toHaveLength(3);

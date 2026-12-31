@@ -13,6 +13,8 @@ import { partsByDocument, type FoundParts } from "./domain/found-parts.js";
  */
 const CLOSE_LABEL = 0.6;
 const CLOSE_NUMBER = 0.38;
+/** What a PO number has to share with a label without its "PO". One wrong digit of four leaves 0.25, and no more than the first digit alike about 0.1. */
+const ALIKE_WITHOUT_PO = 0.2;
 
 /** What was typed is a number when it holds a digit, as PO, part and order numbers do. */
 const DIGIT = /\d/;
@@ -76,6 +78,12 @@ export class DocumentCloseRepository {
   }
 }
 
+const wordsWithDigits = (text: string): string =>
+  text
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => DIGIT.test(word))
+    .join(" ");
+
 /**
  * Every way in which a filing can come close to one term, a SELECT each, so
  * that each can use an index of its own. Each says how close, where 1 is just
@@ -102,10 +110,15 @@ function measuresOf(
     Prisma.sql`f."poKey"`,
     Prisma.sql`f."documentNoKey"`,
   ];
+  // Most labels hold a "PO". By that word alone "PO 9999999" would come close to them all.
+  const alike =
+    poNumber === null || !DIGIT.test(text)
+      ? Prisma.empty
+      : Prisma.sql`AND strict_word_similarity(${wordsWithDigits(text)}, f."searchText") >= ${ALIKE_WITHOUT_PO}::float8`;
   const measures = [
     filings(
       Prisma.sql`word_similarity(${text}, f."searchText") / ${CLOSE_LABEL}::float8`,
-      Prisma.sql`AND f."searchText" %> ${text}`,
+      Prisma.sql`AND f."searchText" %> ${text} ${alike}`,
     ),
   ];
   // "4500723" for "PO-4500123": people leave the "PO" out, and the key of the
@@ -116,6 +129,7 @@ function measuresOf(
     measures.push(
       filings(
         Prisma.sql`strict_word_similarity(${text}, f."searchText") / ${CLOSE_NUMBER}::float8`,
+        alike,
       ),
     );
   }
