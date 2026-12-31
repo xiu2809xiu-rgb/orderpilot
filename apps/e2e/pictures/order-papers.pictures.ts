@@ -4,8 +4,9 @@ import { test } from "../src/picture.js";
 // What an order says of its papers (#810): the Documents and Checks tabs of an
 // order whose packing list differs (SO-0041), of one whose checks wait for an
 // invoice and a late bill of lading (SO-0024), and of one with every paper in
-// (SO-0007). Each tab whole, and once as the window opens on it. Then the row of
-// tabs of an order whose checks only wait.
+// (SO-0007). Each tab whole, and once as the window opens on it. Then the head of
+// the page: why SO-0041 is held, and why nobody can confirm the fields of
+// SO-0102. Last the row of tabs of an order whose checks only wait.
 
 const ORDERS = ["SO-0024", "SO-0041", "SO-0007"] as const;
 
@@ -46,6 +47,18 @@ for (const { size, use } of SIZES) {
           await picture(`${name}-${size}`, panel);
         });
       }
+    }
+
+    for (const orderNo of ["SO-0041", "SO-0102"]) {
+      test(`the head of ${orderNo}`, async ({ page, picture }) => {
+        await signInAs(page, "SUPPORT");
+        await page.goto(`/orders/${orderNo}`);
+        await expect(
+          page.getByRole("tablist", { name: "Order details" }),
+        ).toBeVisible();
+        await untilQuiet(page);
+        await picture(`papers-${orderNo.toLowerCase()}-head-${size}`);
+      });
     }
 
     test("the counts of an order whose checks only wait", async ({
