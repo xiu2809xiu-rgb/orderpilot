@@ -67,7 +67,7 @@ function twoStepApi(verifies: Verify[]) {
           }),
         );
       }
-      const session: Session = { ...sessionFor("MANAGEMENT"), demo: false };
+      const session: Session = { ...sessionFor("APPROVER"), demo: false };
       return Promise.resolve(
         new Response(
           JSON.stringify({
@@ -372,7 +372,7 @@ describe("the second step of the sign-in form", () => {
     vi.stubGlobal("fetch", twoStepApi([{ ok: true }]).fetch);
     useSessionStore.setState({
       status: "expired",
-      session: sessionFor("MANAGEMENT"),
+      session: sessionFor("APPROVER"),
     });
     const user = userEvent.setup();
     render(

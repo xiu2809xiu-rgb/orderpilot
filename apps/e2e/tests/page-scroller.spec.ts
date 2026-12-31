@@ -59,7 +59,7 @@ test.describe("The page's scroller is reachable by keyboard", () => {
     page,
   }) => {
     await page.setViewportSize(PHONE);
-    await signInAs(page, "MANAGEMENT");
+    await signInAs(page, "APPROVER");
     const { release } = await holdBack(page, "**/api/v1/insights/kpis*");
     try {
       await page.goto("/insights");

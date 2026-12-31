@@ -631,7 +631,7 @@ describe("masking", () => {
   it("shows bank details to Finance alone", async () => {
     const finance = await service.vendor(vendorNo, "FINANCE");
     expect(finance.bankAccounts[0]?.iban.value).toBe(account?.iban);
-    for (const role of ["SUPPORT", "WAREHOUSE", "MANAGEMENT"] as const) {
+    for (const role of ["SUPPORT", "WAREHOUSE", "APPROVER"] as const) {
       const other = await service.vendor(vendorNo, role);
       const bank = other.bankAccounts[0];
       expect(bank?.iban).toMatchObject({
@@ -645,15 +645,10 @@ describe("masking", () => {
     }
   });
 
-  it("shows item cost to Finance, the approver, Management and the Product Manager", async () => {
+  it("shows item cost to Finance, the approver and the Product Manager", async () => {
     const no = dataset.items[0]?.no ?? "";
-    // The approver joined at ADR 0058 step 4, taking what Management sees.
-    for (const role of [
-      "FINANCE",
-      "APPROVER",
-      "MANAGEMENT",
-      "PRODUCT_MANAGER",
-    ] as const) {
+    // The approver joined at ADR 0058 step 4.
+    for (const role of ["FINANCE", "APPROVER", "PRODUCT_MANAGER"] as const) {
       expect((await service.item(no, role)).unitCost.masked).toBe(false);
     }
     for (const role of ["SUPPORT", "WAREHOUSE"] as const) {
@@ -673,8 +668,6 @@ describe("masking", () => {
       "PRODUCT_MANAGER",
       "APPROVER",
       "FINANCE",
-      "MANAGEMENT",
-      "AUDITOR",
     ] as const) {
       expect((await service.item(no, role)).unitPrice.masked).toBe(false);
     }
@@ -699,7 +692,7 @@ describe("masking", () => {
         });
       }
     }
-    for (const role of ["SUPPORT", "FINANCE", "MANAGEMENT"] as const) {
+    for (const role of ["SUPPORT", "FINANCE", "APPROVER"] as const) {
       const customer = await service.customer(customerNo, role);
       expect(customer.creditLimitLcy.value).toBe(
         dataset.customers[0]?.creditLimitLcy,

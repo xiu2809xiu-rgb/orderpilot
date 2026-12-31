@@ -213,13 +213,13 @@ describe("PO versions over HTTP", () => {
         expect(res.status).toBe(401);
     });
 
-    it("answers 403 to Warehouse, Auditor and System admin on both writes, audits each refusal and writes nothing", async () => {
+    it("answers 403 to Warehouse, Finance and System admin on both writes, audits each refusal and writes nothing", async () => {
       const mine = await submitted();
       const refused = ROLES.filter(
         (role) => role !== "SUPPORT" && role !== "PRODUCT_MANAGER",
       );
       expect(refused).toEqual(
-        expect.arrayContaining(["WAREHOUSE", "AUDITOR", "SYSTEM_ADMIN"]),
+        expect.arrayContaining(["WAREHOUSE", "FINANCE", "SYSTEM_ADMIN"]),
       );
       for (const role of refused) {
         const marked = await refusals();

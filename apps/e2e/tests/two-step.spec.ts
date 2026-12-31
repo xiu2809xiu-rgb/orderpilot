@@ -8,12 +8,12 @@ import { csrfToken, DEMO_PASSWORD, demoSignIn } from "../src/session.js";
 import { codeAt, nextStep, stepOf } from "../src/totp.js";
 
 // Two-step sign-in, from the Settings card to the sign-in page and back (ADR
-// 0068). It runs on the Management account, signed in by PASSWORD through the
+// 0068). It runs on the Finance account, signed in by PASSWORD through the
 // page, because the demo role buttons skip the second step by design. The
 // account is a base record, so CI has it.
 //
 // The rule that keeps CI honest: this spec never starts from, and never leaves
-// behind, a Management account with two-step on. It is never retried, writes
+// behind, a Finance account with two-step on. It is never retried, writes
 // what it would need to undo its own work to a git-ignored file as soon as
 // each piece arrives, and undoes it in `finally` and again in `beforeAll` of
 // the next run. It calls no administrator reset: that would end every session
@@ -21,10 +21,10 @@ import { codeAt, nextStep, stepOf } from "../src/totp.js";
 
 test.describe.configure({ mode: "serial", retries: 0 });
 
-const EMAIL = "management@example.test";
+const EMAIL = "finance@example.test";
 const STATE_FILE = path.join(SESSION_DIR, "two-step-state.json");
 const FIX_NOTE =
-  "Two-step is on for MANAGEMENT and this run holds no codes for it: reset the database, or reset it as the System admin (POST /api/v1/users/:id/two-step/reset).";
+  "Two-step is on for FINANCE and this run holds no codes for it: reset the database, or reset it as the System admin (POST /api/v1/users/:id/two-step/reset).";
 
 interface State {
   /** The setup key, once the dialog shows it. */
@@ -51,19 +51,17 @@ async function writeState(state: State): Promise<void> {
   await rename(partial, STATE_FILE);
 }
 
-/** Calls the API as a fresh demo session of Management, which has no password step. */
+/** Calls the API as a fresh demo session of Finance, which has no password step. */
 type Call = (
   route: string,
   method: "GET" | "POST",
   data?: unknown,
 ) => Promise<{ status: number; body: unknown }>;
 
-async function asDemoManagement<T>(
-  use: (call: Call) => Promise<T>,
-): Promise<T> {
+async function asDemoFinance<T>(use: (call: Call) => Promise<T>): Promise<T> {
   const api = await request.newContext({ baseURL: BASE_URL });
   try {
-    await demoSignIn(api, "MANAGEMENT");
+    await demoSignIn(api, "FINANCE");
     const token = csrfToken(await api.storageState());
     return await use(async (route, method, data) => {
       const res = await api.fetch(apiUrl(route), {
@@ -78,9 +76,9 @@ async function asDemoManagement<T>(
   }
 }
 
-/** Puts Management back to two-step off, from what the state file holds. */
+/** Puts Finance back to two-step off, from what the state file holds. */
 async function turnOffFromState(state: State): Promise<void> {
-  await asDemoManagement(async (call) => {
+  await asDemoFinance(async (call) => {
     const status = await call(twoStepRoutes.status.path, "GET");
     const data = (status.body as { data?: { state?: string } }).data;
     if (data?.state !== "on") return;
@@ -157,7 +155,7 @@ test("turns two-step on, signs in with the second step, and turns it off with a 
 }) => {
   let state: State = {};
   try {
-    await test.step("Management signs in with the password", async () => {
+    await test.step("Finance signs in with the password", async () => {
       await signInByPassword(page);
       await expect(page).toHaveURL((url) => url.pathname !== "/login");
     });
@@ -244,7 +242,7 @@ test("turns two-step on, signs in with the second step, and turns it off with a 
       await rm(STATE_FILE, { force: true });
     });
   } finally {
-    // Whatever failed above, Management leaves with two-step off, or this
+    // Whatever failed above, Finance leaves with two-step off, or this
     // fails loudly. Nothing here depends on the page.
     const left = await readState();
     if (left) {

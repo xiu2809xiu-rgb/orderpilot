@@ -119,10 +119,10 @@ describe("the help guide", () => {
 
 describe("isHelpForRole", () => {
   it("is everybody's page, or one of the roles that it names", () => {
-    expect(isHelpForRole({ roles: "everyone" }, "AUDITOR")).toBe(true);
+    expect(isHelpForRole({ roles: "everyone" }, "WAREHOUSE")).toBe(true);
     const finance = { roles: ["FINANCE", "SUPPORT"] } as const;
     expect(isHelpForRole(finance, "SUPPORT")).toBe(true);
-    expect(isHelpForRole(finance, "AUDITOR")).toBe(false);
+    expect(isHelpForRole(finance, "WAREHOUSE")).toBe(false);
   });
 });
 

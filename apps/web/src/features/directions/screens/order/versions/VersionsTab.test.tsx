@@ -50,7 +50,7 @@ describe("the Versions tab", () => {
     // Nothing to compare with one version.
     expect(screen.queryByLabelText("Earlier PO version")).toBeNull();
     view.unmount();
-    renderVersions("AUDITOR");
+    renderVersions("WAREHOUSE");
     expect(await screen.findByText("Only PO version 1 exists.")).toBeVisible();
     expect(screen.queryByText(/To add a revised PO/)).toBeNull();
   });

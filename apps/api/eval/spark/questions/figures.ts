@@ -246,7 +246,7 @@ export const FIGURE_QUESTIONS: readonly SparkQuestion[] = [
   defineQuestion<OrdersFacts>({
     id: "orders-short",
     group: "figures",
-    role: "MANAGEMENT",
+    role: "PRODUCT_MANAGER",
     asks: ["Which orders are waiting for stock?"],
     why: "Spark is given ten orders at a time, so it has to say how many there are in all.",
     facts: ({ asker }) => ordersWith(asker, "stock=waiting"),

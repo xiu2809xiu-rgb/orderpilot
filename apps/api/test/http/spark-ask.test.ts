@@ -701,26 +701,26 @@ describe("the cost limits", () => {
     });
 
     it("does not count a question that was refused: one that finds another still waiting gives its slot back", async () => {
-      const management = await demoSignIn(t, "MANAGEMENT");
-      const waiting = await start(t, management);
+      const manager = await demoSignIn(t, "PRODUCT_MANAGER");
+      const waiting = await start(t, manager);
       await db(t).sparkMessage.create({
         data: {
           conversationId: waiting,
           seq: 1,
           role: "USER",
           content: "Still waiting",
-          actorRole: "MANAGEMENT",
+          actorRole: "PRODUCT_MANAGER",
           traceId: "seed-pending-limit",
           createdAt: minutesAgo(1),
         },
       });
       for (let i = 0; i < 5; i += 1) {
-        expect((await ask(t, management, waiting, "Again?")).status).toBe(409);
+        expect((await ask(t, manager, waiting, "Again?")).status).toBe(409);
       }
-      const fresh = await start(t, management);
-      expect((await ask(t, management, fresh, "One")).status).toBe(201);
-      expect((await ask(t, management, fresh, "Two")).status).toBe(201);
-      expect((await ask(t, management, fresh, "Three")).status).toBe(429);
+      const fresh = await start(t, manager);
+      expect((await ask(t, manager, fresh, "One")).status).toBe(201);
+      expect((await ask(t, manager, fresh, "Two")).status).toBe(201);
+      expect((await ask(t, manager, fresh, "Three")).status).toBe(429);
     });
   });
 

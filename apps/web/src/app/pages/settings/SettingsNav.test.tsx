@@ -91,13 +91,13 @@ describe("the section list", () => {
       "Profile pictures",
     ]);
     admin.unmount();
-    renderSettings(<SettingsPage />, { role: "AUDITOR" });
+    renderSettings(<SettingsPage />, { role: "APPROVER" });
     await screen.findByRole("navigation", { name: "Settings sections" });
     expect(groups().Admin).toEqual(["Controls"]);
   });
 
   it("lists Controls only for a role that can open one of its pages, and System health only for the system admin", async () => {
-    const names = async (role: "FINANCE" | "AUDITOR" | "SYSTEM_ADMIN") => {
+    const names = async (role: "FINANCE" | "APPROVER" | "SYSTEM_ADMIN") => {
       const view = renderSettings(<SettingsPage />, { role });
       await screen.findByRole("navigation", { name: "Settings sections" });
       const found = links().map((link) => link.textContent);
@@ -106,11 +106,11 @@ describe("the section list", () => {
     };
     expect(await names("FINANCE")).not.toContain("Controls");
     expect(await names("FINANCE")).not.toContain("Profile pictures");
-    const auditor = await names("AUDITOR");
-    expect(auditor).toContain("Controls");
-    expect(auditor).not.toContain("System health");
+    const approver = await names("APPROVER");
+    expect(approver).toContain("Controls");
+    expect(approver).not.toContain("System health");
     // Reviewing pictures is user administration: only a holder of users.manage sees it.
-    expect(auditor).not.toContain("Profile pictures");
+    expect(approver).not.toContain("Profile pictures");
     const admin = await names("SYSTEM_ADMIN");
     expect(admin).toContain("Controls");
     expect(admin).toContain("System health");

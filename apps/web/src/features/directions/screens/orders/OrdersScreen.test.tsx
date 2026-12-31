@@ -12,7 +12,7 @@ import {
 import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
-import { sessionFor } from "@/test/fixtures";
+import { sessionFor, sessionWithout } from "@/test/fixtures";
 import OrdersScreen from "./OrdersScreen";
 import {
   loadNamespaces,
@@ -27,6 +27,9 @@ import {
 
 const open = (query = "") => renderAt(<OrdersScreen />, `/orders${query}`);
 
+const SUPPORT = sessionFor("SUPPORT");
+const WITHOUT_TASKS = sessionWithout("SUPPORT", "tasks.complete");
+
 /** The table's rows, once the orders have arrived. */
 async function bodyRows(): Promise<HTMLElement[]> {
   await screen.findAllByRole("link", { name: /^SO-\d+$/ });
@@ -38,10 +41,7 @@ async function bodyRows(): Promise<HTMLElement[]> {
 beforeAll(loadNamespaces);
 
 beforeEach(() => {
-  useSessionStore.setState({
-    status: "active",
-    session: sessionFor("SUPPORT"),
-  });
+  useSessionStore.setState({ status: "active", session: SUPPORT });
 });
 
 afterEach(() => {
@@ -272,10 +272,7 @@ describe("the Orders workspace", () => {
   });
 
   it("leaves Needs me out for a role with no tasks", async () => {
-    useSessionStore.setState({
-      status: "active",
-      session: sessionFor("MANAGEMENT"),
-    });
+    useSessionStore.setState({ session: WITHOUT_TASKS });
     stubApi();
     open();
     await bodyRows();
@@ -285,18 +282,15 @@ describe("the Orders workspace", () => {
   });
 
   it.each([
-    ["SUPPORT", "mine", /^Needs me/, 1],
+    ["a role with tasks", "mine", /^Needs me/, 1, SUPPORT],
     // An address from somebody with tasks: a view this role has no tab for would mark none.
-    ["MANAGEMENT", "mine", /^All/, 4],
-    ["SUPPORT", "held", /^Held up/, 2],
-    ["MANAGEMENT", "held", /^Held up/, 2],
+    ["one with none", "mine", /^All/, 4, WITHOUT_TASKS],
+    ["a role with tasks", "held", /^Held up/, 2, SUPPORT],
+    ["one with none", "held", /^Held up/, 2, WITHOUT_TASKS],
   ] as const)(
     "marks the view of the address for %s with view=%s: %s",
-    async (role, view, name, rows) => {
-      useSessionStore.setState({
-        status: "active",
-        session: sessionFor(role),
-      });
+    async (_, view, name, rows, session) => {
+      useSessionStore.setState({ session });
       stubApi();
       open(`?view=${view}`);
       expect(await bodyRows()).toHaveLength(rows);

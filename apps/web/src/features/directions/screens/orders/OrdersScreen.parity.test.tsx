@@ -465,7 +465,7 @@ describe("the Orders workspace keeps what the old list gave", () => {
     },
   );
 
-  it.each(["WAREHOUSE", "AUDITOR"] as const)(
+  it.each(["WAREHOUSE", "LOGISTICS"] as const)(
     "shows %s no New order button, and the N key does nothing",
     async (role) => {
       stubApi();

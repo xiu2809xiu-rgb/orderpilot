@@ -122,7 +122,7 @@ describe("long work", () => {
 
   it.each([
     ["signs out", null],
-    ["is followed by somebody else", sessionFor("AUDITOR")],
+    ["is followed by somebody else", sessionFor("FINANCE")],
   ])(
     "goes with the person who started it when that person %s",
     (_, session) => {

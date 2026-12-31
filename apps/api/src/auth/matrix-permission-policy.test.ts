@@ -56,7 +56,7 @@ describe("matrix permission policy", () => {
 
   it("says that the role does not hold it before it looks at the way of signing in", async () => {
     for (const how of [{ demo: true }, { demo: false }]) {
-      expect(await ask("AUDITOR", "roles.manage", how, nothing)).toEqual({
+      expect(await ask("APPROVER", "roles.manage", how, nothing)).toEqual({
         allowed: false,
         reason: "the role does not hold the permission",
       });

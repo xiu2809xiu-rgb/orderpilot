@@ -43,13 +43,14 @@ overrides:
   # promptfoo depends on cross-spawn 7.1.1 or later. Review: 2027-01-13.
   "cross-spawn@>=7.0.0 <7.1.1": 7.1.2
   # promptfoo, its socket.io packages and @libsql/isomorphic-ws ask for ranges of ws 8 that
-  # let in versions with three high advisories: unbounded automatic pong responses (fixed in
-  # 8.23.0), and GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr, published on 2026-12-30: the
-  # other side of a socket can use up the memory or end the process (fixed in 8.23.2).
-  # promptfoo opens that socket only to share results, which no script here does. 8.23.2 was
-  # published on 2026-12-09, past the 7-day window. Drop this when each asks for ws 8.23.2
-  # or later. Review: 2027-01-13.
-  "ws@>=8.0.0 <8.23.2": 8.23.2
+  # let in versions with five high advisories: unbounded automatic pong responses (fixed in
+  # 8.23.0); GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr, published on 2026-12-30: the other
+  # side of a socket can use up the memory or end the process (fixed in 8.23.2); and
+  # GHSA-25qv-j4h4-x525 and GHSA-8862-65x6-997w, published on 2026-12-31: it can keep the
+  # program busy for seconds (fixed in 8.23.4). promptfoo opens that socket only to share
+  # results, which no script here does. 8.23.4 was published on 2026-12-18, past the 7-day
+  # window. Drop this when each asks for ws 8.23.4 or later. Review: 2027-01-13.
+  "ws@>=8.0.0 <8.23.4": 8.23.4
   # promptfoo 0.128.0 asks for exactly glob 14.0.7, which has three moderate advisories, all
   # published on 2026-12-30. With GHSA-c2rc-mfgr-7g6v and GHSA-hp5p-9wvv-f553 an ignore pattern
   # is dropped for a folder that has a backslash or braces in its name (fixed in 14.0.9), and
@@ -59,4 +60,7 @@ overrides:
   # globSync, hasMagic and escape, which 15.0.10 still has. That one was published on
   # 2026-12-22, past the 7-day window. Drop this when promptfoo asks for glob 15.0.5 or later.
   # Review: 2027-01-13.
+  # A fourth one, GHSA-w4g8-mp59-hhc3, is accepted in osv-scanner.toml until 2027-01-06, because
+  # its fix, 15.0.14, is past the window only on 2027-01-02. So are two against minimatch 11.
+  # Move this entry to 15.0.14 or later then, and minimatch to 11.0.25 or later.
   "glob@<15.0.5": 15.0.10

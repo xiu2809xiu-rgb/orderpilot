@@ -219,7 +219,7 @@ describe("the AI routes over HTTP, with the mock provider", () => {
       expect(
         (await probe(s, "SYSTEM_ADMIN", { mode: "text" }, id)).status,
       ).toBe(200);
-      const res = await call(s.t, s.as("MANAGEMENT"), "get", USAGE);
+      const res = await call(s.t, s.as("APPROVER"), "get", USAGE);
       expect(res.status).toBe(200);
       const report = aiUsageReportSchema.parse(res.body);
       const row = report.data.records.find((r) => r.traceId === id);
@@ -437,7 +437,7 @@ describe("the AI routes over HTTP, with an OpenAI-compatible provider on a fake 
       });
       const id = nextId("real-leak");
       const res = await probe(s, "SYSTEM_ADMIN", { mode: "text" }, id);
-      const usage = await call(s.t, s.as("MANAGEMENT"), "get", USAGE);
+      const usage = await call(s.t, s.as("APPROVER"), "get", USAGE);
       const everything = JSON.stringify([
         res.body,
         usage.body,

@@ -31,7 +31,7 @@ async function headGap(page: Page): Promise<number | null> {
 test.describe("The page rhythm", () => {
   for (const { role, path, title } of [
     { role: "SUPPORT", path: "/orders?source=sample", title: "Orders" },
-    { role: "AUDITOR", path: "/audit", title: "Audit log" },
+    { role: "SYSTEM_ADMIN", path: "/audit", title: "Audit log" },
   ] as const) {
     test(`${title}: the head is ${String(HEAD_GAP)} px above the first block below it`, async ({
       page,

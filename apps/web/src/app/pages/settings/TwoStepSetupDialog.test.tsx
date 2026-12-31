@@ -37,7 +37,7 @@ const press = (user: User, name: string) =>
 /** Open the dialog from the card, as a password session or a demo session. */
 async function open(user: User, demo: boolean, status = OFF) {
   serveStatus(status);
-  const ui = renderCard({ demo, role: "MANAGEMENT" });
+  const ui = renderCard({ demo, role: "APPROVER" });
   await user.click(await screen.findByRole("button", { name: "Turn on" }));
   await screen.findByRole("dialog");
   return ui;
