@@ -244,6 +244,41 @@ describe("the order workflow, against the real database and area 4's real policy
       expect(moves[2]?.data).toEqual({ source: "check" });
     });
 
+    it("stand by their own time, and two of one moment in the order they were written", async () => {
+      const ref = orderRef();
+      const at = tick();
+      const facts = { prepaymentDue: null, fieldsConfirmed: true };
+      await workflow.start(ref, facts, actors.SUPPORT, INFO, at);
+      const checked = {
+        type: "STOCK_CHECKED",
+        stockCoversOrder: false,
+      } as const;
+      const held = {
+        type: "HOLD_RAISED",
+        source: "check",
+        reason: "Too few in stock",
+      } as const;
+      await workflow.apply(ref, checked, actors.PRODUCT_MANAGER, INFO, at);
+      await workflow.apply(ref, held, SYSTEM, INFO, at);
+      // A row that was written again stands last in the table, so nothing but the sort puts it right.
+      for (const [type, occurredAt] of [
+        ["STOCK_CHECKED", tick()],
+        ["STOCK_CHECKED", at],
+        ["ORDER_STARTED", tick()],
+      ] as const) {
+        const { count } = await database.client.workflowEvent.updateMany({
+          where: { type, instance: { orderRef: ref } },
+          data: { occurredAt },
+        });
+        expect(count).toBe(1);
+      }
+      expect((await movesOf(ref)).map(({ type }) => type)).toEqual([
+        "STOCK_CHECKED",
+        "HOLD_RAISED",
+        "ORDER_STARTED",
+      ]);
+    });
+
     it("are none for a sample that nobody has moved, and for an order that is not there", async () => {
       expect((await rows("SO-0001")).events).toHaveLength(1);
       expect(await movesOf("SO-0001")).toEqual([]);

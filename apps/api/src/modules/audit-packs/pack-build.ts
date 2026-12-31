@@ -33,8 +33,9 @@ export interface PackBuildParts {
  * last, because only then is it known what became of each paper, and it is
  * listed first.
  *
- * The audit row is written before the last piece. Without that piece no program
- * opens the archive, so a pack of which there is no row is not a pack.
+ * The audit row is written before the last piece, which is the archive's own
+ * list of its files. So a pack that arrives whole always has its row, and one
+ * that broke off has a row that says so.
  */
 export class PackBuild {
   private readonly zip = new ZipWriter();

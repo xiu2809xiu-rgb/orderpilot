@@ -18,6 +18,8 @@ import { createTestContext, type TestContext } from "../support/test-app.js";
 
 /** A stored document, by how a pack finds it. */
 interface Paper {
+  /** For a test of an order that must not hang on chance. */
+  readonly id?: string;
   readonly name: string;
   readonly scope: string;
   readonly orderNo?: string;
@@ -56,6 +58,7 @@ describe("the stored papers of an audit pack", () => {
     const { name, scope, orderNo, customerNo, vendorNo } = paper;
     const id = await makeDocument(client, `${name}-${randomUUID()}`, {
       dedupeScope: scope,
+      ...(paper.id === undefined ? {} : { id: paper.id }),
       ...(paper.gone === undefined ? {} : { status: paper.gone }),
     });
     nameOf.set(id, name);
@@ -112,13 +115,21 @@ describe("the stored papers of an audit pack", () => {
       const orderNo = fresh("SO");
       const other = fresh("SO");
       const on = { orderNo, cameIn: "2026-12-03T02:00:00Z" };
+      const idOf = (last: number) =>
+        `00000000-0000-4000-8000-00000000000${String(last)}`;
       await store({
         ...on,
-        name: "a visitor's",
+        id: idOf(1),
+        name: "a visitor's, a day later",
         scope: dedupeScopeOf(visitor()),
         cameIn: "2026-12-04T02:00:00Z",
       });
-      await store({ ...on, name: "staff's", scope: dedupeScopeOf(staff()) });
+      // Two that came in at one moment stand by their ids.
+      for (const last of [3, 2]) {
+        const name = `staff's ${String(last)}`;
+        const scope = dedupeScopeOf(staff());
+        await store({ ...on, id: idOf(last), name, scope });
+      }
       for (const gone of GONE) {
         await store({ ...on, name: gone, scope: dedupeScopeOf(staff()), gone });
       }
@@ -128,8 +139,9 @@ describe("the stored papers of an audit pack", () => {
         orderNo: other,
       });
       expect(named(await papers().ofOrders([orderNo]))).toEqual([
-        "staff's",
-        "a visitor's",
+        "staff's 2",
+        "staff's 3",
+        "a visitor's, a day later",
       ]);
       expect(await papers().ofOrders([])).toEqual([]);
     });

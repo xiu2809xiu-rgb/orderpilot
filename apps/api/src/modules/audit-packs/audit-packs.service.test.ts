@@ -17,7 +17,7 @@ import {
   recordsOf,
   type PlannerOptions,
 } from "./testing/pack-kit.contract.js";
-import { filesIn } from "./testing/pack-reading.contract.js";
+import { filesIn, linesOn } from "./testing/pack-reading.contract.js";
 
 vi.mock("../../telemetry/sentry.js", () => ({ captureServerError: vi.fn() }));
 
@@ -62,6 +62,7 @@ class FixedClock extends Clock {
 function serviceOf(
   options: PlannerOptions = {},
   of: (orderNo: string) => Promise<unknown> = recordsOf(dataset),
+  dataOrigin: AppConfig["dataOrigin"] = "synthetic",
 ) {
   const built = vi.fn(() => Promise.resolve());
   const brokenOff = vi.fn(() => Promise.resolve());
@@ -70,10 +71,7 @@ function serviceOf(
     { built, brokenOff } as unknown as AuditPackAuditor,
     { of } as unknown as OrderRecordReader,
     new FixedClock(),
-    {
-      auditPacks: { papers: [] },
-      dataOrigin: "synthetic",
-    } as unknown as AppConfig,
+    { auditPacks: { papers: [] }, dataOrigin } as unknown as AppConfig,
   );
   return { service, built, brokenOff };
 }
@@ -123,6 +121,28 @@ describe("a pack that is sent", () => {
     expect(contents).toMatchObject({ state: "ready", orders: 1 });
     expect(filesIn(whole()).size).toBe(contents.files + 1);
   });
+
+  it.each([
+    ["is made up, on every page", "synthetic", "Synthetic demo data. "],
+    ["is real, by saying nothing", "real", ""],
+  ] as const)(
+    "says who made it and when, and that its data %s",
+    async (_name, origin, begins) => {
+      const { service } = serviceOf({}, undefined, origin);
+      const { whole, open } = taker();
+      await service.send(actor(), ORDER, REQUEST, open);
+      const index = filesIn(whole()).get("Index.pdf");
+      if (index === undefined) throw new Error("It has an index");
+      const pages = await linesOn(index);
+      expect(pages[0]?.[2]).toBe(
+        "Made by Mei Tan, Support, on 2 Nov 2026, 16:20 Singapore time.",
+      );
+      for (const lines of pages) {
+        expect(lines.at(-1)).toMatch(/Audit pack: Order SO-0001 \| Page \d/);
+        expect(lines.at(-1)?.startsWith(`${begins}Audit pack`)).toBe(true);
+      }
+    },
+  );
 
   it("has no history for an order that no workflow runs, and fails for any other reason", async () => {
     const none = serviceOf({}, () => Promise.resolve(null));

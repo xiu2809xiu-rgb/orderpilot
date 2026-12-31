@@ -104,6 +104,13 @@ describe("a sample's own story", () => {
     expect(said(recordOf({ before }))).toEqual(["Packed | Priya Nair"]);
   });
 
+  it("keeps the step of a payment that nothing else tells of", () => {
+    const before = [line("Step done: Payment confirmed")];
+    expect(said(recordOf({ before }))).toEqual([
+      "Payment confirmed | Priya Nair",
+    ]);
+  });
+
   it("says what was done where the step's name does not, and keeps words it does not know", () => {
     const before = [
       line("Step done: SPR approval"),
@@ -234,16 +241,19 @@ describe("what the workflow recorded", () => {
     const { payment } = paid.flow;
     const [standing] = payment.confirmations;
     if (!standing) throw new Error("It is paid");
-    const later = new Date(new Date(standing.confirmedAt).getTime() + 60_000);
-    const opened = move("PAYMENT_CONFIRMED", {
-      at: new Date(standing.confirmedAt),
-    });
+    const at = new Date(standing.confirmedAt);
+    const later = new Date(at.getTime() + 60_000);
+    const opened = move("PAYMENT_CONFIRMED", { at });
+    // Something else at that very moment is another thing.
+    const moves = [opened, move("HOLD_CLEARED", { at })];
     const confirmations = [standing];
     const once = said(
-      recordOf({ moves: [opened] }, { payment: { ...payment, confirmations } }),
+      recordOf({ moves }, { payment: { ...payment, confirmations } }),
     );
-    expect(once).toHaveLength(1);
-    expect(once[0]).toContain("confirmed: USD");
+    expect(once).toEqual([
+      "Hold lifted | Mei Tan",
+      expect.stringContaining("confirmed: USD"),
+    ]);
 
     const undone = move("PAYMENT_UNDONE", { at: later });
     expect(said(recordOf({ moves: [opened, undone] }))).toEqual([

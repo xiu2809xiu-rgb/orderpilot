@@ -87,7 +87,6 @@ export class AuditPacksController {
     @Res() res: Response,
   ): Promise<void> {
     await this.packs.send(actorOf(auth), scope, requestOf(req), (fileName) => {
-      res.status(200);
       res.setHeader("Content-Type", AUDIT_PACK_MEDIA_TYPE);
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Cache-Control", "private, no-store");

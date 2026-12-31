@@ -90,6 +90,70 @@ describe("the pack of a sample order", () => {
     expect(awaited?.due).not.toBeNull();
   });
 
+  it("has them in the order they came, and then those that are due soonest", async () => {
+    const [document] = sample.documents;
+    if (!document) throw new Error("It has its PO");
+    const came = (day: string) => ({
+      ...document,
+      number: day,
+      receivedAt: `${day}T02:00:00.000Z`,
+    });
+    const expected = (dueDate: string | null) => ({
+      ...document,
+      number: `due ${dueDate ?? "later"}`,
+      receivedAt: null,
+      dueDate,
+    });
+    const documents = [
+      expected(null),
+      expected("2026-11-20"),
+      came("2026-10-09"),
+      expected("2026-11-12"),
+      came("2026-10-02"),
+    ];
+    const orders = [{ ...sample, documents }, ...dataset.orders.slice(1)];
+    const made = await plan(
+      { kind: "order", value: sample.header.no },
+      { dataset: { ...dataset, orders } },
+    );
+    expect(made.orders[0]?.papers.map(({ number }) => number)).toEqual([
+      "2026-10-02",
+      "2026-10-09",
+      "due 2026-11-12",
+      "due 2026-11-20",
+      "due later",
+    ]);
+  });
+
+  it("says of each paper what is on record, and who has confirmed it", async () => {
+    const order = dataset.orders.find(({ documents }) =>
+      [true, false].every((yes) =>
+        documents.some(({ confirmedBy }) => (confirmedBy === null) === yes),
+      ),
+    );
+    if (!order) throw new Error("The set has one");
+    const { orders } = await plan({ kind: "order", value: order.header.no });
+    const said = orders[0]?.papers.map((paper) => ({
+      type: paper.type,
+      number: paper.number,
+      orderNo: paper.orderNo,
+      due: paper.due,
+      checked: paper.checked,
+    }));
+    const kept = order.documents.map((paper) => ({
+      type: paper.type,
+      number: paper.number,
+      orderNo: order.header.no,
+      due: paper.dueDate,
+      checked:
+        paper.confirmedBy === null
+          ? null
+          : { by: paper.confirmedBy, at: null, typeOnly: false },
+    }));
+    expect(said).toHaveLength(kept.length);
+    expect(said).toEqual(expect.arrayContaining(kept));
+  });
+
   it("draws the four kinds it can, and says of the others that no file is kept", async () => {
     const { orders } = await plan({ kind: "month", value: "2026-10" });
     const papers = orders.flatMap((order) => order.papers);
@@ -198,6 +262,7 @@ describe("the pack of a customer", () => {
       {
         stored: [
           later,
+          entered({ orderNo: "SO-20261102-0009" }),
           entered(),
           entered({ orderNo: "SO-20261102-0002", captureState: "draft" }),
           entered({ orderNo: "SO-20261102-0003", customerNo: "C-0002" }),
@@ -209,9 +274,10 @@ describe("the pack of a customer", () => {
       .filter(({ header }) => header.sellToCustomerNo === "C-0001")
       .map(({ header }) => header.no);
     const orderNos = made.orders.map(({ orderNo }) => orderNo);
-    expect(new Set(orderNos)).toEqual(
-      new Set([...mine, "SO-20261102-0001", "SO-20261103-0001"]),
-    );
+    // Two of one day stand by their numbers.
+    const here = ["SO-20261102-0001", "SO-20261102-0009", "SO-20261103-0001"];
+    expect(new Set(orderNos)).toEqual(new Set([...mine, ...here]));
+    expect(orderNos.filter((one) => here.includes(one))).toEqual(here);
     const days = made.orders.map(({ orderDate }) => orderDate);
     expect(days).toEqual(days.toSorted());
     expect(made.title).toBe("Quillon Harbour Traders (C-0001)");
@@ -297,6 +363,15 @@ describe("the pack of a month", () => {
       from: new Date("2026-09-30T16:00:00Z"),
       to: new Date("2026-10-31T16:00:00Z"),
     });
+  });
+
+  it("has an order that was placed in it when no paper of it has come in", async () => {
+    const orderNo = "SO-20261015-0001";
+    const silent = entered({ orderNo, orderDate: "2026-10-15" });
+    const { orders } = await plan(month, { stored: [silent] });
+    expect(orders.find((order) => order.orderNo === orderNo)?.papers).toEqual(
+      [],
+    );
   });
 
   it("is empty for a month in which nothing was", async () => {

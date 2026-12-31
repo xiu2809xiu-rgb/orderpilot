@@ -64,23 +64,45 @@ async function taken(build: PackBuild): Promise<Buffer> {
   return Buffer.concat(pieces);
 }
 
+const planOfOrder = (value: string) =>
+  plannerOf({ dataset }).plan(actor(), { kind: "order", value }, "trace");
+
+/** The index of a pack that was taken whole, line by line. */
+const indexIn = async (files: ReadonlyMap<string, Uint8Array>) =>
+  (await linesOn(files.get("Index.pdf") ?? words(""))).flat();
+const indexOfOrder = async (
+  orderNo: string,
+  more: Partial<PackBuildParts> = {},
+) => {
+  const { build } = buildOf(await planOfOrder(orderNo), more);
+  return indexIn(filesIn(await taken(build)));
+};
+
+/** An order whose invoice is on record, and of whose payment the bank's advice is not. */
+function invoiced({ paid }: { paid: boolean }): string {
+  const confirmed = new Set(
+    dataset.payments.flatMap(({ confirmedAt, orderNo }) =>
+      confirmedAt === null ? [] : [orderNo],
+    ),
+  );
+  const order = dataset.orders.find(({ header, documents }) => {
+    const came = documents.flatMap(({ type, receivedAt }) =>
+      receivedAt === null ? [] : [type],
+    );
+    return (
+      confirmed.has(header.no) === paid &&
+      came.includes("SALES_INVOICE") &&
+      !came.includes("PAYMENT_ADVICE")
+    );
+  });
+  if (!order) throw new Error("The set has one");
+  return order.header.no;
+}
+
 describe("a pack of an order", () => {
   it("is one archive: the index first, and each paper in the order's folder", async () => {
-    // Invoiced and paid, and without the bank's advice.
-    const paid = dataset.payments.find(({ confirmedAt, orderNo }) => {
-      const order = dataset.orders.find(({ header }) => header.no === orderNo);
-      const came = (order?.documents ?? [])
-        .filter(({ receivedAt }) => receivedAt !== null)
-        .map(({ type }) => type);
-      return (
-        confirmedAt !== null &&
-        came.includes("SALES_INVOICE") &&
-        !came.includes("PAYMENT_ADVICE")
-      );
-    });
-    if (!paid) throw new Error("The set has one");
-    const scope = { kind: "order", value: paid.orderNo } as const;
-    const plan = await plannerOf({ dataset }).plan(actor(), scope, "trace");
+    const orderNo = invoiced({ paid: true });
+    const plan = await planOfOrder(orderNo);
     const { build, finished, brokenOff } = buildOf(plan);
     const archive = await taken(build);
     const files = filesIn(archive);
@@ -91,11 +113,9 @@ describe("a pack of an order", () => {
     const names = [...files.keys()];
     expect(names).toHaveLength((kept?.length ?? 0) + 1);
     expect(names[0]).toBe("Index.pdf");
-    expect(names[1]?.startsWith(`${paid.orderNo}/01 Customer PO PO-`)).toBe(
-      true,
-    );
+    expect(names[1]?.startsWith(`${orderNo}/01 Customer PO PO-`)).toBe(true);
 
-    const index = (await linesOn(files.get("Index.pdf") ?? words(""))).flat();
+    const index = await indexIn(files);
     expect(index).toContain(
       "Made by Mei Tan, Support, on 2 Nov 2026, 16:20 Singapore time.",
     );
@@ -116,14 +136,17 @@ describe("a pack of an order", () => {
     expect(figures?.buildMs).toBeGreaterThan(0);
   });
 
+  it("asks for the bank's advice where Finance has confirmed no payment", async () => {
+    const index = await indexOfOrder(invoiced({ paid: false }));
+    expect(index).toContain("Nothing here for: payment advice.");
+  });
+
   it("has an index without a history when no workflow runs the order", async () => {
-    const [order] = dataset.orders;
-    const scope = { kind: "order", value: order?.header.no ?? "" } as const;
-    const plan = await plannerOf({ dataset }).plan(actor(), scope, "trace");
-    const { build } = buildOf(plan, { recordOf: () => Promise.resolve(null) });
-    const files = filesIn(await taken(build));
-    const index = (await linesOn(files.get("Index.pdf") ?? words(""))).flat();
-    expect(index).not.toContain("When | What happened | By");
+    const head = "When | What happened | By";
+    const orderNo = invoiced({ paid: true });
+    expect(await indexOfOrder(orderNo)).toContain(head);
+    const recordOf = () => Promise.resolve(null);
+    expect(await indexOfOrder(orderNo, { recordOf })).not.toContain(head);
   });
 
   it("says that the invoice is missing when the workflow alone knows of one", async () => {
@@ -135,14 +158,11 @@ describe("a pack of an order", () => {
       wanted,
       synthetic: true,
     };
-    const indexOf = async (state: string) => {
+    const indexOf = (state: string) => {
       const order = dataset.orders.find(
         ({ sampleScreenState }) => sampleScreenState === state,
       );
-      const scope = { kind: "order", value: order?.header.no ?? "" } as const;
-      const plan = await plannerOf({ dataset }).plan(actor(), scope, "trace");
-      const files = filesIn(await taken(buildOf(plan, { index }).build));
-      return (await linesOn(files.get("Index.pdf") ?? words(""))).flat();
+      return indexOfOrder(order?.header.no ?? "", { index });
     };
     const missing = "Nothing here for: sales invoice.";
     expect(await indexOf("sample-shipped")).toContain(missing);
@@ -174,7 +194,7 @@ describe("the files of a pack", () => {
       "Other papers/01 Proforma invoice 4100.pdf",
       "Other papers/02 Other document.xlsx",
     ]);
-    const index = (await linesOn(files.get("Index.pdf") ?? words(""))).flat();
+    const index = await indexIn(files);
     expect(index).toContain(
       "Air waybill | 1 Nov 2026 | Nobody yet | No file kept",
     );
@@ -207,19 +227,37 @@ describe("the files of a pack", () => {
     expect(seen).toEqual(["read a", "sent a", "read b", "sent b"]);
   });
 
+  it("have the day and the time that their papers came in, in Singapore", async () => {
+    const pieces = buildOf(planOf([paper({})])).build.pieces();
+    const { value } = await pieces.next();
+    const header = Buffer.from(value ?? []);
+    const day = header.readUInt16LE(12);
+    expect([
+      (day >> 9) + 1980,
+      (day >> 5) & 15,
+      day & 31,
+      header.readUInt16LE(10) >> 11,
+    ]).toEqual([2026, 11, 1, 10]);
+    await pieces.return();
+  });
+
   it("let other work have a turn between two of them", async () => {
-    const papers = Array.from({ length: 20 }, () => paper({}));
-    const { build } = buildOf(planOf(papers));
     let turns = 0;
     let done = false;
     const other = () => {
       turns += 1;
       if (!done) setImmediate(other);
     };
+    const readIn: number[] = [];
+    const file = fileOf(() => {
+      readIn.push(turns);
+      return Promise.resolve(words("a file"));
+    });
+    const papers = Array.from({ length: 20 }, () => paper({ file }));
     setImmediate(other);
-    await taken(build);
+    await taken(buildOf(planOf(papers)).build);
     done = true;
-    expect(turns).toBeGreaterThanOrEqual(papers.length);
+    expect(new Set(readIn).size).toBe(papers.length);
   });
 });
 

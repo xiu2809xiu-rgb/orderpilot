@@ -1,5 +1,11 @@
+import { PAGE } from "@orderpilot/synthetic-documents";
 import { describe, expect, it } from "vitest";
-import { linesOn } from "../testing/pack-reading.contract.js";
+import {
+  describedAs,
+  linesOn,
+  wordsOn,
+  type PlacedWords,
+} from "../testing/pack-reading.contract.js";
 import {
   drawIndex,
   missingPapers,
@@ -73,21 +79,22 @@ function orderOf(
   };
 }
 
-async function drawn(more: Partial<PackIndexFacts>): Promise<string[]> {
-  const pages = await linesOn(
-    await drawIndex({
-      title: "December 2026",
-      orders: [],
-      loose: [],
-      madeBy: "Mei Tan, Support",
-      madeAt: new Date("2026-12-31T08:20:00Z"),
-      wanted: WANTED,
-      synthetic: true,
-      ...more,
-    }),
-  );
-  return pages.flat();
-}
+const indexOf = (more: Partial<PackIndexFacts>) =>
+  drawIndex({
+    title: "December 2026",
+    orders: [],
+    loose: [],
+    madeBy: "Mei Tan, Support",
+    madeAt: new Date("2026-12-31T08:20:00Z"),
+    wanted: WANTED,
+    synthetic: true,
+    ...more,
+  });
+const drawn = async (more: Partial<PackIndexFacts>) =>
+  (await linesOn(await indexOf(more))).flat();
+
+const PAPER_HEAD = "Paper | Number | Came in | Checked by | File";
+const HISTORY_HEAD = "When | What happened | By";
 
 describe("the first page", () => {
   it("says what the pack is of, who made it and when, and what is in it", async () => {
@@ -98,18 +105,21 @@ describe("the first page", () => {
       ],
       loose: [placed({ orderNo: null })],
     });
-    expect(lines.slice(0, 4)).toEqual([
+    const line =
+      "Quillon Harbour Traders (C-0001) | PO-IN-4100 | 1 Dec 2026 | USD 12,340.50";
+    expect(lines.slice(0, 11)).toEqual([
       "Audit pack",
       "December 2026",
       "Made by Mei Tan, Support, on 31 Dec 2026, 16:20 Singapore time.",
       "2 orders, 4 files.",
-    ]);
-    expect(lines).toContain(
+      "Without a file | Papers | Why",
       "No file kept | 1 | The paper is on record, and OrderPilot keeps no file of it.",
-    );
-    expect(lines).toContain(
-      "SO-0002 | Quillon Harbour Traders (C-0001) | PO-IN-4100 | 1 Dec 2026 | USD 12,340.50 | 2",
-    );
+      "Orders",
+      "Order | Customer | PO | Ordered | Total | Files",
+      `SO-0001 | ${line} | 1`,
+      `SO-0002 | ${line} | 2`,
+      "SO-0001 Quillon Harbour Traders (C-0001) | Packing",
+    ]);
   });
 
   it("names no order where there is none, and lists none where there is one", async () => {
@@ -119,6 +129,9 @@ describe("the first page", () => {
     const lines = await drawn({ orders: [orderOf("SO-0001", [placed()])] });
     expect(lines).toContain("1 order, 1 file.");
     expect(lines).not.toContain("Orders");
+    // Every paper has its file, and nothing has happened to the order.
+    expect(lines).not.toContain("Without a file | Papers | Why");
+    expect(lines).not.toContain(HISTORY_HEAD);
   });
 
   it("has a foot that says when the data is made up, and only then", async () => {
@@ -129,6 +142,21 @@ describe("the first page", () => {
     expect((await drawn({ ...facts, synthetic: false })).at(-1)).toBe(
       "Audit pack: December 2026 | Page 1 of 1",
     );
+  });
+
+  it("is the first of a file that says the same of itself", async () => {
+    const facts = { orders: [orderOf("SO-0001", [placed()])] };
+    expect(await describedAs(await indexOf(facts))).toMatchObject({
+      Title: "Audit pack: December 2026",
+      Subject: "Index of an audit pack, made by Mei Tan, Support",
+      Author: "OrderPilot",
+      Keywords: "Synthetic demo data",
+      CreationDate: "D:20261231082000Z",
+    });
+    const real = await describedAs(
+      await indexOf({ ...facts, synthetic: false }),
+    );
+    expect(Object.values(real).join()).not.toContain("Synthetic");
   });
 });
 
@@ -157,10 +185,10 @@ describe("an order in the index", () => {
     expect(lines.slice(from, -1)).toEqual([
       "SO-0001 Quillon Harbour Traders (C-0001) | Packing",
       "PO PO-IN-4100, ordered 1 Dec 2026, USD 12,340.50",
-      "Paper | Number | Came in | Checked by | File",
+      PAPER_HEAD,
       // It came in at half past midnight in Singapore.
       "Customer PO | PO-IN-4100 | 2 Dec 2026 | Mei Tan | 01 Customer PO PO-IN-4100.pdf",
-      "When | What happened | By",
+      HISTORY_HEAD,
       "2 Dec 2026, 16:00 | Fields confirmed | Mei Tan",
       "3 Dec 2026, 16:00 | Put on hold: Too few in stock | OrderPilot",
     ]);
@@ -192,6 +220,7 @@ describe("an order in the index", () => {
       "SO-0001 Quillon Harbour Traders (C-0001) | No team has it yet",
     );
     expect(lines).toContain("No paper of this order has come in.");
+    expect(lines).not.toContain(PAPER_HEAD);
   });
 
   it.each([
@@ -269,7 +298,7 @@ describe("the papers of no order", () => {
     const from = lines.indexOf("Other papers");
     expect(lines.slice(from + 1, -1)).toEqual([
       "These belong to no order of this pack.",
-      "Paper | Number | Came in | Checked by | File",
+      PAPER_HEAD,
       "Customer PO | PO-IN-4100 | 2 Dec 2026 | Mei Tan | 01 Customer PO.pdf",
       "Customer PO | PO-IN-4100 | 2 Dec 2026 | Mei Tan | 02 Customer PO.pdf",
       "Filed with order SO-0007",
@@ -328,27 +357,136 @@ describe("what an auditor asks for with an invoice", () => {
   });
 });
 
-it("draws a long index while other work goes on", async () => {
-  const orders = Array.from({ length: 60 }, (_, index) =>
-    orderOf(`SO-${String(index)}`, [placed()]),
-  );
-  let turns = 0;
-  let done = false;
-  const other = () => {
-    turns += 1;
-    if (!done) setImmediate(other);
-  };
-  setImmediate(other);
-  await drawIndex({
-    title: "December 2026",
-    orders,
-    loose: [],
-    madeBy: "Mei Tan, Support",
-    madeAt: new Date("2026-12-31T08:20:00Z"),
-    wanted: WANTED,
-    synthetic: true,
+describe("an index of many pages", () => {
+  /** Orders of different lengths, so a page ends at another place each time. */
+  const orders = Array.from({ length: 40 }, (_, index) => ({
+    ...orderOf(
+      `SO-${String(1001 + index)}`,
+      Array.from({ length: 1 + (index % 7) }, () => placed()),
+    ),
+    history: Array.from({ length: index % 5 }, () => ({
+      at: new Date("2026-12-02T08:00:00Z"),
+      what: "Fields confirmed",
+      by: "Mei Tan",
+    })),
+  }));
+
+  it("says at the top of each page what goes on there, and leaves no heading alone at its end", async () => {
+    const loose = Array.from({ length: 60 }, () => placed({ orderNo: null }));
+    const pages = await linesOn(await indexOf({ orders, loose }));
+    expect(pages.length).toBeGreaterThan(8);
+    let last = "";
+    for (const lines of pages.slice(1)) {
+      const [first = ""] = lines;
+      const goesOn = first.endsWith(", continued");
+      // The list of all the orders names its columns again instead.
+      if (last !== "" && goesOn) expect(first).toBe(`${last}, continued`);
+      else
+        expect(first).toMatch(
+          /^(SO-\d+ Quillon|Order \| Customer|Other papers$)/,
+        );
+      // A page that goes on within a table names its columns again.
+      if (goesOn) expect([PAPER_HEAD, HISTORY_HEAD]).toContain(lines[1]);
+      expect(lines.at(-2)).not.toMatch(
+        /^(SO-\d+ Quillon|PO PO-|Other papers$|These belong|Paper \||When \||Order \|)/,
+      );
+      for (const line of lines) {
+        if (/^SO-\d+ Quillon/.test(line)) last = line.slice(0, 7);
+        if (line === "Other papers") last = line;
+      }
+    }
+    expect(last).toBe("Other papers");
   });
-  done = true;
-  // One for each order, beside those between two pages.
-  expect(turns).toBeGreaterThanOrEqual(orders.length);
+
+  it("is drawn while other work goes on", async () => {
+    let turns = 0;
+    let done = false;
+    const other = () => {
+      turns += 1;
+      if (!done) setImmediate(other);
+    };
+    setImmediate(other);
+    const drawnIn: number[] = [];
+    await indexOf({
+      orders: orders.map((order) => ({
+        ...order,
+        // Only the order's own part of the index asks for it.
+        get history() {
+          drawnIn.push(turns);
+          return order.history;
+        },
+      })),
+    });
+    done = true;
+    expect(new Set(drawnIn).size).toBe(orders.length);
+  });
+});
+
+describe("words that are longer than their place", () => {
+  /** What a letter takes above the line it stands on, and below it. */
+  const [ABOVE, BELOW] = [0.72, 0.22];
+  const over = (a: PlacedWords, b: PlacedWords) =>
+    a.x + a.width > b.x + 0.1 &&
+    b.x + b.width > a.x + 0.1 &&
+    a.y + a.size * ABOVE > b.y - b.size * BELOW &&
+    b.y + b.size * ABOVE > a.y - a.size * BELOW;
+
+  it("run neither into others nor off the page", async () => {
+    const name =
+      "Sri Lakshmi Venkateshwara Computer Peripherals and Office Automation Pvt Ltd";
+    const poNo = "PO/2026-27/HEADOFFICE/PERIPHERALS/000123456789";
+    const by = "Thirunavukkarasu Balasubramaniam-Wickramasinghe, Support";
+    const at = new Date("2026-12-02T08:00:00Z");
+    const papers = [
+      placed(
+        { number: poNo, checked: { by, at, typeOnly: true } },
+        `01 Customer PO ${poNo}.pdf`,
+      ),
+      placed({ type: "BILL_OF_LADING", number: poNo }, null, "BANK_DETAILS"),
+    ];
+    const long: IndexedOrder = {
+      ...orderOf("SO-20261202-0001", papers, {
+        customerName: name,
+        poNo,
+        status: "Waiting for shipping documents",
+        total: {
+          field: "order.amount",
+          classification: "confidential",
+          masked: false,
+          value: "123456789012.5",
+          reason: null,
+        },
+      }),
+      invoiced: true,
+      history: [
+        {
+          at,
+          what: `Put on hold: ${"Quantity differs from the PO. ".repeat(9)}`,
+          by,
+        },
+        { at, what: "Fields confirmed", by },
+      ],
+    };
+    const pages = await wordsOn(
+      await indexOf({
+        title: `${name} (C-0001)`,
+        madeBy: by,
+        orders: [long, long],
+        loose: [placed({ ...papers[0]?.paper }, `02 ${poNo}.pdf`)],
+      }),
+    );
+    for (const [number, page] of pages.entries()) {
+      expect(page.length, String(number)).toBeGreaterThan(20);
+      for (const [index, one] of page.entries()) {
+        expect(one.x, one.words).toBeGreaterThan(43);
+        expect(one.x + one.width, one.words).toBeLessThan(PAGE.width - 43);
+        expect(one.y, one.words).toBeGreaterThan(27);
+        const under = page.slice(index + 1).filter((other) => over(one, other));
+        expect(
+          under.map(({ words }) => words),
+          one.words,
+        ).toEqual([]);
+      }
+    }
+  });
 });

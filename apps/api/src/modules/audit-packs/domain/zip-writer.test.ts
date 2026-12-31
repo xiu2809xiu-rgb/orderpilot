@@ -51,16 +51,21 @@ describe("an archive", () => {
     );
   });
 
-  it("says that its names are UTF-8, and gives the sum of each file twice", () => {
+  it("says that it needs no more than version 2.0, that its names are UTF-8, and the sum of each file", () => {
     const archive = archiveOf([["包.pdf", "some bytes"]]);
     const directory = readZipDirectory(archive, 10);
     if (!directory.ok) throw new Error(directory.reason);
     const sum = crc32("some bytes");
-    // The header before the file, and the list at the end.
+    // In the header before the file, and in the list at the end.
+    expect(archive.readUInt16LE(4)).toBe(20);
     expect(archive.readUInt16LE(6)).toBe(0x0800);
     expect(archive.readUInt32LE(14)).toBe(sum);
+    const listed = directory.directoryOffset;
+    // Who made it, and what it takes to open it.
+    expect(archive.readUInt16LE(listed + 4)).toBe(20);
+    expect(archive.readUInt16LE(listed + 6)).toBe(20);
     expect(directory.entries[0]?.flags).toBe(0x0800);
-    expect(archive.readUInt32LE(directory.directoryOffset + 16)).toBe(sum);
+    expect(archive.readUInt32LE(listed + 16)).toBe(sum);
   });
 
   it.each([

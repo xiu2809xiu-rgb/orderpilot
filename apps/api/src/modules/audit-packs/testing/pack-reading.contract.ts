@@ -21,21 +21,29 @@ export function filesIn(archive: Uint8Array): ReadonlyMap<string, Uint8Array> {
 interface TextItem {
   readonly str?: string;
   readonly transform?: readonly number[];
+  readonly width?: number;
 }
 interface Pdf {
   readonly numPages: number;
   getPage(number: number): Promise<{
     getTextContent(): Promise<{ items: readonly TextItem[] }>;
   }>;
+  getMetadata(): Promise<{ info: Readonly<Record<string, unknown>> }>;
 }
 
-/**
- * The words of a PDF as they stand on each page: one entry for each line from
- * the top, with a bar between two texts that stand beside each other.
- */
-export async function linesOn(
+/** Words that stand together on a page: from its left edge, and up from its lower one. */
+export interface PlacedWords {
+  readonly words: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly size: number;
+}
+
+async function whileOpen<T>(
   pdf: Uint8Array,
-): Promise<readonly (readonly string[])[]> {
+  read: (document: Pdf) => Promise<T>,
+): Promise<T> {
   const { getDocument } = (await import("pdfjs-dist/legacy/build/pdf.mjs")) as {
     getDocument: (options: Record<string, unknown>) => {
       readonly promise: Promise<Pdf>;
@@ -50,32 +58,57 @@ export async function linesOn(
     verbosity: 0,
   });
   try {
-    const document = await task.promise;
-    const pages: string[][] = [];
-    for (let number = 1; number <= document.numPages; number += 1) {
-      const page = await document.getPage(number);
-      const { items } = await page.getTextContent();
-      const lines = new Map<number, { x: number; words: string }[]>();
-      for (const { str = "", transform = [] } of items) {
-        if (str.trim() === "") continue;
-        const y = Math.round((transform[5] ?? 0) * 10);
-        const line = lines.get(y) ?? [];
-        line.push({ x: transform[4] ?? 0, words: str });
-        lines.set(y, line);
-      }
-      pages.push(
-        [...lines]
-          .sort(([a], [b]) => b - a)
-          .map(([, line]) =>
-            line
-              .sort((a, b) => a.x - b.x)
-              .map(({ words }) => words)
-              .join(" | "),
-          ),
-      );
-    }
-    return pages;
+    return await read(await task.promise);
   } finally {
     await task.destroy();
   }
+}
+
+/** Every text of a PDF, page by page, with the place it has there. */
+export function wordsOn(
+  pdf: Uint8Array,
+): Promise<readonly (readonly PlacedWords[])[]> {
+  return whileOpen(pdf, async (document) => {
+    const pages: PlacedWords[][] = [];
+    for (let number = 1; number <= document.numPages; number += 1) {
+      const page = await document.getPage(number);
+      const { items } = await page.getTextContent();
+      pages.push(
+        items.flatMap(({ str = "", transform = [], width = 0 }) => {
+          const [size = 0, , , , x = 0, y = 0] = transform;
+          return str.trim() === "" ? [] : [{ words: str, x, y, width, size }];
+        }),
+      );
+    }
+    return pages;
+  });
+}
+
+/**
+ * The words of a PDF as they stand on each page: one entry for each line from
+ * the top, with a bar between two texts that stand beside each other.
+ */
+export async function linesOn(
+  pdf: Uint8Array,
+): Promise<readonly (readonly string[])[]> {
+  return (await wordsOn(pdf)).map((placed) =>
+    [...Map.groupBy(placed, ({ y }) => Math.round(y * 10))]
+      .sort(([a], [b]) => b - a)
+      .map(([, line]) =>
+        line
+          .sort((a, b) => a.x - b.x)
+          .map(({ words }) => words)
+          .join(" | "),
+      ),
+  );
+}
+
+/** What a PDF says of itself to a program that lists it: its title, who made it, and so on. */
+export function describedAs(
+  pdf: Uint8Array,
+): Promise<Readonly<Record<string, unknown>>> {
+  return whileOpen(
+    pdf,
+    async (document) => (await document.getMetadata()).info,
+  );
 }
