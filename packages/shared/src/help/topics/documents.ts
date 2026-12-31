@@ -246,7 +246,7 @@ export const DOCUMENT_TOPICS = [
     steps: [
       "Open **Documents**. The newest stands first.",
       "Type a PO number, a company or a part number in **Search**.",
-      "Choose a **Type**, such as **Packing list**, or a **State**, such as **Needs review**, to see fewer. A company, a PO number and a date are under **More filters**.",
+      "Choose a **State**, such as **Needs review**, to see fewer. The **Type**, such as **Packing list**, the company, the PO number and the date are under **More filters**.",
       "Press a document to open it.",
     ],
     note: "When nothing matches exactly, the list says so and shows what comes close. Only you see your uploads. In the demo they belong to one sign-in, so after the next one the list is empty.",

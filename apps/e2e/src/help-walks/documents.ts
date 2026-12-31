@@ -115,12 +115,13 @@ export const DOCUMENT_WALKS = {
     as: "SUPPORT",
     async go(w) {
       await w.menu("Documents");
-      await w.see("Search", "More filters");
-      await w.press("Type");
-      await w.seeIn({ inside: w.page.getByRole("option") }, "Packing list");
-      await w.page.keyboard.press("Escape");
+      await w.see("Search");
       await w.press("State");
       await w.seeIn({ inside: w.page.getByRole("option") }, "Needs review");
+      await w.page.keyboard.press("Escape");
+      await w.press("More filters");
+      await w.press("Type");
+      await w.seeIn({ inside: w.page.getByRole("option") }, "Packing list");
     },
   },
   "read-again": {
