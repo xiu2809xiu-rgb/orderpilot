@@ -16,7 +16,15 @@ import {
 } from "@orderpilot/shared";
 import { syntheticDataset } from "@orderpilot/synthetic-data";
 import pg from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { RolePermissionRepository } from "../../src/auth/role-permission.repository.js";
 import { ConflictError, DomainError } from "../../src/common/domain-error.js";
 import {
@@ -24,6 +32,7 @@ import {
   type HandoffAnswer,
   type PoVersionConfirmed,
 } from "../../src/modules/orders/domain/order-handoff.js";
+import { PoVersionRepository } from "../../src/modules/orders/po-version.repository.js";
 import { SalesOrderRepository } from "../../src/modules/orders/sales-order.repository.js";
 import { WorkflowOrderStatusReader } from "../../src/modules/workflows/workflow-order-status-reader.js";
 import {
@@ -1086,10 +1095,31 @@ describe("PO versions over HTTP", () => {
     it("a failed write leaves no price in the answer or the log", async () => {
       const mine = await submitted();
       // A NUL cannot be stored in text, so the lines fail to write after the
-      // copy and the move, with the odd price in the failed call's arguments.
+      // copy and the move, with the odd price in the failed call's arguments. A
+      // request with one is refused before that, so it comes in behind the service.
+      const versions = t.app.get(PoVersionRepository);
+      const supersede = versions.supersede.bind(versions);
+      const failing = vi
+        .spyOn(versions, "supersede")
+        .mockImplementationOnce((next, ...rest) =>
+          supersede(
+            next.revised({
+              orderDate: next.orderDate,
+              shipmentDate: next.shipmentDate,
+              prepaymentPercent: next.prepaymentPercent,
+              lines: next.lines.map((one) => ({
+                ...one.toFacts(),
+                description: "bad\u0000text",
+              })),
+            }),
+            ...rest,
+          ),
+        );
       const res = await confirm("SUPPORT", mine, {
-        lines: [{ ...line("8", "47.39"), description: "bad\u0000text" }],
+        lines: [line("8", "47.39")],
       });
+      expect(failing).toHaveBeenCalledTimes(1);
+      failing.mockRestore();
       expect(res.status).toBe(500);
       expect(errorOf(res).code).toBe("INTERNAL_ERROR");
       expect(res.text).not.toContain("47.39");
