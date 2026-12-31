@@ -63,6 +63,8 @@ export const AUDIT_PACK_LEFT_OUT = [
   "OTHER_SIGN_IN",
   /** It shows prices, and the role that asks sees none. */
   "PRICES",
+  /** It is a colleague's and may show a vendor's bank account, which the role that asks does not see. */
+  "BANK_DETAILS",
   /** The file is still being read, or may not be shown. */
   "NOT_READ",
   /** The stored file is gone, or is no longer the one that came in. */
