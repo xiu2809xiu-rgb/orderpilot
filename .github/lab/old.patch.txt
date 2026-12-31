@@ -1,0 +1,21 @@
+diff --git b/apps/api/src/modules/spark/spark.service.ts a/apps/api/src/modules/spark/spark.service.ts
+index fe6b2c4ca..4634333c5 100644
+--- b/apps/api/src/modules/spark/spark.service.ts
++++ a/apps/api/src/modules/spark/spark.service.ts
+@@ -18,7 +18,6 @@ import {
+   DomainError,
+   NotFoundError,
+ } from "../../common/domain-error.js";
+-import { storableText } from "../../common/storable-text.js";
+ import { AppConfig } from "../../config/app-config.js";
+ import { Database } from "../../database/database.js";
+ import { AiStatusService } from "../ai/ai-status.service.js";
+@@ -456,7 +455,7 @@ export class SparkService {
+       }
+       return {
+         kind: "ok",
+-        text: storableText(final.text),
++        text: final.text,
+         model: final.usage.model,
+         mock: final.mock,
+         inputTokens: final.usage.inputTokens,
