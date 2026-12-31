@@ -1,15 +1,17 @@
 import type { TFunction } from "i18next";
 import type { ItemDetail } from "@orderpilot/shared";
 import {
+  amountOf,
+  MaskedColumnHeader,
+  MaskedMoney,
+  QuietDash,
   SprStateChip,
   StatusBadge,
   type MaskReason,
 } from "@/components/common";
 import { formatDay, formatQuantity } from "@/lib/format";
 import { ExpectedOn } from "./ExpectedOn";
-import { MaskedColumnHeader } from "./MaskedColumnHeader";
 import { OrderNumber } from "./OrderNumber";
-import { amountOf, MaskedMoney, QuietDash } from "./pieces";
 import type { RecordColumn } from "./RecordTable";
 import { SprNumber } from "./SprNumber";
 import { sayAll, units } from "./units";

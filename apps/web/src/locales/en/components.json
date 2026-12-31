@@ -19,6 +19,8 @@
   "masked": {
     "hidden": "Hidden",
     "why": "Why is this hidden?",
+    "whyColumn": "Why is {{column}} hidden?",
+    "cell": "Hidden for your role",
     "title": "Why this is hidden",
     "visibleTo": "Who can see it: {{who}}",
     "reasons": {

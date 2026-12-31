@@ -16,8 +16,6 @@
   "table": {
     "scroll": "{{name}}, scrollable",
     "hidden": "Hidden",
-    "whyHidden": "Why is {{column}} hidden?",
-    "hiddenCell": "Hidden for your role",
     "ordered": "ordered {{date}}",
     "each": "{{amount}} each",
     "late": "{{count}} late",
