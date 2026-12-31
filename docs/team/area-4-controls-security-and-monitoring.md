@@ -539,7 +539,7 @@ At 03:30 Singapore time the live demo goes back to its sample data ([ADR 0126](.
 
 Area 1's audit packs take many papers out in one download ([ADR 0131](../adr/0131-an-audit-pack-is-made-while-it-is-sent.md)). Angelyn reviews three things:
 
-- **The permission,** `auditPacks.build`: Support and Finance by default, and locked against the System admin in `NEVER_FOR_SYSTEM_ADMIN`. Both routes also ask for `orders.read`, `documents.read` and `workflows.read`.
+- **The permission,** `auditPacks.build`: Support and Finance by default, and locked against the System admin in `NEVER_FOR_SYSTEM_ADMIN`. Both routes also ask for `orders.read`, `documents.read` and `workflows.read`. The pages offer a pack to whoever has all four (`useMayBuildPack.ts`), and the server decides again.
 - **The rule for a vendor's bank account.** `documents/domain/vendor-account-rule.ts` asks the masking rule of `vendor.bankAccountNo`, so whoever sees the number in the vendor's record gets a paper that may print it, and nobody else gets a colleague's.
 - **The audit row,** `audit-pack.built`: the scope, the orders, the files, the papers without one, the size, the SHA-256 of the file, how long it took and whether it was a demo sign-in. `audit-pack.broken-off` says what had left of a pack that did not arrive whole.
 

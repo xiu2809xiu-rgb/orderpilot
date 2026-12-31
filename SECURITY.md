@@ -98,13 +98,13 @@ A person who holds `drafts.send` can press send on a draft (P-87 step 2, [ADR 01
 
 ## Audit packs
 
-An audit pack takes many papers out of the system in one download (P-94, [ADR 0131](docs/adr/0131-an-audit-pack-is-made-while-it-is-sent.md)). The API has it today, and the page is step 2.
+An audit pack takes many papers out of the system in one download (P-94, [ADR 0131](docs/adr/0131-an-audit-pack-is-made-while-it-is-sent.md)). People ask for one on the page of an order, a customer or a vendor, and on Orders.
 
 - **Who.** Only a role with `auditPacks.build` that may also read orders, documents and workflows. By default that is Support and Finance, and it can never be the System admin. A refusal is audited.
 - **Which papers.** Of what was uploaded, what the company's password sign-ins stored. A demo visitor packs only their own uploads, and theirs go into nobody else's pack. The drawn papers of the sample orders, which nobody uploaded, go into anybody's.
 - **Which files.** A file leaves by the rules it has when it is opened alone: the rule for prices, the state of the document and its hash. A colleague's paper that may show a vendor's bank account goes only to a role that sees the account in the vendor's record. The index names every paper that has no file in the pack, and says why.
 - **On record.** One audit row for each download, written before the last piece leaves, with the scope, the counts, the size and the SHA-256 of the file. A pack that broke off after something had left has a row that says so.
-- **Not kept.** A pack is made while it is sent. It is stored nowhere, and the answer says `no-store`.
+- **Not kept.** A pack is made while it is sent. It is stored nowhere, and the answer says `no-store`. The page saves it once it has come whole, and drops it when the person signs out before that.
 - **Limits.** Two at once on one server, one for each sign-in, ten a minute from one address, ten minutes at the most, and 3,000 files or 300 MiB.
 - **Names.** A file in the archive is named by its place, its kind and its number, without any character that could open a folder or hide how the name ends. The name it was uploaded under is never used.
 
