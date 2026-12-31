@@ -77,9 +77,11 @@ test.describe("Asking for a revised PO", () => {
         "Your task is done too. The order stays on hold until the customer sends a revised PO.",
       ),
     ).toBeVisible();
-    // The page says the same without the notice, and asks for nothing more.
+    // The page itself says why the order waits, and asks for nothing more.
     await expect(
-      page.getByText("On hold until the customer sends a revised PO."),
+      page.getByText(
+        / short on .+\. On hold until the customer sends a revised PO\.$/,
+      ),
     ).toBeVisible();
     await expect(
       page.getByText("You have no open task on this order."),
