@@ -1,4 +1,3 @@
-import { foundResultSchema } from "./tools/spark-found-results.js";
 import {
   documentResultSchema,
   orderResultSchema,
@@ -22,7 +21,7 @@ export const SPARK_CANNOT_REPLY =
   "I can look up the stock of an item, find orders, read one order, and say how something is done here. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
 /** The same, for a person who is also offered the two tools that read their own uploads (ADR 0092). */
 export const SPARK_CANNOT_REPLY_WITH_UPLOADS =
-  "I can look up the stock of an item, find orders, read one order, read your own uploads, and say how something is done here. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
+  "I can look up the stock of an item, find orders, read one order, find and read your own uploads, and say how something is done here. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
 /** What it can do is what it was offered: a role that may not upload is not told of uploads. */
 export const cannotReply = (uploads: boolean): string =>
   uploads ? SPARK_CANNOT_REPLY_WITH_UPLOADS : SPARK_CANNOT_REPLY;
@@ -143,23 +142,6 @@ export function orderSentenceOf(data: unknown): string {
   return `${orderRowSentence(order)} ${lines}`;
 }
 
-/** The first upload of a list whose pages were read, or null when there is none. */
-export function firstReadableDocumentId(data: unknown): string | null {
-  const parsed = foundResultSchema.safeParse(data);
-  if (!parsed.success || !parsed.data.found) return null;
-  const read = parsed.data.documents.find(
-    ({ state }) => state === "needs_review" || state === "confirmed",
-  );
-  return read?.id ?? null;
-}
-
-/** The app lists the uploads itself, so the mock does not. */
-export function documentsSentenceOf(data: unknown): string {
-  const parsed = foundResultSchema.safeParse(data);
-  if (!parsed.success) return SPARK_UNREADABLE_REPLY;
-  return parsed.data.found ? "These are your uploads." : parsed.data.message;
-}
-
 /**
  * What the mock says of a document it read. It names the file and counts what
  * it was given and says which fields it saw, and it never repeats a value or a
@@ -172,9 +154,11 @@ export function documentSentenceOf(data: unknown): string {
   const result: DocumentResult = parsed.data;
   if (!result.found) return result.message;
   if (!result.readable) {
-    return result.reason === "not_ready"
-      ? "That upload has not been read yet, so I have nothing of it to give."
-      : "I may not read that upload, so I have nothing of it to give.";
+    const why =
+      result.reason === "not_ready"
+        ? `That upload ${statusWordsOf(result.status ?? "UPLOADED")}`
+        : "I may not read that upload";
+    return `${why}, so I have nothing of it to give.`;
   }
   const { document } = result;
   const where =

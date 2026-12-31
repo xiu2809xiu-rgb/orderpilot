@@ -1,3 +1,4 @@
+import { HELP_ASKED, HELP_TOPICS } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { askedOfAnItem, asksToAct, callFor } from "./spark-mock-questions.js";
 
@@ -182,11 +183,68 @@ describe("the tool the mock asks for", () => {
     }
   });
 
+  it("searches the person's uploads for the papers that a question names, on the day it is asked", () => {
+    expect(callOf("The packing list for PO 4500123")).toEqual({
+      name: "find_documents",
+      input: { search: "PO 4500123", type: "PACKING_LIST" },
+    });
+    const december = "Invoices from Halvorn in December";
+    const input = { search: "Halvorn", type: "SALES_INVOICE" };
+    expect(callFor(december, new Set(EVERY), "2027-01-01")?.input).toEqual({
+      ...input,
+      documentDateFrom: "2026-12-01",
+      documentDateTo: "2026-12-31",
+    });
+    // Nobody said which day it is, so no December is made up.
+    expect(callOf(december)?.input).toEqual(input);
+  });
+
+  it("takes 'send me' for a wish to see a paper, and 'send' for something to do", () => {
+    for (const [question, tool] of [
+      ["Can you send me the invoice from Halvorn?", "find_documents"],
+      ["please email us the packing list for PO 4500123", "find_documents"],
+      ["Send the invoice to Halvorn", "search_help"],
+      ["Please email the packing list for PO 4500123", "search_help"],
+    ] as const) {
+      expect(toolOf(question), question).toBe(tool);
+    }
+  });
+
+  it("looks at the order or the item first when the question gives its number", () => {
+    for (const [question, tool] of [
+      ["the invoice of SO-0051", "get_order"],
+      ["What does I-0007 cost on the invoice from Halvorn?", "check_stock"],
+    ] as const) {
+      expect(toolOf(question), question).toBe(tool);
+    }
+  });
+
+  it("leaves every question of the guide to the guide, but the few that ask for the papers themselves", () => {
+    const questions = HELP_TOPICS.flatMap(({ id, title, asks }) => [
+      title,
+      ...asks,
+      ...HELP_ASKED[id],
+    ]);
+    expect(questions.length).toBeGreaterThan(700);
+    expect(
+      questions.filter((question) => toolOf(question) === "find_documents"),
+    ).toEqual([
+      "where are my documents",
+      "list my uploads",
+      "documents that wait for review",
+      "search my documents",
+      "look for all papers of a company that I uploaded",
+      "find all packing lists that I uploaded",
+      "which of my papers still need review",
+    ]);
+  });
+
   it("looks up everything that no other tool is for", () => {
     for (const question of [
       "Hello",
       "Which suppliers are late?",
       "What is in my latest upload?",
+      "The packing list for PO 4500123",
     ]) {
       expect(toolOf(question, ["check_stock", "search_help"]), question).toBe(
         "search_help",

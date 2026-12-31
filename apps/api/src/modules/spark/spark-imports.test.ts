@@ -61,6 +61,8 @@ const ALLOWED_OUTSIDE: Readonly<Record<string, string>> = {
   "common/request-id.js": "the request id, for the trace id of an audit row",
   "common/storable-text.js":
     "changes one character in a text, so that PostgreSQL can store it",
+  "common/word-forms.js":
+    "tells the singular of a word, for the offline mock's reading of a question",
   "common/zod-validation.pipe.js": "parses a request with its zod schema",
   "auth/auth-context.js": "the shape of a signed-in user",
   "auth/decorators.js": "marks who may call a route; the guards decide",

@@ -18,6 +18,8 @@ export {
   type HelpGroup,
   type HelpPlace,
 } from "./help-topic.js";
+/** What Spark's own rules are held against: a question that the guide answers stays with it. */
+export { HELP_ASKED } from "./help-asked.js";
 export { HELP_ANSWERS, HELP_IS_CLOSE, type HelpMatch } from "./help-search.js";
 export { HELP_TERMS, helpTermsIn, type HelpTerm } from "./help-terms.js";
 

@@ -1,5 +1,6 @@
 import { helpTermsIn } from "@orderpilot/shared";
 import type { MockToolCallScript } from "../ai/providers/mock-scripts.js";
+import { papersAskedOf } from "./spark-mock-papers.js";
 import { CHECK_STOCK } from "./tools/check-stock.tool.js";
 import { FIND_DOCUMENTS } from "./tools/find-documents.tool.js";
 import { FIND_ORDERS } from "./tools/find-orders.tool.js";
@@ -27,12 +28,9 @@ const CUSTOMER_NO = /\bC-\d{4}\b/i;
 const UPLOAD_ID =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
 
-/** What is in the person's own uploads, and not how uploading works. */
-const OWN_UPLOADS =
-  /\b(?:my|our|latest|last|newest|recent)\s+(?:\w+\s+){0,2}(?:uploads?|documents?|files?)\b|\b(?:which|what|list|show(?: me)?)\s+(?:the\s+)?(?:uploads?|documents?)\b|\b(?:i|we)\s+(?:have\s+|just\s+)*uploaded\b/i;
-/** Something is the matter with an upload, so what to do about it is the question. */
-const TROUBLE =
-  /\b(?:wrong|mistake|delete|remove|undo|replace|refused|rejected|stuck|fail(?:s|ed|ing)?|errors?|too (?:big|large|long)|not (?:accepted|allowed|read|working))\b/i;
+/** "Send me the packing list" asks to see it, and tells nobody to send anything. */
+const SENDS_TO_ME =
+  /^\s*(?:(?:please|pls|can you|could you)\s+)*(?:send|e?-?mail|forward|print)\s+(?:me|us)\b/i;
 
 /**
  * What begins like an order and is none: "SO-0051, ship date?" asks for a date,
@@ -84,14 +82,30 @@ function helpCallFor(
   return { name: SEARCH_HELP, input: { question: asked } };
 }
 
-/** The tool a question asks for, or null when Spark has none for it. */
+/** A search of the person's uploads, when the question asks for some and the person was offered it. */
+function papersCallFor(
+  question: string,
+  offered: ReadonlySet<string>,
+  today: string | null,
+): MockToolCallScript | null {
+  // A tool the person was not offered is never asked for: it would only be refused.
+  if (!offered.has(FIND_DOCUMENTS)) return null;
+  const papers = papersAskedOf(question, today);
+  if (papers === null) return null;
+  return { name: FIND_DOCUMENTS, input: { ...papers.filters } };
+}
+
+/** The tool a question asks for, or null when Spark has none for it. `today` is the day in the instructions. */
 export function callFor(
   question: string,
   offered: ReadonlySet<string>,
+  today: string | null = null,
 ): MockToolCallScript | null {
   const help = helpCallFor(question, offered);
+  const papers = papersCallFor(question, offered, today);
+  if (papers !== null && SENDS_TO_ME.test(question)) return papers;
   if (help !== null && isAboutTheApp(question)) return help;
-  return lookupFor(question, offered) ?? help;
+  return lookupFor(question, offered) ?? papers ?? help;
 }
 
 /**
@@ -133,21 +147,14 @@ function lookupFor(
   if (/\b(latest|recent|newest)\s+orders\b/i.test(question)) {
     return { name: FIND_ORDERS, input: {} };
   }
-  // A tool the person was not offered is never asked for: it would only be refused.
-  if (!offered.has(FIND_DOCUMENTS)) return null;
   const document = UPLOAD_ID.exec(question)?.[0];
-  if (document !== undefined) {
-    const page = /\bpage\s+(\d{1,4})\b/i.exec(question)?.[1];
-    return {
-      name: GET_DOCUMENT,
-      input: {
-        documentId: document.toLowerCase(),
-        ...(page === undefined ? {} : { page: Number(page) }),
-      },
-    };
-  }
-  if (OWN_UPLOADS.test(question) && !TROUBLE.test(question)) {
-    return { name: FIND_DOCUMENTS, input: {} };
-  }
-  return null;
+  if (document === undefined || !offered.has(GET_DOCUMENT)) return null;
+  const page = /\bpage\s+(\d{1,4})\b/i.exec(question)?.[1];
+  return {
+    name: GET_DOCUMENT,
+    input: {
+      documentId: document.toLowerCase(),
+      ...(page === undefined ? {} : { page: Number(page) }),
+    },
+  };
 }

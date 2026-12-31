@@ -1,0 +1,487 @@
+import { describe, expect, it } from "vitest";
+import { papersAskedOf, type PapersAsked } from "./spark-mock-papers.js";
+
+const TODAY = "2027-01-01";
+const asked = (question: string): PapersAsked | null =>
+  papersAskedOf(question, TODAY);
+const filtersOf = (question: string) => asked(question)?.filters;
+const thenOf = (question: string) => asked(question)?.then;
+
+type Filters = PapersAsked["filters"];
+/** Each question, and the filters it has to come to. */
+function expectFilters(table: readonly (readonly [string, Filters])[]): void {
+  for (const [question, filters] of table) {
+    expect(filtersOf(question), question).toEqual(filters);
+  }
+}
+
+describe("a number that a question names", () => {
+  it("is a PO number in every spelling, kept as it was typed", () => {
+    expectFilters([
+      ["Find PO-4500123", { search: "PO-4500123" }],
+      ["Find PO 4500123", { search: "PO 4500123" }],
+      ["Find P.O. 4500123", { search: "PO 4500123" }],
+      ["Find P.O.4500123", { search: "P.O.4500123" }],
+      ["Find po4500123", { search: "po4500123" }],
+      ["Find PO#4500123", { search: "PO#4500123" }],
+      ["Find PO No. 4500123", { search: "PO 4500123" }],
+      ["Find purchase order number 4500123", { search: "PO 4500123" }],
+      ["Find PO 4500 123", { search: "PO 4500 123" }],
+      ["Find PO PO-BD-4380", { search: "PO-BD-4380" }],
+    ]);
+  });
+
+  it("alone is looked for in every kind of paper, and with a kind in that one", () => {
+    expectFilters([
+      ["PO 4500123", { search: "PO 4500123" }],
+      ["PO-4500123?", { search: "PO-4500123" }],
+      [
+        "the packing list for PO 4500123",
+        { search: "PO 4500123", type: "PACKING_LIST" },
+      ],
+      [
+        "Which invoice belongs to PO-4500123?",
+        { search: "PO-4500123", type: "SALES_INVOICE" },
+      ],
+    ]);
+  });
+
+  it("may be any other number, a part in pieces, or the name of a file", () => {
+    expectFilters([
+      [
+        "Which invoices have 8802314?",
+        { search: "8802314", type: "SALES_INVOICE" },
+      ],
+      [
+        "Show the packing list PK-5512",
+        { search: "PK-5512", type: "PACKING_LIST" },
+      ],
+      ["Any documents with HX-MK-750B on them?", { search: "HX-MK-750B" }],
+      [
+        "Which invoices have part number HX MK 750B?",
+        { search: "HX MK 750B", type: "SALES_INVOICE" },
+      ],
+      ["Find scan_0032.pdf", { search: "scan_0032.pdf" }],
+    ]);
+  });
+
+  it("asks for a paper without its kind only when nothing more is said of it", () => {
+    expectFilters([
+      ["Find PK-5512", { search: "PK-5512" }],
+      ["HX-MK-750B", { search: "HX-MK-750B" }],
+      ["PK-5512 from Quillon", { search: "PK-5512 Quillon" }],
+    ]);
+    for (const question of [
+      "What is 2FA?",
+      "What does error 404 mean?",
+      "What is the stock of HX-MK-750B?",
+      "How many HX-MK-750B do we have?",
+      "Do we have HX-MK-750B?",
+    ]) {
+      expect(asked(question), question).toBeNull();
+    }
+  });
+
+  it("is no count, no amount, no page and no year", () => {
+    expectFilters([
+      ["Show me my last 3 invoices", { type: "SALES_INVOICE" }],
+      [
+        "Which invoices from Quillon are over 5000 USD?",
+        { search: "Quillon", type: "SALES_INVOICE" },
+      ],
+      [
+        "Invoices from Quillon with 500 pcs",
+        { search: "Quillon", type: "SALES_INVOICE" },
+      ],
+      ["What is on page 2 of PK-5512?", { search: "PK-5512" }],
+    ]);
+  });
+
+  it("is the first of two that are joined, because every word of a search has to fit one paper", () => {
+    expectFilters([
+      ["Find PO-4500123 and PO-4500124", { search: "PO-4500123" }],
+      ["Find PK-5512, PK-5513", { search: "PK-5512" }],
+      ["Find PK-5512 or PK-5513", { search: "PK-5512" }],
+      // Two numbers of one paper are both looked for.
+      [
+        "the invoice for PO 4500123 with HX-MK-750B",
+        { search: "PO 4500123 HX-MK-750B", type: "SALES_INVOICE" },
+      ],
+    ]);
+  });
+});
+
+describe("the kind of paper", () => {
+  it("is known by its name and by its short form, one of them or several", () => {
+    for (const [names, type] of [
+      [["POs", "purchase orders"], "CUSTOMER_PO"],
+      [
+        ["PIs", "proforma invoices", "pro-forma invoices", "proformas"],
+        "PROFORMA_INVOICE",
+      ],
+      [["invoices", "commercial invoices"], "SALES_INVOICE"],
+      [["packing lists", "packing slips"], "PACKING_LIST"],
+      [["AWBs", "air waybills", "airway bills"], "AWB"],
+      [["bills of lading", "B/Ls", "BLs"], "BILL_OF_LADING"],
+    ] as const) {
+      for (const name of names) {
+        expect(filtersOf(`Show me my ${name}`), name).toEqual({ type });
+      }
+    }
+    for (const name of ["documents", "uploads", "files", "papers", "PDFs"]) {
+      expect(filtersOf(`Show me my ${name}`), name).toEqual({});
+    }
+  });
+
+  it("is the first one named, and none when two are asked for together", () => {
+    expectFilters([
+      [
+        "the packing list for the PO from Quillon",
+        { search: "Quillon", type: "PACKING_LIST" },
+      ],
+      ["the PO and the invoice from Quillon", { search: "Quillon" }],
+      ["my invoices and packing lists", {}],
+      [
+        "the invoice and the invoices from Quillon",
+        { search: "Quillon", type: "SALES_INVOICE" },
+      ],
+    ]);
+  });
+});
+
+describe("the company", () => {
+  it("stands after from, for, of or by, in capitals or not", () => {
+    expectFilters([
+      [
+        "Which invoices came from Quillon Trading Pte Ltd?",
+        { search: "Quillon Trading Pte Ltd", type: "SALES_INVOICE" },
+      ],
+      ["any documents from quillon", { search: "quillon" }],
+      ["documents from our vendor Halvorn", { search: "Halvorn" }],
+      [
+        "documents from Halvorn waiting for review",
+        { search: "Halvorn", state: "needs_review" },
+      ],
+      [
+        "Show the POs of Barrow & Sons, please",
+        { search: "Barrow & Sons", type: "CUSTOMER_PO" },
+      ],
+    ]);
+  });
+
+  it("stands after another word only when it is written with a capital", () => {
+    expectFilters([
+      ["my documents with Quillon on them", { search: "Quillon" }],
+      ["Which of my documents mention Halvorn?", { search: "Halvorn" }],
+    ]);
+    // Prices are no company, and no search can find them.
+    expect(asked("my documents with prices")).toBeNull();
+  });
+
+  it("stands before the kind, as an owner or not", () => {
+    expectFilters([
+      ["Quillon's packing list", { search: "Quillon", type: "PACKING_LIST" }],
+      [
+        "Show me Halvorn invoices",
+        { search: "Halvorn", type: "SALES_INVOICE" },
+      ],
+      ["quillon invoices", { search: "quillon", type: "SALES_INVOICE" }],
+      [
+        "Find Quillon Trading's latest invoices",
+        { search: "Quillon Trading", type: "SALES_INVOICE" },
+      ],
+    ]);
+  });
+
+  it("stands behind the kind with a capital, when it is said to have sent it, or alone", () => {
+    expectFilters([
+      [
+        "the invoice Quillon Trading gave us",
+        { search: "Quillon Trading", type: "SALES_INVOICE" },
+      ],
+      [
+        "Show me the PO Barrow & Sons raised",
+        { search: "Barrow & Sons", type: "CUSTOMER_PO" },
+      ],
+      ["my invoices Quillon", { search: "Quillon", type: "SALES_INVOICE" }],
+    ]);
+    for (const label of ["Invoice Due Date", "PO Number"]) {
+      expect(asked(label), label).toBeNull();
+    }
+  });
+
+  it("is looked for beside a number, and never without a word that names it", () => {
+    expectFilters([
+      [
+        "the invoice for PO 4500123 from Quillon",
+        { search: "PO 4500123 Quillon", type: "SALES_INVOICE" },
+      ],
+      ["my documents from customers", {}],
+      [
+        "invoices from last month",
+        {
+          type: "SALES_INVOICE",
+          documentDateFrom: "2026-12-01",
+          documentDateTo: "2026-12-31",
+        },
+      ],
+    ]);
+  });
+
+  it("is cut to what the search takes", () => {
+    const long = `Aaa${"b".repeat(120)}`;
+    expect(filtersOf(`invoices from ${long}`)?.search).toBe(long.slice(0, 100));
+  });
+});
+
+describe("how it stands with a paper", () => {
+  it("is what still waits for a check, what was confirmed, what failed and what is being read", () => {
+    expectFilters([
+      ["Which documents need checking?", { state: "needs_review" }],
+      ["documents waiting for review", { state: "needs_review" }],
+      [
+        "Which invoices are not confirmed yet?",
+        {
+          type: "SALES_INVOICE",
+          state: "needs_review",
+        },
+      ],
+      ["my unconfirmed POs", { type: "CUSTOMER_PO", state: "needs_review" }],
+      ["Which POs are confirmed?", { type: "CUSTOMER_PO", state: "confirmed" }],
+      ["Which of my uploads failed?", { state: "failed" }],
+      ["documents which have failed", { state: "failed" }],
+      ["Which documents are being read?", { state: "reading" }],
+      [
+        "confirmed packing lists from Quillon",
+        { search: "Quillon", type: "PACKING_LIST", state: "confirmed" },
+      ],
+    ]);
+  });
+
+  it("is the question itself when one paper is asked about, and then no filter", () => {
+    expect(asked("Has PO 4500123 been confirmed?")).toMatchObject({
+      filters: { search: "PO 4500123" },
+      then: "read-only-one",
+    });
+    expect(asked("Is the invoice from Quillon confirmed?")).toMatchObject({
+      filters: { search: "Quillon", type: "SALES_INVOICE" },
+      then: "read-only-one",
+    });
+    // Several are asked for again.
+    expect(asked("Are any invoices from Quillon confirmed?")).toMatchObject({
+      filters: { search: "Quillon", type: "SALES_INVOICE", state: "confirmed" },
+      then: "list",
+    });
+  });
+});
+
+describe("the time", () => {
+  it("is the date printed on the paper", () => {
+    expect(asked("invoices from Quillon dated in December")).toEqual({
+      filters: {
+        search: "Quillon",
+        type: "SALES_INVOICE",
+        documentDateFrom: "2026-12-01",
+        documentDateTo: "2026-12-31",
+      },
+      then: "list",
+      time: "none",
+    });
+    expect(asked("my uploads dated in December")).toMatchObject({
+      filters: { documentDateFrom: "2026-12-01", documentDateTo: "2026-12-31" },
+      time: "none",
+    });
+  });
+
+  it("is left out and said when the day a paper came in is meant", () => {
+    for (const question of [
+      "What did I upload today?",
+      "Which documents came in this week?",
+      "uploads from last week",
+      "Which POs were uploaded in December?",
+      "Show me today's documents",
+    ]) {
+      expect(asked(question)?.time, question).toBe("upload-day");
+      expect(filtersOf(question)?.documentDateFrom, question).toBeUndefined();
+    }
+  });
+
+  it("is left out and said when the rules cannot tell which one is meant", () => {
+    expect(asked("invoices from Quillon in the last quarter")).toMatchObject({
+      filters: { search: "Quillon", type: "SALES_INVOICE" },
+      time: "unclear",
+    });
+    // Nobody said which day it is.
+    expect(
+      papersAskedOf("invoices from Quillon in December", null),
+    ).toMatchObject({
+      filters: { search: "Quillon", type: "SALES_INVOICE" },
+      time: "unclear",
+    });
+  });
+});
+
+describe("the ways to ask", () => {
+  it("are a question, a wish, a verb, or the papers themselves", () => {
+    for (const question of [
+      "Do we have packing lists from Quillon?",
+      "got any packing lists from Quillon",
+      "I need the packing lists from Quillon",
+      "We're looking for the packing lists from Quillon",
+      "I'd like to see the packing lists from Quillon",
+      "May I see the packing lists from Quillon?",
+      "Can you please find the packing lists from Quillon",
+      "how many packing lists from Quillon do I have",
+      "packing lists from Quillon",
+      "all the latest packing lists from Quillon",
+    ]) {
+      expect(filtersOf(question), question).toEqual({
+        search: "Quillon",
+        type: "PACKING_LIST",
+      });
+    }
+    for (const question of [
+      "I got the packing lists from Quillon",
+      "We checked the packing lists from Quillon",
+      "They want the packing lists from Quillon",
+    ]) {
+      expect(asked(question), question).toBeNull();
+    }
+  });
+});
+
+describe("what becomes of what is found", () => {
+  it("is a list, when papers are asked for", () => {
+    for (const question of [
+      "Show me my uploads",
+      "What have I uploaded?",
+      "Find the invoice from Quillon",
+      "my latest uploads",
+      "PO 4500123",
+    ]) {
+      expect(thenOf(question), question).toBe("list");
+    }
+  });
+
+  it("is read when the newest one is meant, whatever else narrows it", () => {
+    for (const [question, filters] of [
+      ["What is in my latest upload?", {}],
+      ["What does the document I uploaded say?", {}],
+      [
+        "Read the last invoice from Quillon",
+        { search: "Quillon", type: "SALES_INVOICE" },
+      ],
+    ] as const) {
+      expect(asked(question), question).toMatchObject({
+        filters,
+        then: "read-newest",
+      });
+    }
+  });
+
+  it("is offered when the newest one is to be opened", () => {
+    expect(asked("Open my latest upload")).toMatchObject({
+      filters: {},
+      then: "offer-newest",
+    });
+    expect(thenOf("please open the last invoice from Quillon")).toBe(
+      "offer-newest",
+    );
+  });
+
+  it("is read when what stands on it is asked, if there is only one", () => {
+    for (const question of [
+      "What does the packing list for PO 4500123 say?",
+      "What is on PK-5512?",
+      "Read the invoice from Quillon",
+      "Summarise PK-5512",
+      "What is the total on the invoice from Quillon?",
+    ]) {
+      expect(thenOf(question), question).toBe("read-only-one");
+    }
+    expect(asked("Show me page 2 of PK-5512")).toMatchObject({
+      then: "read-only-one",
+      page: 2,
+    });
+    expect(asked("Show me PK-5512")).not.toHaveProperty("page");
+  });
+});
+
+describe("a question that asks for no paper", () => {
+  it("is about the app, or a task that the guide has", () => {
+    for (const question of [
+      "How do I upload a packing list?",
+      "Can I upload invoices from Quillon?",
+      "I need to print the packing list for PO 4500123",
+      "Where do I have to send the invoice from Quillon?",
+      "I want to upload the packing list for PO 4500123",
+    ]) {
+      expect(asked(question), question).toBeNull();
+    }
+    // "How many" is not how a thing is done.
+    expect(filtersOf("How many invoices do I have from Quillon?")).toEqual({
+      search: "Quillon",
+      type: "SALES_INVOICE",
+    });
+  });
+
+  it("is about an upload with which something is the matter", () => {
+    for (const question of [
+      "I uploaded the wrong invoice from Quillon",
+      "Why was my upload refused?",
+      "My last document is stuck",
+      "My upload failed",
+      "the upload that failed",
+      "Delete PK-5512",
+    ]) {
+      expect(asked(question), question).toBeNull();
+    }
+  });
+
+  it("is about the order of a PO, which no upload tells", () => {
+    for (const question of [
+      "What is the status of PO 4500123?",
+      "Is PO 4500123 paid?",
+      "Has PO-4500123 shipped?",
+      "Why is PO 4500123 late?",
+    ]) {
+      expect(asked(question), question).toBeNull();
+    }
+    // Its papers are asked for all the same.
+    expect(filtersOf("the invoice for PO 4500123 that is paid")).toEqual({
+      search: "PO 4500123",
+      type: "SALES_INVOICE",
+    });
+  });
+
+  it("only speaks of papers, or says something that no search can follow", () => {
+    for (const question of [
+      "The customer sent the invoice twice",
+      "What is a packing list?",
+      "Which invoices are overdue?",
+      "Is there a packing list?",
+      "invoices",
+      "Which of my uploads has this part number on it?",
+      "The PO is already confirmed",
+      "Hello",
+      "",
+    ]) {
+      expect(asked(question), question).toBeNull();
+    }
+  });
+});
+
+describe("a question of several sentences", () => {
+  it("is searched for by the first sentence that asks for papers", () => {
+    expectFilters([
+      [
+        "Hi Spark. I am looking for something. Find PK-5512. Or PK-5513.",
+        { search: "PK-5512" },
+      ],
+      [
+        "A customer called.\nCan you find the invoice from Quillon?",
+        { search: "Quillon", type: "SALES_INVOICE" },
+      ],
+    ]);
+  });
+});

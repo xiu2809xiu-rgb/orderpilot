@@ -4,7 +4,6 @@ import type {
   SparkSettingsSection,
 } from "@orderpilot/shared";
 import { SPARK_UNREADABLE_REPLY } from "./spark-mock-answers.js";
-import { foundResultSchema } from "./tools/spark-found-results.js";
 import {
   openResultSchema,
   type OpenRefusal,
@@ -129,7 +128,7 @@ export const SPARK_CANNOT_OPEN =
   "I can offer to open a page such as Orders or Customers, an order and one of its tabs, or an item, a customer or a vendor by its number, if your role may open it. Try: Open the orders page.";
 /** The same, for a person who is also offered the tools that read their own uploads. */
 export const SPARK_CANNOT_OPEN_WITH_UPLOADS =
-  "I can offer to open a page such as Orders or Customers, an order and one of its tabs, an item, a customer or a vendor by its number, or your latest upload, if your role may open it. Try: Open the orders page.";
+  "I can offer to open a page such as Orders or Customers, an order and one of its tabs, an item, a customer or a vendor by its number, or one of your own uploads, if your role may open it. Try: Open the orders page.";
 
 const REFUSAL_SENTENCES: Readonly<Record<OpenRefusal, string>> = {
   no_access: "Your role may not open that, so I added no button.",
@@ -148,11 +147,4 @@ export function openSentenceOf(data: unknown): string {
   if (!result.offered) return REFUSAL_SENTENCES[result.reason];
   // The web draws a button only where this sign-in can open the place, so none is promised.
   return `I offered to open ${result.label} under this answer. I have not opened anything.`;
-}
-
-/** The newest upload a listing names, readable or not: its page says which state it is in. */
-export function firstListedDocumentId(data: unknown): string | null {
-  const parsed = foundResultSchema.safeParse(data);
-  if (!parsed.success || !parsed.data.found) return null;
-  return parsed.data.documents[0]?.id ?? null;
 }

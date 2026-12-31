@@ -13,8 +13,6 @@ import {
   SPARK_CANNOT_REPLY_WITH_UPLOADS,
   cannotReply,
   documentSentenceOf,
-  documentsSentenceOf,
-  firstReadableDocumentId,
   SPARK_REFUSED_REPLY,
   SPARK_UNREADABLE_REPLY,
   ordersSentenceOf,
@@ -22,15 +20,17 @@ import {
   stockSentenceOf,
   unfenced,
 } from "./spark-mock-answers.js";
+import { todayIn } from "./spark-mock-dates.js";
+import { callAfterFound, foundSentenceOf } from "./spark-mock-found.js";
 import { helpSentenceOf } from "./spark-mock-help.js";
 import {
   SPARK_CANNOT_OPEN,
   SPARK_CANNOT_OPEN_WITH_UPLOADS,
-  firstListedDocumentId,
   openSentenceOf,
   openTargetOf,
   type OpenTarget,
 } from "./spark-mock-open.js";
+import { papersAskedOf, type PapersAsked } from "./spark-mock-papers.js";
 import { askedOfAnItem, asksToAct, callFor } from "./spark-mock-questions.js";
 import { CHECK_STOCK } from "./tools/check-stock.tool.js";
 import { FIND_DOCUMENTS } from "./tools/find-documents.tool.js";
@@ -65,23 +65,33 @@ function lastQuestionOf(context: MockScriptContext): string {
  * The call for "open ...". A person without the upload tools who asks for their
  * latest upload still asks for it, so the tool refuses and says why.
  */
-function openCallFor(
+const openCallFor = (
   target: Exclude<OpenTarget, { kind: "unknown" }>,
-  offered: ReadonlySet<string>,
-): MockToolCallScript {
-  if (target.kind === "place") {
-    return { name: OFFER_TO_OPEN, input: { ...target.input } };
-  }
-  return offered.has(FIND_DOCUMENTS)
-    ? { name: FIND_DOCUMENTS, input: {} }
-    : { name: OFFER_TO_OPEN, input: { place: "document" } };
+): MockToolCallScript => ({
+  name: OFFER_TO_OPEN,
+  input: target.kind === "place" ? { ...target.input } : { place: "document" },
+});
+
+/** "Open the packing list for PO 4500123" names a paper to look for, and "Open the documents page" a page. */
+function opensPapers(target: OpenTarget, { filters }: PapersAsked): boolean {
+  if (target.kind !== "place") return true;
+  const { place, id } = target.input;
+  return (
+    (place === "documents" || place === "upload") &&
+    id === undefined &&
+    Object.keys(filters).length > 0
+  );
 }
+
+/** What was asked of the uploads, for a result that came although the question names none. */
+const JUST_THE_LIST: PapersAsked = { filters: {}, then: "list", time: "none" };
 
 /** The sentence for what a tool returned. Anything but our own tools reads as nothing. */
 function sentenceFor(
   result: AiToolResultPart,
   question: string,
   offered: ReadonlySet<string>,
+  papers: PapersAsked,
 ): string {
   if (result.isError) return SPARK_REFUSED_REPLY;
   const data = unfenced(result.output);
@@ -93,7 +103,7 @@ function sentenceFor(
     case GET_ORDER:
       return orderSentenceOf(data);
     case FIND_DOCUMENTS:
-      return documentsSentenceOf(data);
+      return foundSentenceOf(data, papers);
     case GET_DOCUMENT:
       return documentSentenceOf(data);
     case SEARCH_HELP:
@@ -118,44 +128,32 @@ function sentenceFor(
 export const sparkMockScript: MockScript = (context) => {
   const question = lastQuestionOf(context);
   const offered = new Set(context.request.tools.map((tool) => tool.name));
-  const opening = offered.has(OFFER_TO_OPEN) ? openTargetOf(question) : null;
+  const uploads = offered.has(FIND_DOCUMENTS);
+  const today = todayIn(context.request.instructions);
+  const papers = uploads ? papersAskedOf(question, today) : null;
   const last = context.toolResults.at(-1);
   if (last !== undefined) {
-    if (last.name === FIND_DOCUMENTS && !last.isError) {
-      const list = unfenced(last.output);
-      // Asked to open the latest upload: offer the newest the list names.
-      if (opening?.kind === "latest-upload") {
-        const id = firstListedDocumentId(list);
-        if (id !== null) {
-          return mockToolCalls([
-            { name: OFFER_TO_OPEN, input: { place: "document", id } },
-          ]);
-        }
-      } else {
-        // A list is followed by a read of the first one it says is readable, as a model would.
-        const id = firstReadableDocumentId(list);
-        if (id !== null) {
-          return mockToolCalls([
-            { name: GET_DOCUMENT, input: { documentId: id } },
-          ]);
-        }
-      }
-    }
-    return mockText(sentenceFor(last, question, offered));
+    const asked = papers ?? JUST_THE_LIST;
+    const next =
+      last.name === FIND_DOCUMENTS && !last.isError
+        ? callAfterFound(unfenced(last.output), asked)
+        : null;
+    return next === null
+      ? mockText(sentenceFor(last, question, offered, asked))
+      : mockToolCalls([next]);
   }
-  if (opening?.kind === "unknown") {
+  const opening = offered.has(OFFER_TO_OPEN) ? openTargetOf(question) : null;
+  const search =
+    opening !== null && papers !== null && opensPapers(opening, papers);
+  const place = search ? null : opening;
+  if (place?.kind === "unknown") {
     return mockText(
-      offered.has(FIND_DOCUMENTS)
-        ? SPARK_CANNOT_OPEN_WITH_UPLOADS
-        : SPARK_CANNOT_OPEN,
+      uploads ? SPARK_CANNOT_OPEN_WITH_UPLOADS : SPARK_CANNOT_OPEN,
     );
   }
   const call =
-    opening === null
-      ? callFor(question, offered)
-      : openCallFor(opening, offered);
-  if (call !== null) return mockToolCalls([call]);
-  return mockText(cannotReply(offered.has(FIND_DOCUMENTS)));
+    place === null ? callFor(question, offered, today) : openCallFor(place);
+  return call === null ? mockText(cannotReply(uploads)) : mockToolCalls([call]);
 };
 
 /** Registers the script once, when the API starts, in the registry the mock provider reads. */

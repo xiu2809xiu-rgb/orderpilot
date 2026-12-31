@@ -53,12 +53,13 @@ function contextOf(
   messages: AiMessage[],
   toolResults: AiToolResultPart[] = [],
   toolNames: string[] = [],
+  instructions = "x",
 ): MockScriptContext {
   return {
     request: {
       feature: "spark",
       promptVersion: "v",
-      instructions: "x",
+      instructions,
       messages,
       tools: toolNames.map((name) => ({
         name,
@@ -422,18 +423,70 @@ describe("the uploads", () => {
     });
   });
 
-  it("reads the first upload a list says is readable, and skips one that is not", () => {
+  it("reads the newest upload, whatever its state, and says where one stands that is not read yet", () => {
+    const question = [user("What is in my latest upload?")];
     const list = found(
-      findOf([paperWith({ id: "x", state: "reading" }), paperWith({ id: ID })]),
+      findOf([paperWith({ id: ID, state: "reading" }), paperWith({ id: "x" })]),
     );
+    expect(sparkMockScript(contextOf(question, [list], offered))).toMatchObject(
+      {
+        kind: "tool-calls",
+        calls: [{ name: "get_document", input: { documentId: ID } }],
+      },
+    );
+    const notReady = resultOf("get_document", {
+      found: true,
+      readable: false,
+      reason: "not_ready",
+      status: "READING",
+    });
+    expect(
+      textOf(sparkMockScript(contextOf(question, [list, notReady], offered))),
+    ).toBe("That upload is being read, so I have nothing of it to give.");
+  });
+
+  it("searches by what the question names, with the day from the instructions", () => {
     expect(
       sparkMockScript(
-        contextOf([user("What is in my latest upload?")], [list], offered),
+        contextOf(
+          [user("Invoices from Halvorn in December")],
+          [],
+          offered,
+          "Be short.\nToday is 2027-01-01, a Friday, in Singapore.",
+        ),
       ),
-    ).toMatchObject({
+    ).toEqual({
       kind: "tool-calls",
-      calls: [{ name: "get_document", input: { documentId: ID } }],
+      calls: [
+        {
+          name: "find_documents",
+          input: {
+            search: "Halvorn",
+            type: "SALES_INVOICE",
+            documentDateFrom: "2026-12-01",
+            documentDateTo: "2026-12-31",
+          },
+        },
+      ],
     });
+  });
+
+  it("says what it found, and stops there when the list is the answer", () => {
+    const after = (question: string, result: AiToolResultPart) =>
+      textOf(sparkMockScript(contextOf([user(question)], [result], offered)));
+    expect(
+      after("The packing list for PO 4500123", found(findOf([paperWith()]))),
+    ).toBe("I found this packing list for PO 4500123.");
+    // Another question got this list, so nothing is said of what was looked for.
+    expect(after("Hello", found(findOf([paperWith()])))).toBe(
+      "This is the one upload I can look through.",
+    );
+    expect(
+      after(
+        "What is in my latest upload?",
+        resultOf("find_documents", "too many", true),
+      ),
+    ).toBe(SPARK_REFUSED_REPLY);
   });
 
   it("reads a named upload and its page, and says no more than a count of what it was given", () => {
@@ -654,6 +707,45 @@ describe("asked to open a place", () => {
       kind: "tool-calls",
       calls: [{ name: "offer_to_open", input: { place: "document", id: ID } }],
     });
+  });
+
+  it("searches for a paper that is named by what is filed about it, and lists it instead of a button", () => {
+    for (const [question, search] of [
+      [
+        "Open the packing list for PO 4500123",
+        { search: "PO 4500123", type: "PACKING_LIST" },
+      ],
+      ["Go to the documents from Halvorn", { search: "Halvorn" }],
+      ["Open PK-5512", { search: "PK-5512" }],
+    ] as const) {
+      expect(reply(question, withUploads), question).toEqual({
+        kind: "tool-calls",
+        calls: [{ name: "find_documents", input: search }],
+      });
+    }
+    const list = found(findOf([paperWith()]));
+    expect(
+      textOf(
+        sparkMockScript(contextOf([user("Open PK-5512")], [list], withUploads)),
+      ),
+    ).toBe("I found this document for PK-5512.");
+  });
+
+  it("still opens a page or a record that is named beside the uploads", () => {
+    for (const [question, opened] of [
+      ["Open the documents page", { place: "documents" }],
+      ["Take me to the upload page", { place: "upload" }],
+      [
+        "Open the documents of SO-0001",
+        { place: "order", id: "SO-0001", tab: "documents" },
+      ],
+      [`Open document ${ID}`, { place: "document", id: ID }],
+    ] as const) {
+      expect(reply(question, withUploads), question).toEqual({
+        kind: "tool-calls",
+        calls: [{ name: "offer_to_open", input: opened }],
+      });
+    }
   });
 
   it("asks for the upload all the same without the upload tools, so the refusal is said", () => {

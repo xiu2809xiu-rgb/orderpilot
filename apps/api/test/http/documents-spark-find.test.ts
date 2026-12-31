@@ -4,153 +4,29 @@ import {
   documentSearchSchema,
 } from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Database } from "../../src/database/database.js";
-import { DocumentFilingService } from "../../src/modules/documents/document-filing.service.js";
 import { DocumentSparkReadService } from "../../src/modules/documents/document-spark-read.service.js";
 import { auditEvents, call } from "../support/auth.js";
-import {
-  putInCabinet,
-  visitorOf,
-  type CabinetDocument,
-  type Visitor,
-} from "../support/cabinet.js";
-import { DOCUMENTS_PATH, prismaOf } from "../support/documents.js";
+import type { CabinetDocument, Visitor } from "../support/cabinet.js";
+import { DOCUMENTS_PATH } from "../support/documents.js";
 import { resetTestData } from "../support/reset.js";
+import {
+  HALVORN,
+  paidTo,
+  QUILLON,
+  SAMPLE_CABINET,
+  visitorWith,
+} from "../support/sample-cabinet.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 
 // Synthetic data only. What Spark's gate finds is held beside what the Documents
 // page lists for the same filters, on the real database, so that the button
 // under an answer opens the papers that the answer named (P-97, ADR 0133).
 
-const QUILLON = "Quillon Trading Pte Ltd";
-const HALVORN = "Halvorn Devices";
-
-/** Newest first, as the cabinet lists them. */
-const CABINET: readonly CabinetDocument[] = [
-  {
-    fileName: "scan_0031.pdf",
-    type: "CUSTOMER_PO",
-    fields: {
-      poNumber: "PO-4500123",
-      customerName: QUILLON,
-      customerNumber: "C-0036",
-      poDate: "2 Dec 2026",
-      total: "12,500.00",
-      currency: "USD",
-    },
-    parts: ["HX-MK-750B", "HX-MS-310"],
-    confirmed: true,
-    status: "CONFIRMED",
-    orderNo: "SO-20261202-0001",
-  },
-  {
-    fileName: "proforma.pdf",
-    type: "PROFORMA_INVOICE",
-    fields: {
-      piNumber: "PI-7731",
-      poNumber: "BC/2026/77",
-      customerName: "Spectra Innovations",
-      piDate: "5 Dec 2026",
-    },
-    parts: ["HX-MK-750B"],
-  },
-  {
-    fileName: "december.pdf",
-    type: "SALES_INVOICE",
-    fields: {
-      invoiceNumber: "88020",
-      poNumber: "4500123",
-      customerName: QUILLON,
-      invoiceDate: "12 Dec 2026",
-    },
-    parts: ["CB-USB4-1M"],
-  },
-  {
-    fileName: "scan-0032.pdf",
-    type: "PACKING_LIST",
-    fields: {
-      packingListNumber: "PK-5512",
-      poNumber: "PO 4500123",
-      customerName: QUILLON,
-      packingListDate: "14 Dec 2026",
-    },
-    parts: ["HX-MK-750B"],
-  },
-  {
-    fileName: "barrow.pdf",
-    type: "PACKING_LIST",
-    fields: {
-      packingListNumber: "PK-9001",
-      poNumber: "PO-7700412",
-      customerName: "Barrow Components",
-      packingListDate: "3 Nov 2026",
-    },
-    parts: ["CB-USB4-1M"],
-  },
-  { fileName: "618-55512345.pdf", type: "AWB" },
-  { fileName: "just came in.pdf", status: "READING" },
-  // Read as an invoice, and nobody has said so yet: it files no number and no company.
-  { fileName: "what is it.pdf", type: "SALES_INVOICE" },
-];
-const EVERY_NAME = CABINET.map((document) => document.fileName);
+const EVERY_NAME = SAMPLE_CABINET.map((document) => document.fileName);
 
 describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
   let t: TestApp;
   let me: Visitor;
-
-  /** A new visitor with these documents, the first one the newest, all of them stated to be synthetic. */
-  async function visitorWith(
-    documents: readonly CabinetDocument[],
-  ): Promise<Visitor & { readonly ids: readonly string[] }> {
-    const visitor = await visitorOf(t, "SUPPORT");
-    const ids: string[] = [];
-    for (const [at, document] of documents.entries()) {
-      ids.push(
-        await putInCabinet(t, visitor, {
-          attested: true,
-          minutesAgo: at + 1,
-          ...document,
-        }),
-      );
-    }
-    return { ...visitor, ids };
-  }
-
-  /** A person said that this PI asks to be paid to a vendor: the vendor's name is filed for it (ADR 0113). */
-  async function paidTo(vendorName: string, documentId: string, by: string) {
-    const decided = { decidedById: by, decidedAt: new Date() };
-    const none = "NONE";
-    await prismaOf(t).documentClassification.create({
-      data: {
-        documentId,
-        runNo: 1,
-        mock: true,
-        model: "mock",
-        promptVersion: "fixture/1",
-        type: "PROFORMA_INVOICE",
-        certainty: "clear",
-        confidence: 0.95,
-        reasons: [],
-        evidence: "exact",
-        segmentIds: [],
-        decidedType: "PROFORMA_INVOICE",
-        ...decided,
-      },
-    });
-    await prismaOf(t).documentPayee.create({
-      data: {
-        documentId,
-        issuer: "VENDOR",
-        vendorNo: "V-0001",
-        vendorName,
-        ways: { bankAccountNo: none, swiftCode: none, iban: none },
-        sealed: { bankAccountNo: null, swiftCode: null, iban: null },
-        ...decided,
-      },
-    });
-    const filings = t.app.get(DocumentFilingService);
-    await t.app.get(Database).transaction(() => filings.refresh(documentId));
-  }
 
   /** What the gate finds for a visitor, by the same words that the page's address holds. */
   const gateFinds = (visitor: Visitor, query: Record<string, string>) =>
@@ -180,9 +56,9 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
   beforeAll(async () => {
     await resetTestData();
     t = await createTestApp();
-    const visitor = await visitorWith(CABINET);
+    const visitor = await visitorWith(t, SAMPLE_CABINET);
     const [, proforma = ""] = visitor.ids;
-    await paidTo(HALVORN, proforma, visitor.userId);
+    await paidTo(t, HALVORN, proforma, visitor.userId);
     me = visitor;
   }, 60_000);
   afterAll(async () => {
@@ -289,6 +165,7 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
 
   it("gives the newest eight of more, and how many there are", async () => {
     const visitor = await visitorWith(
+      t,
       Array.from({ length: 10 }, (_, at) => ({
         fileName: `paper ${String(at)}.pdf`,
         type: "PACKING_LIST",
@@ -312,7 +189,7 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
     it("says how much there was to look through, what is still being read and what waits for its type", async () => {
       expect(await gateFinds(me, { search: "zebra" })).toEqual({
         kind: "nothing",
-        documents: CABINET.length,
+        documents: SAMPLE_CABINET.length,
         reading: 1,
         // The air waybill has no type decided either, and nothing more would be known of it.
         typeOpen: 1,
@@ -320,7 +197,7 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
     });
 
     it("says that there is nothing to look through", async () => {
-      expect(await gateFinds(await visitorWith([]), {})).toEqual({
+      expect(await gateFinds(await visitorWith(t, []), {})).toEqual({
         kind: "nothing",
         documents: 0,
         reading: 0,
@@ -347,8 +224,8 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
     ];
 
     it("another visitor's upload, by no filter, no close match and no count", async () => {
-      await visitorWith([{ fileName: "theirs.pdf", ...paper }]);
-      const visitor = await visitorWith([]);
+      await visitorWith(t, [{ fileName: "theirs.pdf", ...paper }]);
+      const visitor = await visitorWith(t, []);
       for (const query of ASKED) {
         expect(await gateFinds(visitor, query), JSON.stringify(query)).toEqual(
           NOTHING,
@@ -357,7 +234,9 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
     });
 
     it("a deleted upload", async () => {
-      const visitor = await visitorWith([{ fileName: "gone.pdf", ...paper }]);
+      const visitor = await visitorWith(t, [
+        { fileName: "gone.pdf", ...paper },
+      ]);
       const [id = ""] = visitor.ids;
       const res = await call(t, visitor.browser, "delete", documentPath(id), {
         csrf: true,
@@ -371,7 +250,7 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
     });
 
     it("an upload that nobody stated to be synthetic, which the page still lists to the person", async () => {
-      const visitor = await visitorWith([
+      const visitor = await visitorWith(t, [
         { fileName: "real.pdf", ...paper, attested: false },
         { fileName: "real and open.pdf", type: "OTHER", attested: false },
         {
@@ -389,7 +268,7 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
     });
 
     it("that an exact match exists which it may not name: what it may name then only comes close", async () => {
-      const visitor = await visitorWith([
+      const visitor = await visitorWith(t, [
         { fileName: "real.pdf", ...paper, attested: false },
         { fileName: "synthetic.pdf", ...paper, parts: ["HX-MK-750D"] },
       ]);
