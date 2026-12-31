@@ -19,7 +19,9 @@ const ROW = {
   confirmedById: true,
   classification: { select: { decidedAt: true, decidedById: true } },
   payee: { select: { issuer: true } },
-  filing: { select: { docType: true, documentNo: true, orderNo: true } },
+  filing: {
+    select: { docType: true, documentNo: true, poNo: true, orderNo: true },
+  },
 } as const satisfies Prisma.DocumentSelect;
 
 export type PackRow = Prisma.DocumentGetPayload<{ select: typeof ROW }>;

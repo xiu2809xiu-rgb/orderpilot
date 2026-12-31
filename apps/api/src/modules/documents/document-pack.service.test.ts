@@ -58,9 +58,11 @@ function row(over: Partial<PackRow> = {}): PackRow {
     confirmedById: ME,
     classification: { decidedAt: TYPED_AT, decidedById: COLLEAGUE },
     payee: null,
+    // As it is filed: a customer's PO has no number of its own beside the PO's.
     filing: {
       docType: "CUSTOMER_PO",
-      documentNo: "PO-4500123",
+      documentNo: null,
+      poNo: "PO-4500123",
       orderNo: ORDER,
     },
     ...over,
@@ -70,7 +72,12 @@ function row(over: Partial<PackRow> = {}): PackRow {
 const filedAs = (
   docType: ClassifiedDocumentType,
   orderNo: string | null = ORDER,
-): PackRow["filing"] => ({ docType, documentNo: "DOC-7", orderNo });
+): PackRow["filing"] => ({
+  docType,
+  documentNo: "DOC-7",
+  poNo: "PO-4500123",
+  orderNo,
+});
 
 function serviceOf(rows: readonly PackRow[] = [], bytes?: Uint8Array | null) {
   const ofOrders = vi.fn(() => Promise.resolve(rows));
@@ -294,6 +301,19 @@ describe("a colleague's paper that may show a vendor's bank account", () => {
     });
     expect(await fileOf(invoice(null))).toEqual(held);
     expect(await fileOf(invoice(ORDER))).toMatchObject({ kind: "pdf" });
+  });
+
+  it("is one that somebody could only call another document, on an order too", async () => {
+    for (const orderNo of [null, ORDER]) {
+      const other = {
+        dedupeScope: colleagues,
+        filing: filedAs("OTHER", orderNo),
+      };
+      expect(await fileOf(other)).toEqual(held);
+      expect(await fileOf(other, actorOf("FINANCE"))).toMatchObject({
+        kind: "pdf",
+      });
+    }
   });
 
   it("is still named, with who checked it", async () => {

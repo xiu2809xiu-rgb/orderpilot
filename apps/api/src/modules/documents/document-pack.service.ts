@@ -163,7 +163,10 @@ export class DocumentPackService {
       orderNo,
       cameIn: row.createdAt,
       type,
-      number: row.filing?.documentNo ?? null,
+      // A customer's PO goes by its PO number. Every other paper only quotes one.
+      number:
+        (type === "CUSTOMER_PO" ? row.filing?.poNo : row.filing?.documentNo) ??
+        null,
       checked: check && {
         // A person is switched off, never deleted, so a missing one is a fault of the data and not a reason to fail.
         by: people.get(check.userId) ?? "Somebody no longer known",

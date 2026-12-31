@@ -31,8 +31,8 @@ describe("a page that can show a vendor's bank account", () => {
     expect(mayShowVendorAccount({ ...paper, orderNo: null })).toBe(true);
   });
 
-  it("is on an order only a proforma invoice, until somebody says whose it is", () => {
-    expect(counted(ORDER)).toEqual(["PROFORMA_INVOICE"]);
+  it("is on an order a proforma invoice, and a paper of no better name", () => {
+    expect(counted(ORDER)).toEqual(["PROFORMA_INVOICE", "OTHER"]);
   });
 
   it("is on no order each kind that can ask for a payment", () => {
