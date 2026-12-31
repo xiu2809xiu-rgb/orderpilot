@@ -8,7 +8,7 @@ import {
   ValidationFailedError,
 } from "../../common/domain-error.js";
 import type { Page } from "../../common/repository.js";
-import { toFieldIssues } from "../../common/zod-validation.pipe.js";
+import { parseInput } from "../../common/zod-validation.pipe.js";
 import { Database } from "../../database/database.js";
 import {
   AuthorisationService,
@@ -101,9 +101,9 @@ export class BankHoldClearanceService {
     raw: unknown,
     { action, id, user, info }: HoldStep,
   ): Promise<z.output<S>> {
-    const parsed = schema.safeParse(raw);
+    const parsed = parseInput(schema, raw);
     if (parsed.success) return parsed.data;
-    const issues = toFieldIssues(parsed.error);
+    const { issues } = parsed;
     if (issues.some((issue) => issue.path === "reason")) {
       const { vendorNo } = await this.holds.getById(id);
       await this.policy.recordRefusal(

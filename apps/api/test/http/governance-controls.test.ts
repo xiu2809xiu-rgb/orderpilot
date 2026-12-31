@@ -1901,6 +1901,7 @@ describe("the bank-detail hold (F-5)", () => {
       { label: "empty", body: { reason: "" } },
       { label: "only spaces", body: { reason: "   " } },
       { label: "missing", body: { reason: undefined } },
+      { label: "with a NUL in it", body: { reason: "They said\u0000 yes" } },
     ])("a reason that is $label", ({ body }) => {
       const expectRefusedAndAudited = async (
         res: request.Response,
