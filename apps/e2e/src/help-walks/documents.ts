@@ -149,4 +149,24 @@ export const DOCUMENT_WALKS = {
       await w.tab("Documents");
     },
   },
+  "audit-pack": {
+    as: "FINANCE",
+    async go(w) {
+      await w.menu("Orders");
+      await w.press("More");
+      await w.press("Audit pack");
+      await w.seeIn(
+        { inside: w.dialog },
+        "Month",
+        "Customer",
+        "Vendor",
+        "Order",
+        "Download",
+      );
+      await w.page.keyboard.press("Escape");
+      await w.order("SO-0006");
+      await w.tab("Documents");
+      await w.see("Audit pack");
+    },
+  },
 } satisfies Partial<Record<string, HelpWalk>>;
