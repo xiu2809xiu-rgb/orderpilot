@@ -85,6 +85,7 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SUPPORT", "/orders/SO-0082?tab=documents"],
   ["SUPPORT", "/orders/SO-0001?tab=checks"],
   ["SUPPORT", "/orders/new"],
+  ["SUPPORT", "/sprs"],
   ["SUPPORT", "an order from a purchase order"],
   ["SUPPORT", A_DRAFT],
   ["SUPPORT", "/documents"],
@@ -263,6 +264,7 @@ for (const { size, lastFirst, use } of WINDOWS) {
 
     for (const address of [
       "/orders",
+      "/sprs",
       "/master-data/customers",
       "/master-data/vendors",
       "/master-data/items",

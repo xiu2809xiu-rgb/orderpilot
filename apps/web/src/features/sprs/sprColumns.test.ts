@@ -1,5 +1,6 @@
-import type { SprRow } from "@orderpilot/shared";
+import { SPR_SORT_COLUMNS, type SprRow } from "@orderpilot/shared";
 import { beforeAll, describe, expect, it } from "vitest";
+import type { MaskReason } from "@/components/common";
 import i18n from "@/i18n";
 import { sprColumns } from "./sprColumns";
 import { MASKED, PAGE_WORDS, sprRow } from "./sprsTestKit";
@@ -8,8 +9,8 @@ beforeAll(async () => {
   await i18n.loadNamespaces(PAGE_WORDS);
 });
 
-const columnsOf = (onPhone: boolean) =>
-  sprColumns(i18n.getFixedT("en", "sprs"), null, onPhone);
+const columnsOf = (onPhone: boolean, amountReason: MaskReason | null = null) =>
+  sprColumns(i18n.getFixedT("en", "sprs"), amountReason, onPhone);
 
 /** What an export writes for a row, by the heading of each column. */
 const written = (row: SprRow) =>
@@ -38,6 +39,37 @@ describe("the columns of the SPRs", () => {
     ]);
     expect(shown(true)).toEqual(["SPR", "Item", "Status"]);
     expect(columnsOf(true)).toHaveLength(columnsOf(false).length);
+  });
+
+  it("can be sorted by when the server can, but not by an amount that is hidden", () => {
+    const sortable = (reason: MaskReason | null) =>
+      columnsOf(false, reason)
+        .filter((column) => column.sortable)
+        .map((column) => column.id)
+        .toSorted();
+    expect(sortable(null)).toEqual(SPR_SORT_COLUMNS.toSorted());
+    expect(sortable("price")).toEqual(
+      SPR_SORT_COLUMNS.filter((id) => id !== "amount").toSorted(),
+    );
+  });
+
+  it("can all be hidden but the number, which is the way to the SPR", () => {
+    expect(
+      columnsOf(false)
+        .filter((column) => column.hideable === false)
+        .map((column) => column.id),
+    ).toEqual(["recordNo"]);
+  });
+
+  it("say what a figure is, which sets its side and its digits", () => {
+    expect(
+      columnsOf(false).flatMap(({ id, kind }) => (kind ? [[id, kind]] : [])),
+    ).toEqual([
+      ["quantity", "number"],
+      ["amount", "money"],
+      ["needBy", "date"],
+      ["requestedAt", "date"],
+    ]);
   });
 });
 

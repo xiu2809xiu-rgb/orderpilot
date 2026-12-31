@@ -93,4 +93,27 @@ describe("an amount the server may have kept back", () => {
     expect(screen.queryByText(/USD/)).not.toBeInTheDocument();
     expect(amountOf(PRICE)).toBeNull();
   });
+
+  it.each([
+    ["was masked but still sent", { ...SHOWN, masked: true }],
+    ["is not there, whatever the mark says", { ...SHOWN, value: null }],
+  ])("shows no figure for one that %s", (_, field) => {
+    render(<MaskedMoney field={field} />);
+    expect(screen.getByRole("img", { name: "Hidden" })).toBeInTheDocument();
+    expect(screen.queryByText(/USD/)).not.toBeInTheDocument();
+    expect(amountOf(field)).toBeNull();
+  });
+
+  it.each([
+    ["the server's reason", PRICE, "price"],
+    ["the role, when the server gave none", NO_REASON, "role"],
+  ] as const)("says why: %s", async (_, field, reason) => {
+    render(<MaskedMoney field={field} />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Why is this hidden?" }),
+    );
+    expect(
+      await screen.findByText(i18n.t(`components:masked.reasons.${reason}`)),
+    ).toBeInTheDocument();
+  });
 });

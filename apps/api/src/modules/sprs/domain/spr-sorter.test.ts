@@ -8,11 +8,15 @@ const NAMES = {
     ["I-1", { description: "Beta", partNumber: "P-1", brand: "Synthetic" }],
     ["I-2", { description: "Alpha", partNumber: "P-2", brand: "Synthetic" }],
     ["I-3", { description: "Gamma", partNumber: "P-3", brand: "Synthetic" }],
+    ["I-4", { description: "Stick 8 GB", partNumber: "P-4", brand: "S" }],
+    ["I-5", { description: "Stick 64 GB", partNumber: "P-5", brand: "S" }],
+    ["I-6", { description: "Stick 8 GB", partNumber: "P-6", brand: "S" }],
   ]),
   vendors: new Map([
     ["V-1", "Zeta Vendor"],
     ["V-2", "Eta Vendor"],
     ["V-3", "Theta Vendor"],
+    ["V-4", "Eta Vendor"],
   ]),
 };
 
@@ -75,6 +79,16 @@ describe("the order of the SPR list until somebody sorts it", () => {
     ]);
   });
 
+  it("puts one that waits for nobody after it, however early it stands on its way", () => {
+    // The SPR of a cancelled order stays what it was, and nobody holds it.
+    const rows = [
+      row(1, "suggested"),
+      row(2, "rejected", { since: "2026-11-09T03:00:00.000Z" }),
+    ];
+    expect(numbers(sortSprs(rows, {}))).toEqual([2, 1]);
+    expect(numbers(sortSprs(rows.toReversed(), {}))).toEqual([2, 1]);
+  });
+
   it("breaks a tie by the number, whichever way the rows came", () => {
     const at = { since: "2026-11-07T03:00:00.000Z" };
     const rows = [
@@ -128,6 +142,23 @@ describe("the order of the SPR list by a column", () => {
     expect(numbers(sortSprs(rows, { sort, direction: "desc" }))).toEqual(
       up.toReversed(),
     );
+  });
+
+  it("counts in a name, so 8 GB comes before 64 GB", () => {
+    const rows = [
+      row(1, "ordered", { itemNo: "I-5" }),
+      row(2, "ordered", { itemNo: "I-4" }),
+    ];
+    expect(numbers(sortSprs(rows, { sort: "item" }))).toEqual([2, 1]);
+  });
+
+  it("goes by the number where two items or two vendors have one name", () => {
+    const rows = [
+      row(1, "ordered", { itemNo: "I-6", vendorNo: "V-4" }),
+      row(2, "ordered", { itemNo: "I-4", vendorNo: "V-2" }),
+    ];
+    for (const sort of ["item", "vendor"] as const)
+      expect(numbers(sortSprs(rows, { sort }))).toEqual([2, 1]);
   });
 
   it("lists the same value in the list's own order, up and down", () => {

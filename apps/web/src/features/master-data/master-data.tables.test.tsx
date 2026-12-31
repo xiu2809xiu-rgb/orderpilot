@@ -227,6 +227,22 @@ describe("what is on order for an item, cell by cell", () => {
     expect(toneOf("Received")).toBe("success");
   });
 
+  it.each([
+    ["SUPPORT", ["/sprs/SPR-0010"]],
+    ["WAREHOUSE", []],
+  ] as const)("an SPR's number leads %s to: %j", async (role, addresses) => {
+    server.use(
+      getMasterDataItemMockHandler(itemRecord({ sprs: [spr("SPR-0010", {})] })),
+    );
+    renderAt(ITEM, role);
+    await screen.findByText("SPR-0010");
+    expect(
+      screen
+        .queryAllByRole("link", { name: "SPR-0010", hidden: true })
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(addresses);
+  });
+
   it("both have two columns on a phone", async () => {
     onAPhone();
     server.use(getMasterDataItemMockHandler(onItsWay()));

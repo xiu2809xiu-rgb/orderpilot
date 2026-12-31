@@ -1,5 +1,6 @@
 import { SPR_STATES, type Role } from "@orderpilot/shared";
-import { screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import {
@@ -18,6 +19,7 @@ import { axeViolations } from "@/test/axe";
 import { choose, rowsOf } from "@/test/choose";
 import { errorBody, sessionWithout } from "@/test/fixtures";
 import { headBlocks } from "@/test/headBlocks";
+import { held } from "@/test/held";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
 import { WAITING_SPRS_API } from "./addresses";
@@ -48,6 +50,7 @@ beforeEach(() => {
 afterEach(() => {
   // The columns that a test chose.
   localStorage.clear();
+  onlineManager.setOnline(true);
 });
 
 const headings = () =>
@@ -104,6 +107,27 @@ describe("the SPR list", () => {
     expect(asked.at(-1)?.get("direction")).toBe("asc");
   });
 
+  it("keeps its rows on the screen until the next ones are there", async () => {
+    answer(EVERY_STATE);
+    renderSprs();
+    await rowOf(1);
+    const next = held();
+    server.use(
+      http.get(LIST, async () => {
+        await next.promise;
+        return HttpResponse.json(sprPage([sprRow(9)]));
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Needed by" }));
+    await waitFor(() => {
+      expect(whereItIs()).toHaveTextContent("sort=needBy");
+    });
+    expect(screen.getByRole("link", { name: NUMBER(1) })).toBeVisible();
+    next.release();
+    expect(await rowOf(9)).toBeVisible();
+    expect(screen.queryByRole("link", { name: NUMBER(1) })).toBeNull();
+  });
+
   it("counts the stored ones and names the samples beside them", async () => {
     answer(EVERY_STATE, { total: 49, samples: 46 });
     renderSprs();
@@ -144,15 +168,47 @@ describe("the SPR list", () => {
     renderSprs();
     expect((await cellsOf(1))[1]).toBe("I-0999");
   });
+
+  it("says of a chosen column what it holds, a vendor by its number when it has no name", async () => {
+    answer([
+      sprRow(1, { currencyCode: "SGD" }),
+      sprRow(2, { vendor: { no: "V-0099", name: null } }),
+    ]);
+    renderSprs();
+    await rowOf(1);
+    await userEvent.click(screen.getByRole("button", { name: "Columns" }));
+    for (const name of ["Vendor", "Brand", "Requested by", "Requested on"])
+      await userEvent.click(await screen.findByRole("checkbox", { name }));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(headings()).toHaveLength(11);
+    });
+    expect((await cellsOf(1)).slice(4, -1)).toEqual([
+      "SGD 1,980.00",
+      "12 Jan 2027",
+      "Harbour Supply",
+      "Asus",
+      "Priya Nair",
+      "19 Dec 2026",
+    ]);
+    // A long name is cut, so the whole of it is there to point at.
+    expect(screen.getByTitle("Harbour Supply")).toBeVisible();
+    expect(await cellsOf(2)).toContain("V-0099");
+  });
 });
 
 describe("the SPR list on a phone", () => {
+  let onPhone = true;
+  const changed = new Set<() => void>();
+
   beforeEach(() => {
+    onPhone = true;
     vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query === PHONE,
+      matches: onPhone && query === PHONE,
       media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
+      addEventListener: (_: string, tell: () => void) => changed.add(tell),
+      removeEventListener: (_: string, tell: () => void) =>
+        changed.delete(tell),
     }));
   });
 
@@ -169,6 +225,26 @@ describe("the SPR list on a phone", () => {
     // Those of the item and the status are in that one cell, and hidden by style.
     expect(headings()).toEqual(["SPR", "Item", "Status", "Row actions"]);
     expect(await axeViolations(view.container)).toEqual([]);
+  });
+
+  it("has its other columns back once the window is wide", async () => {
+    answer(EVERY_STATE);
+    renderSprs();
+    await rowOf(1);
+    expect(headings()).not.toContain("Needed by");
+    onPhone = false;
+    act(() => {
+      for (const tell of changed) tell();
+    });
+    expect(headings()).toEqual([
+      "SPR",
+      "Item",
+      "Status",
+      "Quantity",
+      "Amount",
+      "Needed by",
+      "Row actions",
+    ]);
   });
 
   it("shows the quantity as well when it is chosen under Columns", async () => {
@@ -220,6 +296,29 @@ describe("an amount that a role may not see", () => {
     ).not.toHaveAttribute("aria-sort");
   });
 
+  it("leaves every other column to sort by", async () => {
+    const asked = answer(hidden);
+    renderSprs("/sprs?sort=needBy&direction=desc", "SUPPORT");
+    await screen.findByRole("button", { name: "Why is Amount hidden?" });
+    expect(
+      screen.getByRole("columnheader", { name: "Needed by" }),
+    ).toHaveAttribute("aria-sort", "descending");
+    expect(asked.map((each) => each.get("sort"))).toEqual(["needBy"]);
+  });
+
+  it("is an order of the list for a role that sees it", async () => {
+    const asked = answer(EVERY_STATE);
+    renderSprs();
+    await rowOf(1);
+    await userEvent.click(screen.getByRole("button", { name: "Amount" }));
+    await waitFor(() => {
+      expect(asked.at(-1)?.get("sort")).toBe("amount");
+    });
+    expect(
+      screen.getByRole("columnheader", { name: "Amount" }),
+    ).toHaveAttribute("aria-sort", "ascending");
+  });
+
   it("stays said to be hidden while a search finds nothing", async () => {
     server.use(
       http.get(LIST, ({ request }) =>
@@ -267,18 +366,34 @@ describe("the filters of the SPR list", () => {
     const asked = answer(EVERY_STATE);
     renderSprs();
     await rowOf(1);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "More filters" }),
-    );
-    await choose(
-      userEvent,
-      await screen.findByRole("combobox", { name: "Vendor" }),
+    const more = await screen.findByRole("button", { name: "More filters" });
+    for (const name of ["Brand", "Vendor"])
+      expect(screen.queryByRole("combobox", { name })).toBeNull();
+    await userEvent.click(more);
+    const vendor = await screen.findByRole("combobox", { name: "Vendor" });
+    expect(await rowsOf(userEvent, vendor)).toEqual([
+      "All vendors",
       "Harbour Supply",
+    ]);
+    await userEvent.click(
+      screen.getByRole("option", { name: "Harbour Supply" }),
     );
     await waitFor(() => {
       expect(asked.at(-1)?.get("vendorNo")).toBe("V-0003");
     });
+    const brand = screen.getByRole("combobox", { name: "Brand" });
+    expect(await rowsOf(userEvent, brand)).toEqual([
+      "All brands",
+      "Asus",
+      "Lenovo",
+    ]);
+    await userEvent.click(screen.getByRole("option", { name: "Lenovo" }));
+    await waitFor(() => {
+      expect(asked.at(-1)?.get("brand")).toBe("Lenovo");
+    });
+    expect(asked.at(-1)?.get("vendorNo")).toBe("V-0003");
     expect(await screen.findByText("Vendor: Harbour Supply")).toBeVisible();
+    expect(screen.getByText("Brand: Lenovo")).toBeVisible();
   });
 
   it("asks for no brands and vendors for somebody who may not read master data", async () => {
@@ -330,6 +445,25 @@ describe("the count that leads to the SPR list", () => {
     "/sprs?state=with-approvers&search=PO",
   ])("is left alone by %s, which shows something else", async (path) => {
     expect(await countAfter(path)).toEqual({ total: 9, samples: 9 });
+  });
+
+  it("is not that of the rows before it while the connection is gone", async () => {
+    const client = newClient();
+    const { queryKey } = listCountQuery(WAITING_SPRS_API);
+    client.setQueryData(queryKey, { total: 9, samples: 9 });
+    answer([sprRow(1)], { total: 12, samples: 10 });
+    renderSprs("/sprs", "APPROVER", client);
+    await rowOf(1);
+    onlineManager.setOnline(false);
+    await choose(
+      userEvent,
+      screen.getByRole("combobox", { name: "Status" }),
+      "Waiting for approval",
+    );
+    await waitFor(() => {
+      expect(whereItIs()).toHaveTextContent("/sprs?state=with-approvers");
+    });
+    expect(client.getQueryData(queryKey)).toEqual({ total: 9, samples: 9 });
   });
 });
 

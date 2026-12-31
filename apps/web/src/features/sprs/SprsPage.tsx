@@ -94,7 +94,6 @@ export default function SprsPage() {
       filters={filters}
       actions={ACTIONS}
       loadPage={(page) => sprsList({ ...params, page, pageSize: 200 })}
-      exportOptions={{ fileName: "sprs" }}
       empty={{ title: t("empty.title"), description: t("empty.description") }}
     />
   );
