@@ -12,7 +12,10 @@ import type { RequestInfo } from "../governance/authorisation.service.js";
 import { actorOf } from "./actor-of.js";
 import { OrderWorkflowService } from "./order-workflow.service.js";
 import { PaymentConfirmationRepository } from "./payment-confirmation.repository.js";
-import { PiRecordRepository } from "./pi-record.repository.js";
+import {
+  PI_REISSUED_MESSAGE,
+  PiRecordRepository,
+} from "./pi-record.repository.js";
 import { RecordNumberService } from "./record-number.service.js";
 import { CONFIRM_PAYMENT_TITLE, PACK_ORDER_TITLE } from "./running-payments.js";
 import {
@@ -96,7 +99,7 @@ export class PiIssueService {
     await this.pis.add(orderRef, await this.numbers.next("PI", now));
   }
 
-  /** Only while nothing has followed: no payment kept against it, nothing packed. */
+  /** Only while nothing has followed: no payment kept against it, no reissue, nothing packed. */
   async unsend(
     task: StoredTask,
     auth: AuthContext,
@@ -114,6 +117,18 @@ export class PiIssueService {
         ),
       );
     }
+    // Read before the move, because a refusal inside its transaction would roll
+    // its own audit row back. `unmarkSent` still guards a reissue racing in.
+    const sent = await this.pis.sentOf(task.orderRef);
+    if (sent && sent.reversals.length > 0) {
+      throw await this.refused(
+        auth,
+        info,
+        task.orderRef,
+        "already-reissued",
+        new ConflictError(PI_REISSUED_MESSAGE),
+      );
+    }
     await this.workflow.apply(
       task.orderRef,
       { type: "PI_SEND_UNDONE" },
@@ -122,8 +137,11 @@ export class PiIssueService {
       now,
       async () => {
         await this.pis.unmarkSent(task.orderRef);
-        await this.tasks.setOpen(task.orderRef, "CONFIRM_PAYMENT", false, now);
-        await this.tasks.setOpen(task.orderRef, "PACK_ORDER", false, now);
+        await this.tasks.closeIfOpen(
+          task.orderRef,
+          ["CONFIRM_PAYMENT", "PACK_ORDER"],
+          now,
+        );
         await this.tasks.setOpenById(task.id, true, now);
       },
     );

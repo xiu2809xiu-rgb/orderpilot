@@ -135,7 +135,7 @@ export class RunningPayments {
         now,
         async () => {
           await store();
-          await this.tasks.setOpen(orderNo, "CONFIRM_PAYMENT", false, now);
+          await this.tasks.closeIfOpen(orderNo, ["CONFIRM_PAYMENT"], now);
           await this.tasks.openTask({
             orderRef: orderNo,
             kind: "PACK_ORDER",
@@ -208,7 +208,7 @@ export class RunningPayments {
           async () => {
             await this.removeOrFail(orderNo, paymentId);
             await this.recordUndone(auth, info, orderNo, paymentId);
-            await this.tasks.setOpen(orderNo, "PACK_ORDER", false, now);
+            await this.tasks.closeIfOpen(orderNo, ["PACK_ORDER"], now);
             await this.tasks.openTask({
               orderRef: orderNo,
               kind: "CONFIRM_PAYMENT",

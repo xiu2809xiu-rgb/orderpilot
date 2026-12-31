@@ -33,6 +33,10 @@ export interface SentPi extends PiData {
 
 const PI_TYPE = "PI";
 
+/** Why a reissued PI cannot be taken back as a mistaken send. */
+export const PI_REISSUED_MESSAGE =
+  "This PI has been reissued, so it was really sent. Reverse and reissue it instead.";
+
 /**
  * A PI's own record (`WorkflowRecord`, type PI): when it went out, and every
  * reverse and reissue since, each with its reason. An unsent PI has no data.
@@ -105,9 +109,7 @@ export class PiRecordRepository {
     const sent = await this.sentOf(orderRef);
     if (!sent) throw new NotFoundError(`A sent PI for ${orderRef}`);
     if (sent.reversals.length > 0) {
-      throw new ConflictError(
-        "This PI has been reissued, so it was really sent. Reverse and reissue it instead.",
-      );
+      throw new ConflictError(PI_REISSUED_MESSAGE);
     }
     await this.database.client.workflowRecord.update({
       where: { id: sent.id },

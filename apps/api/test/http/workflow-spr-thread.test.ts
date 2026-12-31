@@ -7,6 +7,7 @@ import {
 } from "@orderpilot/shared";
 import { syntheticDataset } from "@orderpilot/synthetic-data";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Database } from "../../src/database/database.js";
 import { OrderWorkflowService } from "../../src/modules/workflows/order-workflow.service.js";
 import { WorkflowTaskRepository } from "../../src/modules/workflows/workflow-task.repository.js";
 import { sprResponseSchema } from "../../src/modules/workflows/workflows.schemas.js";
@@ -189,6 +190,46 @@ describe("the SPR thread (#251, #290): raised, sent to the approvers, decided an
         .get(WorkflowTaskRepository)
         .openOf(spr.orderNo, "PLACE_VENDOR_PO"),
     ).toBeNull();
+    expect(await taskFor("APPROVER", spr.orderNo, "APPROVE_SPR")).toBeDefined();
+  });
+
+  // The undo closed every task the decision had handed on, a finished one too,
+  // and moved the time the product manager had finished it (#402).
+  it("leaves a vendor PO already placed the time it was finished when the decision is undone", async () => {
+    const { spr, taskId } = toRaise();
+    await act("PRODUCT_MANAGER", taskId, "complete");
+    await decide(spr.recordNo, "approve");
+    const placing = await taskFor(
+      "PRODUCT_MANAGER",
+      spr.orderNo,
+      "PLACE_VENDOR_PO",
+    );
+    if (!placing) throw new Error("No task to place the vendor PO");
+    expect((await act("PRODUCT_MANAGER", placing.id, "complete")).status).toBe(
+      200,
+    );
+    const stored = () =>
+      t.app.get(Database).client.workflowTask.findUniqueOrThrow({
+        where: { id: placing.id },
+        select: { status: true, completedAt: true },
+      });
+    const placed = await stored();
+    expect(placed).toMatchObject({
+      status: "DONE",
+      completedAt: expect.any(Date) as Date,
+    });
+
+    const res = await call(
+      t,
+      as("APPROVER"),
+      "post",
+      `${W}/sprs/${spr.recordNo}/undo`,
+      { csrf: true },
+    );
+
+    expect(res.status).toBe(200);
+    expect(await statusOf(spr.orderNo)).toBe("AwaitingSpr");
+    expect(await stored()).toEqual(placed);
     expect(await taskFor("APPROVER", spr.orderNo, "APPROVE_SPR")).toBeDefined();
   });
 

@@ -292,24 +292,17 @@ export class WorkflowTaskRepository {
     });
   }
 
-  /** A finished task is what stops its reminders, so a decision closes it and an undo reopens it. */
-  async setOpen(
-    orderRef: string,
-    kind: TaskKind,
-    open: boolean,
-    now: Date,
-  ): Promise<void> {
+  /** Gives an order's task of this kind back, on its original clock: undoing a decision does. */
+  async reopen(orderRef: string, kind: TaskKind): Promise<void> {
     await this.database.client.workflowTask.updateMany({
       where: { kind, instance: { orderRef } },
-      data: open
-        ? { status: "OPEN", completedAt: null }
-        : { status: "DONE", completedAt: now },
+      data: { status: "OPEN", completedAt: null },
     });
   }
 
   /**
-   * Closes the open tasks of these kinds on an order. A task already done keeps
-   * its own completion time, unlike `setOpen` (#402).
+   * Closes the open tasks of these kinds on an order, which is what stops their
+   * reminders. A task already done keeps its own completion time (#402).
    */
   async closeIfOpen(
     orderRef: string,
