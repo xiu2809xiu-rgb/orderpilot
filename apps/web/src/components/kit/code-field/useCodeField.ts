@@ -6,10 +6,11 @@ import {
   type ChangeEvent,
   type ClipboardEvent,
   type MouseEvent,
+  type PointerEvent,
   type Ref,
 } from "react";
 import { prefersReducedMotion } from "../env";
-import { activeCell, cellAtPoint, sanitizeDigits, typedOver } from "./digits";
+import { activeCell, nearestCell, sanitizeDigits, typedOver } from "./digits";
 
 export type CodeFieldState = "input" | "verifying" | "error" | "success";
 
@@ -29,6 +30,14 @@ function assign<T>(ref: Ref<T> | undefined, node: T | null) {
   else if (ref) ref.current = node;
 }
 
+/** Where the middle of each drawn cell is on the screen. */
+function middlesOf(row: HTMLElement | null): number[] {
+  return Array.from(row?.querySelectorAll(".cf-cell") ?? [], (cell) => {
+    const { left, right } = cell.getBoundingClientRect();
+    return (left + right) / 2;
+  });
+}
+
 /**
  * What the field does with the one real input under the drawn cells: it keeps
  * digits, tells the parent, follows the caret to find the active cell, and
@@ -45,6 +54,9 @@ export function useCodeField({
   inputRef,
 }: Options) {
   const input = useRef<HTMLInputElement | null>(null);
+  const cells = useRef<HTMLDivElement>(null);
+  /** Whether the last press came from a mouse. */
+  const withMouse = useRef(false);
   const [focused, setFocused] = useState(false);
   const [active, setActive] = useState(Math.min(value.length, 5));
   // The unfold runs once, on mount, and never again after a wrong code.
@@ -119,22 +131,42 @@ export function useCodeField({
     if (node) setActive(activeCell(node.value, node.selectionStart));
   };
 
-  // On click, not pointerup: a finger puts the caret where it touched only after
-  // pointerup, so a handler on pointerup lost to it and the ring jumped to the wrong
-  // cell on a phone. Click comes after both the mouse and the touch placed the caret.
-  const onClick = (event: MouseEvent<HTMLInputElement>) => {
-    const node = event.currentTarget;
-    if (!editable) return;
-    const box = node.getBoundingClientRect();
-    const cell = cellAtPoint(event.clientX, box.left, box.width, value.length);
-    node.setSelectionRange(cell, Math.min(cell + 1, value.length));
+  const chooseCell = (event: MouseEvent<HTMLInputElement>) => {
+    const cell = nearestCell(
+      event.clientX,
+      middlesOf(cells.current),
+      value.length,
+    );
+    // A digit is selected whole, so the next one typed takes its place. The
+    // empty cell gets the caret alone.
+    const hasDigit = cell < value.length;
+    event.currentTarget.setSelectionRange(cell, hasDigit ? cell + 1 : cell);
     setActive(cell);
+  };
+
+  // The browser puts its caret by its own unseen text, which stands elsewhere
+  // than the drawn digits. A mouse press therefore chooses the cell itself, and
+  // the ring never sets out for the wrong one.
+  const onMouseDown = (event: MouseEvent<HTMLInputElement>) => {
+    if (!editable || !withMouse.current || event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
+    chooseCell(event);
+  };
+
+  // A finger's press is left to the browser, which opens the keyboard with it.
+  // Its caret comes after pointerup and before the click, so the click chooses.
+  const onClick = (event: MouseEvent<HTMLInputElement>) => {
+    if (editable) chooseCell(event);
   };
 
   return {
     setNode,
+    cells,
     focused,
     active,
+    // Digits fill the cells from the left, so this is the one that is empty and next.
+    showsCaret: focused && editable && active === value.length,
     intro,
     editable,
     endIntro: () => {
@@ -143,6 +175,10 @@ export function useCodeField({
     inputProps: {
       onChange: onInput,
       onPaste,
+      onPointerDown: (event: PointerEvent) => {
+        withMouse.current = event.pointerType === "mouse";
+      },
+      onMouseDown,
       onClick,
       onKeyUp: followCaret,
       onSelect: followCaret,

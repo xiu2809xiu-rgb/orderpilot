@@ -27,6 +27,7 @@ export * from "./connectors.js";
 export * from "./master-data.js";
 export * from "./money.js";
 export * from "./monitoring/index.js";
+export * from "./my-picture.js";
 export * from "./operation-log.js";
 export * from "./order-attachments.js";
 export * from "./order-matches.js";

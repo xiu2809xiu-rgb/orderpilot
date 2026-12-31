@@ -50,6 +50,32 @@ const ring = () => document.querySelector<HTMLElement>(".cf-ring");
 const digits = () =>
   [...document.querySelectorAll(".cf-cell")].map((c) => c.textContent);
 
+/** Six cells of 30 px with 10 px between them, from 100 px on. jsdom lays nothing out. */
+function layOutTheCells() {
+  document.querySelectorAll(".cf-cell").forEach((cell, i) => {
+    vi.spyOn(cell, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(100 + i * 40, 0, 30, 56),
+    );
+  });
+}
+
+/**
+ * One press of a mouse, with what Chromium does on its own: when the press was
+ * on text that is selected, it drops the selection after the click, unless the
+ * page has taken the press.
+ */
+function pressWithMouse(clientX: number) {
+  const node = input();
+  const wasSelected = node.selectionStart !== node.selectionEnd;
+  fireEvent.pointerDown(node, { pointerType: "mouse" });
+  const isTheBrowsers = fireEvent.mouseDown(node, { clientX });
+  fireEvent.mouseUp(node, { clientX });
+  fireEvent.click(node, { clientX });
+  if (wasSelected && isTheBrowsers) {
+    node.setSelectionRange(node.value.length, node.value.length);
+  }
+}
+
 function reducedMotion(reduce: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: reduce && query.includes("reduce"),
@@ -198,28 +224,101 @@ describe("typing", () => {
     expect(ring()?.style.getPropertyValue("--cf-i")).toBe("5");
   });
 
-  it("picks the cell under the pointer, never past the first empty one", () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 0, 240, 56),
-    );
+  it("picks the cell a person presses, never past the first empty one", () => {
     render(<Harness initial="123" />);
-    fireEvent.click(input(), { clientX: 70 });
+    layOutTheCells();
+    fireEvent.click(input(), { clientX: 155 });
     expect(ring()?.style.getPropertyValue("--cf-i")).toBe("1");
-    fireEvent.click(input(), { clientX: 230 });
+    expect([input().selectionStart, input().selectionEnd]).toEqual([1, 2]);
+    fireEvent.click(input(), { clientX: 315 });
     expect(ring()?.style.getPropertyValue("--cf-i")).toBe("3");
+    // An empty cell has nothing to select: the caret goes in alone.
+    expect([input().selectionStart, input().selectionEnd]).toEqual([3, 3]);
   });
 
   it("selects the digit in the chosen cell, so a digit typed next replaces it", async () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 0, 240, 56),
-    );
     const onChange = vi.fn();
     render(<Harness initial="123456" onChange={onChange} />);
+    layOutTheCells();
     input().focus();
-    fireEvent.click(input(), { clientX: 70 });
+    fireEvent.click(input(), { clientX: 155 });
     expect([input().selectionStart, input().selectionEnd]).toEqual([1, 2]);
     await userEvent.setup().keyboard("9");
     expect(onChange).toHaveBeenLastCalledWith("193456");
+  });
+
+  it("chooses at the press of a mouse, before the button comes up again", async () => {
+    render(<Harness initial="123456" />);
+    layOutTheCells();
+    const focus = vi.spyOn(input(), "focus");
+    const user = userEvent.setup();
+    await user.pointer({
+      keys: "[MouseLeft>]",
+      target: input(),
+      coords: { clientX: 235 },
+    });
+    expect(input()).toHaveFocus();
+    // The browser's own focus would scroll the page to the field.
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    expect([input().selectionStart, input().selectionEnd]).toEqual([3, 4]);
+    expect(ring()?.style.getPropertyValue("--cf-i")).toBe("3");
+    await user.pointer({
+      keys: "[/MouseLeft]",
+      target: input(),
+      coords: { clientX: 235 },
+    });
+    expect([input().selectionStart, input().selectionEnd]).toEqual([3, 4]);
+  });
+
+  it("keeps a digit chosen that is pressed again, so the next one typed replaces it", async () => {
+    const onChange = vi.fn();
+    render(<Harness initial="123456" onChange={onChange} />);
+    layOutTheCells();
+    input().focus();
+    pressWithMouse(315);
+    pressWithMouse(315);
+    expect([input().selectionStart, input().selectionEnd]).toEqual([5, 6]);
+    await userEvent.setup().keyboard("9");
+    expect(onChange).toHaveBeenLastCalledWith("123459");
+  });
+
+  it("leaves the mouse's other buttons to the browser", () => {
+    render(<Harness initial="123456" />);
+    layOutTheCells();
+    fireEvent.pointerDown(input(), { pointerType: "mouse" });
+    // fireEvent answers false when a handler has prevented the default.
+    expect(fireEvent.mouseDown(input(), { button: 2, clientX: 235 })).toBe(
+      true,
+    );
+    expect(fireEvent.mouseDown(input(), { button: 0, clientX: 235 })).toBe(
+      false,
+    );
+  });
+
+  it("leaves a finger's press to the browser, and chooses at the click", async () => {
+    render(<Harness initial="123456" />);
+    layOutTheCells();
+    const pressed = vi.fn((event: MouseEvent) => event.defaultPrevented);
+    document.addEventListener("mousedown", pressed, { once: true });
+    await userEvent.setup().pointer({
+      keys: "[TouchA]",
+      target: input(),
+      coords: { clientX: 235 },
+    });
+    expect(pressed).toHaveReturnedWith(false);
+    expect([input().selectionStart, input().selectionEnd]).toEqual([3, 4]);
+    expect(ring()?.style.getPropertyValue("--cf-i")).toBe("3");
+  });
+
+  it("chooses nothing while a code is checked", () => {
+    render(<Harness initial="123456" state="verifying" />);
+    layOutTheCells();
+    const before = ring()?.style.getPropertyValue("--cf-i");
+    fireEvent.pointerDown(input(), { pointerType: "mouse" });
+    expect(fireEvent.mouseDown(input(), { clientX: 155 })).toBe(true);
+    fireEvent.click(input(), { clientX: 155 });
+    expect(ring()?.style.getPropertyValue("--cf-i")).toBe(before);
+    expect(before).toBe("5");
   });
 });
 
@@ -443,6 +542,28 @@ describe("focus", () => {
     expect(ring()).toHaveAttribute("data-caret");
     await userEvent.setup().tab();
     expect(root()).not.toHaveAttribute("data-focused");
+    expect(ring()).not.toHaveAttribute("data-caret");
+  });
+
+  it("draws the caret in the empty cell that is next, and not on a chosen digit", () => {
+    render(<Harness initial="12" />);
+    layOutTheCells();
+    act(() => {
+      input().focus();
+    });
+    fireEvent.click(input(), { clientX: 195 });
+    expect(ring()).toHaveAttribute("data-caret");
+    fireEvent.click(input(), { clientX: 155 });
+    expect(ring()).not.toHaveAttribute("data-caret");
+  });
+
+  it("draws no caret in a field that is switched off while it has the focus", () => {
+    const { rerender } = render(<Harness initial="12" />);
+    act(() => {
+      input().focus();
+    });
+    expect(ring()).toHaveAttribute("data-caret");
+    rerender(<Harness initial="12" disabled />);
     expect(ring()).not.toHaveAttribute("data-caret");
   });
 

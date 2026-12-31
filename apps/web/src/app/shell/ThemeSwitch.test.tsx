@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { THEME_KEY, applyTheme, useThemeStore } from "@/lib/theme";
@@ -101,7 +101,7 @@ describe("the theme switch", () => {
     expect(useThemeStore.getState().preference).toBe("light");
   });
 
-  it("follows a choice made elsewhere, such as Settings or the palette, and chooses nothing itself", async () => {
+  it("follows a choice made elsewhere, such as Settings or the palette, and chooses nothing itself", () => {
     choose("light");
     const setPreference = vi.fn();
     act(() => {
@@ -109,10 +109,6 @@ describe("the theme switch", () => {
     });
     render(<ThemeSwitch />);
     const button = screen.getByRole("switch");
-    // Let the engine arrive, so that it is the one that follows.
-    await waitFor(() => {
-      expect(button.querySelectorAll("canvas")).toHaveLength(2);
-    });
     choose("dark");
     expect(button).toHaveAttribute("aria-checked", "false");
     choose("light");

@@ -1,9 +1,18 @@
+import { cn } from "@/lib/utils";
 import { Brand } from "../shell/Brand";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { SignInCard } from "../signin/SignInCard";
 import { SignInGround } from "../signin/SignInGround";
 import { SignInHero } from "../signin/SignInHero";
 import "../../styles/signin.css";
+
+/**
+ * The bar and the theme switch lie in the page's first cell, one over the
+ * other, and share this height: so the switch stands in the bar's middle.
+ * The cell gives no such middle, because a phone stretches the page's rows.
+ */
+const IN_THE_BAR =
+  "col-start-1 row-start-1 flex h-14.5 items-center self-start";
 
 /**
  * The sign-in page: the promise on the left, a glass card with the form on
@@ -22,15 +31,20 @@ export function LoginPage() {
     >
       <SignInGround />
       <header
-        className="dx-panel flex items-center gap-3 col-start-1 row-start-1 self-start px-4 py-2.5 pr-16"
+        className={cn(IN_THE_BAR, "dx-panel gap-3 pl-4 pr-16")}
         style={{ borderRadius: "var(--radius-card)" }}
       >
         <Brand collapsed={false} />
       </header>
       <SignInCard />
       <SignInHero />
-      {/* Last in the document so the keyboard meets the form first, drawn in the bar's own cell. Positioned, because the glass bar is a stacking context and would paint over it. */}
-      <div className="signin-theme relative col-start-1 row-start-1 m-1.5 mr-2 self-start justify-self-end">
+      {/* Last in the document so the keyboard meets the form first. Positioned, because the glass bar is a stacking context and would paint over it. */}
+      <div
+        className={cn(
+          IN_THE_BAR,
+          "signin-theme relative mr-2.5 justify-self-end",
+        )}
+      >
         <ThemeSwitch />
       </div>
     </main>

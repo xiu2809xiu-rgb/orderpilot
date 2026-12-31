@@ -1,11 +1,12 @@
 import type { Role, WorkflowNotice } from "@orderpilot/shared";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { renderWorkflowPage } from "@/features/workflows/render";
 import i18n from "@/i18n";
 import { server } from "@/test/server";
 import { Notifications } from "./Notifications";
+import { adminNoticesModule } from "./overlays/admin-notices";
 import { loadShellOverlays } from "./overlays/preload";
 
 // The bell as it is once the browser has prefetched the popover. A click before
@@ -186,7 +187,29 @@ describe("the bell", () => {
     ).toBeInTheDocument();
   });
 
+  it("fetches the part that draws them ahead of time, and at the opening again", async () => {
+    const load = vi.spyOn(adminNoticesModule, "load");
+    server.use(
+      http.get(SENT, () => answer([])),
+      http.get("*/api/v1/governance/notices", () =>
+        HttpResponse.json({
+          data: [],
+          meta: { page: 1, pageSize: 5, total: 0, unread: 0 },
+        }),
+      ),
+    );
+    open("APPROVER");
+    await waitFor(() => {
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    // One that did not arrive the first time would be asked for here.
+    expect(load).toHaveBeenCalledTimes(2);
+    load.mockRestore();
+  });
+
   it("asks nothing about governance for a role that does not decide approvals (#383)", async () => {
+    const load = vi.spyOn(adminNoticesModule, "load");
     let asked = false;
     server.use(
       http.get(SENT, () => answer([])),
@@ -201,5 +224,7 @@ describe("the bell", () => {
     );
     expect(await screen.findByText("No reminders right now.")).toBeVisible();
     expect(asked).toBe(false);
+    expect(load).not.toHaveBeenCalled();
+    load.mockRestore();
   });
 });

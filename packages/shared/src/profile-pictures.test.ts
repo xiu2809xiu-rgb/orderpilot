@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { profilePictureImagePath } from "./profile-picture-path.js";
 import {
   PICTURE_AI_STATUSES,
+  myPictureSchema,
+  pictureRoutes,
+} from "./my-picture.js";
+import { profilePictureImagePath } from "./profile-picture-path.js";
+import {
   PICTURE_CONCERNS,
   PICTURE_REFUSALS,
   PICTURE_REJECTION_REASONS,
   PICTURE_TAKE_DOWN_REASONS,
   PROFILE_PICTURE_LIMITS,
   hasNoControlCharacters,
-  myPictureSchema,
   pictureListQuerySchema,
   pictureRejectRequestSchema,
-  pictureRoutes,
   pictureTakeDownRequestSchema,
 } from "./profile-pictures.js";
 
