@@ -30,6 +30,9 @@ type TimelineActor = OrderTimelineEvent["actor"];
 
 const SYSTEM: TimelineActor = { kind: "system", name: "OrderPilot" };
 
+/** The words of a finished step's line, as a sample's own story has them. */
+const doneLine = (step: OrderStep) => `Step done: ${stepLabel(step.key)}`;
+
 /** Who made a move, as the timeline names them. The system acted where nobody is on record. */
 function actorOf(move: RecordedMove | undefined): TimelineActor {
   return move?.person ? { kind: "user", name: move.person } : SYSTEM;
@@ -140,7 +143,7 @@ function passed(
     overdue: false,
   });
   if (on.move) return done(on.move.at.toISOString());
-  if (step.state === "skipped" || step.state === "done") return step;
+  if (step.state === "done") return step;
   if (step.optional) return open("skipped");
   if (step.key === PAYMENT_STEP) {
     if (on.paidAt) return done(on.paidAt);
@@ -163,10 +166,11 @@ function stillDue(
 
 /**
  * The sample's history up to where it was drawn, without its tasks and
- * reminders, which only the current step has; then each step finished since,
- * each payment the machine counted, and the task the order waits on now. An
- * order that was entered here has no history before its first move, so its own
- * lines are what the person did who submitted it.
+ * reminders, which only the current step has, and without the line of a step
+ * that was opened or done again since; then each step finished since, each
+ * payment the machine counted, and the task the order waits on now. An order
+ * that was entered here has no history before its first move, so its own lines
+ * are what the person did who submitted it.
  */
 function timelineOf(
   sample: UnmaskedOrderFlow,
@@ -179,13 +183,20 @@ function timelineOf(
   const base = 990_000 + Number(sample.order.no.replace(/\D/g, "")) * 100;
   let n = 0;
   const started = moves.find(({ type }) => type === "ORDER_STARTED");
+  const finishedBy = finishingMoves(moves);
+  const outdated = new Set(
+    steps
+      .filter(({ key, state }) => state !== "done" || finishedBy.has(key))
+      .map(doneLine),
+  );
   const kept = sample.timeline
     .filter(
-      (event) =>
-        event.kind !== "task.created" && event.kind !== "reminder.sent",
+      ({ kind, summary }) =>
+        kind !== "task.created" &&
+        kind !== "reminder.sent" &&
+        !outdated.has(summary),
     )
     .map((event) => (started ? { ...event, actor: actorOf(started) } : event));
-  const finishedBy = finishingMoves(moves);
   const finished = steps.flatMap((step, index) => {
     const move = finishedBy.get(step.key);
     const isNew =
@@ -199,7 +210,7 @@ function timelineOf(
         at: step.completedAt ?? since,
         kind: "step.completed" as const,
         actor: actorOf(move),
-        summary: `Step done: ${stepLabel(step.key)}`,
+        summary: doneLine(step),
       },
     ];
   });

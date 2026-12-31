@@ -208,6 +208,36 @@ describe("the steps an order has finished since the machine runs it (#803)", () 
     expect(flow.timeline).toEqual(expect.arrayContaining(told));
   });
 
+  it("are no longer late once they are done, and the reminder goes with the task", async () => {
+    const waiting = await Promise.all(
+      dataset.orders
+        .filter(
+          ({ sampleScreenState }) =>
+            sampleScreenState === "sample-awaiting-payment",
+        )
+        .map(({ header }) => model.flowOf(header.no)),
+    );
+    const sample = waiting.find((flow) =>
+      flow?.timeline.some(({ kind }) => kind === "reminder.sent"),
+    );
+    if (!sample) throw new Error("no payment that somebody was reminded of");
+    expect(stepOf(sample, "payment-confirmed").overdue).toBe(true);
+    const flow = runningFlowOf(
+      sample,
+      viewAt("packed"),
+      [move("PAYMENT_CONFIRMED", 10, "Grace Ong")],
+      [],
+      null,
+    );
+    expect(stepOf(flow, "payment-confirmed")).toMatchObject({
+      state: "done",
+      overdue: false,
+    });
+    expect(flow.timeline.some(({ kind }) => kind === "reminder.sent")).toBe(
+      false,
+    );
+  });
+
   it("say OrderPilot for a move that the system made alone", async () => {
     const sample = await sampleOf("0");
     const flow = runningFlowOf(
@@ -258,27 +288,34 @@ describe("the steps an order has finished since the machine runs it (#803)", () 
     ).toEqual([[minute(30).toISOString(), "Siti Aminah"]]);
   });
 
-  it("date a step that the sample had finished, and that was done again since, by the move", async () => {
+  it("have one line for a step that the sample had finished and that was done again since, and none in between", async () => {
     const sample = await sampleOf("0");
-    const flow = runningFlowOf(
+    const checks = (flow: UnmaskedOrderFlow) =>
+      flow.timeline
+        .filter(({ summary }) => summary === "Step done: Stock checked")
+        .map(({ at, actor }) => [at, actor.name]);
+    expect(checks(sample)).toHaveLength(1);
+    const undone = move("STOCK_CHECK_UNDONE", 1, "Priya Nair");
+    const open = runningFlowOf(
       sample,
-      viewAt("pi-sent", { status: "StockChecked" }),
-      [
-        move("STOCK_CHECK_UNDONE", 1, "Priya Nair"),
-        move("STOCK_CHECKED", 2, "Priya Nair"),
-      ],
+      viewAt("stock-checked", { status: "Confirmed" }),
+      [undone],
       [],
       null,
     );
-    expect(stepOf(flow, "stock-checked").completedAt).toBe(
+    expect(checks(open)).toEqual([]);
+
+    const again = runningFlowOf(
+      sample,
+      viewAt("pi-sent", { status: "StockChecked" }),
+      [undone, move("STOCK_CHECKED", 2, "Siti Aminah")],
+      [],
+      null,
+    );
+    expect(stepOf(again, "stock-checked").completedAt).toBe(
       minute(2).toISOString(),
     );
-    expect(newLines(flow, sample)[0]).toEqual([
-      minute(2).toISOString(),
-      "user",
-      "Priya Nair",
-      "Step done: Stock checked",
-    ]);
+    expect(checks(again)).toEqual([[minute(2).toISOString(), "Siti Aminah"]]);
   });
 
   describe("the payment", () => {
@@ -292,6 +329,25 @@ describe("the steps an order has finished since the machine runs it (#803)", () 
       paidOn: "2026-12-31",
       confirmedAt: minute(at).toISOString(),
       confirmedBy: "Grace Ong",
+    });
+
+    it("stands beside what the sample had paid before", async () => {
+      const flows = await Promise.all(
+        dataset.orders.map(({ header }) => model.flowOf(header.no)),
+      );
+      const sample = flows.find((flow) => flow?.payment.confirmations.length);
+      if (!sample) throw new Error("no sample that has paid");
+      const flow = runningFlowOf(
+        sample,
+        viewAt("invoiced"),
+        [],
+        [paid(210)],
+        null,
+      );
+      expect(flow.payment.confirmations).toEqual([
+        ...sample.payment.confirmations,
+        paid(210),
+      ]);
     });
 
     it("is still to come on credit terms, where the goods go first and nobody has paid", async () => {
