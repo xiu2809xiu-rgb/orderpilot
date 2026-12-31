@@ -460,6 +460,19 @@ describe("the draft routes over HTTP", () => {
       expect(draftResponseSchema.parse(one.body).data).toEqual(second);
     });
 
+    it("lists nothing for an SPR, and takes its number for no order's", async () => {
+      const list = await call(
+        t,
+        browser("SUPPORT"),
+        "get",
+        `${D}?subjectType=SPR&subjectNo=SPR-20261101-0001`,
+      );
+      expect(list.status, list.text).toBe(200);
+      const page = draftListResponseSchema.parse(list.body);
+      expect(page.data).toEqual([]);
+      expect(page.meta.total).toBe(0);
+    });
+
     it("is 404 for an unknown id and for the drafts of an unknown order", async () => {
       expect(
         (await call(t, browser("SUPPORT"), "get", `${D}/${UNKNOWN_ID}`)).status,

@@ -276,8 +276,11 @@ describe("an answer to a request to revise the PO", () => {
   );
   const MONITOR = "27 inch monitor (I-0001): you ordered 10, we can supply 6";
   const DOCK = "USB-C dock (I-0002): you ordered 4, we have none";
-  const check = (body: string, subject = "Please revise your order") =>
-    new OutputGuard(10_000).check(JSON.stringify({ subject, body }), schema);
+  const check = (
+    body: string,
+    subject = "Please revise your order",
+    by = schema,
+  ) => new OutputGuard(10_000).check(JSON.stringify({ subject, body }), by);
   /** What the model is told, with what is wrong between the two halves. */
   const told = (...problems: string[]) => ({
     ok: false,
@@ -299,6 +302,23 @@ describe("an answer to a request to revise the PO", () => {
     ]) {
       expect(check(body), body).toMatchObject({ ok: true });
     }
+  });
+
+  it("may write the customer's name and number with the figures in them, the number whole or cut", () => {
+    const whole = `PO ${"7".repeat(70)}`;
+    const by = prompt.answerSchemaFor(
+      prompt.factsOf("CUSTOMER_REVISE_PO", {
+        ...two,
+        customerName: "Route 66 Computers",
+        customerPoReference: whole,
+      }),
+    );
+    const body = `Dear Route 66 Computers, your order ${whole}:\n- ${MONITOR}\n- ${DOCK}`;
+    const subject = `Please revise your order ${whole.slice(0, 60)}`;
+    expect(check(body, subject, by)).toMatchObject({ ok: true });
+    expect(check(body.replace("66", "67"), subject, by)).toEqual(
+      told(`body: ${FIGURE}`),
+    );
   });
 
   it("is asked for again when it leaves a line out, and the model is told why", () => {

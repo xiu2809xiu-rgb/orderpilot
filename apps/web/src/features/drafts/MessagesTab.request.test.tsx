@@ -460,17 +460,20 @@ describe("sending the request while it is the person's task", () => {
   });
 
   it("waits for the messages alone, and not for the rest of the page", async () => {
-    const { card, confirm } = await sending({
+    const { requests, card, confirm } = await sending({
       drafts: [request()],
       tasks: [requestTask()],
     });
     const release = holdBack("*/api/v1/orders/:orderNo");
+    const before = requests.lists.length;
     await confirm();
     expect(await within(card).findByText(/Sent by Sara Tan/)).toBeVisible();
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(toasts()).toHaveLength(1);
+    // The rest of the page reads itself again beside them, the messages once.
+    expect(requests.lists).toHaveLength(before + 1);
     release();
   });
 
@@ -533,6 +536,15 @@ describe("sending the request while it is the person's task", () => {
     expect(await within(card).findByText(/Sent by Sara Tan/)).toBeVisible();
     expect(requests.completed).toEqual([]);
     expect(within(card).queryByText(HINT)).toBeNull();
+    await waitFor(() => {
+      expect(toasts()).toEqual([
+        {
+          message: "Message sent to the test inbox",
+          description: undefined,
+          undo: false,
+        },
+      ]);
+    });
   });
 
   it("finishes nothing when the person has no such task", async () => {

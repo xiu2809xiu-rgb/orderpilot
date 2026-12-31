@@ -33,7 +33,13 @@ describe("what can be sent", () => {
     expect(refused.status).toBe(400);
     expect(errorEnvelopeSchema.parse(refused.body).error).toMatchObject({
       code: "VALIDATION_FAILED",
-      details: [{ path: "body" }],
+      details: [
+        {
+          path: "body",
+          message:
+            "The text still has a note in brackets for the person who writes it.",
+        },
+      ],
     });
     const [refusal] = await h.events("draft.refused", "a-note");
     expect(refusal?.changes).toMatchObject({ rule: "note-to-writer" });

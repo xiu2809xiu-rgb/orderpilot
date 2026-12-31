@@ -192,6 +192,12 @@ describe("DraftContentGuard", () => {
       }
     });
 
+    it("takes a PO number of digits alone for what it is, when it is a long one", () => {
+      const text = "2 x Acer Swift Go 14 on your order 450012345678";
+      expect(guard.check(text, "PERSON", ["450012345678"])).toBeNull();
+      expect(guard.check(text, "PERSON")).toBe("bank-detail");
+    });
+
     it("does not let a short PO number break up an account number", () => {
       const text = "Our bank account is 1234 5678 9012";
       expect(guard.check(text, "PERSON", ["5678"])).toBe("bank-detail");

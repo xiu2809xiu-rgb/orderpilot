@@ -7,7 +7,15 @@ import {
   type Draft,
   type DraftKind,
 } from "@orderpilot/shared";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { Database } from "../../src/database/database.js";
 import {
   LlmProvider,
@@ -15,6 +23,7 @@ import {
   type AiStepResult,
   type AiStreamPart,
 } from "../../src/modules/ai/domain/llm-provider.js";
+import { DraftRepository } from "../../src/modules/drafts/draft.repository.js";
 import {
   API,
   auditEvents,
@@ -177,8 +186,29 @@ describe("a request to revise the PO of an order entered here", () => {
     });
 
     it("is made once when two people ask at the same moment", async () => {
-      const both = await Promise.all([ask("blank"), ask("blank")]);
-      expect(both.map((res) => res.status).sort()).toEqual([201, 409]);
+      // The one that holds the lock stores its request only when the other asks
+      // for the lock too: by then both have looked for an open one and seen none.
+      const drafts = t.app.get(DraftRepository, { strict: false });
+      const lock = vi.spyOn(drafts, "lockSubject");
+      const store = drafts.create.bind(drafts);
+      const create = vi
+        .spyOn(drafts, "create")
+        .mockImplementation(async (row) => {
+          await vi.waitFor(
+            () => {
+              expect(lock).toHaveBeenCalledTimes(2);
+            },
+            { timeout: 4_000 },
+          );
+          return store(row);
+        });
+      try {
+        const both = await Promise.all([ask("blank"), ask("blank")]);
+        expect(both.map((res) => res.status).sort()).toEqual([201, 409]);
+      } finally {
+        create.mockRestore();
+        lock.mockRestore();
+      }
       for (const draft of await listed()) {
         if (draft.kind === "CUSTOMER_REVISE_PO" && draft.status === "DRAFT") {
           await discard(draft);
