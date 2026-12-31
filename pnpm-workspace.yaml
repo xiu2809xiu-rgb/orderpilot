@@ -102,15 +102,19 @@ overrides:
   # where an `ignore` pattern is dropped for a folder that has a backslash or braces
   # in its name, and GHSA-ph72-6qx5-m2gq (10.4.0 up to 15.0.4), where the option
   # `includeChildMatches: false` hides or shows the wrong files beside such a folder.
-  # Nothing here calls that plugin, and it calls glob() with neither option, but the
-  # scan is right to refuse it. 15.0.10 was published on 2026-12-22; it needs Node 20
-  # or 22 and later, and still has the glob() that the plugin calls.
+  # Nothing here runs that plugin, and it would pass only an `ignore` of its own
+  # settings, but the scan is right to refuse it. 15.0.10 was published on 2026-12-22;
+  # it needs Node 20 or 22 and later, and still has the glob() that the plugin calls.
   # The entry serves exceljs 4.4.0 too, its newest release, which reaches glob 7.2.3
   # through archiver-utils 2.1.0 and 3.0.4: npm marks that glob, and the inflight it
   # brings, as no longer supported. archiver-utils calls only glob.sync, to expand
   # file patterns, which 15.0.10 still has and which ExcelJS never asks it to do; the
   # browser runs ExcelJS's own prebuilt bundle (its browser field). Drop this when
   # both ask for 15.0.5 or later. Review: 2027-01-13.
+  # A fourth one, GHSA-w4g8-mp59-hhc3, published on 2026-12-31 (a pattern that names a
+  # folder gets past an ignore rule for it), names 9.2.0 up to 15.0.13. 15.0.14 is past
+  # the 7-day window on 2027-01-02, so osv-scanner.toml accepts it until 2027-01-06. Move
+  # this entry to 15.0.14 or later then, and take the acceptance out.
   "glob@<15.0.5": 15.0.10
   # ESLint 10.16.0 and @eslint/config-array 0.23.7 ask for minimatch ^11.0.5, and
   # @typescript-eslint/typescript-estree 8.75.0 for ^11.0.1.
@@ -127,9 +131,12 @@ overrides:
   # A fifth one, GHSA-p9q2-3w37-w9wr, published 2026-12-30 (a pattern made for it
   # takes seconds to compile), affects 11.0.0 up to 11.0.24. Its first fixed
   # version came out on 2026-12-25 and is past the 7-day window on 2027-01-02, so
-  # osv-scanner.toml accepts it until 2027-01-06. Move this entry to 11.0.25 or
-  # later then, and take the acceptance out. Drop this when all four ask for a
-  # version past the five. Review: 2027-01-02.
+  # osv-scanner.toml accepts it until 2027-01-06. It does the same for a sixth one,
+  # GHSA-69rp-mmxg-f33g, published 2026-12-31 (names with many different characters
+  # outside ASCII fill the memory; fixed in 11.0.23, and in 1.1.11 of the
+  # @isaacs/nonrecursive-glob-match that it brings). Move this entry to 11.0.25 or
+  # later then, and take both acceptances out. Drop this when all four ask for a
+  # version past the six. Review: 2027-01-02.
   "minimatch@>=7.0.0 <11.0.22": 11.0.22
   # orval 8.52.0, whose newest release is no different, asks for exactly js-yaml 4.3.2.
   # cosmiconfig 9.0.2 (under commitlint), and rc-config-loader 4.1.4 and
