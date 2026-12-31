@@ -596,6 +596,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | C12 | An order entered here asks for more than is in stock, then is packed or cancelled         | Short until it is packed, again if that is taken back, and not once cancelled   | API, end-to-end   | Today (#738)          |
 | C13 | An order entered here is packed, or held and then cancelled                               | On its customer's and its item's page it is open until it is cancelled          | API               | Today (#773)          |
 | C14 | A request, a file's text or a model's answer holds a NUL character, never storable        | The request is refused with 400. The text is kept, with the letter marked       | Unit, API         | Today (#798)          |
+| C15 | A step of an order is taken back and done again, or the goods go before anybody has paid  | Its line goes, and comes back with the last time. The payment stays to come     | API, end-to-end   | Today (#803)          |
 
 ### Checks, tracker and insights (area 3)
 

@@ -624,7 +624,7 @@ Never edit the generated folder by hand.
 
 ## End-to-end tests
 
-Every CRUD screen brings `apps/e2e/tests/<screen>.spec.ts` ([prompt 004](docs/ai/prompts/004-erp-grade-workspace.md#8-check-it), section 8): an allowed role creates, edits and voids a record, and a role without the permission sees no button and gets a 403 from the server. [`governance.spec.ts`](apps/e2e/tests/governance.spec.ts) is the shortest example, and [`smoke.spec.ts`](apps/e2e/tests/smoke.spec.ts) the longest.
+Every CRUD screen brings `apps/e2e/tests/<screen>.spec.ts` ([prompt 004](docs/ai/prompts/004-erp-grade-workspace.md#8-check-it), section 8): an allowed role creates, edits and voids a record, and a role without the permission sees no button and gets a 403 from the server. [`document-delete.spec.ts`](apps/e2e/tests/document-delete.spec.ts) is the shortest example, and [`smoke.spec.ts`](apps/e2e/tests/smoke.spec.ts) the longest.
 
 Import everything from `../src/index.js`, never from `@playwright/test`: its `test` watches every page and answers the analytics card.
 
