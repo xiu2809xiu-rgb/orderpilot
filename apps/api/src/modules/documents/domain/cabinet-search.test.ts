@@ -8,6 +8,7 @@ const term = (text: string, over: Partial<CabinetTerm> = {}): CabinetTerm => ({
   key: text.replace(/[^\p{L}\p{N}]/gu, ""),
   numbers: [],
   type: null,
+  poNumber: null,
   atStart: false,
   ...over,
 });
@@ -130,8 +131,8 @@ describe("one thing to look for", () => {
   });
 
   it("takes all of it in one piece in no other way than as it was typed", () => {
-    // Else "100%" would find a plain 100, and "scan 0031" only a file called "scan0031".
-    for (const typed of ["100%", "scan 0031", "so 0078", "p.o. 77"]) {
+    // Else "100%" would find a label with a plain 100, and "scan 0031" a file called "scan0031".
+    for (const typed of ["100%", "scan 0031", "so 0078", "p.i. 77"]) {
       expect(searchWays(typed)[0], typed).toEqual([term(typed)]);
     }
   });
@@ -195,6 +196,65 @@ describe("an abbreviation with a mark after each letter", () => {
     expect(words("P.O. No. 4500123")).toEqual(["po", "4500123"]);
     expect(words("Trading S.K.")).toEqual(["trading", "sk"]);
     expect(words("Pte.Ltd bc/2026/77")).toEqual(["pte.ltd", "bc/2026/77"]);
+  });
+});
+
+describe("a PO number", () => {
+  /** Which number each term of a way says is a PO number. */
+  const said = (typed: string) =>
+    searchWays(typed).map((way) => way.map((one) => one.poNumber));
+
+  it.each([
+    "PO 4500123",
+    "PO#4500123",
+    "P.O. No. 4500123",
+    "PO number 4500-123",
+    "order 4500123",
+    "purchase order 4500123",
+  ])("is the number that stands after the word: %s", (typed) => {
+    expect(said(typed)).toEqual([["4500123"], ["4500123", null]]);
+  });
+
+  it.each(["PO-4500123", "po4500123", "PO/4500/123"])(
+    "is what stands after the PO in one word: %s",
+    (typed) => {
+      expect(said(typed)).toEqual([["4500123"]]);
+      expect(said(`(${typed})`)).toEqual([["4500123"], ["4500123"]]);
+    },
+  );
+
+  it("may have blanks in it, when nothing else was typed", () => {
+    expect(said("PO BC 2026 77")).toEqual([
+      ["bc202677"],
+      [null, null, null, null],
+    ]);
+  });
+
+  it("is said of the number right after the word, among other words", () => {
+    expect(said("Quillon PO 4500123")).toEqual([
+      [null],
+      [null, "4500123", null],
+    ]);
+    expect(said("Quillon PO-4500123")).toEqual([[null], [null, "4500123"]]);
+    expect(said("PO 4500123 Quillon").at(-1)).toEqual(["4500123", null, null]);
+  });
+
+  it.each([
+    ["no number after it", "PO Quillon"],
+    ["nothing after it", "PO"],
+    ["one digit alone, which is in nearly every number", "PO 5"],
+    ["the plural, which is the type", "orders 2026"],
+    ["the short plural", "POs 2026"],
+    ["another type", "PI 7731"],
+    ["a name that begins alike", "Portland-4"],
+  ])("is not said by %s", (_, typed) => {
+    expect(said(typed).flat().filter(Boolean)).toEqual([]);
+  });
+
+  it("leaves the word out before a number of OrderPilot's own, which says itself what it is", () => {
+    expect(words("order SO-20261202-0001")).toEqual(["so-20261202-0001"]);
+    expect(words("PO so0078")).toEqual(["so0078"]);
+    expect(words("order sol-77")).toEqual(["order", "sol-77"]);
   });
 });
 

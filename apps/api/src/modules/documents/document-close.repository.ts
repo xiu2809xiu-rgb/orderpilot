@@ -84,7 +84,7 @@ export class DocumentCloseRepository {
  */
 function measuresOf(
   dedupeScope: string,
-  { texts: [text], key, type }: CabinetTerm,
+  { texts: [text], key, type, poNumber }: CabinetTerm,
   term: number,
 ): readonly Prisma.Sql[] {
   const filings = (closeness: Prisma.Sql, narrowed = Prisma.empty) =>
@@ -92,6 +92,15 @@ function measuresOf(
       SELECT ${term}::int AS term, f."documentId" AS id, ${closeness} AS closeness
       FROM "DocumentFiling" f
       WHERE f."dedupeScope" = ${dedupeScope} ${narrowed}`;
+  const numberAlike = (typed: string, column: Prisma.Sql) =>
+    filings(
+      Prisma.sql`similarity(${typed}, ${column}) / ${CLOSE_NUMBER}::float8`,
+      Prisma.sql`AND ${column} % ${typed}`,
+    );
+  const [poKey, documentNoKey] = [
+    Prisma.sql`f."poKey"`,
+    Prisma.sql`f."documentNoKey"`,
+  ];
   const measures = [
     filings(
       Prisma.sql`word_similarity(${text}, f."searchText") / ${CLOSE_LABEL}::float8`,
@@ -114,16 +123,11 @@ function measuresOf(
       filings(Prisma.sql`1::float8`, Prisma.sql`AND f."docType" = ${type}`),
     );
   }
+  if (poNumber !== null) measures.push(numberAlike(poNumber, poKey));
   if (key !== null) {
     measures.push(
-      filings(
-        Prisma.sql`similarity(${key}, f."poKey") / ${CLOSE_NUMBER}::float8`,
-        Prisma.sql`AND f."poKey" % ${key}`,
-      ),
-      filings(
-        Prisma.sql`similarity(${key}, f."documentNoKey") / ${CLOSE_NUMBER}::float8`,
-        Prisma.sql`AND f."documentNoKey" % ${key}`,
-      ),
+      numberAlike(key, poKey),
+      numberAlike(key, documentNoKey),
       Prisma.sql`
         SELECT ${term}::int, p."documentId", similarity(${key}, p."partKey") / ${CLOSE_NUMBER}::float8
         FROM "DocumentFilingPart" p

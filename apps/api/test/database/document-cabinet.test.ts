@@ -91,6 +91,15 @@ describe("the document cabinet's statements", () => {
         { name: "po", fields: { poNumber: "PO-4500123" } },
       ],
       [
+        "a PO number that is printed without the word",
+        "PO-4500723",
+        {
+          name: "bare",
+          readAs: "SALES_INVOICE",
+          fields: { poNumber: "4500123" },
+        },
+      ],
+      [
         "the number of a document without its marks",
         "BC20260078",
         {

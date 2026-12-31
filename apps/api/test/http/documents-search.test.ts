@@ -273,6 +273,26 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
         "PO No.4500123",
         ["scan_0031.pdf", "proforma.pdf"],
       ],
+      [
+        "by the word before a number that the papers quote without it",
+        "PO BC/2026/77",
+        ["december.pdf", "scan-0031.pdf"],
+      ],
+      [
+        "by the same as one word",
+        "PO-BC/2026/77",
+        ["december.pdf", "scan-0031.pdf"],
+      ],
+      [
+        "by the same with blanks in the number",
+        "P.O. bc 2026 77",
+        ["december.pdf", "scan-0031.pdf"],
+      ],
+      [
+        "by the same beside a company",
+        "Barrow PO BC/2026/77",
+        ["december.pdf", "scan-0031.pdf"],
+      ],
       ["by the word order, for a PO", "Quillon orders", ["scan_0031.pdf"]],
       ["by a type nobody reads fields of", "air waybill", ["618-55512345.pdf"]],
     ])("finds the words %s", async (_, typed, names) => {
@@ -289,6 +309,40 @@ describe("the document cabinet (P-92 step 2, ADR 0130)", () => {
         "scan_0031.pdf",
         "proforma.pdf",
       ]);
+    });
+
+    it("finds every paper of a PO number, whether it prints PO before it or not", async () => {
+      const papers: readonly CabinetDocument[] = [
+        {
+          fileName: "the po.pdf",
+          type: "CUSTOMER_PO",
+          fields: { poNumber: "PO-88-1234" },
+        },
+        {
+          fileName: "its invoice.pdf",
+          type: "SALES_INVOICE",
+          fields: { invoiceNumber: "5501", poNumber: "88 1234" },
+        },
+        {
+          fileName: "its packing list.pdf",
+          type: "PACKING_LIST",
+          fields: { poNumber: "881234" },
+        },
+        // Neither number is its PO number.
+        {
+          fileName: "another.pdf",
+          type: "SALES_INVOICE",
+          fields: { invoiceNumber: "881234", poNumber: "PO-70" },
+          parts: ["88-1234"],
+        },
+      ];
+      const visitor = await visitorWith(papers);
+      const names = papers.slice(0, 3).map((paper) => paper.fileName);
+      for (const typed of ["PO 88-1234", "PO-881234", "order 881234"]) {
+        const page = await search(typed, visitor);
+        expect(page.names, typed).toEqual(names);
+        expect(page.meta, typed).toMatchObject({ close: false });
+      }
     });
 
     it("takes two letters only where a word or a number begins: PI is no part of shipping, nor MK of HX-MK-750B", async () => {

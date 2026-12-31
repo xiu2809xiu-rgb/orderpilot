@@ -24,6 +24,12 @@ export interface CabinetTerm {
   /** The type it is another name for, or null. */
   readonly type: ClassifiedDocumentType | null;
   /**
+   * The letters and digits of the number that it says is a PO number, as "PO" does
+   * in "PO 4500123" and in "PO-4500123". Many papers quote that number without the
+   * word, and they hold this term as well. Null when it says so of none.
+   */
+  readonly poNumber: string | null;
+  /**
    * True when it counts only where a word or a number begins. Two letters stand
    * inside half the words there are: "pi" is in "shipping" and in "capital".
    */
@@ -58,6 +64,15 @@ const OTHER_NAMES: readonly OtherName[] = [
   { words: ["bls"], type: "BILL_OF_LADING" },
   { words: ["bol"], type: "BILL_OF_LADING" },
 ];
+
+/** In the plural they are the type and no more: "orders 2026" asks for POs. */
+const SAYS_PO_NUMBER: ReadonlySet<string> = new Set(["po", "order"]);
+
+/** "PO-4500123" and "po4500123", but not "portland-4". */
+const PO_IN_FRONT = /^po(?:[^\p{L}\p{N}]+|(?=\d))/u;
+
+/** The order numbers of OrderPilot itself. */
+const OWN_ORDER = /^so\d/;
 
 /** Blanks, and the marks people put between words, as in "PO#4500123", "PI: 7731" and "PO No.4500123". */
 const BETWEEN_WORDS = /[\s#:;,]+|(?<=\p{L})\.(?=\d)/u;
@@ -116,7 +131,7 @@ export function searchWays(typed: string): readonly (readonly CabinetTerm[])[] {
   if (words[0]?.texts[0] === text || ABBREVIATION.test(withoutMarks(text))) {
     return [words];
   }
-  const whole = [termOf(text, null)];
+  const whole = [{ ...termOf(text, null), poNumber: poNumberIn(words) }];
   const saysMore = words.some(
     ({ texts: [word] }) => word.length >= DOCUMENT_SEARCH_MIN,
   );
@@ -149,10 +164,35 @@ function termsOf(words: readonly string[]): readonly CabinetTerm[] {
       ),
     );
     const own = rest.slice(0, name?.words.length ?? 1);
-    terms.push(wordOf(own, name?.type ?? null));
     rest = rest.slice(own.length);
+    const term = wordOf(own, name?.type ?? null);
+    const next = rest[0] ?? "";
+    // "order SO-20261202-0001": the number says itself what it is.
+    if (saysPoNumber(term) && OWN_ORDER.test(filingKey(next) ?? "")) continue;
+    const number = saysPoNumber(term) ? next : afterPo(term.texts[0]);
+    terms.push({ ...term, poNumber: numberKey(number) });
   }
   return terms;
+}
+
+/** The PO number, when no more was typed than "PO" and that number, with blanks in it or not. */
+function poNumberIn([first, ...rest]: readonly CabinetTerm[]): string | null {
+  if (first === undefined || rest.length === 0) return first?.poNumber ?? null;
+  if (!saysPoNumber(first)) return null;
+  return numberKey(rest.map(({ texts: [text] }) => text).join(" "));
+}
+
+const saysPoNumber = ({ texts: [text] }: CabinetTerm): boolean =>
+  SAYS_PO_NUMBER.has(text.split(" ").at(-1) ?? "");
+
+/** What stands after the "PO" that a word begins with, or nothing. */
+const afterPo = (word: string): string =>
+  PO_IN_FRONT.test(word) ? word.replace(PO_IN_FRONT, "") : "";
+
+/** A number by its letters and digits. Null for a name, and for one digit, which is in nearly every number. */
+function numberKey(text: string): string | null {
+  const key = filingKey(text) ?? "";
+  return key.length >= DOCUMENT_SEARCH_MIN && /\d/.test(key) ? key : null;
 }
 
 /**
@@ -186,6 +226,7 @@ function termOf(
     key: key.length >= DOCUMENT_SEARCH_MIN ? key : null,
     numbers: [],
     type,
+    poNumber: null,
     atStart: TWO_LETTERS.test(key),
   };
 }

@@ -260,6 +260,9 @@ function holding(term: CabinetTerm): Prisma.DocumentFilingWhereInput {
             { parts: { some: { partKey: number } } },
           ]),
       ...(term.type === null ? [] : [{ docType: term.type }]),
+      ...(term.poNumber === null
+        ? []
+        : [{ poKey: { contains: term.poNumber } }]),
     ],
   };
 }
