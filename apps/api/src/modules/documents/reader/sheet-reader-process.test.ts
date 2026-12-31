@@ -146,6 +146,18 @@ describe("SheetReaderProcess on an XLSX", () => {
     ]);
   });
 
+  it("reads a NUL character, which a workbook's list of texts writes as _x0000_, as one that cannot be read", async () => {
+    const book = new ExcelJS.Workbook();
+    book.addWorksheet("PO").addRow(["SYN_x0000_1", 4]);
+    const bytes = new Uint8Array(await book.xlsx.writeBuffer());
+    expect(cellsOf(await reader().read("xlsx", bytes))).toEqual([
+      [
+        [0, 0, "SYN\ufffd1"],
+        [0, 1, "4"],
+      ],
+    ]);
+  });
+
   it("reads a formula as its cached value and never evaluates it", async () => {
     const book = makeWorkbook([
       {

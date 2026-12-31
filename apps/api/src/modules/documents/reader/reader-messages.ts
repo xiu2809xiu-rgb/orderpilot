@@ -34,11 +34,21 @@ export interface ReaderLimits {
   readonly maxImagePixels: number;
 }
 
+/**
+ * Text out of a file. A font or a cell may say that a letter of it is the NUL
+ * character. PostgreSQL stores no text with one, so it becomes the sign for a
+ * character that cannot be read, and a person sees that a letter is missing.
+ * One unit for one: whatever cites the text goes by its place in it.
+ */
+export const fileText = z
+  .string()
+  .transform((text) => text.replaceAll("\0", "\ufffd"));
+
 const finite = z.number().refine(Number.isFinite);
 const matrix = z.tuple([finite, finite, finite, finite, finite, finite]);
 
 const itemSchema = z.object({
-  text: z.string(),
+  text: fileText,
   transform: matrix,
   width: finite,
   ascent: finite,

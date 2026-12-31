@@ -170,8 +170,8 @@ describe("ZodValidationPipe", () => {
       expect(issuesOf(() => order.transform(value))).toMatchObject([{ path }]);
     }
     const param = new ZodValidationPipe(z.string());
-    expect(issuesOf(() => param.transform("a\u0000"))).toMatchObject([
-      { path: "" },
+    expect(issuesOf(() => param.transform("a\u0000"))).toEqual([
+      { path: "", message: "This holds a character that cannot be stored" },
     ]);
   });
 
