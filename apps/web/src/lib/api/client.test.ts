@@ -798,6 +798,65 @@ describe("ApiClient, for a page that may be somebody else's by now", () => {
     },
   );
 
+  describe("with a file that took a while", () => {
+    /** Support's tab, once all of the file is here and before it is handed over. */
+    async function fileIsHere(
+      then: (cookies: Record<string, string>) => void,
+      ...next: (() => Response | Promise<Response>)[]
+    ) {
+      const file = fileInPieces();
+      const tab = supportsTab([() => file.answer(), ...next]);
+      const taken = tab.client
+        .take(
+          { path: AUDIT_PACKS_PATH, request: auditPackScopeSchema },
+          { kind: "order", value: "SO-0006" },
+          { mediaType: "application/zip", maxBytes: 10 },
+        )
+        .catch((error: unknown) => error);
+      file.send(new Uint8Array([1, 2, 3]));
+      await vi.waitFor(() => {
+        expect(file.taken()).toBe(true);
+      });
+      then(tab.cookies);
+      file.end();
+      return { ...tab, outcome: await taken };
+    }
+
+    it("asks nothing more while nobody else has signed in", async () => {
+      const { outcome, fetchMock } = await fileIsHere(() => undefined);
+      expect(outcome).toBeInstanceOf(Blob);
+      expect(asked(fetchMock)).toEqual(["/audit-packs"]);
+    });
+
+    it("hands it over when another tab has only renewed the session", async () => {
+      const { outcome, fetchMock } = await fileIsHere((cookies) => {
+        cookies.op_csrf = "renewed";
+      }, me(session));
+      expect(outcome).toBeInstanceOf(Blob);
+      expect(asked(fetchMock)).toEqual(["/audit-packs", "/auth/me"]);
+    });
+
+    it("gives it to nobody when somebody else has signed in at another tab", async () => {
+      const { outcome, onSessionRefreshed } = await fileIsHere((cookies) => {
+        cookies.op_csrf = "theirs";
+      }, me(other));
+      expect(outcome).toBeInstanceOf(AnotherPersonError);
+      expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+    });
+
+    it("gives it to nobody when the person has signed out at another tab, and says that the session is over", async () => {
+      const { outcome, fetchMock, onSessionEnded } = await fileIsHere(
+        (cookies) => {
+          delete cookies.op_csrf;
+        },
+        over,
+      );
+      expect(outcome).toMatchObject({ code: "SESSION_EXPIRED" });
+      expect(asked(fetchMock)).toEqual(["/audit-packs", "/auth/refresh"]);
+      expect(onSessionEnded).toHaveBeenCalledOnce();
+    });
+  });
+
   it.each([
     [
       "a sign-in",

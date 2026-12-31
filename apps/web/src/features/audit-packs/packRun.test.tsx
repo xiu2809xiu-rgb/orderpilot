@@ -1,9 +1,18 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { HEADERS } from "@orderpilot/shared";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { COOKIES, HEADERS } from "@orderpilot/shared";
 import { useToastStore } from "@/components/common/toast";
 import { Toaster } from "@/components/common/Toaster";
 import i18n from "@/i18n";
+import { apiClient } from "@/lib/api/instance";
 import { useSessionStore } from "@/stores/session";
 import { fileInPieces } from "@/test/fileInPieces";
 import { errorBody, sessionFor } from "@/test/fixtures";
@@ -185,6 +194,39 @@ describe("an audit pack on its way", () => {
     await ended;
     expect(saved).toEqual([]);
     expect(messages()).toEqual([]);
+  });
+});
+
+describe("an audit pack that is here once its person has signed out at another tab", () => {
+  afterEach(() => {
+    document.cookie = `${COOKIES.csrf}=; max-age=0`;
+    apiClient.reset();
+  });
+
+  it("is not saved, and the tab says that the session has ended", async () => {
+    document.cookie = `${COOKIES.csrf}=supports`;
+    apiClient.markSessionStarted(sessionFor("SUPPORT").user.id);
+    const { file, ended } = begin();
+    file.send(pack.bytes);
+    await waitFor(() => {
+      expect(file.taken()).toBe(true);
+    });
+    document.cookie = `${COOKIES.csrf}=; max-age=0`;
+    fetched.mockResolvedValueOnce(
+      Response.json(errorBody("SESSION_EXPIRED"), { status: 401 }),
+    );
+    file.end();
+    await act(() => ended);
+    expect(saved).toEqual([]);
+    expect(messages()).toEqual([
+      [
+        "error",
+        "The audit pack failed.",
+        "Your session has ended. Trace ID: trace-test-1",
+      ],
+    ]);
+    expect(useSessionStore.getState().status).toBe("expired");
+    expect(isRunning()).toBe(false);
   });
 });
 

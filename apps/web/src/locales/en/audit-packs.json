@@ -2,7 +2,7 @@
   "dialog": {
     "title": "Audit pack",
     "titleOf": "Audit pack of {{name}}",
-    "about": "Every paper in one ZIP file, with an index that says when each came in and who checked it.",
+    "about": "The papers in one ZIP file, with an index that says when each came in and who checked it.",
     "cancel": "Cancel",
     "download": "Download",
     "running": "A pack is on its way. The next one can follow when it is here."
@@ -52,7 +52,7 @@
     "month": "This is more than one pack holds. Choose one customer or one order instead.",
     "customer": "This is more than one pack holds. Choose one month or one order instead, under More on Orders.",
     "vendor": "This is more than one pack holds. Choose one month instead, under More on Orders.",
-    "order": "This is more than one pack holds. Open the papers one by one on the order's Documents tab."
+    "order": "This is more than one pack holds. The order's Documents tab lists its papers."
   },
   "making": "Making the audit pack",
   "done": "The audit pack was downloaded.",

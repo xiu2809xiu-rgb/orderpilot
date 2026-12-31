@@ -331,7 +331,7 @@ export const DOCUMENT_TOPICS = [
     ),
     page: "orders",
     intro:
-      "It is one ZIP file with the papers of a month, a customer, a vendor or an order, and an index of who checked each.",
+      "It is one ZIP file with the papers of a month, a customer, a vendor or an order, and an index that says what each is.",
     steps: [
       "Open **Orders**, press **More**, then **Audit pack**.",
       "Choose **Month**, **Customer**, **Vendor** or **Order**, then which one.",

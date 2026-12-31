@@ -286,13 +286,21 @@ export class ApiClient {
    * pack. The request has a body and changes something, so it is a POST with
    * the CSRF token, and takes the same road as `call`. Nobody knows before how
    * long it takes or how large it gets, so only silence has a limit.
+   *
+   * Meanwhile the person may have signed out at another tab, or somebody else
+   * in. Then nobody gets the file.
    */
-  take<Req extends z.ZodType>(
+  async take<Req extends z.ZodType>(
     route: { path: string; request: Req },
     body: z.input<Req>,
     options: TakeOptions,
   ): Promise<Blob> {
-    return this.#withRefresh(route, () => this.#takeFile(route, body, options));
+    const person = this.#person;
+    const file = await this.#withRefresh(route, () =>
+      this.#takeFile(route, body, options),
+    );
+    await this.#mustStillBeIn(person);
+    return file;
   }
 
   /**
@@ -362,6 +370,21 @@ export class ApiClient {
     if (person !== undefined && this.#person !== person) {
       throw new AnotherPersonError();
     }
+  }
+
+  /**
+   * The same for what is here already. A sign-out at another tab counts too: no
+   * request follows that the server could refuse.
+   */
+  async #mustStillBeIn(person: string | undefined): Promise<void> {
+    if (
+      this.#known !== undefined &&
+      this.#readCookie(COOKIES.csrf) === undefined
+    ) {
+      const renewal = await this.refresh(this.#known);
+      if (renewal.outcome !== "renewed") throw renewal.error;
+    }
+    await this.#mustStillBe(person);
   }
 
   /**

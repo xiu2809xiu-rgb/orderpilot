@@ -359,11 +359,7 @@ describe("what the pack would hold", () => {
       "Choose one month or one order instead, under More on Orders.",
     ],
     ["vendor", "V-0003", "Choose one month instead, under More on Orders."],
-    [
-      "order",
-      "SO-0006",
-      "Open the papers one by one on the order's Documents tab.",
-    ],
+    ["order", "SO-0006", "The order's Documents tab lists its papers."],
   ] as const)(
     "can be more than one pack holds (%s), and says what to do then",
     async (of, value, instead) => {

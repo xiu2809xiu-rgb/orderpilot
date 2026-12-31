@@ -787,7 +787,7 @@ The decision is recorded in [ADR 0131](../adr/0131-an-audit-pack-is-made-while-i
 | A narrow reader of another area's record | `OrderRecordReader` in `modules/workflows`                          | The pack gets an order's moves as data, and area 2's tables stay area 2's                                             |
 | A cache that goes with its source        | `sample-papers.ts`                                                  | The drawings hang on the day's set in a `WeakMap`: when the set changes, they go with it                              |
 | A file that says whether it is whole     | `arrivingFiles.ts`                                                  | The archive names the length of each file, so the page can count them as they come and never saves one that broke off |
-| A limit on silence, none on the whole    | `ApiClient.take` in `apps/web/src/lib/api/client.ts`                | Nobody knows before how long a pack takes, so only a minute without a byte ends it                                    |
+| A limit on silence, none on the whole    | `ApiClient.take` in `apps/web/src/lib/api/client.ts`                | Nobody knows before how long a pack takes, so the time limit is on silence: 65 seconds without a byte                 |
 | A signal that goes with the person       | `gone` of `startWork` in `components/common/longWork.ts`            | What somebody asked for ends when they sign out, and never reaches whoever comes next                                 |
 
 ## Who a proforma invoice asks to be paid (#633)
