@@ -98,5 +98,13 @@ export const auditPackContentsResponseSchema = dataEnvelope(
   auditPackContentsSchema,
 );
 
+/** Where a pack is made. What it would hold is asked one level below, at `/contents`. */
+export const AUDIT_PACKS_PATH = "/audit-packs";
+
 /** The media type of a pack. */
 export const AUDIT_PACK_MEDIA_TYPE = "application/zip";
+
+/** The name a pack is saved under. The scope's value holds letters, digits and hyphens only. */
+export function auditPackFileName({ value }: AuditPackScope): string {
+  return `audit-pack-${value}.zip`;
+}
