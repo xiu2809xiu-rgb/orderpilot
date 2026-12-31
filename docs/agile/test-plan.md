@@ -656,6 +656,9 @@ Each row is a case some test must cover. The story is the one that brings the te
 | L12 | Somebody goes back to the release before by hand                 | It runs again, and the record says that the two changed places                          | Script | Today (#731) |
 | L13 | The release before does not start, or there is none              | An error that says so. The tag in use stays in `.env`                                   | Script | Today (#731) |
 | L14 | The tests of these scripts run on a Mac                          | What needs Linux's own tools is skipped and says why. A missing tool fails a test in CI | Script | Today (#772) |
+| L15 | A release brings a permission that is new with its version       | Its default roles have it, each with an audit event. What somebody revoked stays out    | API    | Today (#804) |
+| L16 | The migrate service leaves out one of its three steps            | Refused, with the line it must run. So is another order, or going on after a failure    | Script | Today (#804) |
+| L17 | Somebody revokes a permission while a release gives missing ones | The step waits for that change, and the permission stays out                            | API    | Today (#804) |
 
 ### The demo starts fresh every night (platform, #731)
 
