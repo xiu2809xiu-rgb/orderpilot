@@ -10,6 +10,7 @@ import { OrderDirectoryModule } from "../orders/directory/order-directory.module
 import { CompositeWorkflowReadModel } from "./composite-workflow-read-model.js";
 import { CommandReplayService } from "./command-replay.service.js";
 import { ApprovalPolicy } from "./domain/approval-policy.js";
+import { SprHandoff } from "./domain/spr-handoff.js";
 import { DocumentConfigRepository } from "./document-config.repository.js";
 import { MockApprovalPolicy } from "./mock/mock-approval-policy.js";
 import { MockDecisionOverlay } from "./mock/mock-decision-overlay.js";
@@ -37,6 +38,7 @@ import { TaskSlaService } from "./task-sla.service.js";
 import { TaskSweepService } from "./task-sweep.service.js";
 import { WorkflowCheckReporter } from "./workflow-check-reporter.js";
 import { WorkflowOrderHandoff } from "./workflow-order-handoff.js";
+import { WorkflowSprHandoff } from "./workflow-spr-handoff.js";
 import { WorkflowCommandRepository } from "./workflow-command.repository.js";
 import { WorkflowNoticeRepository } from "./workflow-notice.repository.js";
 import { WorkflowSweepJob } from "./workflow-sweep.job.js";
@@ -79,6 +81,7 @@ import { WorkflowsService } from "./workflows.service.js";
     SprRecordRepository,
     // An SPR raised from stock, which has a workflow of its own (#251, point 1).
     StockSprRepository,
+    { provide: SprHandoff, useClass: WorkflowSprHandoff },
     SprApprovalService,
     SprRaiseService,
     RunningTaskActions,
@@ -114,6 +117,8 @@ import { WorkflowsService } from "./workflows.service.js";
     RecordNumberService,
     WorkflowCheckReporter,
     WorkflowOrderHandoff,
+    // For the SPR form (area 1, P-60), whose module imports this one.
+    SprHandoff,
     // What is on record of an order, for the index of an audit pack (ADR 0131).
     OrderRecordReader,
   ],

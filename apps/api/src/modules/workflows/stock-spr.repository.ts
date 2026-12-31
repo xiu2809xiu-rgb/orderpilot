@@ -226,7 +226,9 @@ function statusOf(state: SprSnapshot) {
   };
 }
 
-function dataOf(spr: StockSpr): Prisma.InputJsonObject {
+function dataOf(given: StockSpr): Prisma.InputJsonObject {
+  // What could not be read back is never stored: it would break the SPR for good.
+  const spr = stockSprSchema.parse(given);
   return {
     submissionNo: spr.submissionNo,
     submittedBy: { ...spr.submittedBy },
