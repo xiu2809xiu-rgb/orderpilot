@@ -83,11 +83,12 @@ for (const { size, use } of [
     });
 
     test("an answer with neither", async ({ page, picture }) => {
-      const dialog = await ask(page, "Tell me about the weather");
+      // The roles are not for this role, and to say so Spark looks nothing up.
+      const dialog = await ask(page, "Open the roles page");
       await expect(
         dialog
           .getByRole("list", { name: "Conversation with Spark" })
-          .getByText("Spark searched, and opened no record for this answer."),
+          .getByText("Spark looked at no record for this answer."),
       ).toBeVisible();
       await page.mouse.move(1, 1);
       await picture(`spark-neither-${size}`);

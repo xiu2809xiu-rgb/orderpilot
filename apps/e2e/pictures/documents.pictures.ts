@@ -89,14 +89,19 @@ for (const { size, use } of SIZES) {
 
       const search = async (words: string, rows: number, name: string) => {
         await searchOf(page).fill(words);
-        await expect(rowsOf(page)).toHaveCount(rows);
+        // Until this search was asked, the rows of the last one are shown.
+        await expect(
+          page.getByText(`Search: ${words}`, { exact: true }),
+        ).toBeVisible();
         await untilQuiet(page);
+        await expect(rowsOf(page)).toHaveCount(rows);
         await searchOf(page).blur();
         await picture(`documents-${name}-${size}`);
       };
       await search("PO-IN-4807", 1, "found");
       await search("90zz0065", 1, "part");
       await search("PO-IN-4808", 1, "close");
+      await expect(page.getByText(/^No exact match/)).toBeVisible();
       await page.getByRole("button", { name: "More", exact: true }).click();
       await expect(page.getByRole("menuitem", { name: "Print" })).toBeVisible();
       await untilQuiet(page);

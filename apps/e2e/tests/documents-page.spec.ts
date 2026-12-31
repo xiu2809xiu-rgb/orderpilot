@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
 import {
+  attachToOrder,
   checkPage,
   demoPaper,
   expect,
@@ -10,7 +11,10 @@ import {
   putInCabinet,
   sendDocument,
   signInAs,
+  storeNewDraft,
   test,
+  untilQuiet,
+  wordsAreCut,
 } from "../src/index.js";
 
 // The Documents page lists a person's own uploads and only theirs (#524, ADR
@@ -20,7 +24,9 @@ import {
 
 /** A document in the list. It goes by its number once it was read, and the name of its file stays the tooltip. */
 const documentOf = (page: Page, file: string) =>
-  page.getByRole("main").getByTitle(file, { exact: true });
+  page.getByTitle(file, { exact: true });
+
+const NOTHING_FOUND = "Change or clear the search and filters to see more.";
 
 const searchOf = (page: Page) =>
   page.getByRole("searchbox", { name: "Search", exact: true });
@@ -138,10 +144,49 @@ test("a document is found by its PO number, its company or a part number, and wh
   });
 });
 
+test.describe("on a laptop 1366 px wide", () => {
+  test.use({ viewport: { width: 1366, height: 768 } });
+
+  test("the list fits, and its search and its tools share a row", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await signInAs(page, "SUPPORT", { fresh: true });
+    const proforma = await putInCabinet(
+      page,
+      await demoPaper("pi-so-0051.pdf", "dambera proforma.pdf"),
+      "PROFORMA_INVOICE",
+    );
+    const { orderNo } = await storeNewDraft();
+    await attachToOrder(page, orderNo, proforma);
+    await page.goto("/documents");
+    await expect(page.getByRole("link", { name: orderNo })).toBeVisible();
+    await untilQuiet(page);
+
+    const list = page.getByRole("region", {
+      name: "Your documents, scrollable table",
+    });
+    expect(
+      await list.evaluate((frame) => frame.scrollWidth - frame.clientWidth),
+    ).toBeLessThanOrEqual(1);
+    const feet: number[] = [];
+    for (const part of [
+      searchOf(page),
+      page.getByRole("button", { name: /^More filters/ }),
+      page.getByRole("button", { name: "More", exact: true }),
+    ]) {
+      const box = await part.boundingBox();
+      if (!box) throw new Error("a part of the bar is not drawn");
+      feet.push(box.y + box.height);
+    }
+    expect(Math.max(...feet) - Math.min(...feet)).toBeLessThanOrEqual(1);
+  });
+});
+
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test("the name of a file that is one long word breaks inside its column", async ({
+  test("the name of a file that is one long word breaks inside its column, and what a search did not find is said in full", async ({
     page,
   }) => {
     const name = `purchase_order_scan_${"0123456789".repeat(5)}.pdf`;
@@ -160,6 +205,11 @@ test.describe("on a phone", () => {
       .boundingBox();
     if (!link || !cell) throw new Error("the row is not drawn");
     expect(link.x + link.width).toBeLessThanOrEqual(cell.x + cell.width);
+
+    await searchOf(page).fill("nothing like this");
+    const words = page.getByText(NOTHING_FOUND);
+    await expect(words).toBeVisible();
+    expect(await wordsAreCut(words)).toBe(false);
   });
 });
 

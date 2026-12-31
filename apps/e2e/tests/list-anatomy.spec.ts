@@ -1,6 +1,12 @@
 import type { Role } from "@orderpilot/shared";
 import type { Page, Response } from "@playwright/test";
-import { expect, expectNoAxeFaults, signInAs, test } from "../src/index.js";
+import {
+  expect,
+  expectNoAxeFaults,
+  signInAs,
+  test,
+  wordsAreCut,
+} from "../src/index.js";
 
 // Layout pass 1, part B (issue #541): the eight list pages share one head and
 // one toolbar row, Export and Print sit in a More menu, and the controls are
@@ -281,6 +287,19 @@ test.describe("The same, on touch at 390 px", () => {
       }
     });
   }
+
+  // The columns of a list are wider than a phone, and so is a cell across all of them.
+  test("Customers: what a search did not find is said in full", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/master-data/customers?search=nothing+like+this");
+    const words = page.getByText(
+      "Change or clear the search and filters to see more.",
+    );
+    await expect(words).toBeVisible();
+    expect(await wordsAreCut(words)).toBe(false);
+  });
 });
 
 // Under 1200px the bar sits higher (the toasts go under it), and on a phone it
