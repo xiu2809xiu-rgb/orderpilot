@@ -8,8 +8,6 @@ import {
   AlertTitle,
 } from "@/components/kit/Alert";
 import { UPLOAD_PATH, useUploadEntry } from "@/app/shell/demoParts";
-import { AuditPackButton } from "@/features/audit-packs/AuditPackButton";
-import { useMayBuildPack } from "@/features/audit-packs/useMayBuildPack";
 import { DocumentItem } from "./DocumentItem";
 import { type OrderDocumentRow } from "./documentsModel";
 import { useAttachmentRows } from "./useAttachmentRows";
@@ -28,7 +26,7 @@ import { useSourceRow } from "./useSourceRow";
  * document's fields yet: the order's steps page has no control for it. A demo
  * session is shown the labelled review on a sample instead. An order made
  * from a confirmed PO lists that PO first, in place of the line that says no
- * file is stored. Above them all is the audit pack: the papers in one file.
+ * file is stored.
  */
 export function DocumentsTab({
   documents,
@@ -37,7 +35,6 @@ export function DocumentsTab({
   toConfirm,
   priceMask,
   typedHere,
-  isPlaced,
 }: {
   documents: readonly OrderDocumentRow[];
   orderNo: string;
@@ -47,27 +44,14 @@ export function DocumentsTab({
   priceMask: string | null;
   /** The order was typed in here, so no file of it is stored. */
   typedHere: boolean;
-  /** False for a draft and a void order, which have no audit pack. */
-  isPlaced: boolean;
 }) {
   const { t } = useTranslation("directions-orders");
   const named = documents.some((row) => row.flow?.status === "to-confirm");
   const demo = useUploadEntry();
   const source = useSourceRow(orderNo);
   const attached = useAttachmentRows(orderNo);
-  const mayPack = useMayBuildPack();
   return (
     <div className="od-docs-wrap">
-      {isPlaced && mayPack ? (
-        <div className="flex justify-end max-md:justify-start">
-          <AuditPackButton
-            subject={{
-              scope: { kind: "order", value: orderNo },
-              name: orderNo,
-            }}
-          />
-        </div>
-      ) : null}
       {toConfirm ? (
         <Alert variant="info">
           <AlertTitle>{t("documents.confirmTitle")}</AlertTitle>

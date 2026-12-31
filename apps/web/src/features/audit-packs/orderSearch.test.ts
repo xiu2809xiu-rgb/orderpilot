@@ -37,5 +37,19 @@ it("offers the orders that have a pack: a sample and a submitted one, no draft a
     // A customer that the master data does not name is said by its number.
     { number: "SO-20261231-0001", name: "C-0001", detail: "PO-LK-4100" },
   ]);
-  expect(asked).toHaveBeenCalledWith({ search: "4100", pageSize: 10 }, signal);
+  expect(asked).toHaveBeenCalledWith({ search: "4100", pageSize: 50 }, signal);
+});
+
+it("offers ten, though a person's own drafts come first", async () => {
+  const drafts = Array.from({ length: 12 }, (_, at) =>
+    row(`SO-20261231-00${String(at + 10)}`, { captureState: "draft" }),
+  );
+  const samples = Array.from({ length: 11 }, (_, at) =>
+    row(`SO-01${String(at + 10)}`),
+  );
+  asked.mockResolvedValue({ data: [...drafts, ...samples] });
+  const found = await searchOrders("quillon", new AbortController().signal);
+  expect(found.map(({ number }) => number)).toEqual(
+    samples.slice(0, 10).map(({ orderNo }) => orderNo),
+  );
 });

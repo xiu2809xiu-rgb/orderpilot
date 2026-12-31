@@ -12,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useAuditPacksContents } from "@/lib/api/generated/endpoints/audit-packs/audit-packs";
 import { useRestoreFocus } from "@/lib/useRestoreFocus";
 import { PackContents } from "./PackContents";
@@ -62,7 +61,8 @@ export function AuditPackDialog({
     >
       <DialogContent className="sm:max-w-md" {...focus}>
         <DialogHeader className="text-left">
-          <DialogTitle>
+          {/* A long name breaks before the close button and not under it. */}
+          <DialogTitle className="pr-8 leading-snug">
             {subject
               ? t("dialog.titleOf", { name: subject.name })
               : t("dialog.title")}
@@ -77,14 +77,8 @@ export function AuditPackDialog({
               error={query.error}
               onRetry={() => void query.refetch()}
             />
-          ) : contents ? (
-            <PackContents contents={contents} />
           ) : (
-            <div role="status" className="flex flex-col gap-2">
-              <span className="sr-only">{t("contents.looking")}</span>
-              <Skeleton aria-hidden="true" className="h-7 w-56" />
-              <Skeleton aria-hidden="true" className="h-5 w-40" />
-            </div>
+            <PackContents contents={contents} />
           )}
         </div>
         {running ? (

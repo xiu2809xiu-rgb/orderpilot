@@ -68,7 +68,8 @@ describe("the dialog of one record", () => {
     expect(dialog()).toHaveAccessibleName("Audit pack of SO-0006");
     expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.getByText("Looking for the papers")).toBeInTheDocument();
+    const line = within(dialog()).getByRole("status");
+    expect(line).toHaveTextContent("Looking for the papers");
     expect(isOff()).toBe(true);
     // Pressed too early it does nothing, and says that it cannot.
     await user.click(download());
@@ -76,6 +77,8 @@ describe("the dialog of one record", () => {
     release();
     // An order has one order: only its papers are counted.
     expect(await screen.findByText("4 papers")).toBeVisible();
+    // A screen reader says what changes in a line that was there already.
+    expect(screen.getByText("4 papers")).toBe(line);
     expect(asked).toEqual(["order SO-0006"]);
     expect(isOff()).toBe(false);
     expect(await axeViolations(dialog())).toEqual([]);
@@ -256,6 +259,14 @@ describe("what the pack would hold", () => {
     expect(await axeViolations(dialog())).toEqual([]);
   });
 
+  it("counts no orders when it has none, as a vendor's", async () => {
+    servePackContents({ orders: 0, files: 3 });
+    open({ scope: { kind: "vendor", value: "V-0003" }, name: "Quenby" });
+    expect(await screen.findByText(/^3 papers/)).toHaveTextContent(
+      /^3 papers$/,
+    );
+  });
+
   it("is the index alone when no paper has a file", async () => {
     servePackContents({
       files: 0,
@@ -303,13 +314,16 @@ describe("what the pack would hold", () => {
     },
   );
 
-  it("can be more than one pack holds", async () => {
+  it.each([
+    ["customer", "C-0001"],
+    ["vendor", "V-0003"],
+  ] as const)("can be more than one pack holds, of a %s", async (of, value) => {
     servePackContents({ files: 3200, orders: 900, state: "too_large" });
-    open({ scope: { kind: "customer", value: "C-0001" }, name: "Quillon" });
+    open({ scope: { kind: of, value }, name: "Quillon" });
     expect(
       await screen.findByText(/^This is more than one pack holds\./),
     ).toBeVisible();
-    expect(screen.queryByText(/3,200/)).toBeNull();
+    expect(dialog()).not.toHaveTextContent(/3,200|once somebody has named/);
     expect(isOff()).toBe(true);
   });
 

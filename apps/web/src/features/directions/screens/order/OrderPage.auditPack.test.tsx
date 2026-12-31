@@ -5,6 +5,7 @@ import type { Role } from "@orderpilot/shared";
 import i18n from "@/i18n";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
+import { must } from "@/test/must";
 import {
   loadNamespaces,
   nth,
@@ -35,7 +36,7 @@ afterEach(() => {
 });
 
 /** The Documents tab of an order as a role sees it, and what the page asked for. */
-async function documentsOf(spec: OrderSpec, role: Role) {
+async function openDocuments(spec: OrderSpec, role: Role) {
   useSessionStore.setState({ status: "active", session: sessionFor(role) });
   const calls = stubApi({ specs: [spec] });
   renderAt(
@@ -45,6 +46,7 @@ async function documentsOf(spec: OrderSpec, role: Role) {
   const panel = await screen.findByRole("tabpanel", { name: /^Documents/ });
   return { calls, panel };
 }
+const button = () => screen.queryByRole("button", { name: "Audit pack" });
 
 describe("the audit pack of an order", () => {
   it.each([
@@ -52,13 +54,10 @@ describe("the audit pack of an order", () => {
     ["a sample order", SAMPLE, "FINANCE"],
     ["an order entered here", entered("submitted"), "SUPPORT"],
   ] as const)(
-    "leads the documents of %s for a role that may make one",
+    "stands beside the open Documents tab of %s for a role that may make one",
     async (_, spec, role) => {
-      const { calls, panel } = await documentsOf(spec, role);
-      expect(panel.textContent.startsWith("Audit pack")).toBe(true);
-      await userEvent.click(
-        within(panel).getByRole("button", { name: "Audit pack" }),
-      );
+      const { calls } = await openDocuments(spec, role);
+      await userEvent.click(must(button()));
       expect(
         await screen.findByRole("dialog", {
           name: `Audit pack of ${spec.orderNo}`,
@@ -77,10 +76,16 @@ describe("the audit pack of an order", () => {
     ["on a draft", entered("draft"), "FINANCE"],
     ["on a void order", entered("void"), "SUPPORT"],
   ] as const)("is not offered %s", async (_, spec, role) => {
-    const { panel } = await documentsOf(spec, role);
+    const { panel } = await openDocuments(spec, role);
     expect(within(panel).getByText("Customer PO")).toBeVisible();
-    expect(
-      within(panel).queryByRole("button", { name: "Audit pack" }),
-    ).toBeNull();
+    expect(button()).toBeNull();
+  });
+
+  it("goes when another tab is opened", async () => {
+    await openDocuments(SAMPLE, "SUPPORT");
+    expect(button()).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: /^Lines/ }));
+    await screen.findByRole("tabpanel", { name: /^Lines/ });
+    expect(button()).toBeNull();
   });
 });

@@ -35,10 +35,12 @@ export function servePackContents(
   const asked: string[] = [];
   server.use(
     http.get("*/api/v1/audit-packs/contents", ({ request }) => {
+      const { searchParams } = new URL(request.url);
+      // Before it is looked at, so that a question about nothing is seen too.
+      asked.push([...searchParams.values()].join(" "));
       const scope = auditPackScopeSchema.parse(
-        Object.fromEntries(new URL(request.url).searchParams),
+        Object.fromEntries(searchParams),
       );
-      asked.push(`${scope.kind} ${scope.value}`);
       const data: AuditPackContents = {
         scope,
         title: "Order SO-0006",
