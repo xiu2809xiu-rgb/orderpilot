@@ -276,6 +276,11 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A445 | It is pressed while the reason is missing                         | One press says what is missing, and nothing is sent                                                    | Unit       | Today (#729: `ReasonDialog.test.tsx`)                      |
 | A446 | The server refuses the step                                       | The button is at rest again, and has to be held or pressed twice once more                             | Unit       | Today (#729: `HoldButton.test.tsx`)                        |
 | A447 | It is held with reduced motion, or in a contrast theme            | A tint for as long as it is held, and a solid bar where a theme paints over a tint                     | End-to-end | Today (#729: `hold-to-confirm.spec.ts`)                    |
+| A557 | The knob of the theme switch is dragged and let go                | It goes to the nearer side, or where it was thrown to. Back where it began, it changes nothing         | Unit       | Today (#689: `DayNightSwitch.drag.test.tsx`)               |
+| A558 | It is let go while the page still changes its theme               | It waits at that end, and goes back when the page keeps the theme it had                               | Unit       | Today (#689: `DayNightSwitch.drag.test.tsx`)               |
+| A559 | It is used in the bar, in a phone's menu and before signing in    | A press turns the page. In the bar a key and a drag do too, and a reload keeps the choice              | End-to-end | Today (#689: `theme-switch.spec.ts`)                       |
+| A560 | A digit of a one-time code that is chosen is pressed again        | It stays chosen, and the next digit typed takes its place                                              | Unit       | Today (#689: `CodeField.test.tsx`)                         |
+| A561 | The sign-in page opens on a phone and still waits for an answer   | The theme switch stands in the middle of the bar, before and after                                     | End-to-end | Today (#689: `theme-switch.spec.ts`)                       |
 
 ### The type of a document (area 1, #64)
 
