@@ -157,6 +157,33 @@ describe("long work", () => {
     },
   );
 
+  it("tells what it asked for to stop when the person goes, and at nothing else", () => {
+    const sign = (who: ReturnType<typeof sessionFor> | null) => {
+      act(() => {
+        useSessionStore.setState({
+          status: who ? "active" : "anonymous",
+          session: who,
+        });
+      });
+    };
+    sign(sessionFor("SUPPORT"));
+    const left = startWork("Making the audit pack");
+    const done = startWork("Preparing the file");
+    // Whoever hears that it stops has to find it over, or they would say why.
+    const wasOver: boolean[] = [];
+    left.gone.addEventListener("abort", () => {
+      wasOver.push(left.isOver());
+    });
+    // The session of the same person is renewed every few minutes.
+    sign(sessionFor("SUPPORT"));
+    expect(left.gone.aborted).toBe(false);
+    done.end();
+    sign(null);
+    expect(left.gone.aborted).toBe(true);
+    expect(wasOver).toEqual([true]);
+    expect(done.gone.aborted).toBe(false);
+  });
+
   it("listens for who is signed in only while it works", () => {
     const stopped = vi.fn();
     vi.spyOn(useSessionStore, "subscribe").mockReturnValueOnce(stopped);
@@ -180,6 +207,18 @@ describe("long work", () => {
     work.tell(1, 1);
     passes(400);
     expect(screen.getByText("1 of 1 row")).toBeVisible();
+    then(work.end);
+  });
+
+  it("counts papers where papers come in", () => {
+    const work = startWork("Making the audit pack", 1, "papers");
+    work.tell(1, 1);
+    passes(400);
+    expect(screen.getByText("1 of 1 paper")).toBeVisible();
+    then(() => {
+      work.tell(120, 1256);
+    });
+    expect(screen.getByText("120 of 1,256 papers")).toBeVisible();
     then(work.end);
   });
 
