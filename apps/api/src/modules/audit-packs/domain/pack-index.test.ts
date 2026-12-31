@@ -69,6 +69,7 @@ function orderOf(
     papers,
     history: [],
     paid: false,
+    invoiced: false,
   };
 }
 
@@ -145,8 +146,8 @@ describe("an order in the index", () => {
             },
             {
               at: new Date("2026-12-03T08:00:00Z"),
-              what: "Order cancelled: No longer needed",
-              by: null,
+              what: "Put on hold: Too few in stock",
+              by: "OrderPilot",
             },
           ],
         },
@@ -161,7 +162,7 @@ describe("an order in the index", () => {
       "Customer PO | PO-IN-4100 | 2 Dec 2026 | Mei Tan | 01 Customer PO PO-IN-4100.pdf",
       "When | What happened | By",
       "2 Dec 2026, 16:00 | Fields confirmed | Mei Tan",
-      "3 Dec 2026, 16:00 | Order cancelled: No longer needed",
+      "3 Dec 2026, 16:00 | Put on hold: Too few in stock | OrderPilot",
     ]);
   });
 
@@ -278,15 +279,28 @@ describe("the papers of no order", () => {
 
 describe("what an auditor asks for with an invoice", () => {
   const invoice = placed({ type: "SALES_INVOICE" });
+  const missingOf = (
+    papers: readonly PlacedPaper[],
+    more: { paid?: boolean; invoiced?: boolean } = {},
+  ) => missingPapers({ papers, paid: false, invoiced: false, ...more }, WANTED);
 
-  it("is not missing before the invoice is there", () => {
-    expect(missingPapers([placed()], false, WANTED)).toEqual([]);
+  it("is not missing before the order is invoiced", () => {
+    expect(missingOf([placed()])).toEqual([]);
     const expected = placed({ type: "SALES_INVOICE", cameIn: null }, null);
-    expect(missingPapers([placed(), expected], false, WANTED)).toEqual([]);
+    expect(missingOf([placed(), expected])).toEqual([]);
+  });
+
+  it("is the invoice too, when the workflow says that there was one", () => {
+    expect(missingOf([placed()], { invoiced: true })).toContain(
+      "sales invoice",
+    );
+    expect(missingOf([invoice], { invoiced: true })).not.toContain(
+      "sales invoice",
+    );
   });
 
   it("is named after that, an abbreviation in its capitals", () => {
-    expect(missingPapers([invoice], false, WANTED)).toEqual([
+    expect(missingOf([invoice])).toEqual([
       "customer PO",
       "air waybill or bill of lading",
       "payment advice",
@@ -296,13 +310,13 @@ describe("what an auditor asks for with an invoice", () => {
 
   it("is met by any one of the kinds that stand together, with or without its file", () => {
     const waybill = placed({ type: "BILL_OF_LADING" }, null, "NO_FILE");
-    expect(missingPapers([invoice, waybill], false, WANTED)).not.toContain(
+    expect(missingOf([invoice, waybill])).not.toContain(
       "air waybill or bill of lading",
     );
   });
 
   it("is met by a payment that Finance confirmed, where no advice is kept", async () => {
-    expect(missingPapers([invoice], true, WANTED)).not.toContain(
+    expect(missingOf([invoice], { paid: true })).not.toContain(
       "payment advice",
     );
     const lines = await drawn({

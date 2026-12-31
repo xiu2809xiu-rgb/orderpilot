@@ -59,7 +59,7 @@ export type AuditPackScope = z.infer<typeof auditPackScopeSchema>;
 export const AUDIT_PACK_LEFT_OUT = [
   /** It came in, and no file of it is kept here. */
   "NO_FILE",
-  /** Somebody stored it in a demo sign-in of their own, so nobody else may read it. */
+  /** It was stored under another sign-in: every demo visitor has one, and staff read none of theirs. */
   "OTHER_SIGN_IN",
   /** It shows prices, and the role that asks sees none. */
   "PRICES",

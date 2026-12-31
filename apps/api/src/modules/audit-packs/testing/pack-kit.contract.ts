@@ -1,4 +1,4 @@
-import type { OrderFlow, Role } from "@orderpilot/shared";
+import type { Role } from "@orderpilot/shared";
 import {
   createSyntheticDataset,
   type SyntheticDataset,
@@ -13,6 +13,7 @@ import type { OrderDirectory } from "../../orders/domain/order-directory.js";
 import type { OrderFacts } from "../../orders/domain/order-facts.js";
 import { maskFlow } from "../../workflows/domain/flow-view.js";
 import { MockWorkflowReadModel } from "../../workflows/mock-workflow-read-model.js";
+import type { OrderRecord } from "../../workflows/order-record-reader.js";
 import type { WorkflowOrderStatusReader } from "../../workflows/workflow-order-status-reader.js";
 import { PackPlanner } from "../pack-planner.js";
 import { SamplePapers } from "../sample-papers.js";
@@ -84,14 +85,16 @@ export function plannerOf({
   );
 }
 
-/** A sample's flow as area 2's service gives it, masked for the role. */
-export function flowsOf(
+/** What area 2's reader has of a sample that nobody has moved on, masked for the role. */
+export function recordsOf(
   dataset: SyntheticDataset,
   role: Role = "SUPPORT",
-): (orderNo: string) => Promise<OrderFlow | null> {
+): (orderNo: string) => Promise<OrderRecord | null> {
   const model = new MockWorkflowReadModel(() => dataset);
   return async (orderNo) => {
     const flow = await model.flowOf(orderNo);
-    return flow === null ? null : maskFlow(flow, role);
+    return (
+      flow && { flow: maskFlow(flow, role), before: flow.timeline, moves: [] }
+    );
   };
 }

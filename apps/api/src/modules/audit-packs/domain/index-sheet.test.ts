@@ -1,4 +1,4 @@
-import { PAGE, type Canvas } from "@orderpilot/synthetic-documents";
+import { PAGE, textWidth, type Canvas } from "@orderpilot/synthetic-documents";
 import { describe, expect, it } from "vitest";
 import { IndexSheet, linesOf, type Column } from "./index-sheet.js";
 
@@ -98,6 +98,23 @@ describe("a sheet that is full", () => {
       );
       expect(Math.min(...texts.map(({ x }) => x))).toBeGreaterThanOrEqual(44);
     }
+  });
+
+  it("keeps a very long foot away from the number of the page", () => {
+    const sheet = new IndexSheet();
+    sheet.text("A line", "body");
+    const [page = []] = sheet.finish(
+      "Audit pack: A company with a very long name. ".repeat(10),
+    );
+    const [foot, number] = page
+      .flatMap((op) => (op.kind === "text" ? [op] : []))
+      .slice(-2);
+    if (!foot || !number) throw new Error("The page has no foot");
+    expect(foot.text).toMatch(/^Audit pack: A company/);
+    expect(number.text).toBe("Page 1 of 1");
+    expect(foot.x + textWidth(foot.font, foot.text, foot.size)).toBeLessThan(
+      number.x,
+    );
   });
 
   it("forgets what went on when the block is closed", () => {

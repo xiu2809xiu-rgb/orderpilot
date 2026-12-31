@@ -54,7 +54,7 @@ export const LEFT_OUT_WORDS: Readonly<
   },
   OTHER_SIGN_IN: {
     row: "In another sign-in",
-    says: "Somebody stored it in a demo sign-in of their own, so its file stays there.",
+    says: "It was stored under another sign-in, and its file stays there.",
   },
   PRICES: {
     row: "Shows prices",

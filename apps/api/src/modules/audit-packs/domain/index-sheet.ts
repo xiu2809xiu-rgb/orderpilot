@@ -137,20 +137,21 @@ export class IndexSheet {
     this.canvas.line([LEFT, this.y], [RIGHT, this.y], RULE, 0.5);
   }
 
-  /** Every page with what stands at its foot: what this is, and which page of how many. */
+  /**
+   * Every page with what stands at its foot: what this is, and which page of
+   * how many. The foot is one line, so a very long one loses its last words.
+   */
   finish(foot: string): Canvas["pages"] {
     const { pages } = this.canvas;
     const y = PAGE.height - 28;
     const { font, size, color } = LOOKS.label;
     pages.forEach((ops, index) => {
       const number = `Page ${String(index + 1)} of ${String(pages.length)}`;
+      const x = RIGHT - textWidth(font, number, size);
       const at = { kind: "text", font, size, color, y } as const;
-      ops.push({ ...at, x: LEFT, text: drawable(font, foot) });
-      ops.push({
-        ...at,
-        x: RIGHT - textWidth(font, number, size),
-        text: number,
-      });
+      const [text = ""] = this.fit(foot, x - 12 - LEFT, "label");
+      ops.push({ ...at, x: LEFT, text });
+      ops.push({ ...at, x, text: number });
     });
     return pages;
   }

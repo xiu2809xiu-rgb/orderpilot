@@ -6,15 +6,9 @@ import {
   type AuditPackContents,
   type AuditPackScope,
   type AuditPackState,
-  type OrderFlow,
-  type Role,
 } from "@orderpilot/shared";
 import { Clock } from "../../common/clock.js";
-import {
-  ConflictError,
-  DomainError,
-  NotFoundError,
-} from "../../common/domain-error.js";
+import { ConflictError, DomainError } from "../../common/domain-error.js";
 import { errorNameOf } from "../../common/error-name.js";
 import { AppConfig } from "../../config/app-config.js";
 import { captureServerError } from "../../telemetry/sentry.js";
@@ -22,7 +16,7 @@ import type {
   DocumentActor,
   DocumentRequest,
 } from "../documents/document-types.js";
-import { WorkflowsService } from "../workflows/workflows.service.js";
+import { OrderRecordReader } from "../workflows/order-record-reader.js";
 import { AuditPackAuditor } from "./audit-pack.auditor.js";
 import { packFileName } from "./domain/pack-names.js";
 import { contentsOf } from "./domain/pack-plan.js";
@@ -51,7 +45,7 @@ export class AuditPacksService {
   constructor(
     @Inject(PackPlanner) private readonly planner: PackPlanner,
     @Inject(AuditPackAuditor) private readonly auditor: AuditPackAuditor,
-    @Inject(WorkflowsService) private readonly workflows: WorkflowsService,
+    @Inject(OrderRecordReader) private readonly records: OrderRecordReader,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(AppConfig) private readonly config: AppConfig,
   ) {}
@@ -109,11 +103,15 @@ export class AuditPacksService {
     try {
       // A store that is down shows itself here, with the first file.
       const first = await pieces.next();
-      const all = Readable.from(startingWith(first, pieces, failures));
+      const taker = open();
       try {
-        await pipeline(all, open(), {
-          signal: AbortSignal.timeout(LONGEST_MS),
-        });
+        // A stream would read ahead for whoever has gone, and that is work for nobody.
+        if (taker.destroyed) throw new TakerGone();
+        await pipeline(
+          Readable.from(startingWith(first, pieces, failures)),
+          taker,
+          { signal: AbortSignal.timeout(LONGEST_MS) },
+        );
       } catch (error) {
         this.report(traceId, error, failures);
       }
@@ -159,7 +157,7 @@ export class AuditPacksService {
         wanted: this.config.auditPacks.papers,
         synthetic: this.config.dataOrigin === "synthetic",
       },
-      flowOf: (orderNo) => this.flowOf(orderNo, actor.role),
+      recordOf: (orderNo) => this.records.of(orderNo, actor.role),
       finished: (pack) => this.auditor.built(actor, scope, pack, request),
       brokenOff: async (pack) => {
         try {
@@ -174,16 +172,11 @@ export class AuditPacksService {
       },
     });
   }
+}
 
-  /** The order's history, masked for the role, or null for an order that no workflow runs. */
-  private async flowOf(orderNo: string, role: Role): Promise<OrderFlow | null> {
-    try {
-      return await this.workflows.flow(orderNo, role);
-    } catch (error) {
-      if (error instanceof NotFoundError) return null;
-      throw error;
-    }
-  }
+/** Whoever asked closed the page before the first piece was made. */
+class TakerGone extends Error {
+  override readonly name = "TakerGone";
 }
 
 /**

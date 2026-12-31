@@ -3,18 +3,18 @@ import { Logger } from "@nestjs/common";
 import { createSyntheticDataset } from "@orderpilot/synthetic-data";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Clock } from "../../common/clock.js";
-import { ConflictError, NotFoundError } from "../../common/domain-error.js";
+import { ConflictError } from "../../common/domain-error.js";
 import type { AppConfig } from "../../config/app-config.js";
 import { captureServerError } from "../../telemetry/sentry.js";
 import type { PackDocument } from "../documents/document-pack.service.js";
-import type { WorkflowsService } from "../workflows/workflows.service.js";
+import type { OrderRecordReader } from "../workflows/order-record-reader.js";
 import type { AuditPackAuditor } from "./audit-pack.auditor.js";
 import { AuditPacksService } from "./audit-packs.service.js";
 import {
   REQUEST,
   actor,
-  flowsOf,
   plannerOf,
+  recordsOf,
   type PlannerOptions,
 } from "./testing/pack-kit.contract.js";
 import { filesIn } from "./testing/pack-reading.contract.js";
@@ -61,14 +61,14 @@ class FixedClock extends Clock {
 
 function serviceOf(
   options: PlannerOptions = {},
-  flow: (orderNo: string) => Promise<unknown> = flowsOf(dataset),
+  of: (orderNo: string) => Promise<unknown> = recordsOf(dataset),
 ) {
   const built = vi.fn(() => Promise.resolve());
   const brokenOff = vi.fn(() => Promise.resolve());
   const service = new AuditPacksService(
     plannerOf({ dataset, ...options }),
     { built, brokenOff } as unknown as AuditPackAuditor,
-    { flow } as unknown as WorkflowsService,
+    { of } as unknown as OrderRecordReader,
     new FixedClock(),
     {
       auditPacks: { papers: [] },
@@ -125,9 +125,7 @@ describe("a pack that is sent", () => {
   });
 
   it("has no history for an order that no workflow runs, and fails for any other reason", async () => {
-    const none = serviceOf({}, () =>
-      Promise.reject(new NotFoundError("Order")),
-    );
+    const none = serviceOf({}, () => Promise.resolve(null));
     await none.service.send(actor(), ORDER, REQUEST, taker().open);
     expect(none.built).toHaveBeenCalledTimes(1);
 
@@ -204,6 +202,33 @@ describe("a pack that cannot be made", () => {
     expect(reported).toHaveBeenCalledWith(cause, REQUEST.traceId);
     expect(warned).not.toHaveBeenCalled();
   });
+
+  it("is reported with its own cause when the trail cannot be written either", async () => {
+    const { failed, reported } = logged();
+    const { service, brokenOff } = serviceOf({
+      documents: {
+        loose: () => Promise.resolve([stored("a"), stored("b")]),
+        read: ({ id }) =>
+          id === "a"
+            ? Promise.resolve(new Uint8Array(9))
+            : Promise.reject(new Error("The store is down")),
+      },
+    });
+    brokenOff.mockRejectedValueOnce(new Error("No database"));
+    await service.send(actor(), VENDOR, REQUEST, taker().open);
+    const cause: unknown = expect.objectContaining({
+      message: "The store is down",
+    });
+    const { traceId } = REQUEST;
+    expect(failed.mock.calls).toEqual([
+      [
+        { traceId, errorName: "Error" },
+        "The audit row of a broken off audit pack was not written",
+      ],
+      [{ traceId, err: cause }, "An audit pack broke off"],
+    ]);
+    expect(reported.mock.calls).toEqual([[cause, traceId]]);
+  });
 });
 
 describe("a person who goes away", () => {
@@ -233,6 +258,66 @@ describe("a person who goes away", () => {
     expect(warned).toHaveBeenCalledTimes(1);
     expect(failed).not.toHaveBeenCalled();
     expect(reported).not.toHaveBeenCalled();
+  });
+
+  const one = {
+    documents: {
+      loose: () => Promise.resolve([stored("a")]),
+      read: () => Promise.resolve(new Uint8Array(9)),
+    },
+  };
+
+  it("leaves no row when they had gone before the first piece could be sent", async () => {
+    const { warned, failed } = logged();
+    const { service, built, brokenOff } = serviceOf(one);
+    const gone = new PassThrough();
+    gone.destroy();
+    await service.send(actor(), VENDOR, REQUEST, () => gone);
+    expect(built).not.toHaveBeenCalled();
+    expect(brokenOff).not.toHaveBeenCalled();
+    expect(warned.mock.calls).toEqual([
+      [
+        { traceId: REQUEST.traceId, errorName: "TakerGone" },
+        "An audit pack was not taken to its end",
+      ],
+    ]);
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  it("is anybody who takes longer than ten minutes, and the place is free again", async () => {
+    const { warned, failed } = logged();
+    const limit = new AbortController();
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(limit.signal);
+    const { service, built, brokenOff } = serviceOf(one);
+    let begin: () => void = () => undefined;
+    const begun = new Promise<void>((resolve) => {
+      begin = resolve;
+    });
+    // Takes one piece and never says that it is ready for the next.
+    const stuck = new Writable({
+      highWaterMark: 1,
+      write() {
+        begin();
+      },
+    });
+    const sent = service.send(actor(), VENDOR, REQUEST, () => stuck);
+    await begun;
+    await expect(
+      service.send(actor(), VENDOR, REQUEST, taker().open),
+    ).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    limit.abort();
+    await sent;
+    expect(timeout).toHaveBeenCalledWith(600_000);
+    expect(stuck.destroyed).toBe(true);
+    expect(built).not.toHaveBeenCalled();
+    expect(brokenOff).toHaveBeenCalledTimes(1);
+    expect(warned).toHaveBeenCalledTimes(1);
+    expect(failed).not.toHaveBeenCalled();
+    timeout.mockRestore();
+    await service.send(actor(), VENDOR, REQUEST, taker().open);
+    expect(built).toHaveBeenCalledTimes(1);
   });
 });
 

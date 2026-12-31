@@ -27,6 +27,8 @@ export interface IndexedOrder {
   readonly history: readonly PackEvent[];
   /** Finance has confirmed a payment, which proves it as an advice of the bank does. */
   readonly paid: boolean;
+  /** Its workflow says so, whether or not the invoice itself is on record. */
+  readonly invoiced: boolean;
 }
 
 /** What an auditor asks for with an invoice. Any one kind of an entry meets it. */
@@ -163,9 +165,10 @@ function drawFront(sheet: IndexSheet, facts: PackIndexFacts): void {
 
 function drawOrder(
   sheet: IndexSheet,
-  { order, papers, history, paid }: IndexedOrder,
+  indexed: IndexedOrder,
   wanted: WantedPapers,
 ): void {
+  const { order, papers, history } = indexed;
   sheet.gap(18);
   sheet.begin(order.orderNo, START_OF_A_BLOCK);
   sheet.pair(
@@ -180,7 +183,7 @@ function drawOrder(
     6,
   );
   drawPapers(sheet, papers);
-  const missing = missingPapers(papers, paid, wanted);
+  const missing = missingPapers(indexed, wanted);
   if (missing.length > 0) {
     sheet.gap(4);
     sheet.text(`Nothing here for: ${missing.join(", ")}.`, "quiet", 2);
@@ -189,7 +192,7 @@ function drawOrder(
     sheet.gap(8);
     sheet.head(HISTORY_COLUMNS);
     for (const { at, what, by } of history) {
-      sheet.row(HISTORY_COLUMNS, [momentInWords(at), what, by ?? ""]);
+      sheet.row(HISTORY_COLUMNS, [momentInWords(at), what, by]);
     }
   }
   sheet.close();
@@ -231,8 +234,7 @@ function drawPapers(
 
 /** The kinds of paper that an auditor asks for with an invoice, and that an invoiced order has not. */
 export function missingPapers(
-  papers: readonly PlacedPaper[],
-  paid: boolean,
+  { papers, paid, invoiced }: Omit<IndexedOrder, "order" | "history">,
   wanted: WantedPapers,
 ): readonly string[] {
   const here = new Set(
@@ -241,7 +243,7 @@ export function missingPapers(
     ),
   );
   // Before its invoice an order is under way, and what it lacks is not missing.
-  if (!here.has("SALES_INVOICE")) return [];
+  if (!invoiced && !here.has("SALES_INVOICE")) return [];
   if (paid) here.add("PAYMENT_ADVICE");
   return wanted
     .filter((kinds) => !kinds.some((kind) => here.has(kind)))

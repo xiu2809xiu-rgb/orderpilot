@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { setImmediate as nextTurn } from "node:timers/promises";
-import type { OrderFlow } from "@orderpilot/shared";
+import type { OrderRecord } from "../workflows/order-record-reader.js";
 import type { FinishedPack, PackFigures } from "./audit-pack.auditor.js";
 import { historyOf } from "./domain/pack-history.js";
 import {
@@ -20,7 +20,7 @@ export interface PackBuildParts {
     "madeBy" | "madeAt" | "wanted" | "synthetic"
   >;
   /** Null for an order that no workflow runs. */
-  flowOf(orderNo: string): Promise<OrderFlow | null>;
+  recordOf(orderNo: string): Promise<OrderRecord | null>;
   /** Called once: before the last piece of a finished pack leaves. */
   finished(pack: FinishedPack): Promise<void>;
   /** Called once instead, when something had left and the rest will not. */
@@ -55,12 +55,13 @@ export class PackBuild {
       const orders: IndexedOrder[] = [];
       for (const order of plan.orders) {
         const papers = yield* this.folder(order.orderNo, order.papers);
-        const flow = await this.parts.flowOf(order.orderNo);
+        const record = await this.parts.recordOf(order.orderNo);
         orders.push({
           order,
           papers,
-          history: flow === null ? [] : historyOf(flow),
-          paid: flow !== null && flow.payment.confirmations.length > 0,
+          history: record === null ? [] : historyOf(record),
+          paid: record !== null && record.flow.payment.confirmations.length > 0,
+          invoiced: record !== null && wasInvoiced(record.flow),
         });
       }
       const loose = yield* this.folder(LOOSE_FOLDER, plan.loose);
@@ -73,6 +74,7 @@ export class PackBuild {
       yield* this.file(INDEX_NAME, pages, index.madeAt, true);
       const end = this.zip.end();
       this.count(end);
+      this.worked();
       await this.parts.finished({
         ...this.figures(),
         leftOut: this.leftOut,
@@ -128,19 +130,24 @@ export class PackBuild {
     leading = false,
   ): Generator<Uint8Array, void, void> {
     for (const piece of this.zip.add(path, bytes, at, { leading })) {
-      this.count(piece);
+      this.worked();
       yield piece;
       // Whoever takes the pieces may be slow. That time is not ours.
       this.since = performance.now();
+      // The next one is asked for, so this one was taken. One that was made and
+      // never taken has not left, and the trail must not say that it had.
+      this.count(piece);
     }
   }
 
-  /** Counts a piece that is about to leave. */
   private count(piece: Uint8Array): void {
     this.hash.update(piece);
     this.bytes += piece.byteLength;
+  }
+
+  /** What was done since the last piece was taken is the server's own work. */
+  private worked(): void {
     this.workedMs += performance.now() - this.since;
-    this.since = performance.now();
   }
 
   private figures(): PackFigures {
@@ -151,4 +158,9 @@ export class PackBuild {
       buildMs: Math.round(this.workedMs),
     };
   }
+}
+
+/** By its workflow. An order can have been invoiced without its invoice on record. */
+function wasInvoiced({ steps }: OrderRecord["flow"]): boolean {
+  return steps.some(({ key, state }) => key === "invoiced" && state === "done");
 }

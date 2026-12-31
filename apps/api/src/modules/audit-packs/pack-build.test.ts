@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { FinishedPack, PackFigures } from "./audit-pack.auditor.js";
 import type { PackFile, PackPaper, PackPlan } from "./domain/pack-types.js";
 import { PackBuild, type PackBuildParts } from "./pack-build.js";
-import { actor, flowsOf, plannerOf } from "./testing/pack-kit.contract.js";
+import { actor, plannerOf, recordsOf } from "./testing/pack-kit.contract.js";
 import { filesIn, linesOn } from "./testing/pack-reading.contract.js";
 
 const dataset = createSyntheticDataset();
@@ -50,7 +50,7 @@ function buildOf(plan: PackPlan, more: Partial<PackBuildParts> = {}) {
       wanted: [["PAYMENT_ADVICE"]],
       synthetic: true,
     },
-    flowOf: flowsOf(dataset),
+    recordOf: recordsOf(dataset),
     finished,
     brokenOff,
     ...more,
@@ -120,10 +120,35 @@ describe("a pack of an order", () => {
     const [order] = dataset.orders;
     const scope = { kind: "order", value: order?.header.no ?? "" } as const;
     const plan = await plannerOf({ dataset }).plan(actor(), scope, "trace");
-    const { build } = buildOf(plan, { flowOf: () => Promise.resolve(null) });
+    const { build } = buildOf(plan, { recordOf: () => Promise.resolve(null) });
     const files = filesIn(await taken(build));
     const index = (await linesOn(files.get("Index.pdf") ?? words(""))).flat();
     expect(index).not.toContain("When | What happened | By");
+  });
+
+  it("says that the invoice is missing when the workflow alone knows of one", async () => {
+    // Its goods have left, and nobody has put the invoice on record.
+    const wanted = [["SALES_INVOICE"]] as const;
+    const index = {
+      madeBy: "Mei Tan, Support",
+      madeAt,
+      wanted,
+      synthetic: true,
+    };
+    const indexOf = async (state: string) => {
+      const order = dataset.orders.find(
+        ({ sampleScreenState }) => sampleScreenState === state,
+      );
+      const scope = { kind: "order", value: order?.header.no ?? "" } as const;
+      const plan = await plannerOf({ dataset }).plan(actor(), scope, "trace");
+      const files = filesIn(await taken(buildOf(plan, { index }).build));
+      return (await linesOn(files.get("Index.pdf") ?? words(""))).flat();
+    };
+    const missing = "Nothing here for: sales invoice.";
+    expect(await indexOf("sample-shipped")).toContain(missing);
+    expect(await indexOf("sample-closed")).not.toContain(missing);
+    // This one is still to be packed, so nothing of it is missing yet.
+    expect(await indexOf("sample-ready-to-pick")).not.toContain(missing);
   });
 });
 
@@ -237,12 +262,10 @@ describe("the record of a pack", () => {
       planOf([paper({}), paper({}), paper({})]),
     );
     const pieces = build.pieces();
-    // The header and the bytes of the first file, and the header of the second.
-    const left = [
-      await pieces.next(),
-      await pieces.next(),
-      await pieces.next(),
-    ];
+    // The header and the bytes of the first file.
+    const left = [await pieces.next(), await pieces.next()];
+    // The header of the second is made, and nobody asks for more after it.
+    await pieces.next();
     await pieces.return();
     const bytes = left.reduce(
       (sum, { value }) => sum + (value?.byteLength ?? 0),
@@ -271,10 +294,17 @@ describe("the record of a pack", () => {
     const down = paper({
       file: fileOf(() => Promise.reject(new Error("Down"))),
     });
-    const { build, finished, brokenOff } = buildOf(planOf([down]));
-    await expect(build.pieces().next()).rejects.toThrow("Down");
-    expect(finished).not.toHaveBeenCalled();
-    expect(brokenOff).not.toHaveBeenCalled();
+    const failed = buildOf(planOf([down]));
+    await expect(failed.build.pieces().next()).rejects.toThrow("Down");
+    // The first piece was made, and nobody was there any more to take it.
+    const gone = buildOf(planOf([paper({})]));
+    const pieces = gone.build.pieces();
+    expect((await pieces.next()).done).toBe(false);
+    await pieces.return();
+    for (const { finished, brokenOff } of [failed, gone]) {
+      expect(finished).not.toHaveBeenCalled();
+      expect(brokenOff).not.toHaveBeenCalled();
+    }
   });
 
   it("counts the server's own work, and not how slowly the pack is taken", async () => {
