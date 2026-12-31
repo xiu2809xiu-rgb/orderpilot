@@ -9,9 +9,11 @@ import { MasterDataModule } from "../master-data/master-data.module.js";
 import { OrderDirectoryModule } from "../orders/directory/order-directory.module.js";
 import { CompositeWorkflowReadModel } from "./composite-workflow-read-model.js";
 import { CommandReplayService } from "./command-replay.service.js";
+import { ApprovalOverdueNotifier } from "./domain/approval-overdue-notifier.js";
 import { ApprovalPolicy } from "./domain/approval-policy.js";
 import { SprHandoff } from "./domain/spr-handoff.js";
 import { DocumentConfigRepository } from "./document-config.repository.js";
+import { LogApprovalOverdueNotifier } from "./mock/log-approval-overdue-notifier.js";
 import { MockApprovalPolicy } from "./mock/mock-approval-policy.js";
 import { MockDecisionOverlay } from "./mock/mock-decision-overlay.js";
 import { MockWorkflowActions } from "./mock/mock-workflow-actions.js";
@@ -112,6 +114,11 @@ import { WorkflowsService } from "./workflows.service.js";
     OrderRecordReader,
     { provide: WorkflowReadModel, useClass: CompositeWorkflowReadModel },
     { provide: ApprovalPolicy, useClass: MockApprovalPolicy },
+    // P-100 swaps this for the mail sender, to Mailpit only (#251, point 3).
+    {
+      provide: ApprovalOverdueNotifier,
+      useClass: LogApprovalOverdueNotifier,
+    },
   ],
   exports: [
     // The state machine and the reader of an order's status.
