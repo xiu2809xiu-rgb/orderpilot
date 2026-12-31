@@ -1,4 +1,5 @@
 import type { CustomerWords } from "./customer-words.js";
+import type { ShortItem } from "./revision-request.js";
 
 /**
  * What a draft may know of an order. This is the whole of it: no unit price,
@@ -18,7 +19,7 @@ export interface DraftSourceOrder {
     readonly itemNo: string;
     readonly description: string;
     readonly quantity: string;
-    /** What stock can supply of the line, or null when stock covers it or is not known. */
-    readonly availableQuantity: string | null;
   }[];
+  /** The items the order asks more of than we have. */
+  readonly short: readonly ShortItem[];
 }

@@ -149,21 +149,40 @@ describe("what the reader tells a draft about an order", () => {
     },
   );
 
-  it("gives what is there of a line that is short, and never less than nothing", async () => {
-    const line = (shortBy: string | null) => ({
-      itemNo: "I-0001",
-      description: "27 inch monitor",
-      quantity: "10",
+  it("gives what we have of an item, once for all its lines", async () => {
+    const line = (
+      itemNo: string,
+      quantity: string,
+      shortBy: string | null,
+    ) => ({
+      itemNo,
+      description: `Item ${itemNo}`,
+      quantity,
       shortBy,
+      unitPrice: { masked: false, value: "125.00" },
     });
-    const lines = [line(null), line("4"), line("12")];
     const { read } = readerOf(
-      detail({ lines: lines as unknown as SalesOrderDetail["lines"] }),
+      detail({
+        lines: [
+          line("I-0001", "30.00", "10.00"),
+          line("I-0002", "4.00", null),
+          line("I-0001", "80.00", "10.00"),
+        ] as unknown as SalesOrderDetail["lines"],
+      }),
     );
-    expect((await read()).lines.map((one) => one.availableQuantity)).toEqual([
-      null,
-      "6.00",
-      "0",
+    const { lines, short } = await read();
+    expect(lines).toEqual([
+      { itemNo: "I-0001", description: "Item I-0001", quantity: "30.00" },
+      { itemNo: "I-0002", description: "Item I-0002", quantity: "4.00" },
+      { itemNo: "I-0001", description: "Item I-0001", quantity: "80.00" },
+    ]);
+    expect(short).toEqual([
+      {
+        itemNo: "I-0001",
+        description: "Item I-0001",
+        ordered: "110.00",
+        available: "100.00",
+      },
     ]);
   });
 

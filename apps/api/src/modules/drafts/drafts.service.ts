@@ -255,7 +255,7 @@ export class DraftsService {
       );
       return written;
     }
-    const starter = this.kinds.starterOf(input.kind, order.customerPoReference);
+    const starter = this.kinds.starterOf(input.kind, order);
     // The same shared rules the database repeats: a starter that broke them
     // would be a 500 at the insert, with no audit row.
     return {

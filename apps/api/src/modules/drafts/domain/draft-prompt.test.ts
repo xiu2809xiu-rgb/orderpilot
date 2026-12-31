@@ -1,5 +1,7 @@
 import { draftKindSchema } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
+import { jsonSchemaOf } from "../../ai/domain/json-schema.js";
+import { OutputGuard } from "../../ai/domain/output-guard.js";
 import type { DraftSourceOrder } from "./draft-order.js";
 import {
   DRAFT_FACT_LINES,
@@ -7,6 +9,7 @@ import {
   DRAFT_INSTRUCTIONS,
   DraftPrompt,
   draftAnswerSchema,
+  type UpdateFacts,
 } from "./draft-prompt.js";
 
 const prompt = new DraftPrompt();
@@ -22,11 +25,15 @@ const base: DraftSourceOrder = {
     shipping: "The expected ship date is 8 Jan 2027.",
   },
   lines: [
+    { itemNo: "I-0001", description: "27 inch monitor", quantity: "10" },
+    { itemNo: "I-0002", description: "USB-C dock", quantity: "4" },
+  ],
+  short: [
     {
       itemNo: "I-0001",
       description: "27 inch monitor",
-      quantity: "10",
-      availableQuantity: "6",
+      ordered: "10",
+      available: "6",
     },
   ],
 };
@@ -37,6 +44,11 @@ const base: DraftSourceOrder = {
  * the team in our own words. It is assigned to the narrow type through a
  * variable, as the reader's own result is.
  */
+const priced = {
+  unitPrice: { masked: false, value: "125.00" },
+  lineAmount: { masked: false, value: "1250.00" },
+  unitPriceText: "125.00",
+};
 const rich = {
   ...base,
   statusLabel: "Waiting for SPR approval",
@@ -51,72 +63,84 @@ const rich = {
   contactEmail: "buyer@example.com",
   contactPhone: "+65 0000 0000",
   customerNote: "Prefers the afternoon, ask for Mr Secret",
-  lines: [
-    {
-      ...base.lines[0],
-      unitPrice: { masked: false, value: "125.00" },
-      lineAmount: { masked: false, value: "1250.00" },
-      unitPriceText: "125.00",
-    },
-  ],
+  lines: base.lines.map((line) => ({ ...line, ...priced })),
+  short: base.short.map((item) => ({ ...item, ...priced })),
 };
-const source: DraftSourceOrder = rich as unknown as DraftSourceOrder;
+const source: DraftSourceOrder = rich;
+
+const updateOf = (order: DraftSourceOrder): UpdateFacts => {
+  const facts = prompt.factsOf("CUSTOMER_ORDER_UPDATE", order);
+  if (facts.kind !== "CUSTOMER_ORDER_UPDATE") throw new Error("another kind");
+  return facts;
+};
 
 describe("DraftPrompt", () => {
-  it("gives the model the order's facts and no price, total, term, bank detail, contact, note or word of our own steps", () => {
-    const facts = prompt.factsOf("CUSTOMER_ORDER_UPDATE", source);
-    const text = JSON.stringify(facts);
-    for (const forbidden of [
-      "unitPrice",
-      "lineAmount",
-      "total",
-      "amount",
-      "1250",
-      "125.00",
-      "paymentTerms",
-      "Net 45",
-      "prepayment",
-      "bank",
-      "SG00",
-      "contact",
-      "buyer@example.com",
-      "+65",
-      "customerNote",
-      "Mr Secret",
-      "currency",
-      "SPR",
-      "APPROVER",
-      "heldBy",
-      "shipmentDate",
-    ]) {
-      expect(text, forbidden).not.toContain(forbidden);
-    }
-    expect(facts).toMatchObject({
+  it.each(draftKindSchema.options)(
+    "gives the model of a %s no price, total, term, bank detail, contact, note or word of our own steps",
+    (kind) => {
+      const text = JSON.stringify(prompt.factsOf(kind, source));
+      for (const forbidden of [
+        "unitPrice",
+        "lineAmount",
+        "total",
+        "amount",
+        "1250",
+        "125.00",
+        "paymentTerms",
+        "Net 45",
+        "prepayment",
+        "bank",
+        "SG00",
+        "contact",
+        "buyer@example.com",
+        "+65",
+        "customerNote",
+        "Mr Secret",
+        "currency",
+        "SPR",
+        "APPROVER",
+        "heldBy",
+        "shipmentDate",
+      ]) {
+        expect(text, forbidden).not.toContain(forbidden);
+      }
+    },
+  );
+
+  it("gives an order update the order, what is on it and the sentences for the customer", () => {
+    expect(prompt.factsOf("CUSTOMER_ORDER_UPDATE", source)).toEqual({
+      kind: "CUSTOMER_ORDER_UPDATE",
       orderNo: "SO-20261225-0001",
       customerNo: "C-0001",
+      customerName: "Synthetic Trading Pte Ltd",
       customerPoReference: "PO-IN-4100",
       orderDate: "20 Dec 2026",
       status: "We are waiting for your payment.",
       shipping: "The expected ship date is 8 Jan 2027.",
+      lines: [
+        { itemNo: "I-0001", description: "27 inch monitor", quantity: "10" },
+        { itemNo: "I-0002", description: "USB-C dock", quantity: "4" },
+      ],
     });
-    expect(Object.keys(facts.lines[0] ?? {}).sort()).toEqual([
-      "availableQuantity",
-      "description",
-      "itemNo",
-      "quantity",
-    ]);
+  });
+
+  it("gives a request to revise the PO its ready words, and neither the state, the ship date nor what stock covers", () => {
+    expect(prompt.factsOf("CUSTOMER_REVISE_PO", source)).toEqual({
+      kind: "CUSTOMER_REVISE_PO",
+      orderNo: "SO-20261225-0001",
+      customerNo: "C-0001",
+      customerName: "Synthetic Trading Pte Ltd",
+      customerPoReference: "PO-IN-4100",
+      orderDate: "20 Dec 2026",
+      reason:
+        "Thank you for your order PO-IN-4100 (our reference SO-20261225-0001). We do not have enough stock for all of it:",
+      canSupply: ["27 inch monitor (I-0001): you ordered 10, we can supply 6"],
+      ask: "Please send us a revised PO with these quantities. The PO number, the prices and everything else stay as they are.",
+    });
   });
 
   it("says nothing of an order there is nothing to tell about", () => {
-    const facts = prompt.factsOf("CUSTOMER_ORDER_UPDATE", {
-      ...base,
-      told: { status: null, shipping: null },
-    });
-    expect(facts).toMatchObject({ status: null, shipping: null });
-  });
-
-  it("keeps the state and the ship date out of a request to revise the PO", () => {
-    const facts = prompt.factsOf("CUSTOMER_REVISE_PO", base);
+    const facts = updateOf({ ...base, told: { status: null, shipping: null } });
     expect(facts).toMatchObject({ status: null, shipping: null });
   });
 
@@ -130,17 +154,25 @@ describe("DraftPrompt", () => {
 
   it("writes every quantity as on our screens", () => {
     const [line] = base.lines;
-    if (!line) throw new Error("the order has no line");
-    const lines = [
-      { ...line, quantity: "1500.00", availableQuantity: "1293.00" },
-      { ...line, quantity: "2.50", availableQuantity: null },
-    ];
-    for (const kind of draftKindSchema.options) {
-      expect(prompt.factsOf(kind, { ...base, lines }).lines).toMatchObject([
-        { quantity: "1,500", availableQuantity: "1,293" },
-        { quantity: "2.5", availableQuantity: null },
-      ]);
-    }
+    const [short] = base.short;
+    if (!line || !short) throw new Error("the order has no short line");
+    const order = {
+      ...base,
+      lines: [
+        { ...line, quantity: "1500.00" },
+        { ...line, quantity: "2.50" },
+      ],
+      short: [{ ...short, ordered: "1500.00", available: "1293.00" }],
+    };
+    expect(updateOf(order).lines).toMatchObject([
+      { quantity: "1,500" },
+      { quantity: "2.5" },
+    ]);
+    expect(prompt.factsOf("CUSTOMER_REVISE_PO", order)).toMatchObject({
+      canSupply: [
+        "27 inch monitor (I-0001): you ordered 1,500, we can supply 1,293",
+      ],
+    });
   });
 
   it("cuts a long order at the line limit", () => {
@@ -148,11 +180,8 @@ describe("DraftPrompt", () => {
       itemNo: `I-${String(n)}`,
       description: "Item",
       quantity: "1",
-      availableQuantity: null,
     }));
-    expect(
-      prompt.factsOf("CUSTOMER_ORDER_UPDATE", { ...base, lines }).lines,
-    ).toHaveLength(DRAFT_FACT_LINES);
+    expect(updateOf({ ...base, lines }).lines).toHaveLength(DRAFT_FACT_LINES);
   });
 
   it("puts the facts in a labelled block and keeps the instructions free of them", () => {
@@ -170,6 +199,15 @@ describe("DraftPrompt", () => {
     );
     expect(DRAFT_INSTRUCTIONS).toContain(
       "When `shipping` is null, write nothing about shipping.",
+    );
+  });
+
+  it("tells the model to copy the quantities and to offer nothing besides", () => {
+    expect(DRAFT_INSTRUCTIONS).toContain(
+      "copy every line of `canSupply` exactly as it stands",
+    );
+    expect(DRAFT_INSTRUCTIONS).toContain(
+      "offer no part shipment, no later delivery, no other item and no date",
     );
   });
 
@@ -197,5 +235,70 @@ describe("DraftPrompt", () => {
       body: "Text",
     });
     expect(parsed.subject).toBe("Your order Bcc: a@example.com");
+  });
+});
+
+describe("an answer to a request to revise the PO", () => {
+  const two: DraftSourceOrder = {
+    ...base,
+    short: [
+      ...base.short,
+      {
+        itemNo: "I-0002",
+        description: "USB-C dock",
+        ordered: "4",
+        available: "0",
+      },
+    ],
+  };
+  const schema = prompt.answerSchemaFor(
+    prompt.factsOf("CUSTOMER_REVISE_PO", two),
+  );
+  const MONITOR = "27 inch monitor (I-0001): you ordered 10, we can supply 6";
+  const DOCK = "USB-C dock (I-0002): you ordered 4, we have none";
+  const check = (body: string) =>
+    new OutputGuard(10_000).check(
+      JSON.stringify({ subject: "Please revise your order", body }),
+      schema,
+    );
+
+  it("is taken with every line as it was given, however the text around them reads", () => {
+    for (const body of [
+      `Hello,\n- ${MONITOR}\n- ${DOCK}\nPlease send a revised PO.`,
+      // A model may wrap a line or draw another mark before it.
+      `Dear customer,\n* ${DOCK}\n* 27 inch monitor (I-0001):\n  you ordered 10, we can supply 6\nRegards`,
+    ]) {
+      expect(check(body), body).toMatchObject({ ok: true });
+    }
+  });
+
+  it.each([
+    ["leaves a line out", `- ${MONITOR}`],
+    ["changes a quantity", `- ${MONITOR.replace("6", "8")}\n- ${DOCK}`],
+    ["says it in its own words", `We have 6 monitors.\n- ${DOCK}`],
+  ])("is asked for again when it %s, and the model is told why", (_, body) => {
+    const result = check(body);
+    expect(result).toEqual({
+      ok: false,
+      reason: "wrong-shape",
+      problem:
+        "The JSON did not match the required shape. body: must hold every line of `canSupply` exactly as it stands. Fix these and answer again with JSON only.",
+    });
+  });
+
+  it("still has the limits of every answer", () => {
+    expect(check(`- ${MONITOR}\n- ${DOCK}\n${"x".repeat(2000)}`)).toMatchObject(
+      { ok: false, reason: "wrong-shape" },
+    );
+  });
+
+  it("asks a provider for the same shape as every draft", () => {
+    expect(jsonSchemaOf(schema)).toEqual(jsonSchemaOf(draftAnswerSchema));
+  });
+
+  it("holds an order update to none of this", () => {
+    expect(
+      prompt.answerSchemaFor(prompt.factsOf("CUSTOMER_ORDER_UPDATE", two)),
+    ).toBe(draftAnswerSchema);
   });
 });

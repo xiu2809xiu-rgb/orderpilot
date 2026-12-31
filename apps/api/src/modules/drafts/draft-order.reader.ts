@@ -1,11 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { Role, SalesOrderDetail } from "@orderpilot/shared";
-import {
-  compareDecimal,
-  orderStatusSchema,
-  singaporeDate,
-  subtractDecimal,
-} from "@orderpilot/shared";
+import { orderStatusSchema, singaporeDate } from "@orderpilot/shared";
 import { NotFoundError } from "../../common/domain-error.js";
 import {
   SYNTHETIC_SOURCE,
@@ -20,6 +15,7 @@ import {
   type CustomerWords,
 } from "./domain/customer-words.js";
 import type { DraftSourceOrder } from "./domain/draft-order.js";
+import { shortItemsOf } from "./domain/revision-request.js";
 
 /**
  * Reads an order for a draft, as the signed-in person would read it on the
@@ -56,11 +52,8 @@ export class DraftOrderReader {
         itemNo: line.itemNo,
         description: line.description,
         quantity: line.quantity,
-        availableQuantity:
-          line.shortBy === null
-            ? null
-            : this.floorAtZero(subtractDecimal(line.quantity, line.shortBy)),
       })),
+      short: shortItemsOf(order.lines),
     };
   }
 
@@ -97,9 +90,5 @@ export class DraftOrderReader {
     return sample
       ? wordsOfSample(sample.sampleScreenState, dates)
       : WORDS_WITHOUT_STATE;
-  }
-
-  private floorAtZero(value: string): string {
-    return compareDecimal(value, "0") < 0 ? "0" : value;
   }
 }

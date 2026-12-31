@@ -6,11 +6,13 @@ import {
   formatQuantity,
 } from "@orderpilot/shared";
 import { z } from "zod";
-import { dayInWords } from "./customer-words.js";
+import { dayInWords, type CustomerWords } from "./customer-words.js";
 import type { DraftSourceOrder } from "./draft-order.js";
+import { oneLine } from "./letter.js";
+import { revisionWordsOf, type RevisionWords } from "./revision-request.js";
 
 export const DRAFT_FEATURE = "draft-message";
-export const DRAFT_PROMPT_VERSION = "draft-message.v2";
+export const DRAFT_PROMPT_VERSION = "draft-message.v3";
 /** What the fenced block of facts is called, for the gateway's fence and for the mock script that reads it. */
 export const DRAFT_FACTS_LABEL = "document:order-facts";
 
@@ -23,8 +25,9 @@ export const DRAFT_INSTRUCTIONS = [
   "You draft a short, polite plain-text email from Spectra Innovations to a customer about one order. A person will read it, may change it and decides whether to use it.",
   "Use only the facts in the data block. Do not guess a date, a quantity or a status that it does not give.",
   "In an order update, `status` and `shipping` are written for the customer: keep what they say. When `status` is null, say that the order is being handled. When `shipping` is null, write nothing about shipping.",
-  "Write in English, at most 150 words. Plain text only.",
-  "Do not write prices, totals, payment terms, bank details, phone numbers or links, and do not promise anything beyond the facts.",
+  "In a request to revise the PO, `reason` and `ask` are written for the customer: keep what they say. Between them copy every line of `canSupply` exactly as it stands, each on a line of its own after a dash. Ask for nothing else, and offer no part shipment, no later delivery, no other item and no date.",
+  "Write in English, at most 150 words without the lines you copy. Plain text only.",
+  "Do not write an amount of money, payment terms, bank details, phone numbers or links, and do not promise anything beyond the facts.",
   "Answer with a subject and a body.",
 ].join("\n");
 
@@ -50,53 +53,64 @@ export const draftAnswerSchema = z.object({
 });
 export type DraftAnswer = z.infer<typeof draftAnswerSchema>;
 
-export interface DraftFacts {
-  readonly kind: DraftKind;
+interface OrderFacts {
   readonly orderNo: string;
   readonly customerNo: string;
   readonly customerName: string | null;
   readonly customerPoReference: string;
   /** In words, such as "17 Dec 2026", as every date in the facts. */
   readonly orderDate: string;
-  /** Whole sentences for the customer. Only an order update has them. */
-  readonly status: string | null;
-  readonly shipping: string | null;
+}
+
+/** Whole sentences for the customer, and what is on the order. */
+export interface UpdateFacts extends OrderFacts, CustomerWords {
+  readonly kind: Extract<DraftKind, "CUSTOMER_ORDER_UPDATE">;
   readonly lines: readonly {
     readonly itemNo: string;
     readonly description: string;
     readonly quantity: string;
-    readonly availableQuantity: string | null;
   }[];
 }
 
-/** The most lines put in the facts: a long order is cut, and the cut is said. */
+/**
+ * The words of the request and nothing more of the order. It waits for the
+ * customer, so its ship date would promise too much, and an item that stock
+ * covers is no part of the question.
+ */
+export interface RevisionFacts extends OrderFacts, RevisionWords {
+  readonly kind: Extract<DraftKind, "CUSTOMER_REVISE_PO">;
+}
+
+export type DraftFacts = UpdateFacts | RevisionFacts;
+
+/** The most lines put in the facts of an update: a long order is cut, and the cut is said. */
 export const DRAFT_FACT_LINES = 20;
+
+/** What the list of short items may take of the 2,000 characters of an AI's body. */
+const AI_LIST_ROOM = 1000;
 
 export class DraftPrompt {
   factsOf(kind: DraftKind, order: DraftSourceOrder): DraftFacts {
-    // An order whose PO is to be revised waits for the customer, so its ship
-    // date would promise too much.
-    const told =
-      kind === "CUSTOMER_ORDER_UPDATE"
-        ? order.told
-        : { status: null, shipping: null };
-    return {
-      kind,
+    const facts: OrderFacts = {
       orderNo: order.orderNo,
       customerNo: order.customerNo,
       customerName: order.customerName,
       customerPoReference: order.customerPoReference,
       orderDate: dayInWords(order.orderDate),
-      status: told.status,
-      shipping: told.shipping,
+    };
+    if (kind === "CUSTOMER_REVISE_PO") {
+      const { reason, canSupply, ask } = revisionWordsOf(order, AI_LIST_ROOM);
+      return { kind, ...facts, reason, canSupply, ask };
+    }
+    return {
+      kind,
+      ...facts,
+      status: order.told.status,
+      shipping: order.told.shipping,
       lines: order.lines.slice(0, DRAFT_FACT_LINES).map((line) => ({
         itemNo: line.itemNo,
         description: line.description,
         quantity: formatQuantity(line.quantity),
-        availableQuantity:
-          line.availableQuantity === null
-            ? null
-            : formatQuantity(line.availableQuantity),
       })),
     };
   }
@@ -104,5 +118,25 @@ export class DraftPrompt {
   /** The block the model is given as data. */
   documentOf(facts: DraftFacts): { label: string; text: string } {
     return { label: DRAFT_FACTS_LABEL, text: JSON.stringify(facts, null, 2) };
+  }
+
+  /**
+   * What an answer to these facts must be. A request to revise the PO has to
+   * hold every line it was given, or the gateway asks again: a quantity that a
+   * customer reads is ours, never one that a model changed or left out.
+   */
+  answerSchemaFor(facts: DraftFacts): z.ZodType<DraftAnswer> {
+    if (facts.kind !== "CUSTOMER_REVISE_PO") return draftAnswerSchema;
+    return draftAnswerSchema.superRefine((answer, context) => {
+      const body = oneLine(answer.body);
+      if (facts.canSupply.every((line) => body.includes(line))) return;
+      context.addIssue({
+        code: "custom",
+        path: ["body"],
+        params: {
+          hint: "must hold every line of `canSupply` exactly as it stands",
+        },
+      });
+    });
   }
 }

@@ -30,6 +30,8 @@ X-CSRF-Token: {{csrf}}
 
 ### Ask the AI for the text. The Mock AI answers offline, labelled in the response (ai.mock).
 ### The model is given the order's facts and no price. origin stays AI after an edit.
+### For CUSTOMER_REVISE_PO it is given one ready line for each short item, with the quantity we can
+### supply. An answer without every one of them as it stands is not taken, and no draft is made.
 ### 422 DRAFT_CONTENT_REFUSED when the drafted text holds a link, an amount or a bank detail.
 ### A real DATA_ORIGIN or the daily ceiling refuses the call and makes no draft.
 POST {{baseUrl}}/api/v1/drafts

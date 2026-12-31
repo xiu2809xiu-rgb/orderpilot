@@ -22,7 +22,8 @@ export interface EnteredOrders {
   /** Support enters and submits an order, by default with nothing to pay before it ships. Gives its number. */
   readonly submit: (
     externalDocumentNo: string,
-    quantity: string,
+    /** Several give the item a line for each. */
+    quantity: string | readonly string[],
     terms?: { prepaymentPercent?: string; shipmentDate?: string },
   ) => Promise<string>;
   readonly checkStock: (
@@ -87,7 +88,11 @@ export async function enteredOrders(t: TestApp): Promise<EnteredOrders> {
             orderDate: "2026-11-10",
             shipmentDate: terms?.shipmentDate ?? null,
             prepaymentPercent: terms?.prepaymentPercent ?? "0",
-            lines: [{ itemNo: item.no, quantity, unitPrice: "12.50" }],
+            lines: [quantity].flat().map((one) => ({
+              itemNo: item.no,
+              quantity: one,
+              unitPrice: "12.50",
+            })),
           },
           201,
         ),

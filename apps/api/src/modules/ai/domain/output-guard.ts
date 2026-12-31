@@ -38,7 +38,8 @@ function unwrapCodeFence(text: string): string {
 /**
  * One zod issue in words that name the field but never the value. Path
  * segments are the schema's own names, except where they are a record's keys,
- * which come from the model: those are replaced.
+ * which come from the model: those are replaced. A check of our own can say
+ * what it wants in `params.hint`: a fixed sentence, never a part of the answer.
  */
 export function describeIssue(issue: z.core.$ZodIssue): string {
   const path =
@@ -65,6 +66,10 @@ export function describeIssue(issue: z.core.$ZodIssue): string {
       return `${path}: wrong format`;
     case "unrecognized_keys":
       return `${path}: has a field that is not allowed`;
+    case "custom": {
+      const hint: unknown = issue.params?.hint;
+      return `${path}: ${typeof hint === "string" ? hint : "not valid"}`;
+    }
     default:
       return `${path}: not valid`;
   }
