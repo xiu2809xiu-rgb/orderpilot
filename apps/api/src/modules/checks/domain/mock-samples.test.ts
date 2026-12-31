@@ -1,6 +1,11 @@
-import { createSyntheticDataset } from "@orderpilot/synthetic-data";
-import { describe, expect, it } from "vitest";
 import {
+  createSyntheticDataset,
+  type SampleOrder,
+} from "@orderpilot/synthetic-data";
+import { renderDocument } from "@orderpilot/synthetic-documents";
+import { beforeAll, describe, expect, it } from "vitest";
+import {
+  mockChecks,
   mockMatches,
   mockOverdue,
   mockTimeline,
@@ -105,5 +110,114 @@ describe("the sample order page", () => {
         }
       }
     }
+  });
+});
+
+// The check counted what had shipped, which is nothing until the goods leave,
+// so SO-0041 had "0 packed" on two lines that its packing list prints in full.
+describe("the packing list check of a sample order (#810)", () => {
+  /** What a drawn packing list prints: the quantity of each line, and their total. */
+  interface Printed {
+    lines: string[];
+    total: string | undefined;
+  }
+
+  const packed = dataset.orders.filter((order) =>
+    order.documents.some((document) => document.type === "PACKING_LIST"),
+  );
+  const papers = new Map<string, Printed>();
+
+  function checkOf(order: SampleOrder) {
+    const check = mockChecks(
+      order,
+      dataset.asOf,
+      dataset.customers,
+      dataset.items,
+    ).find((result) => result.pair?.to.type === "PACKING_LIST");
+    if (!check) throw new Error(`${order.header.no} has no packing list check`);
+    return check;
+  }
+
+  function printedOn(order: SampleOrder): Printed {
+    const printed = papers.get(order.header.no);
+    if (!printed) throw new Error(`${order.header.no} was not drawn`);
+    return printed;
+  }
+
+  beforeAll(async () => {
+    for (const order of packed) {
+      const { fields } = await renderDocument(
+        dataset,
+        order.header.no,
+        "PACKING_LIST",
+      );
+      // The paper prints "1,200" and a result holds "1200".
+      const texts = (key: string) =>
+        fields
+          .filter((field) => field.key === key)
+          .map((field) => field.text.replaceAll(",", ""));
+      papers.set(order.header.no, {
+        lines: texts("lines.quantity"),
+        total: texts("totalQuantity")[0],
+      });
+    }
+  });
+
+  it("gives the quantity that the packing list prints on every line", () => {
+    expect(packed.length).toBeGreaterThan(40);
+    for (const order of packed) {
+      expect(
+        checkOf(order).lines?.map((line) => line.toQuantity),
+        order.header.no,
+      ).toEqual(printedOn(order).lines);
+    }
+  });
+
+  it("gives the total that the packing list prints, beside the PO's own", () => {
+    for (const order of packed) {
+      const { expected, actual, evidence } = checkOf(order);
+      const ordered = order.lines.reduce(
+        (sum, line) => sum + Number(line.quantity),
+        0,
+      );
+      const { total } = printedOn(order);
+      expect([expected, actual], order.header.no).toEqual([
+        String(ordered),
+        total,
+      ]);
+      expect(
+        evidence.map(({ documentType, value }) => [documentType, value]),
+        order.header.no,
+      ).toEqual([
+        ["CUSTOMER_PO", String(ordered)],
+        ["PACKING_LIST", total],
+      ]);
+    }
+  });
+
+  it("finds a difference on each line where the paper prints another quantity than the PO, and on no other", () => {
+    const found = packed.flatMap((order) => {
+      const { outcome, mismatches = [] } = checkOf(order);
+      const differing = order.lines.flatMap((line, index) => {
+        const printed = printedOn(order).lines[index];
+        return printed === line.quantity
+          ? []
+          : [`${line.no}: ${line.quantity} to ${String(printed)}`];
+      });
+      expect(
+        mismatches.map(
+          (mismatch) =>
+            `${mismatch.note.split(" ")[0] ?? ""}: ${mismatch.fromValue} to ${mismatch.toValue}`,
+        ),
+        order.header.no,
+      ).toEqual(differing);
+      expect(outcome, order.header.no).toBe(
+        differing.length > 0 ? "fail" : "pass",
+      );
+      return differing.map((line) => `${order.header.no} ${line}`);
+    });
+    // One planted line on each of the six orders held by their packing list.
+    expect(found).toHaveLength(6);
+    expect(found).toContain("SO-0041 I-0217: 120 to 108");
   });
 });
