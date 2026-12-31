@@ -72,10 +72,9 @@ test("on the sign-in page", async ({ page, picture }) => {
 test.describe("large", () => {
   test.use({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 6 });
 
-  test("at rest, under the keyboard, and dragged from end to end", async ({
-    page,
-    picture,
-  }, { project }) => {
+  test("at rest, and dragged from end to end", async ({ page, picture }, {
+    project,
+  }) => {
     await openHome(page);
     const knob = theSwitch(page);
     const day = project.name === "light";

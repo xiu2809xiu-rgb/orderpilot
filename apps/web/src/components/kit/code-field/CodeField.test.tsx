@@ -59,6 +59,23 @@ function layOutTheCells() {
   });
 }
 
+/**
+ * One press of a mouse, with what Chromium does on its own: when the press was
+ * on text that is selected, it drops the selection after the click, unless the
+ * page has taken the press.
+ */
+function pressWithMouse(clientX: number) {
+  const node = input();
+  const wasSelected = node.selectionStart !== node.selectionEnd;
+  fireEvent.pointerDown(node, { pointerType: "mouse" });
+  const isTheBrowsers = fireEvent.mouseDown(node, { clientX });
+  fireEvent.mouseUp(node, { clientX });
+  fireEvent.click(node, { clientX });
+  if (wasSelected && isTheBrowsers) {
+    node.setSelectionRange(node.value.length, node.value.length);
+  }
+}
+
 function reducedMotion(reduce: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: reduce && query.includes("reduce"),
@@ -251,6 +268,18 @@ describe("typing", () => {
       coords: { clientX: 235 },
     });
     expect([input().selectionStart, input().selectionEnd]).toEqual([3, 4]);
+  });
+
+  it("keeps a digit chosen that is pressed again, so the next one typed replaces it", async () => {
+    const onChange = vi.fn();
+    render(<Harness initial="123456" onChange={onChange} />);
+    layOutTheCells();
+    input().focus();
+    pressWithMouse(315);
+    pressWithMouse(315);
+    expect([input().selectionStart, input().selectionEnd]).toEqual([5, 6]);
+    await userEvent.setup().keyboard("9");
+    expect(onChange).toHaveBeenLastCalledWith("123459");
   });
 
   it("leaves the mouse's other buttons to the browser", () => {
