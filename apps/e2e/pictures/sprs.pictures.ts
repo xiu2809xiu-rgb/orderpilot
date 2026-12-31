@@ -98,6 +98,11 @@ for (const { size, use } of SIZES) {
       const { recordNo } = await firstAt("with-approvers");
       await openAs(page, "APPROVER", `/sprs/${recordNo}`);
       await picture(`sprs-one-${size}`);
+      // Farther down, and its table is wider than a phone.
+      await page
+        .getByRole("region", { name: "Fields, scrollable table" })
+        .scrollIntoViewIfNeeded();
+      await picture(`sprs-one-fields-${size}`);
     });
 
     test("an item's page with its SPRs open", async ({ page, picture }) => {

@@ -282,7 +282,9 @@ test.describe("on a phone", () => {
     ).toBeLessThanOrEqual(1);
   });
 
-  test("the page of an SPR is no wider than the screen", async ({ page }) => {
+  test("the page of an SPR is no wider than the screen, here, on a tablet and where its two columns begin", async ({
+    page,
+  }) => {
     await signInAs(page, "APPROVER");
     await page.goto("/sprs");
     await page.locator("main tbody").getByRole("link").first().click();
@@ -290,17 +292,26 @@ test.describe("on a phone", () => {
       page.getByRole("heading", { name: "Why this SPR", exact: true }),
     ).toBeVisible();
     await untilQuiet(page);
-    // The shell scrolls inside `main`, so `checkPage`, which measures the
-    // document, does not see it.
-    const { across, right } = await page.locator("main").evaluate((main) => ({
-      across: main.scrollWidth - main.clientWidth,
-      right: Math.max(
-        ...[...main.querySelectorAll("section")].map(
-          (card) => card.getBoundingClientRect().right,
-        ),
-      ),
-    }));
-    expect(across).toBeLessThanOrEqual(0);
-    expect(right).toBeLessThanOrEqual(390);
+    for (const width of [390, 820, 1024]) {
+      await page.setViewportSize({ width, height: 844 });
+      // The shell scrolls inside `main`, so `checkPage`, which measures the
+      // document, does not see it.
+      await expect
+        .poll(
+          () =>
+            page.locator("main").evaluate((main) => {
+              const cards = [...main.querySelectorAll("section")];
+              const ends = cards.map(
+                (card) => card.getBoundingClientRect().right,
+              );
+              return {
+                across: main.scrollWidth - main.clientWidth,
+                past: ends.filter((end) => end > innerWidth).length,
+              };
+            }),
+          { message: `${String(width)} px wide` },
+        )
+        .toEqual({ across: 0, past: 0 });
+    }
   });
 });
