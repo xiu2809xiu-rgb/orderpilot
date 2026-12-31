@@ -1,7 +1,7 @@
 import { createMemoryRouter, type RouteObject } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openRecord } from "@/components/common/openRecord";
-import { useRecordTabs } from "@/stores/recordTabs";
+import { storageKey, useRecordTabs } from "@/stores/recordTabs";
 import { movedRoute } from "./movedRoute";
 import { recordRoutes, setRecordRoutes } from "./recordRoutes";
 import { currentAddress } from "./resolveRecord";
@@ -36,7 +36,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   setRecordRoutes(before);
-  useRecordTabs.setState({ tabs: [] });
+  useRecordTabs.setState({ owner: null, tabs: [] });
+  localStorage.clear();
 });
 
 describe("an address that a page had before", () => {
@@ -73,6 +74,27 @@ describe("an address that a page had before", () => {
         no: "T-1",
         listPath: "/things",
       }),
+    ]);
+  });
+
+  it("is mended in a tab that was open before the page moved", () => {
+    const tab = (no: string, listPath: string, query = "") => {
+      const key = `${listPath}/${no}`;
+      return { key, kind: "item", no, listPath, to: key + query, dirty: false };
+    };
+    localStorage.setItem(
+      storageKey("viewer-1"),
+      JSON.stringify([
+        tab("T-1", "/old/things", "?tab=history"),
+        tab("T-2", "/things"),
+        // The same page again, opened after the move.
+        tab("T-1", "/things"),
+      ]),
+    );
+    useRecordTabs.getState().load("viewer-1");
+    expect(useRecordTabs.getState().tabs).toEqual([
+      tab("T-1", "/things", "?tab=history"),
+      tab("T-2", "/things"),
     ]);
   });
 });

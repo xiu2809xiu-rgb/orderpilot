@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import { z } from "zod";
 import { create } from "zustand";
 import type { RecordKind, RecordRef } from "@/lib/records";
-import { resolveRecord } from "@/lib/resolveRecord";
+import { currentAddress, resolveRecord } from "@/lib/resolveRecord";
 
 /** More than this and the oldest tab with nothing unsaved makes room. */
 export const MAX_TABS = 10;
@@ -53,12 +53,24 @@ export function storageKey(viewerId: string): string {
   return `op.tabs.${viewerId}`;
 }
 
+/** A tab from before its page moved opens the page where it is now, and is the one tab of it. */
+function whereTheyAreNow(tabs: readonly RecordTab[]): RecordTab[] {
+  const byKey = new Map<string, RecordTab>();
+  for (const tab of tabs) {
+    const to = currentAddress(tab.to);
+    const record = to === tab.to ? null : resolveRecord(to);
+    const now = record ? { ...tab, ...record, to } : tab;
+    if (!byKey.has(now.key)) byKey.set(now.key, now);
+  }
+  return [...byKey.values()];
+}
+
 function read(key: string): RecordTab[] {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return [];
     const parsed = storedSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : [];
+    return parsed.success ? whereTheyAreNow(parsed.data) : [];
   } catch {
     // Blocked storage or a broken copy: start with no tabs. Nothing else depends on them.
     return [];
