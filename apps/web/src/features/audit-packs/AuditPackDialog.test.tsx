@@ -59,6 +59,7 @@ const dialog = () => screen.getByRole("dialog");
 const download = () => screen.getByRole("button", { name: "Download" });
 const isOff = () => download().getAttribute("aria-disabled") === "true";
 const kind = (name: string) => screen.getByRole("radio", { name });
+const greyBars = () => dialog().querySelectorAll('[data-slot="skeleton"]');
 
 describe("the dialog of one record", () => {
   it("says what it is of, asks nothing, and says what the pack would hold before anybody takes it", async () => {
@@ -69,7 +70,10 @@ describe("the dialog of one record", () => {
     expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
     const line = within(dialog()).getByRole("status");
+    // To the eye grey bars say it.
     expect(line).toHaveTextContent("Looking for the papers");
+    expect(line).toHaveClass("sr-only");
+    expect(greyBars()).toHaveLength(2);
     expect(isOff()).toBe(true);
     // Pressed too early it does nothing, and says that it cannot.
     await user.click(download());
@@ -79,6 +83,8 @@ describe("the dialog of one record", () => {
     expect(await screen.findByText("4 papers")).toBeVisible();
     // A screen reader says what changes in a line that was there already.
     expect(screen.getByText("4 papers")).toBe(line);
+    expect(line).not.toHaveClass("sr-only");
+    expect(greyBars()).toHaveLength(0);
     expect(asked).toEqual(["order SO-0006"]);
     expect(isOff()).toBe(false);
     expect(await axeViolations(dialog())).toEqual([]);
@@ -168,12 +174,14 @@ describe("the dialog that asks whose papers", () => {
         countryRegionCode: "IN",
       },
       "customer C-0006",
+      "Name or number",
     ],
     [
       "Vendor",
       "master-data/vendors",
       { no: "V-0003", name: "Quenby Origin Works", currencyCode: "USD" },
       "vendor V-0003",
+      "Name or number",
     ],
     [
       "Order",
@@ -186,10 +194,11 @@ describe("the dialog that asks whose papers", () => {
         captureState: null,
       },
       "order SO-0006",
+      "Order number, PO or customer",
     ],
   ])(
     "finds a %s by its name, and takes its number",
-    async (name, list, record, expected) => {
+    async (name, list, record, expected, hint) => {
       const asked = servePackContents();
       server.use(
         http.get(`*/api/v1/${list}`, () =>
@@ -202,7 +211,9 @@ describe("the dialog that asks whose papers", () => {
       open();
       await user.click(kind(name));
       expect(isOff()).toBe(true);
-      await user.type(screen.getByRole("combobox", { name }), "origin");
+      const field = screen.getByRole("combobox", { name });
+      expect(field).toHaveAttribute("placeholder", hint);
+      await user.type(field, "origin");
       await user.click(await screen.findByRole("option"));
       await screen.findByText(/4 papers/);
       expect(asked).toEqual([expected]);
@@ -305,7 +316,9 @@ describe("what the pack would hold", () => {
     async (of, value, title, sentence) => {
       servePackContents({ title, orders: 0, files: 0, state: "empty" });
       open({ scope: { kind: of, value }, name: title });
-      expect(await screen.findByText(sentence)).toBeVisible();
+      const says = await screen.findByText(sentence);
+      expect(says).toBeVisible();
+      expect(says).not.toHaveClass("sr-only");
       // Only a vendor's papers wait for somebody who says whose they are.
       const note =
         "A paper is a vendor's once somebody has named the vendor on it.";
