@@ -194,11 +194,12 @@ describe("the chip of a document (#810)", () => {
     }
   });
 
-  it("says that the PO differs from Business Central when it does", async () => {
-    const { row } = await documentsWith(WAITING);
+  it("does not say that the PO differs from Business Central, because only the stock may be short", async () => {
+    const { panel, row } = await documentsWith(WAITING);
     expect(
-      row("Customer PO").getByText("Differs from Business Central"),
+      row("Customer PO").getByText("A check found a difference"),
     ).toBeVisible();
+    expect(panel.queryByText(/^Differs from/)).toBeNull();
   });
 
   it("claims no more than that nothing was found when a result does not name its sides", async () => {
@@ -216,6 +217,36 @@ describe("the chip of a document (#810)", () => {
         "Checks: 1 passed, 0 found a difference, 1 waits for another document.",
       ),
     ).toBeVisible();
+  });
+});
+
+describe("the checks under a document (#810)", () => {
+  const LABEL = "(sample result)";
+  const tones = (lines: HTMLElement[]) =>
+    lines.map((line) => [line.textContent, line.getAttribute("data-tone")]);
+
+  it("say in words what their colour says, and nothing when they passed", async () => {
+    const { row } = await documentsWith(WAITING);
+    const rules = (label: string) => tones(row(label).getAllByRole("listitem"));
+    expect(rules("Packing list")).toEqual([
+      [
+        `Packing List against Bill of Lading ${LABEL}: waits for an overdue document`,
+        "destructive",
+      ],
+      [`Customer PO against Packing List ${LABEL}`, null],
+    ]);
+    // One that waits for a document still in time has no colour: nobody has to look at it.
+    expect(rules("Proforma invoice")).toEqual([
+      [
+        `Proforma Invoice against Sales Invoice ${LABEL}: waits for a document`,
+        null,
+      ],
+      [`Customer PO against Proforma Invoice ${LABEL}`, null],
+    ]);
+    expect(rules("Customer PO")[0]).toEqual([
+      `Business Central against Business Central ${LABEL}: found a difference`,
+      "warning",
+    ]);
   });
 });
 

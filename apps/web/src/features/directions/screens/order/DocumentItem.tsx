@@ -33,10 +33,20 @@ const FLOW_CHIP: Record<
   expected: { kind: "info", icon: Clock },
 };
 
-/** The colour of a rule line: only a check that did not pass is coloured, in its own kind. */
-function ruleTone(rule: OrderDocumentRow["rules"][number]) {
-  if (rule.outcome === "pass") return undefined;
-  return rule.kind === "destructive" ? "destructive" : "warning";
+type Rule = OrderDocumentRow["rules"][number];
+
+/**
+ * The colour of a rule line, in its check's own kind. One that passed has none,
+ * nor has one that waits for a document still in time: nobody has to look at it.
+ */
+function ruleTone({ outcome, kind }: Rule) {
+  if (outcome === "pass" || outcome === "pending") return undefined;
+  return kind === "destructive" ? "destructive" : "warning";
+}
+
+/** A rule line in words. One that did not pass says so, because its colour alone would not. */
+function ruleWords(t: TFunction, { outcome, label }: Rule): string {
+  return outcome === "pass" ? label : t(`documents.rule.${outcome}`, { label });
 }
 
 /** Where the document stands, naming what it was compared with when the results do. */
@@ -121,7 +131,7 @@ export function DocumentItem({
                 data-outcome={rule.outcome}
                 data-tone={ruleTone(rule)}
               >
-                {rule.label}
+                {ruleWords(t, rule)}
               </li>
             ))}
           </ul>

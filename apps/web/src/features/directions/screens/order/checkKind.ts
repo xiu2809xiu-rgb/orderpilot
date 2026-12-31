@@ -25,9 +25,9 @@ export function checkKind(
 export type DifferenceTone = "warning" | "destructive";
 
 /**
- * The tone of everything that did not pass, from the kinds of those checks:
- * red when one of them is a failure, amber when all are warnings, and none
- * when there is no difference at all.
+ * The tone of the checks that somebody has to look at, from their kinds: red
+ * when one of them is a failure, amber when all are warnings, and none when
+ * there are none. The caller leaves out a check that only waits.
  */
 export function differenceTone(
   kinds: readonly StatusKind[],

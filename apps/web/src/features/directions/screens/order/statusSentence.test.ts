@@ -33,13 +33,33 @@ const input = (over: Partial<StatusInput>): StatusInput => ({
 });
 
 /** A check as the tracker sends it; only what the sentence reads is set. */
-const check = (ruleId: string, outcome: "pass" | "fail"): CheckResult =>
+const check = (over: Partial<CheckResult>): CheckResult =>
   ({
-    id: `c-${ruleId}`,
-    ruleId,
-    ruleLabel: `Label of ${ruleId}`,
-    outcome,
+    ruleLabel: "Label of the rule",
+    outcome: "fail",
+    ...over,
   }) as unknown as CheckResult;
+
+const pairOf = (from: string, to: string) =>
+  ({
+    from: { type: from },
+    to: { type: to },
+  }) as unknown as CheckResult["pair"];
+
+const PACKING_LIST = check({ pair: pairOf("CUSTOMER_PO", "PACKING_LIST") });
+const PROFORMA = check({ pair: pairOf("CUSTOMER_PO", "PROFORMA_INVOICE") });
+
+/** A price that is not the item catalogue's, which every sample order has and which comes before the papers. */
+const CATALOGUE = check({
+  ruleLabel: "Item Catalog and Unit Pricing against Business Central",
+  chipKind: "warning",
+  pair: pairOf("BUSINESS_CENTRAL", "BUSINESS_CENTRAL"),
+});
+const OVER_LIMIT = check({
+  ruleLabel: "Customer Record against Business Central",
+  chipKind: "destructive",
+  pair: pairOf("BUSINESS_CENTRAL", "BUSINESS_CENTRAL"),
+});
 
 describe("statusSentence", () => {
   // ADR 0049, decision 2: a short order is held and the customer is asked to
@@ -75,70 +95,80 @@ describe("statusSentence", () => {
     );
   });
 
-  // SO-0041 on the demo data: the packing list says 108 where the PO says
-  // 120. The failed check holds the order; the sentence says why, in words.
-  it("says why a failed quantity check holds the order", () => {
-    const sentence = statusSentence(
-      t,
-      input({
-        checks: [
-          check("mock.sample-customer-no", "pass"),
-          check("mock.sample-quantity", "fail"),
-        ],
-      }),
+  const said = (...checks: CheckResult[]) =>
+    statusSentence(t, input({ checks }));
+
+  // SO-0041 on the demo data: the packing list says 108 where the PO says 120.
+  it("names the two papers that differ, whatever failed before them", () => {
+    expect(said(PACKING_LIST)).toBe("The packing list differs from the PO.");
+    expect(said(CATALOGUE, OVER_LIMIT, PACKING_LIST)).toBe(
+      "The packing list differs from the PO.",
     );
-    expect(sentence).toBe("The packing list differs from the PO.");
   });
 
-  it("says a failed price check in its own words, and a rule it does not know by its label", () => {
-    expect(
-      statusSentence(
-        t,
-        input({ checks: [check("mock.sample-price", "fail")] }),
-      ),
-    ).toBe("The unit price on the PI differs from the PO.");
-    expect(
-      statusSentence(t, input({ checks: [check("rule.other", "fail")] })),
-    ).toBe("A check did not pass: Label of rule.other.");
+  it.each([
+    [
+      "CUSTOMER_PO",
+      "PROFORMA_INVOICE",
+      "The proforma invoice differs from the PO.",
+    ],
+    [
+      "PROFORMA_INVOICE",
+      "SALES_INVOICE",
+      "The sales invoice differs from the proforma invoice.",
+    ],
+    ["PACKING_LIST", "AWB", "The air waybill differs from the packing list."],
+    [
+      "PACKING_LIST",
+      "BILL_OF_LADING",
+      "The bill of lading differs from the packing list.",
+    ],
+  ])("has words for %s against %s", (from, to, words) => {
+    expect(said(check({ pair: pairOf(from, to) }))).toBe(words);
   });
 
-  // The page says one reason in this sentence and the Checks tab lists every
-  // failed check, so the first one in the tracker's order is the one said.
-  it("says only the first failed check when two failed, in the tracker's order", () => {
-    const sentence = (checks: readonly CheckResult[]) =>
-      statusSentence(t, input({ checks }));
-    const quantityFirst = sentence([
-      check("mock.sample-quantity", "fail"),
-      check("mock.sample-price", "fail"),
-    ]);
-    expect(quantityFirst).toBe("The packing list differs from the PO.");
-    expect(quantityFirst).not.toMatch(/price/i);
-    expect(
-      sentence([
-        check("mock.sample-price", "fail"),
-        check("mock.sample-quantity", "fail"),
-      ]),
-    ).toBe("The unit price on the PI differs from the PO.");
+  // The page says one thing here and the Checks tab lists every failed check,
+  // so the first pair of papers in the tracker's order is the one said.
+  it("says only the first of two pairs of papers that differ", () => {
+    expect(said(PACKING_LIST, PROFORMA)).toBe(
+      "The packing list differs from the PO.",
+    );
+    expect(said(PROFORMA, PACKING_LIST)).toBe(
+      "The proforma invoice differs from the PO.",
+    );
   });
+
+  it("says nothing of a check against Business Central that is only a warning, and names one that is a failure", () => {
+    expect(said(CATALOGUE)).toBe("");
+    expect(said(CATALOGUE, OVER_LIMIT)).toBe(
+      "A check did not pass: Customer Record against Business Central.",
+    );
+  });
+
+  it("says a rule it does not know by its label", () => {
+    expect(said(check({ ruleLabel: "Label of a new rule" }))).toBe(
+      "A check did not pass: Label of a new rule.",
+    );
+  });
+
+  it.each(["pass", "pending", "overdue"] as const)(
+    "says nothing of a check that is %s",
+    (outcome) => {
+      expect(said({ ...PACKING_LIST, outcome })).toBe("");
+      expect(said({ ...OVER_LIMIT, outcome })).toBe("");
+    },
+  );
 
   it("says the shortage, not a failed check, when the order has both", () => {
     expect(
-      statusSentence(
-        t,
-        input({ detail: SHORT, checks: [check("mock.sample-price", "fail")] }),
-      ),
+      statusSentence(t, input({ detail: SHORT, checks: [PACKING_LIST] })),
     ).toBe("707 short on Samsung SSD 1 TB NVMe.");
   });
 
-  it("says nothing with no shortage and no failed check: Current Stage and Held at already say who has it and on what stage", () => {
-    expect(
-      statusSentence(
-        t,
-        input({ checks: [check("mock.sample-quantity", "pass")] }),
-      ),
-    ).toBe("");
-    expect(statusSentence(t, input({}))).toBe("");
+  it("says nothing with no shortage and no check: Current Stage and Held at already say who has it and on what stage", () => {
+    expect(said()).toBe("");
   });
+
   it("words a shortage as stock information, with no team asked, when nothing holds the order", () => {
     expect(statusSentence(t, input({ detail: SHORT, asStock: true }))).toBe(
       "Stock today: 707 short on Samsung SSD 1 TB NVMe. No team has been asked to hold this order.",
@@ -161,13 +191,7 @@ describe("statusSentence", () => {
 
   it("says nothing as stock information when no line is short, and reads no check", () => {
     expect(
-      statusSentence(
-        t,
-        input({
-          asStock: true,
-          checks: [check("mock.sample-quantity", "fail")],
-        }),
-      ),
+      statusSentence(t, input({ asStock: true, checks: [PACKING_LIST] })),
     ).toBe("");
   });
 });

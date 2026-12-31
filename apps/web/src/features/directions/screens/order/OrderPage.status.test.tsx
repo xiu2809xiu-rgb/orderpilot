@@ -106,13 +106,34 @@ describe("the status card", () => {
         },
       ],
     });
-    // The tracker's real rule id for the packing list quantity.
+    // As the tracker sends them: the item catalogue comes first and is only a warning.
+    const side = (type: string) => ({
+      type,
+      label: type,
+      shortLabel: type,
+      number: null,
+    });
     stubTimeline((timeline) => ({
       ...timeline,
-      checks: timeline.checks.map((check) =>
+      checks: timeline.checks.flatMap((check) =>
         check.outcome === "fail"
-          ? { ...check, ruleId: "mock.sample-quantity" }
-          : check,
+          ? [
+              {
+                ...check,
+                id: "catalogue",
+                chipKind: "warning",
+                pair: {
+                  from: side("BUSINESS_CENTRAL"),
+                  to: side("BUSINESS_CENTRAL"),
+                },
+              },
+              {
+                ...check,
+                chipKind: "warning",
+                pair: { from: side("CUSTOMER_PO"), to: side("PACKING_LIST") },
+              },
+            ]
+          : [check],
       ),
     }));
     open("SO-0041");

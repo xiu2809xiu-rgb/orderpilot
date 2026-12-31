@@ -1,11 +1,13 @@
 import type { CheckResult, SalesOrderDetail } from "@orderpilot/shared";
 import type { TFunction } from "i18next";
 import { formatQuantity } from "@/lib/format";
+import { checkKind } from "./checkKind";
+import { papersThatDiffer } from "./comparedWith";
 
 export interface StatusInput {
   /** The order's shortage, if the data names one. */
   detail: Pick<SalesOrderDetail, "shortage" | "shortageCount" | "lines"> | null;
-  /** The checks the tracker ran on the order. A failed one is what holds it. */
+  /** The checks the tracker ran on the order. */
   checks: readonly CheckResult[];
   /**
    * The order is held by no team, so a shortage is stock information and not
@@ -15,30 +17,28 @@ export interface StatusInput {
 }
 
 /**
- * The words for a failed rule, by the rule's id. The ids are the sample rules
- * of the tracker's mock; a rule this does not know is still said, by its own
- * label, so a new rule never makes the page silent about a hold.
- */
-const CHECK_WORDS: Readonly<Record<string, string>> = {
-  "mock.sample-quantity": "quantity",
-  "mock.sample-price": "price",
-};
-
-/**
- * Why a failed check holds the order, or null when no check failed. The
- * first failed check speaks; a second is not guessed at, and the Checks tab
- * lists every one.
+ * What the checks say is wrong, or null when nothing is. Two papers of the
+ * order that differ speak first, by their names. Any other failure is said by
+ * its rule's label, so a new rule never makes the page silent. One that is only
+ * a warning says nothing here: every sample order has a price that is not the
+ * item catalogue's, and that holds no order. The Checks tab lists every check.
  */
 function whyFailed(
   t: TFunction,
   checks: readonly CheckResult[],
 ): string | null {
-  const failed = checks.find((check) => check.outcome === "fail");
-  if (!failed) return null;
-  const words = CHECK_WORDS[failed.ruleId];
-  return words
-    ? t(`order.status.why.check.${words}`)
-    : t("order.status.why.checkOther", { label: failed.ruleLabel });
+  const failed = checks.filter((check) => check.outcome === "fail");
+  const papers = failed.map(papersThatDiffer).find((pair) => pair !== null);
+  if (papers) {
+    return t("order.status.why.differs", {
+      paper: t(`order.status.why.paper.${papers.paper}`),
+      partner: t(`documents.partner.${papers.partner}`),
+    });
+  }
+  const other = failed.find((check) => checkKind(check) === "destructive");
+  return other
+    ? t("order.status.why.checkOther", { label: other.ruleLabel })
+    : null;
 }
 
 /**
@@ -70,9 +70,9 @@ function whyShort(
 }
 
 /**
- * The one reason the order is held, when the data gives one: a shortage, or
- * else the first failed check. Current Stage and Held at are the page's own
- * facts already, so this says only what they do not. With no reason there is
+ * The one thing that is wrong with the order, when the data gives one: a
+ * shortage, or else what the checks found. Current Stage and Held at are the
+ * page's own facts already, so this says only what they do not. With no reason there is
  * nothing left for it to add, so it says nothing.
  */
 export function statusSentence(t: TFunction, input: StatusInput): string {
