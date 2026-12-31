@@ -1,9 +1,11 @@
 import { DRAFT_BODY_MAX_LENGTH } from "@orderpilot/shared";
 import { createSyntheticDataset } from "@orderpilot/synthetic-data";
 import { describe, expect, it } from "vitest";
+import { LIST_BY_HAND } from "./by-hand.js";
 import { DraftContentGuard } from "./draft-content-guard.js";
+import { ownWordsOf } from "./own-words.js";
 import {
-  LIST_BY_HAND,
+  quantitiesNow,
   revisionBodyOf,
   revisionWordsOf,
   shortItemsOf,
@@ -88,11 +90,14 @@ describe("a request to revise the PO", () => {
       "Thank you for your order PO-IN-4100 (our reference SO-20261225-0001). We do not have enough stock for all of it:",
       "- 27 inch monitor (I-0001): you ordered 1,000, we can supply 745",
       "",
-      "Please send us a revised PO with these quantities. The PO number, the prices and everything else stay as they are.",
+      "Please send us a revised PO with these quantities, under the same PO number and at the same prices.",
       "",
       "Kind regards,",
       "Spectra Innovations",
     ]);
+    expect(revisionWordsOf(orderOf([monitor]), 1000).subject).toBe(
+      "Please revise your order PO-IN-4100",
+    );
   });
 
   it("asks to leave out an item that we have none of", () => {
@@ -102,13 +107,16 @@ describe("a request to revise the PO", () => {
       "- USB-C dock (I-0002): you ordered 20, we have none",
     ]);
     expect(message[6]).toBe(
-      "Please send us a revised PO with these quantities, without the items we have none of. The PO number, the prices and everything else stay as they are.",
+      "Please send us a revised PO with these quantities, without the items we have none of, under the same PO number and at the same prices.",
     );
   });
 
   it("asks how to go on when nothing of the order is there, because no PO can be revised to that", () => {
-    const message = messageOf(orderOf([dock], ["I-0002", "I-0002"]));
-    expect(message.slice(2, 6)).toEqual([
+    const order = orderOf([dock], ["I-0002", "I-0002"]);
+    expect(revisionWordsOf(order, 1000).subject).toBe(
+      "About your order PO-IN-4100",
+    );
+    expect(messageOf(order).slice(2, 6)).toEqual([
       "Thank you for your order PO-IN-4100 (our reference SO-20261225-0001). We have none of it in stock:",
       "- USB-C dock (I-0002): you ordered 20, we have none",
       "",
@@ -134,10 +142,12 @@ describe("a request to revise the PO", () => {
     expect(revisionWordsOf(orderOf(many), 5000).canSupply).toHaveLength(12);
   });
 
-  it("writes a description or a PO number of several lines on one", () => {
+  it("writes a description or a PO number of several lines on one, without the marks that nobody sees", () => {
     const { reason, canSupply } = revisionWordsOf(
       {
-        ...orderOf([{ ...monitor, description: "27 inch\r\n monitor\u0007" }]),
+        ...orderOf([
+          { ...monitor, description: "27\u200b inch\r\n monitor\u0007" },
+        ]),
         customerPoReference: `PO-1\n${"9".repeat(80)}`,
       },
       1000,
@@ -148,13 +158,36 @@ describe("a request to revise the PO", () => {
     expect(reason).toContain(`order PO-1 ${"9".repeat(55)} (our reference`);
   });
 
-  it("passes the check of an AI's text for every item we sell", () => {
+  it("passes the check of an AI's text for every item we sell, whatever stands beside it", () => {
     const guard = new DraftContentGuard();
     const { items } = createSyntheticDataset();
     expect(items.length).toBeGreaterThan(200);
-    const refused = items.filter(({ no, description }) => {
-      const order = orderOf([{ ...monitor, itemNo: no, description }]);
-      return guard.check(messageOf(order).join("\n"), "AI") !== null;
+    const sold = items.map(({ no, description }) => ({ no, description }));
+    // Names of real goods that look like a bank word or a currency by themselves.
+    const ordinary = [
+      "Acer Swift Go 14 laptop",
+      "Power bank 10000 mAh",
+      "Accounting keyboard 104 keys",
+      "USB to RS-232 adapter",
+      "Euro 2 pin to UK plug",
+    ].map((description, n) => ({ no: `900000${String(n)}00`, description }));
+    const refused = [...ordinary, ...sold].filter((item, n, all) => {
+      const next = all[(n + 1) % all.length] ?? item;
+      const order = orderOf(
+        [item, next].map(({ no, description }) => ({
+          ...monitor,
+          itemNo: no,
+          description,
+        })),
+      );
+      const own = ownWordsOf({
+        ...order,
+        customerNo: "C-0001",
+        customerName: null,
+        lines: order.short.map((short) => ({ ...short, quantity: "1000" })),
+      });
+      const message = messageOf(order).join("\n");
+      return guard.check(message, "AI", own) !== null;
     });
     expect(refused.map((item) => item.description)).toEqual([]);
   });
@@ -174,5 +207,56 @@ describe("a request to revise the PO", () => {
     expect(messageOf(order, 3000).join("\n").length).toBeLessThanOrEqual(
       DRAFT_BODY_MAX_LENGTH,
     );
+  });
+});
+
+describe("whether the quantities of a message are still today's", () => {
+  const written = messageOf(orderOf([monitor, dock])).join("\n");
+  const today = [
+    "27 inch monitor (I-0001): you ordered 1,000, we can supply 745",
+    "USB-C dock (I-0002): you ordered 20, we have none",
+  ];
+
+  it("they are while every line of ours in it reads as it would now", () => {
+    expect(quantitiesNow(written, [dock, monitor])).toBeNull();
+    // One item more is short by now, and what the message says still holds.
+    expect(
+      quantitiesNow(written, [monitor, dock, { ...dock, itemNo: "I-0003" }]),
+    ).toBeNull();
+  });
+
+  it("they are when a person wrapped a line or wrote around it", () => {
+    const edited = written
+      .replace(" we can", "\n  we can")
+      .replace("Hello", "Hi");
+    expect(quantitiesNow(edited, [monitor, dock])).toBeNull();
+  });
+
+  it.each([
+    ["our stock moved", { available: "744.00" }],
+    ["our stock is a tenth of it", { available: "74.00" }],
+    ["the PO was revised", { ordered: "900.00" }],
+  ])("they are not once %s, and the lines of now are said", (_, change) => {
+    const lines = quantitiesNow(written, [{ ...monitor, ...change }, dock]);
+    expect(lines).toHaveLength(2);
+    expect(lines?.[0]).not.toBe(today[0]);
+    expect(lines?.[1]).toBe(today[1]);
+  });
+
+  it("they are not for an item that our stock covers by now", () => {
+    expect(quantitiesNow(written, [monitor])).toEqual([today[0]]);
+    expect(quantitiesNow(written, [])).toEqual([]);
+  });
+
+  it("they are not after a person changed one, which is theirs to do", () => {
+    const edited = written.replace("supply 745", "supply 700");
+    expect(quantitiesNow(edited, [monitor, dock])).toEqual(today);
+  });
+
+  it("nothing is said of a message without a line of ours", () => {
+    expect(quantitiesNow(messageOf(orderOf([])).join("\n"), [])).toBeNull();
+    expect(
+      quantitiesNow("Hello, we have 5 of them.", [monitor, dock]),
+    ).toBeNull();
   });
 });

@@ -153,6 +153,21 @@ describe("the Mock AI's script for draft-message", () => {
     );
   });
 
+  it("asks how to go on, in the subject too, when we have nothing of the order", () => {
+    const [short] = order.short;
+    if (!short) throw new Error("the order is not short");
+    const nothing: DraftSourceOrder = {
+      ...order,
+      lines: order.lines.slice(0, 1),
+      short: [{ ...short, available: "0" }],
+    };
+    const { subject, body } = answerOf(
+      draftMockScript(contextFor("CUSTOMER_REVISE_PO", nothing)),
+    );
+    expect(subject).toBe("About your order PO-IN-4100");
+    expect(body).toContain("Please tell us how you would like to go on");
+  });
+
   it("is the same for the same order, and holds no link and no amount for any kind", () => {
     const guard = new DraftContentGuard();
     for (const kind of draftKindSchema.options) {

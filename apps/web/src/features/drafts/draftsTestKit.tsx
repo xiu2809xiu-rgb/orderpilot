@@ -48,6 +48,7 @@ export function draft(over: Partial<Draft> = {}): Draft {
     subject: "Update on your order PO-7731",
     body: "Hello,\n\nYour order is being packed.\n\nKind regards",
     origin: "PERSON",
+    quantitiesNow: null,
     ai: null,
     status: "DRAFT",
     version: 3,

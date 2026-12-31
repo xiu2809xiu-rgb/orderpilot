@@ -708,7 +708,7 @@ describe("a blank draft whose PO reference is not a clean line", () => {
   let reference = "";
 
   /** An order as the reader hands it on, with the PO reference the test sets. */
-  const stubReader = {
+  const stubReader: Pick<DraftOrderReader, "read"> = {
     read: () =>
       Promise.resolve({
         orderNo: "SO-20261225-0001",
@@ -718,8 +718,8 @@ describe("a blank draft whose PO reference is not a clean line", () => {
         orderDate: "2026-12-20",
         told: { status: null, shipping: null },
         lines: [],
+        short: [],
       }),
-    canOpen: () => Promise.resolve(true),
   };
 
   beforeAll(async () => {

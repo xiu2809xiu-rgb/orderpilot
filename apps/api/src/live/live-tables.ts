@@ -12,16 +12,17 @@ import type { TableName } from "../database/prisma.service.js";
  */
 export const LISTS_OF_TABLE: Readonly<Record<TableName, readonly LiveList[]>> =
   {
-    // Orders. Master data shows what the open orders hold of an item.
-    SalesOrder: ["orders", "workflows", "master-data"],
-    SalesOrderLine: ["orders", "workflows", "master-data"],
+    // Orders. Master data shows what the open orders hold of an item, and a
+    // request for a revised PO says whether its quantities are still today's.
+    SalesOrder: ["orders", "workflows", "master-data", "drafts"],
+    SalesOrderLine: ["orders", "workflows", "master-data", "drafts"],
     SalesOrderAttachment: ["orders"],
     SalesOrderPoVersion: ["orders"],
     SalesOrderPoVersionLine: ["orders"],
 
     // Workflows. The status of an order comes from its workflow, and so does whether it still has to ship.
-    WorkflowDefinition: ["workflows", "orders", "master-data"],
-    WorkflowInstance: ["workflows", "orders", "master-data"],
+    WorkflowDefinition: ["workflows", "orders", "master-data", "drafts"],
+    WorkflowInstance: ["workflows", "orders", "master-data", "drafts"],
     WorkflowTask: ["workflows"],
     WorkflowRecord: ["workflows"],
     WorkflowNotification: ["workflows"],

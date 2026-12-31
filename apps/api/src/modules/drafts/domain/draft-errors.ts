@@ -1,10 +1,40 @@
-import { DomainError } from "../../../common/domain-error.js";
+import {
+  ConflictError,
+  DomainError,
+  ValidationFailedError,
+} from "../../../common/domain-error.js";
 import type { ContentRefusal } from "./draft-content-guard.js";
 
 /** The kind or the subject has no draft yet: an SPR subject, or a kind written for another subject. */
 export class DraftNotAvailableError extends DomainError {
   constructor(message: string) {
     super("DRAFT_NOT_AVAILABLE", message);
+  }
+}
+
+/**
+ * One open request for a revised PO is enough for an order. Its detail tells
+ * this 409 from the one for five open drafts.
+ */
+export class RequestOpenError extends ConflictError {
+  constructor() {
+    super(
+      "A request for a revised PO is already open for this order. Send it, or discard it first.",
+      [{ path: "kind", message: "request_open" }],
+    );
+  }
+}
+
+/** A note to the writer still stands in the text, in brackets. */
+export class NoteToWriterError extends ValidationFailedError {
+  constructor() {
+    super([
+      {
+        path: "body",
+        message:
+          "The text still has a note in brackets for the person who writes it.",
+      },
+    ]);
   }
 }
 

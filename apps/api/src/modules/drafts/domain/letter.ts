@@ -1,8 +1,13 @@
+/**
+ * Marks that nobody sees, such as a zero-width space. The prompt guard takes
+ * them out of what a model reads, so a line that kept one could not be copied.
+ */
+const UNSEEN = /\p{Cf}/gu;
 const WHITESPACE_OR_CONTROL = /[\s\p{Cc}]+/gu;
 
 /** A text of the customer's PO as one line: it can hold a line break or a control character. */
 export function oneLine(text: string): string {
-  return text.replace(WHITESPACE_OR_CONTROL, " ").trim();
+  return text.replace(UNSEEN, "").replace(WHITESPACE_OR_CONTROL, " ").trim();
 }
 
 const REFERENCE_MAX_LENGTH = 60;

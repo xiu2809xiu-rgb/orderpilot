@@ -149,6 +149,55 @@ describe("DraftContentGuard", () => {
     }
   });
 
+  describe("beside the numbers and names of the order itself", () => {
+    const own = [
+      "SO-20261225-0001",
+      "PO-9988776655",
+      "Acer Swift Go 14",
+      "USB to RS-232 adapter",
+    ];
+    const line = "PO-9988776655 (SO-20261225-0001): 2 x Acer Swift Go 14";
+
+    it("takes a name for a name, which without them would be a bank word or a currency", () => {
+      expect(guard.check(line, "PERSON", own)).toBeNull();
+      expect(guard.check(line, "PERSON")).toBe("bank-detail");
+      const adapter = "2 x USB to RS-232 adapter";
+      expect(guard.check(adapter, "AI", own)).toBeNull();
+      expect(guard.check(adapter, "AI")).toBe("amount");
+    });
+
+    it("still refuses what somebody wrote around them", () => {
+      for (const [text, reason] of [
+        [`${line}. Our bank number is 123456789012.`, "bank-detail"],
+        [`${line}. Pay GB82 WEST 1234 5698 7654 32.`, "bank-detail"],
+        [`${line} for USD 1,200.`, "amount"],
+      ] as const) {
+        expect(guard.check(text, "AI", own), text).toBe(reason);
+      }
+    });
+
+    it("still refuses a link that one of them holds", () => {
+      const cable = "Cable www.example.com";
+      expect(guard.check(`2 x ${cable}`, "AI", [cable])).toBe("link");
+    });
+
+    it("still refuses a name that carries a bank detail itself", () => {
+      for (const name of [
+        "Pay to bank account 123456789012",
+        "GB82WEST12345698765432",
+      ]) {
+        expect(guard.check(`2 x ${name}`, "PERSON", [name]), name).toBe(
+          "bank-detail",
+        );
+      }
+    });
+
+    it("does not let a short PO number break up an account number", () => {
+      const text = "Our bank account is 1234 5678 9012";
+      expect(guard.check(text, "PERSON", ["5678"])).toBe("bank-detail");
+    });
+  });
+
   it("does not take a word that ends in a currency code for money", () => {
     for (const text of [
       "Amateur 5 stars",

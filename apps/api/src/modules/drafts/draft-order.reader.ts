@@ -14,7 +14,7 @@ import {
   wordsOfSample,
   type CustomerWords,
 } from "./domain/customer-words.js";
-import type { DraftSourceOrder } from "./domain/draft-order.js";
+import type { DraftOrder, DraftSourceOrder } from "./domain/draft-order.js";
 import { shortItemsOf } from "./domain/revision-request.js";
 
 /**
@@ -38,16 +38,29 @@ export class DraftOrderReader {
     @Inject(SYNTHETIC_SOURCE) private readonly samples: DatasetSource,
   ) {}
 
-  /** Throws NotFoundError (404) for an order the person cannot open. */
+  /** For a new text. Throws NotFoundError (404) for an order the person cannot open. */
   async read(orderNo: string, role: Role): Promise<DraftSourceOrder> {
     const order = await this.orders.one(orderNo, role);
+    return { ...this.reduced(order), told: await this.toldOf(order) };
+  }
+
+  /** The order of a draft that is there already, or null if the person cannot open it. */
+  async open(orderNo: string, role: Role): Promise<DraftOrder | null> {
+    try {
+      return this.reduced(await this.orders.one(orderNo, role));
+    } catch (error) {
+      if (error instanceof NotFoundError) return null;
+      throw error;
+    }
+  }
+
+  private reduced(order: SalesOrderDetail): DraftOrder {
     return {
       orderNo: order.orderNo,
       customerNo: order.customerNo,
       customerName: order.customerName,
       customerPoReference: order.externalDocumentNo,
       orderDate: order.orderDate,
-      told: await this.toldOf(order),
       lines: order.lines.map((line) => ({
         itemNo: line.itemNo,
         description: line.description,
@@ -55,17 +68,6 @@ export class DraftOrderReader {
       })),
       short: shortItemsOf(order.lines),
     };
-  }
-
-  /** Whether the person can open the order: the same read, asked as a yes or no. */
-  async canOpen(orderNo: string, role: Role): Promise<boolean> {
-    try {
-      await this.orders.one(orderNo, role);
-      return true;
-    } catch (error) {
-      if (error instanceof NotFoundError) return false;
-      throw error;
-    }
   }
 
   private async toldOf(order: SalesOrderDetail): Promise<CustomerWords> {
