@@ -55,7 +55,7 @@ test.describe("Asking for a revised PO", () => {
       `(I-0001): you ordered 99,999, we can supply ${available}`,
     );
     await expect(card).toContainText(
-      "Please send us a revised PO with these quantities.",
+      "Please send us a revised PO with these quantities, under the same PO number and at the same prices.",
     );
     await expect(card.getByText(/you ordered/)).toHaveCount(1);
     await expectNoAxeFaults(page, "article");
@@ -74,7 +74,7 @@ test.describe("Asking for a revised PO", () => {
     await expect(card.getByText(/Sent by /)).toBeVisible();
     await expect(
       page.getByText(
-        "Your task is done too. The order stays on hold until the customer sends a revised PO.",
+        "Your task is done too. The order stays on hold until a revised PO comes or the order is cancelled.",
       ),
     ).toBeVisible();
     // The page itself says why the order waits, and asks for nothing more.

@@ -116,7 +116,7 @@ export const TASK_TOPICS = [
       "Press **Send**, read it once more, and press **Send** again. Your task is then done.",
       "If you asked in another way, press **Mark as asked** at the top of the order.",
     ],
-    note: "The order stays on hold until the revised PO is entered.",
+    note: "The message goes to a test inbox, and no real customer receives it. The order stays on hold until the revised PO is entered.",
   },
   {
     id: "pi-sent",
