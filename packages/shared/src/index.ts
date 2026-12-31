@@ -6,6 +6,7 @@ export * from "./auth-routes.js";
 export * from "./checks.js";
 export * from "./close-names.js";
 export * from "./confidence.js";
+export * from "./document-cabinet.js";
 export * from "./document-classification.js";
 export * from "./document-fields.js";
 export * from "./document-handoff.js";

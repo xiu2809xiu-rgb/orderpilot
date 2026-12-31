@@ -23,6 +23,7 @@ import {
 import {
   DOCUMENT_HEADERS,
   documentConfirmationResponseSchema,
+  documentChoicesResponseSchema,
   documentListQuerySchema,
   documentListSchema,
   documentDeletedResponseSchema,
@@ -62,6 +63,7 @@ import {
   documentLineDoc,
   documentLineParams,
 } from "./document-params.js";
+import { DocumentCabinetService } from "./document-cabinet.service.js";
 import { DocumentEraseService } from "./document-erase.service.js";
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import { DocumentFieldsReviewService } from "./document-fields-review.service.js";
@@ -122,6 +124,8 @@ export class DocumentsController {
     @Inject(AppConfig) private readonly config: AppConfig,
     @Inject(DocumentUploadService)
     private readonly uploads: DocumentUploadService,
+    @Inject(DocumentCabinetService)
+    private readonly cabinet: DocumentCabinetService,
     @Inject(DocumentReadService) private readonly reads: DocumentReadService,
     @Inject(DocumentFileService) private readonly files: DocumentFileService,
     @Inject(DocumentFieldsReadService)
@@ -230,7 +234,7 @@ export class DocumentsController {
   @RequirePermission("documents.read")
   @ApiOperation({
     summary:
-      "Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload",
+      "Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload",
   })
   @openApiQuery(documentListQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(documentListSchema) })
@@ -239,8 +243,19 @@ export class DocumentsController {
     query: DocumentListQuery,
     @Auth() auth: AuthContext,
   ) {
-    const page = await this.reads.list(actorOf(auth), query);
-    return { data: page.items, meta: page.meta };
+    return this.cabinet.list(actorOf(auth), query);
+  }
+
+  /** Before ":id", which would take the word for an id. */
+  @Get("filters")
+  @RequirePermission("documents.read")
+  @ApiOperation({
+    summary:
+      "What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them",
+  })
+  @ApiOkResponse({ schema: openApiSchema(documentChoicesResponseSchema) })
+  async filters(@Auth() auth: AuthContext) {
+    return { data: await this.cabinet.choices(actorOf(auth)) };
   }
 
   @Get(":id")

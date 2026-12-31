@@ -4,6 +4,7 @@ import type {
   DocumentDeleteReason,
   DocumentReason,
   DocumentFieldCertainty,
+  DocumentOrderLink,
   DocumentStatus,
   DocumentTypeEvidence,
   DocumentTypeReason,
@@ -12,7 +13,7 @@ import type {
 } from "@orderpilot/shared";
 import type { ScopeActor } from "./domain/document-scope.js";
 
-/** What a list row is made of: six columns, no content. */
+/** What a list row is made of: six columns of the document and what is filed about it, no content. */
 export interface DocumentListRecord {
   readonly id: string;
   readonly fileName: string;
@@ -20,6 +21,27 @@ export interface DocumentListRecord {
   readonly objectKey: string;
   readonly status: DocumentStatus;
   readonly createdAt: Date;
+  readonly uploadedById: string;
+  /** Null only for a document whose filing was never written, which `documents:refile` mends. */
+  readonly filing: FiledFacts | null;
+}
+
+/** What the cabinet shows of a filing (ADR 0109): never the search text or a key. */
+export interface FiledFacts {
+  readonly docType: ClassifiedDocumentType | null;
+  readonly typeDecided: boolean;
+  readonly companyName: string | null;
+  readonly customerNo: string | null;
+  readonly poNo: string | null;
+  readonly documentNo: string | null;
+  /** YYYY-MM-DD. */
+  readonly documentDate: string | null;
+  /** With two decimals. Unmasked: whoever answers with it masks it. */
+  readonly amount: string | null;
+  readonly currency: string | null;
+  readonly valuesConfirmed: boolean;
+  readonly orderNo: string | null;
+  readonly orderLink: DocumentOrderLink | null;
 }
 
 /**

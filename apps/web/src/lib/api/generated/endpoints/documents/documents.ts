@@ -33,6 +33,7 @@ import type {
   DocumentsDecideType200,
   DocumentsDecideTypeBody,
   DocumentsFields200,
+  DocumentsFilters200,
   DocumentsList200,
   DocumentsListParams,
   DocumentsPages200,
@@ -65,7 +66,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload
+ * @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload
  */
 export const documentsList = (
     params?: DocumentsListParams,
@@ -112,7 +113,7 @@ export type DocumentsListQueryResult = NonNullable<Awaited<ReturnType<typeof doc
 export type DocumentsListQueryError = ErrorType<unknown>
 
 
-/** @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload */
+/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
 export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
  params: undefined |  DocumentsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -123,7 +124,7 @@ export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload */
+/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
 export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
  params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -134,18 +135,110 @@ export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload */
+/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
 export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
  params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload */
+/** @summary Your own documents, newest first, a page at a time, each with what is filed about it: its type, company, numbers, date, amount, order and who stored it. The search looks in the file name, the company, the numbers, the type, the order and the part numbers, never in the amount or the text of a page. When nothing holds what was typed it answers what comes close, the closest first, and says so. An amount is masked for a role that sees no prices. Someone else's are never listed, and neither is a deleted upload */
 export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
  params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDocumentsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them
+ */
+export const documentsFilters = (
+
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<DocumentsFilters200>(
+      {url: `/api/v1/documents/filters`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getDocumentsFiltersQueryKey = () => {
+    return [
+    `/api/v1/documents/filters`
+    ] as const;
+    }
+
+
+export const getDocumentsFiltersQueryOptions = <TData = Awaited<ReturnType<typeof documentsFilters>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFilters>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDocumentsFiltersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof documentsFilters>>> = ({ signal }) => documentsFilters(signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof documentsFilters>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DocumentsFiltersQueryResult = NonNullable<Awaited<ReturnType<typeof documentsFilters>>>
+export type DocumentsFiltersQueryError = ErrorType<unknown>
+
+
+/** @summary What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them */
+export function useDocumentsFilters<TData = Awaited<ReturnType<typeof documentsFilters>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFilters>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentsFilters>>,
+          TError,
+          Awaited<ReturnType<typeof documentsFilters>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them */
+export function useDocumentsFilters<TData = Awaited<ReturnType<typeof documentsFilters>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFilters>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentsFilters>>,
+          TError,
+          Awaited<ReturnType<typeof documentsFilters>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them */
+export function useDocumentsFilters<TData = Awaited<ReturnType<typeof documentsFilters>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFilters>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What the filters of your own documents can offer: the companies and PO numbers filed for them, the 200 most recent of each at most, and the roles of the people who stored them */
+export function useDocumentsFilters<TData = Awaited<ReturnType<typeof documentsFilters>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFilters>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDocumentsFiltersQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

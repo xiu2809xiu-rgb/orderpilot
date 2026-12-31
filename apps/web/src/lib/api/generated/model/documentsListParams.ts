@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { DocumentsListState } from './documentsListState.ts';
+import type { DocumentsListStoredBy } from './documentsListStoredBy.ts';
+import type { DocumentsListType } from './documentsListType.ts';
 
 export type DocumentsListParams = {
   /**
@@ -18,5 +20,27 @@ export type DocumentsListParams = {
    * @maximum 200
    */
   pageSize?: number;
+  /**
+   * @minLength 2
+   * @maxLength 100
+   */
+  search?: string;
   state?: DocumentsListState;
+  type?: DocumentsListType;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  company?: string;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   * @pattern [\p{L}\p{N}]
+   */
+  poNo?: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
+  documentDateFrom?: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
+  documentDateTo?: string;
+  storedBy?: DocumentsListStoredBy;
 };
