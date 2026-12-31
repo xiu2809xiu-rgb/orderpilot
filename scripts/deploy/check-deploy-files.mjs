@@ -8,9 +8,11 @@
 // 3. No S3_ENDPOINT: the live demo uses a real bucket, not MinIO.
 // 4. No postgres service: the database is Neon (the one postgres image is the
 //    backup tool, under the "tools" profile).
-// 5. The migrate service runs `prisma migrate deploy` and then
-//    `dist/database/markers/record-migration-markers.js`, in that order, so a
-//    release records the audit events of what its migrations changed (#466).
+// 5. The migrate service runs `prisma migrate deploy`, then
+//    `dist/database/markers/record-migration-markers.js` and then
+//    `dist/database/permissions/give-new-permissions.js`. So a release records the
+//    audit events of what its migrations changed (#466), and the permissions that
+//    are new with it reach the roles, because it never runs the seed (#804).
 // 6. Redis runs as its own user. With every capability dropped, root cannot write
 //    to /data, so Redis restarts for ever and the api never starts.
 // 7. The daily AI limits and the prices reach the containers. A name that is not
@@ -39,6 +41,13 @@ const NOT_COPIED = [
   "bootstrap.sh",
   "orderpilot-backup.service",
   "orderpilot-backup.timer",
+];
+
+/** What a release does to the database, in this order. */
+const MIGRATE_STEPS = [
+  "prisma migrate deploy",
+  "dist/database/markers/record-migration-markers.js",
+  "dist/database/permissions/give-new-permissions.js",
 ];
 
 const AI_LIMITS = [
@@ -128,14 +137,9 @@ export function checkCompose(text) {
     );
   }
   const migrate = migrateCommand(lines);
-  const deploy = migrate.indexOf("prisma migrate deploy");
-  const markers = migrate.indexOf(
-    "dist/database/markers/record-migration-markers.js",
-  );
-  if (deploy < 0 || markers < deploy) {
-    problems.push(
-      "migrate must run prisma migrate deploy, then dist/database/markers/record-migration-markers.js",
-    );
+  const steps = MIGRATE_STEPS.map((step) => migrate.indexOf(step));
+  if (steps.some((at, i) => at < 0 || at < (steps[i - 1] ?? 0))) {
+    problems.push(`migrate must run ${MIGRATE_STEPS.join(", then ")}`);
   }
   return problems;
 }

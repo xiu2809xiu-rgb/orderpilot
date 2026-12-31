@@ -193,10 +193,12 @@ services:
       retries: 5
 
   # One shot, run by deploy.sh before the new api starts. It applies the
-  # migrations, then writes the audit events of the markers they left (#466),
-  # which is safe on every deploy: a stamped marker writes nothing. The seed is a
-  # runbook step, run once by hand, so a deploy never touches the demo's data. The
-  # reset of the demo runs in this image too, but only from reset-demo.sh.
+  # migrations, then writes the audit events of the markers they left (#466), then
+  # gives the roles the permissions that are new with this version (#804). Each is
+  # safe on every deploy: a stamped marker writes nothing, and what somebody
+  # revoked stays revoked. The seed is a runbook step, run once by hand, so a
+  # deploy never touches the demo's data. The reset of the demo runs in this image
+  # too, but only from reset-demo.sh.
   # DIRECT_URL is Neon's direct host, because migrate takes advisory locks that
   # Neon's pooler breaks.
   migrate:
@@ -207,7 +209,7 @@ services:
       [
         "sh",
         "-c",
-        "node_modules/.bin/prisma migrate deploy && node dist/database/markers/record-migration-markers.js",
+        "node_modules/.bin/prisma migrate deploy && node dist/database/markers/record-migration-markers.js && node dist/database/permissions/give-new-permissions.js",
       ]
     mem_limit: 384m
     environment:

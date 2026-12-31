@@ -133,21 +133,33 @@ test("a script that only one of the two copies is refused", () => {
   ]);
 });
 
-const STEP = "node dist/database/markers/record-migration-markers.js";
+const DEPLOY = "node_modules/.bin/prisma migrate deploy";
+const MARKERS = "node dist/database/markers/record-migration-markers.js";
+const PERMISSIONS = "node dist/database/permissions/give-new-permissions.js";
+const STEPS = [DEPLOY, MARKERS, PERMISSIONS].join(" && ");
 const MIGRATE =
-  "migrate must run prisma migrate deploy, then dist/database/markers/record-migration-markers.js";
+  "migrate must run prisma migrate deploy, then dist/database/markers/record-migration-markers.js, then dist/database/permissions/give-new-permissions.js";
 
-test("a migrate command without the markers step is refused", () => {
-  const broken = real.replace(` && ${STEP}`, "");
-  assert.notEqual(broken, real);
-  assert.deepEqual(checkCompose(broken), [MIGRATE]);
+test("a migrate command without one of its three steps is refused", () => {
+  for (const kept of [
+    [MARKERS, PERMISSIONS],
+    [DEPLOY, PERMISSIONS],
+    [DEPLOY, MARKERS],
+  ]) {
+    const broken = real.replace(STEPS, kept.join(" && "));
+    assert.notEqual(broken, real);
+    assert.deepEqual(checkCompose(broken), [MIGRATE], kept.join(" && "));
+  }
 });
 
-test("a migrate command with the two steps swapped is refused", () => {
-  const broken = real.replace(
-    `node_modules/.bin/prisma migrate deploy && ${STEP}`,
-    `${STEP} && node_modules/.bin/prisma migrate deploy`,
-  );
-  assert.notEqual(broken, real);
-  assert.deepEqual(checkCompose(broken), [MIGRATE]);
+test("a migrate command with its steps in another order is refused", () => {
+  for (const order of [
+    [MARKERS, DEPLOY, PERMISSIONS],
+    [DEPLOY, PERMISSIONS, MARKERS],
+    [PERMISSIONS, DEPLOY, MARKERS],
+  ]) {
+    const broken = real.replace(STEPS, order.join(" && "));
+    assert.notEqual(broken, real);
+    assert.deepEqual(checkCompose(broken), [MIGRATE], order.join(" && "));
+  }
 });
