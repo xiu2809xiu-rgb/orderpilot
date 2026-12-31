@@ -91,8 +91,8 @@ test.describe("The side panel's rows", () => {
       await page.setViewportSize(size);
       await signInAs(page, "SUPPORT");
       await page.goto("/");
-      // Home, My tasks, Orders, Documents, Exceptions, Customers, Vendors, Items.
-      await waitForRows(page, 8);
+      // Home, My tasks, Orders, SPRs, Documents, Exceptions, Customers, Vendors, Items.
+      await waitForRows(page, 9);
       const { rows, inner } = await measureRows(page);
       for (const row of rows) {
         expect(row.height, `${row.name} height`).toBeGreaterThanOrEqual(
@@ -119,7 +119,7 @@ test.describe("The side panel's rows", () => {
     await page.setViewportSize({ width: 1440, height: 1200 });
     await signInAs(page, "SUPPORT");
     await page.goto("/");
-    await waitForRows(page, 8);
+    await waitForRows(page, 9);
     const { rows } = await measureRows(page);
     for (const row of rows) {
       expect(row.height).toBeLessThanOrEqual(MAX_ROW + 0.5);
@@ -132,7 +132,7 @@ test.describe("The side panel's rows", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signInAs(page, "SUPPORT");
     await page.goto("/");
-    await waitForRows(page, 8);
+    await waitForRows(page, 9);
     const row = page
       .getByRole("navigation", { name: "Main navigation" })
       .getByRole("link", { name: "Orders" });
@@ -147,7 +147,7 @@ test.describe("The side panel's rows", () => {
     await page.setViewportSize({ width: 1000, height: 768 });
     await signInAs(page, "SUPPORT");
     await page.goto("/");
-    await waitForRows(page, 8);
+    await waitForRows(page, 9);
     const { rows } = await measureRows(page);
     for (const row of rows) {
       expect(row.height).toBeGreaterThanOrEqual(MIN_ROW - 0.5);
@@ -164,7 +164,7 @@ test.describe("The side panel's rows", () => {
       await signInAs(page, "SUPPORT");
       await page.goto("/");
       await page.getByRole("button", { name: "Open navigation menu" }).click();
-      await waitForRows(page, 8);
+      await waitForRows(page, 9);
       const { rows } = await measureRows(page);
       for (const row of rows) {
         expect(row.height).toBeGreaterThanOrEqual(MIN_ROW - 0.5);
@@ -266,7 +266,7 @@ test.describe("The side panel's words and icons (#701)", () => {
         expect(row.cut, `${row.name} is cut off`).toBe(false);
         expect(row.clear, `${row.name} runs under its count`).toBe(true);
       }
-      // The Auditor has ten rows in four groups, the most of any role.
+      // The Auditor has eleven rows in four groups, the most of any role.
       expect(overflow).toBeLessThanOrEqual(1);
     });
   }
@@ -277,7 +277,7 @@ test.describe("The side panel's words and icons (#701)", () => {
     await page.setViewportSize(LAPTOP);
     await signInAs(page, "SUPPORT");
     await page.goto("/");
-    await waitForRows(page, 8);
+    await waitForRows(page, 9);
     const mark = page.locator("aside img.brand-tile");
     await expect(mark).toBeVisible();
     // The drawing itself arrived: a broken address still gives a box.
@@ -318,7 +318,7 @@ test.describe("The side panel's words and icons (#701)", () => {
     await signInAs(page, "APPROVER");
     await page.goto("/");
     await page.getByRole("button", { name: "Open navigation menu" }).click();
-    await waitForRows(page, 9);
+    await waitForRows(page, 10);
     const { rows } = await measureWords(page);
     for (const row of rows) {
       expect(row.size, row.name).toBe("20px");
