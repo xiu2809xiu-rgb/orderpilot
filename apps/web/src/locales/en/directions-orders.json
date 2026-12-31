@@ -517,7 +517,7 @@
     },
     "anyCheck": {
       "differs": "A check found a difference",
-      "matches": "Passes every check"
+      "matches": "No check found a difference"
     },
     "pending": {
       "notMade": "Not yet made",

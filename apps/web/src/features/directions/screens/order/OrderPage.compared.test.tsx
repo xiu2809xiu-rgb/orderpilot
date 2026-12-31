@@ -200,6 +200,23 @@ describe("the chip of a document (#810)", () => {
       row("Customer PO").getByText("Differs from Business Central"),
     ).toBeVisible();
   });
+
+  it("claims no more than that nothing was found when a result does not name its sides", async () => {
+    const { row } = await documentsWith([
+      {
+        ...result(["CUSTOMER_PO", "PACKING_LIST"], "pass"),
+        pair: undefined,
+      },
+      result(["PACKING_LIST", "BILL_OF_LADING"], "pending"),
+    ]);
+    const packing = row("Packing list");
+    expect(packing.getByText("No check found a difference")).toBeVisible();
+    expect(
+      packing.getByText(
+        "Checks: 1 passed, 0 found a difference, 1 waits for another document.",
+      ),
+    ).toBeVisible();
+  });
 });
 
 describe("the count beside Checks (#810)", () => {
