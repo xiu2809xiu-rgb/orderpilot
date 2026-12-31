@@ -1,0 +1,14 @@
+// Puts each listed fault into its file, one at a time, and asks the type check of its app whether it is refused.
+import { spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+for (const m of JSON.parse(readFileSync("list.json", "utf8"))) {
+  const whole = readFileSync(m.file, "utf8");
+  writeFileSync(m.file, whole.slice(0, m.from) + m.put + whole.slice(m.to));
+  const run = spawnSync("npx", ["tsc", "--noEmit", "-p", "tsconfig.json"], { cwd: m.cwd, encoding: "utf8" });
+  writeFileSync(m.file, whole);
+  const errors = (run.stdout + run.stderr).split("\n").filter((line) => line.includes("error TS"));
+  console.log(`T|${m.id}|${run.status === 0 ? "ACCEPTED" : "refused"}|${m.file.split("/").pop()}:${m.line}|${errors.length}|${(errors[0] ?? "").slice(0, 200)}`);
+}
+const clean = spawnSync("npx", ["tsc", "--noEmit", "-p", "tsconfig.json"], { cwd: "apps/api", encoding: "utf8" });
+const web = spawnSync("npx", ["tsc", "--noEmit", "-p", "tsconfig.json"], { cwd: "apps/web", encoding: "utf8" });
+console.log(`T|clean|api ${clean.status}|web ${web.status}`);

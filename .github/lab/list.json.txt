@@ -1,0 +1,169 @@
+[
+ {
+  "id": 21,
+  "file": "apps/api/src/modules/drafts/domain/draft-errors.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 985,
+  "to": 1083,
+  "put": "",
+  "line": 33,
+  "what": "property gone",
+  "was": ", message: \"The text still has a note in brackets for the person who writes it.\""
+ },
+ {
+  "id": 55,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 6218,
+  "to": 6234,
+  "put": "",
+  "line": 146,
+  "what": "property gone",
+  "was": "code: \"custom\", "
+ },
+ {
+  "id": 157,
+  "file": "apps/api/src/modules/drafts/draft-order.reader.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 2022,
+  "to": 2028,
+  "put": "",
+  "line": 44,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 161,
+  "file": "apps/api/src/modules/drafts/draft-ai.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 2608,
+  "to": 2660,
+  "put": "",
+  "line": 66,
+  "what": "property gone",
+  "was": ", schema: this.prompt.answerSchemaFor(facts)"
+ },
+ {
+  "id": 185,
+  "file": "apps/api/src/modules/drafts/drafts.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts-own-words.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 4922,
+  "to": 4929,
+  "put": "",
+  "line": 116,
+  "what": "property gone",
+  "was": ", total"
+ },
+ {
+  "id": 221,
+  "file": "apps/api/src/modules/drafts/draft-access.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 2040,
+  "to": 2045,
+  "put": "",
+  "line": 46,
+  "what": "property gone",
+  "was": "row, "
+ },
+ {
+  "id": 222,
+  "file": "apps/api/src/modules/drafts/draft-access.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/drafts.test.ts"
+  ],
+  "from": 2043,
+  "to": 2056,
+  "put": "",
+  "line": 46,
+  "what": "property gone",
+  "was": ", order: null"
+ },
+ {
+  "id": 242,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/workflows.test.ts"
+  ],
+  "from": 1144,
+  "to": 1218,
+  "put": "",
+  "line": 24,
+  "what": "property gone",
+  "was": "WorkflowDefinition: [\"workflows\", \"orders\", \"master-data\", \"drafts\"], "
+ },
+ {
+  "id": 243,
+  "file": "apps/api/src/live/live-tables.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/live/live-tables.test.ts",
+   "test/http/drafts-revise-po.test.ts",
+   "test/http/workflows.test.ts"
+  ],
+  "from": 1218,
+  "to": 1290,
+  "put": "",
+  "line": 25,
+  "what": "property gone",
+  "was": "WorkflowInstance: [\"workflows\", \"orders\", \"master-data\", \"drafts\"], "
+ },
+ {
+  "id": 419,
+  "file": "apps/web/src/features/directions/screens/order/AskRevisedPo.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.action.test.tsx"
+  ],
+  "from": 669,
+  "to": 680,
+  "put": "",
+  "line": 19,
+  "what": "attribute gone",
+  "was": "hint={hint}"
+ },
+ {
+  "id": 444,
+  "file": "apps/web/src/features/directions/screens/home/TaskButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeNextAct.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/home/TaskTip.test.tsx"
+  ],
+  "from": 1737,
+  "to": 1781,
+  "put": "(task.kind === \"REQUEST_PO_REVISION\")",
+  "line": 42,
+  "what": "right half gone",
+  "was": "task.kind === \"REQUEST_PO_REVISION\" && order"
+ }
+]
