@@ -41,6 +41,7 @@ const COMPARE: Readonly<Record<SprSortColumn, Compare>> = {
     text(a.item.no, b.item.no),
   state: byState,
   quantity: (a, b) => compareDecimal(a.quantity, b.quantity),
+  // An amount that the role may not see is the same nothing in every row, so its order tells nothing.
   amount: (a, b) =>
     compareDecimal(a.amount.value ?? "0", b.amount.value ?? "0"),
   needBy: (a, b) => text(a.needBy, b.needBy),
@@ -50,16 +51,12 @@ const COMPARE: Readonly<Record<SprSortColumn, Compare>> = {
   requestedAt: (a, b) => time(a.requestedAt, b.requestedAt),
 };
 
-/**
- * Sorts the rows. A sort by an amount that the role may not see is no sort at
- * all: the order of hidden values would give them away.
- */
+/** Sorts the rows. The ones with the same value in the column stay in the list's own order. */
 export function sortSprs(
   rows: readonly SprRow[],
   { sort, direction }: Pick<SprQuery, "sort" | "direction">,
 ): SprRow[] {
-  const hidden = sort === "amount" && rows.some((row) => row.amount.masked);
-  if (!sort || hidden) return rows.toSorted(byWaiting);
+  if (!sort) return rows.toSorted(byWaiting);
   const sign = direction === "desc" ? -1 : 1;
   return rows.toSorted((a, b) => sign * COMPARE[sort](a, b) || byWaiting(a, b));
 }
