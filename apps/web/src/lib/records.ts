@@ -11,6 +11,8 @@ export type RecordKind =
  */
 export interface RecordHandle {
   record?: { kind: RecordKind; param: string };
+  /** Where the page is now, on the route of an address that it had before (`movedRoute`). */
+  movedTo?: (params: Params) => string;
 }
 
 /** A record page, as the tab strip and the breadcrumbs see it. */

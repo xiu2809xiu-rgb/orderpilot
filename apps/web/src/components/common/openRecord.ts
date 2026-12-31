@@ -1,5 +1,5 @@
 import i18n from "i18next";
-import { resolveRecord } from "@/lib/resolveRecord";
+import { currentAddress, resolveRecord } from "@/lib/resolveRecord";
 import {
   hasNews,
   useRecordTabs,
@@ -46,14 +46,16 @@ export async function announce(
 /**
  * Adds the record's tab for a click. Answers "go" when the caller should
  * navigate to it and "stay" when it should not: a background open, or no room
- * because every tab has unsaved changes.
+ * because every tab has unsaved changes. A link to an address that the page had
+ * before opens the tab that the page has now.
  */
 export function openRecord(
   to: string,
   gesture: OpenGesture,
   fromPath: string,
 ): "go" | "stay" {
-  const record = resolveRecord(to);
+  const address = currentAddress(to);
+  const record = resolveRecord(address);
   if (!record) return "go";
   const background = gesture === "background";
   const tabs = useRecordTabs.getState();
@@ -61,7 +63,7 @@ export function openRecord(
   tabs.load(useSessionStore.getState().session?.user.id ?? null);
   const result = tabs.open(
     record,
-    to,
+    address,
     background ? resolveRecord(fromPath)?.key : undefined,
   );
   if (hasNews(result, background)) void announce(result, background);
