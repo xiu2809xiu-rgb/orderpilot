@@ -45,7 +45,7 @@ function actorOf(move: RecordedMove | undefined): TimelineActor {
  * waits on the product manager to raise its SPR, not on the approvers. Payments
  * the machine counted are added to the sample's own, and the timeline says
  * what changed since the sample was drawn. Each step finished since carries the
- * moment and the person of the move that finished it (#803).
+ * moment of the move that finished it, and its line the person too (#803).
  */
 export function runningFlowOf(
   sample: UnmaskedOrderFlow,
@@ -116,10 +116,10 @@ export function runningFlowOf(
 
 /**
  * A step that the order has gone past, dated by the move that finished it.
- * Without one it stays as the sample or the order's start has it. A step that
- * is neither was gone past without being done: the approval that only some
- * orders need, and the payment on credit terms, where the goods go first and
- * the step waits for the money, as on a sample.
+ * Without one it stays as the sample or the order's start has it. Two kinds may
+ * have been gone past without being done: the approval that only some orders
+ * need, and the payment on credit terms, where the goods go first and the step
+ * waits for the money, as on a sample.
  */
 function passed(
   step: OrderStep,

@@ -40,21 +40,27 @@ export function latestAct(
 /**
  * The timeline of an order entered here, or none when it cannot say what came
  * last. A step that was finished and a payment have a line of the person's.
- * Taking something back, a hold and a cancel have none, so when the order came
- * to where it is after every such line, the newest of them is not the latest
- * act. A sample's story dates its tasks by the day, so this is not for one.
+ * Taking something back, a hold, a cancel and a PI issued again have none, so
+ * when one of those came after every such line, the newest line is not the
+ * latest act. A sample's story dates its tasks by the day, so this is not for one.
  */
 export function toldToTheEnd({
   timeline,
   cancelled,
-}: Pick<OrderFlow, "timeline" | "cancelled">):
+  pi,
+}: Pick<OrderFlow, "timeline" | "cancelled" | "pi">):
   readonly OrderTimelineEvent[] | undefined {
   const cameHere =
     cancelled?.at ?? timeline.find(({ kind }) => kind === "task.created")?.at;
-  if (cameHere === undefined) return timeline;
-  const isTold = timeline.some(
-    ({ at, actor }) =>
-      actor.kind === "user" && Date.parse(at) >= Date.parse(cameHere),
+  const moments = [
+    ...(cameHere === undefined ? [] : [cameHere]),
+    ...(pi?.reversals ?? []).map(({ at }) => at),
+  ];
+  const isTold = moments.every((moment) =>
+    timeline.some(
+      ({ at, actor }) =>
+        actor.kind === "user" && Date.parse(at) >= Date.parse(moment),
+    ),
   );
   return isTold ? timeline : undefined;
 }

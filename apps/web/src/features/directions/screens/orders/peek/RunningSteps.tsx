@@ -22,8 +22,9 @@ import { StepLineSkeleton } from "./StepLineSkeleton";
 /**
  * The steps of an order entered here that a team has. The tracker follows only
  * the sample orders, so the workflow's own record says where this one is, and
- * who finished each step and when. An order that was cancelled has no line,
- * because it is at no step: it says when and why.
+ * who finished a step and when. The release and the message to the customer are
+ * no steps of the record, so those two only say that they are done. An order
+ * that was cancelled has no line, because it is at no step: it says when and why.
  */
 export function RunningSteps({ row }: { row: OrderRow }) {
   const { t } = useTranslation("directions-orders");
