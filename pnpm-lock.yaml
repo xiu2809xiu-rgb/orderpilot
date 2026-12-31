@@ -270,6 +270,9 @@ importers:
       '@orderpilot/synthetic-data':
         specifier: workspace:*
         version: link:../../packages/synthetic-data
+      '@orderpilot/synthetic-documents':
+        specifier: workspace:*
+        version: link:../../packages/synthetic-documents
       '@prisma/adapter-pg':
         specifier: 7.9.1
         version: 7.9.1

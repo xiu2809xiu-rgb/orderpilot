@@ -4,9 +4,10 @@
 //   client  the Prisma client in src/generated/prisma, rebuilt when a .prisma
 //           file is newer than it. Without this, a pull that changes the
 //           schema breaks the build with TS2339 until `prisma generate` runs.
-//   deps    @orderpilot/shared and @orderpilot/synthetic-data, which the API
-//           imports from their build output, rebuilt when a source file is
-//           newer than it. Without this, a fresh checkout breaks with TS2307.
+//   deps    @orderpilot/shared, @orderpilot/synthetic-data and
+//           @orderpilot/synthetic-documents, which the API imports from their
+//           build output, rebuilt when a source file is newer than it. Without
+//           this, a fresh checkout breaks with TS2307.
 //   reader  the PDF reader's plain .mjs files, copied from src to dist, because
 //           tsc only emits what it compiles and the reader runs as a child
 //           process from its own file (ADR 0076).
@@ -30,7 +31,8 @@ const require = createRequire(import.meta.url);
 const tsc = require.resolve("typescript/bin/tsc");
 const API_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PACKAGES_ROOT = join(API_ROOT, "../../packages");
-const WORKSPACE_PACKAGES = ["shared", "synthetic-data"];
+/** In this order, because each one is built on those before it. */
+const WORKSPACE_PACKAGES = ["shared", "synthetic-data", "synthetic-documents"];
 
 /** The newest modification time under `path` (a file or a folder), or 0. */
 export function newestMtime(path, include = () => true) {
@@ -84,12 +86,16 @@ export function ensurePrismaClient() {
 }
 
 export function ensureWorkspaceBuilt() {
-  for (const name of WORKSPACE_PACKAGES) {
+  for (const [index, name] of WORKSPACE_PACKAGES.entries()) {
     const root = join(PACKAGES_ROOT, name);
     const stamp = join(root, "dist/index.js");
-    const inputs = [join(root, "src"), join(root, "tsconfig.build.json")];
-    // The synthetic data is built on the shared schemas.
-    if (name !== "shared") inputs.push(join(PACKAGES_ROOT, "shared/dist"));
+    const inputs = [
+      join(root, "src"),
+      join(root, "tsconfig.build.json"),
+      ...WORKSPACE_PACKAGES.slice(0, index).map((before) =>
+        join(PACKAGES_ROOT, before, "dist"),
+      ),
+    ];
     if (!isStale(inputs, stamp)) continue;
     run(
       `Building @orderpilot/${name}...`,

@@ -16,6 +16,9 @@
       "@orderpilot/shared": ["../../packages/shared/src/index.ts"],
       "@orderpilot/synthetic-data": [
         "../../packages/synthetic-data/src/index.ts"
+      ],
+      "@orderpilot/synthetic-documents": [
+        "../../packages/synthetic-documents/src/index.ts"
       ]
     }
   },
