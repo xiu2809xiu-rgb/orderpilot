@@ -1,6 +1,7 @@
 import type { SparkSource } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { linkIds, linkTableOf } from "./sparkInlineLinks";
+import { foundPaper } from "./sparkTestKit";
 
 const order = (id: string): SparkSource => ({
   kind: "order",
@@ -90,6 +91,12 @@ describe("which record numbers in a text become links", () => {
     ]);
     expect(odd.size).toBe(0);
     expect(linked("EX-1 KPI-1 I 0025 I/0025", odd)).toEqual([]);
+  });
+
+  // The model's words may name any number. The way to a paper is its row.
+  it("does not link the number of a paper that a search found", () => {
+    const found = linkTableOf([foundPaper("PK-5512")]);
+    expect(linked("PK-5512 is here", found)).toEqual([]);
   });
 
   it("returns the text whole when there is nothing to link", () => {

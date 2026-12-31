@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
+import { foundPaper, message } from "./sparkTestKit";
 import {
+  announcementOf,
   failureWords,
   openSourceWords,
   problemWords,
@@ -68,10 +70,11 @@ describe("the words of a tool step", () => {
     ["get_order", "ran", "Read the order"],
     ["check_stock", "refused", "Was not allowed to look up the stock"],
     ["get_order", "failed", "Could not read the order"],
-    ["find_documents", "ran", "Listed your uploads"],
+    ["find_documents", "ran", "Searched your uploads"],
     ["get_document", "ran", "Read your upload"],
     ["get_document", "refused", "Was not allowed to read your upload"],
-    ["find_documents", "failed", "Could not list your uploads"],
+    ["find_documents", "failed", "Could not search your uploads"],
+    ["find_documents", "refused", "Was not allowed to search your uploads"],
     ["offer_to_open", "ran", "Checked what you may open"],
     ["offer_to_open", "failed", "Could not check that place"],
     ["search_help", "ran", "Looked in the help guide"],
@@ -116,5 +119,36 @@ describe("what a failed call says", () => {
     expect(limited(1)).toContain("in 1 second.");
     expect(limited(30)).toContain("in 30 seconds.");
     expect(limited(null)).toContain("Try again later");
+  });
+});
+
+describe("what is said aloud of the papers under an answer", () => {
+  const near = (id: string) => foundPaper(id, { close: true });
+  const saidOf = (...sources: readonly ReturnType<typeof foundPaper>[]) =>
+    announcementOf(t, {
+      id: 1,
+      question: "Which papers are there?",
+      phase: "answered",
+      answer: message({ text: "Here they are.", sources: [...sources] }),
+      problem: null,
+      fresh: true,
+      startedAt: 0,
+      seconds: 1,
+    });
+
+  it("is how many are listed, and which of them only come close", () => {
+    expect(saidOf()).toBe("Spark answered: Here they are.");
+    expect(saidOf(foundPaper("a"))).toBe(
+      "Spark answered: Here they are. 1 document is listed under the answer.",
+    );
+    expect(saidOf(foundPaper("a"), foundPaper("b"))).toBe(
+      "Spark answered: Here they are. 2 documents are listed under the answer.",
+    );
+    expect(saidOf(near("a"))).toBe(
+      "Spark answered: Here they are. 1 document that only comes close is listed under the answer.",
+    );
+    expect(saidOf(near("a"), foundPaper("b"), near("c"))).toBe(
+      "Spark answered: Here they are. 1 document is listed under the answer. 2 documents that only come close are listed under the answer.",
+    );
   });
 });

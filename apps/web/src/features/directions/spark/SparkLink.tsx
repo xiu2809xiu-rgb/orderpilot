@@ -18,6 +18,7 @@ interface SparkLinkProps {
   to: string;
   className?: string;
   children: ReactNode;
+  title?: string;
   "aria-describedby"?: string;
 }
 

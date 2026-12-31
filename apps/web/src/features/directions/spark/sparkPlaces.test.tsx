@@ -3,6 +3,8 @@ import { isValidElement } from "react";
 import { matchRoutes } from "react-router";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
+  DOCUMENT_STATES,
+  documentSearchSchema,
   ROLES,
   SPARK_ORDER_TABS,
   SPARK_PAGE_NAMES,
@@ -11,6 +13,7 @@ import {
   SPARK_RECORDS,
   SPARK_SETTINGS_SECTIONS,
   sparkPlaceNeeds,
+  type DocumentSearch,
   type Permission,
   type SparkPageName,
   type SparkRecordName,
@@ -19,13 +22,18 @@ import { RequirePermission } from "@/app/guards";
 import { SECTIONS } from "@/app/pages/settings/sections";
 import { buildRoutes } from "@/app/router";
 import { useUploadEntry } from "@/app/shell/demoParts";
+import { queryFromUrl } from "@/components/common";
 import type { MenuEntry } from "@/features/define";
 import { tabsFor } from "@/features/directions/screens/order/orderTabList";
+import {
+  DOCUMENT_ADDRESS,
+  DOCUMENT_FILTERS,
+} from "@/features/documents/documentFilters";
 import { allFeatures, reachableFeatures } from "@/features/registry";
 import i18n from "@/i18n";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
-import { PAGE_ADDRESSES, placeAddress } from "./sparkPlaces";
+import { PAGE_ADDRESSES, placeAddress, placeWords } from "./sparkPlaces";
 
 // The shared list of places (packages/shared) held to the app's own routes and
 // menu: a page whose address or permission moves in the web fails here.
@@ -186,4 +194,75 @@ describe("the pages Spark may offer", () => {
       }
     },
   );
+});
+
+describe("a search of the documents", () => {
+  const placeOf = (filters: DocumentSearch, matched = 12) =>
+    ({ place: "documents", find: { filters, matched } }) as const;
+
+  /** What the Documents page itself takes from an address, whole. */
+  function readByThePage(address: string): DocumentSearch {
+    const { pathname, searchParams } = new URL(address, "https://app.test");
+    expect(pathname).toBe(PAGE_ADDRESSES.documents);
+    const { search, filters, page, sort } = queryFromUrl(
+      searchParams,
+      DOCUMENT_FILTERS,
+      DOCUMENT_ADDRESS,
+    );
+    // Nothing else is set: the first page, in the order of the page itself.
+    expect([page, sort]).toEqual([1, null]);
+    return { ...(search === "" ? {} : { search }), ...filters };
+  }
+
+  const ALL = {
+    search: "Quillon",
+    type: "PACKING_LIST",
+    state: "needs_review",
+    documentDateFrom: "2026-12-01",
+    documentDateTo: "2026-12-31",
+  } as const satisfies Required<DocumentSearch>;
+
+  it.each<[string, DocumentSearch]>([
+    ["the words", { search: ALL.search }],
+    ["the type", { type: ALL.type }],
+    ["the state", { state: ALL.state }],
+    ["the first day", { documentDateFrom: ALL.documentDateFrom }],
+    ["the last day", { documentDateTo: ALL.documentDateTo }],
+    ["all of them together", ALL],
+    ["nothing", {}],
+    // Marks that mean something in an address.
+    ["a name with marks", { search: "A&B #12 + 50% / Ü?" }],
+    ["a text as long as the API takes", { search: "x".repeat(100) }],
+  ])("opens as the same search on the page, by %s", (_case, filters) => {
+    expect(readByThePage(placeAddress(placeOf(filters)))).toEqual(filters);
+  });
+
+  it("has every state that the page knows", () => {
+    for (const state of DOCUMENT_STATES) {
+      expect(readByThePage(placeAddress(placeOf({ state })))).toEqual({
+        state,
+      });
+    }
+  });
+
+  // A filter that the contract gets later has to reach the address too.
+  it("knows every filter of the contract", () => {
+    expect(Object.keys(ALL).sort()).toEqual(
+      Object.keys(documentSearchSchema.shape).sort(),
+    );
+  });
+
+  it("is the page alone when nothing narrows it", () => {
+    expect(placeAddress(placeOf({}))).toBe("/documents");
+  });
+
+  it("is called by how many there are, as the server counted them", () => {
+    const words = (matched: number) =>
+      placeWords(
+        (...args) => i18n.t(`directions-spark:${args[0]}`, args[1] ?? {}),
+        placeOf(ALL, matched),
+      );
+    expect(words(12)).toBe("all 12 in Documents");
+    expect(words(2)).toBe("all 2 in Documents");
+  });
 });

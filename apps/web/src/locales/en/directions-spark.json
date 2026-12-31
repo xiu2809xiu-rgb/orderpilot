@@ -122,9 +122,9 @@
         "failed": "Could not read the order"
       },
       "findDocuments": {
-        "ran": "Listed your uploads",
-        "refused": "Was not allowed to list your uploads",
-        "failed": "Could not list your uploads"
+        "ran": "Searched your uploads",
+        "refused": "Was not allowed to search your uploads",
+        "failed": "Could not search your uploads"
       },
       "getDocument": {
         "ran": "Read your upload",
@@ -224,6 +224,15 @@
     "openHelp": "Open this page of the help guide",
     "openDocument": "Open its review page"
   },
+  "found": {
+    "label": "Documents found",
+    "close_one": "This one only comes close.",
+    "close_other": "These only come close.",
+    "announce_one": "{{count}} document is listed under the answer.",
+    "announce_other": "{{count}} documents are listed under the answer.",
+    "announceClose_one": "{{count}} document that only comes close is listed under the answer.",
+    "announceClose_other": "{{count}} documents that only come close are listed under the answer."
+  },
   "opens": {
     "label": "Places Spark offered",
     "button": "Open {{what}}",
@@ -232,6 +241,7 @@
     "announce_other": "Buttons under the answer: {{list}}.",
     "what": {
       "page": "the {{name}} page",
+      "search": "all {{count}} in {{name}}",
       "section": "{{name}} in Settings",
       "order": "order {{id}}",
       "orderTab": "order {{id}}, {{tab}}",

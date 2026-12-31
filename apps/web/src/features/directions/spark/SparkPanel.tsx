@@ -41,8 +41,8 @@ interface SparkPanelProps {
  * nothing is sent until the person presses Enter or Send.
  */
 export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
-  // Both word files before the first drawing: one asked for later would hide the open panel until it came.
-  const { t } = useTranslation(["directions-spark", "components"]);
+  // Every word file before the first drawing: one asked for later would hide the open panel until it came.
+  const { t } = useTranslation(["directions-spark", "components", "documents"]);
   const { turns, busy, announced, send, retry, stop, reset, show } =
     useSparkChat();
   const [maximised, setMaximised] = useState(false);

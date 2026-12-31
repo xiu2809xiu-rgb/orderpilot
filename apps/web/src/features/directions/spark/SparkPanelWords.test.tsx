@@ -23,8 +23,8 @@ afterEach(() => {
 });
 
 /**
- * A set of words of its own, because the app's has every file by now. The file
- * of the shared parts comes only when it is let through.
+ * A set of words of its own, because the app's has every file by now. The one
+ * that is held comes only when it is let through.
  */
 async function wordsWithout(held: string, until: Promise<void>) {
   const words = i18next.createInstance();
@@ -47,38 +47,42 @@ async function wordsWithout(held: string, until: Promise<void>) {
 }
 
 // The list of earlier conversations says "2 days ago" with the words of the
-// shared parts. When it was the first to ask for them, React took the whole
-// open panel away until the file had come.
-it("never leaves the screen again to wait for words, once it is there", async () => {
-  reduceMotion();
-  signIn("SUPPORT");
-  serveSpark({ list: [conversation({ title: "HP monitors" })] });
-  let letThemCome: () => void = () => undefined;
-  const until = new Promise<void>((done) => {
-    letThemCome = done;
-  });
-  const words = await wordsWithout("components", until);
-  const away = vi.fn();
-  const Away = () => {
-    useEffect(() => {
-      away();
-    }, []);
-    return null;
-  };
-  render(
-    <I18nextProvider i18n={words}>
-      <Suspense fallback={<Away />}>
-        <MemoryRouter>
-          <SparkPanel open onOpenChange={vi.fn()} />
-        </MemoryRouter>
-      </Suspense>
-    </I18nextProvider>,
-  );
-  // Time for the list to arrive, if the panel has asked for it already.
-  await new Promise((done) => setTimeout(done, 150));
-  expect(screen.queryByRole("dialog")).toBeNull();
-  letThemCome();
-  const dialog = await openPanel();
-  await within(dialog).findByRole("button", rowOf("HP monitors"));
-  expect(away).toHaveBeenCalledTimes(1);
-});
+// shared parts, and a paper that Spark found reads as on the Documents page.
+// When a list was the first to ask for such words, React took the whole open
+// panel away until the file had come.
+it.each(["components", "documents"])(
+  "never leaves the screen again to wait for the words of %s, once it is there",
+  async (held) => {
+    reduceMotion();
+    signIn("SUPPORT");
+    serveSpark({ list: [conversation({ title: "HP monitors" })] });
+    let letThemCome: () => void = () => undefined;
+    const until = new Promise<void>((done) => {
+      letThemCome = done;
+    });
+    const words = await wordsWithout(held, until);
+    const away = vi.fn();
+    const Away = () => {
+      useEffect(() => {
+        away();
+      }, []);
+      return null;
+    };
+    render(
+      <I18nextProvider i18n={words}>
+        <Suspense fallback={<Away />}>
+          <MemoryRouter>
+            <SparkPanel open onOpenChange={vi.fn()} />
+          </MemoryRouter>
+        </Suspense>
+      </I18nextProvider>,
+    );
+    // Time for the list to arrive, if the panel has asked for it already.
+    await new Promise((done) => setTimeout(done, 150));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    letThemCome();
+    const dialog = await openPanel();
+    await within(dialog).findByRole("button", rowOf("HP monitors"));
+    expect(away).toHaveBeenCalledTimes(1);
+  },
+);

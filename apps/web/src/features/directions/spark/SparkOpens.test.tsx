@@ -18,6 +18,7 @@ import { sessionFor } from "@/test/fixtures";
 import SparkPanel from "./SparkPanel";
 import { placeAddress } from "./sparkPlaces";
 import {
+  foundPaper,
   loadSparkWords,
   openPanel,
   reduceMotion,
@@ -139,6 +140,17 @@ describe("a button under an answer", () => {
       "Open your upload po.pdf, page 2",
       `/upload?document=${UPLOAD_ID}&page=2`,
     ],
+    [
+      {
+        place: "documents",
+        find: {
+          filters: { search: "Quillon", type: "PACKING_LIST" },
+          matched: 12,
+        },
+      },
+      "Open all 12 in Documents",
+      "/documents?search=Quillon&type=PACKING_LIST",
+    ],
   ])("names %o and leads to it", async (place, name, to) => {
     const { dialog } = await answered({ opens: [place] });
     const link = within(dialog).getByRole("link", { name });
@@ -180,6 +192,20 @@ describe("a button under an answer", () => {
       .join(" ");
     expect(said).toContain(
       "Spark answered: Here it is. Buttons under the answer: Open the Orders page; Open customer C-0001.",
+    );
+  });
+
+  it("is said aloud after the papers it leads to", async () => {
+    const { dialog } = await answered({
+      sources: [foundPaper("a"), foundPaper("b")],
+      opens: [{ place: "documents", find: { filters: {}, matched: 9 } }],
+    });
+    const said = within(dialog)
+      .getAllByRole("status")
+      .map((region) => region.textContent)
+      .join(" ");
+    expect(said).toContain(
+      "Spark answered: Here it is. 2 documents are listed under the answer. Button under the answer: Open all 9 in Documents.",
     );
   });
 

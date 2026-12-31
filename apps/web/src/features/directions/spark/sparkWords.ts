@@ -6,6 +6,7 @@ import {
   type SparkStep,
 } from "@orderpilot/shared";
 import { helpAddress } from "@/app/pages/settings/settingsAddress";
+import { foundPapersOf } from "./foundPapers";
 import { parseSparkText, plainTextOf } from "./sparkMarkdown";
 import { documentAddress, itemAddress, orderAddress } from "./sparkPlaces";
 import type { OpenOffer } from "./useOpenOffers";
@@ -115,6 +116,17 @@ export function problemWords(t: Translate, problem: Problem): string {
   return t(`problem.${problem.kind}`);
 }
 
+/** What is said about the papers under an answer: how many are listed, and which of them only come close. */
+function paperWords(t: Translate, sources: readonly SparkSource[]): string[] {
+  const { papers } = foundPapersOf(sources);
+  const near = papers.filter(({ found }) => found.close).length;
+  const exact = papers.length - near;
+  return [
+    ...(exact > 0 ? [t("found.announce", { count: exact })] : []),
+    ...(near > 0 ? [t("found.announceClose", { count: near })] : []),
+  ];
+}
+
 /** What is said about the places under an answer: that a button is there, and what it opens. */
 function offerWords(t: Translate, offers: readonly OpenOffer[]): string[] {
   const buttons = offers
@@ -129,8 +141,8 @@ function offerWords(t: Translate, offers: readonly OpenOffer[]): string[] {
 }
 
 /**
- * The one thing said aloud when a turn's result arrives: Spark's text and the
- * buttons under it, or the line that says why there is no answer.
+ * The one thing said aloud when a turn's result arrives: Spark's text, what is
+ * listed and the buttons under it, or the line that says why there is no answer.
  */
 export function announcementOf(
   t: Translate,
@@ -139,9 +151,11 @@ export function announcementOf(
 ): string {
   if (turn.phase === "answered" && turn.answer !== null) {
     const text = plainTextOf(parseSparkText(turn.answer.text));
-    return [`${t("thread.spark")}: ${text}`, ...offerWords(t, offers)].join(
-      " ",
-    );
+    return [
+      `${t("thread.spark")}: ${text}`,
+      ...paperWords(t, turn.answer.sources),
+      ...offerWords(t, offers),
+    ].join(" ");
   }
   if (turn.phase === "failed" && turn.answer !== null) {
     return failureWords(t, turn.answer.errorCode);

@@ -3,12 +3,16 @@ import type { TFunction } from "i18next";
 import { formatMoney } from "@/lib/format";
 
 // What a row of the cabinet says about its document, in the words of the page.
+// Spark lists the papers it found in the same words (ADR 0133).
 
 // The API asks it too, for the papers that Spark finds.
 export { onlyReadByAi } from "@orderpilot/shared";
 
+/** What is filed about a document, of a row of the page or of a paper that Spark found. */
+type Filed = Pick<DocumentListRow, "name" | "type" | "poNo" | "documentNo">;
+
 /** What a document goes by: its own number once one was read, until then the name of its file. */
-export function documentTitle(row: DocumentListRow): string {
+export function documentTitle(row: Filed): string {
   // The number of a PO is its PO number, and of any other paper a number of its own.
   const number = row.type === "CUSTOMER_PO" ? row.poNo : row.documentNo;
   return number ?? row.name;
@@ -18,10 +22,7 @@ export function documentTitle(row: DocumentListRow): string {
 const SAYS_PO = /^p[./]?o(?!\p{L})/iu;
 
 /** What paper it is, and for which PO: "Proforma invoice for PO-4500123". Null while nobody has read it. */
-export function documentType(
-  t: TFunction,
-  row: DocumentListRow,
-): string | null {
+export function documentType(t: TFunction, row: Filed): string | null {
   if (row.type === null) return null;
   const type = t(`documents:types.${row.type}`);
   if (row.type === "CUSTOMER_PO" || row.poNo === null) return type;
@@ -30,7 +31,7 @@ export function documentType(
 }
 
 /** The name and what it is on one line, for an export. */
-export function documentInWords(t: TFunction, row: DocumentListRow): string {
+export function documentInWords(t: TFunction, row: Filed): string {
   return [documentTitle(row), documentType(t, row)].filter(Boolean).join(", ");
 }
 
@@ -50,7 +51,9 @@ const bare = (text: string) =>
  */
 export function foundBy(
   t: TFunction,
-  row: DocumentListRow,
+  row: Filed &
+    Pick<DocumentListRow, "company" | "foundParts"> &
+    Partial<Pick<DocumentListRow, "customerNo" | "orderNo">>,
   search: string,
 ): string | null {
   const { foundParts: parts } = row;

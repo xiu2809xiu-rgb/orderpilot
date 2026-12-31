@@ -1,5 +1,6 @@
 import {
   isSparkPage,
+  type DocumentSearch,
   type SparkPageName,
   type SparkPlace,
   type SparkPlaceName,
@@ -43,6 +44,12 @@ export const orderAddress = (no: string): string =>
 export const itemAddress = (no: string): string =>
   `${PAGE_ADDRESSES.items}/${encodeURIComponent(no)}`;
 
+/** The Documents page with a search. Its address and the contract call each filter by the same name. */
+function searchAddress(filters: DocumentSearch): string {
+  const search = new URLSearchParams(Object.entries(filters)).toString();
+  return `${PAGE_ADDRESSES.documents}${search === "" ? "" : `?${search}`}`;
+}
+
 /** The address of a place. The contract gives every record its id. */
 export function placeAddress({
   place,
@@ -50,8 +57,10 @@ export function placeAddress({
   tab,
   section,
   page,
+  find,
 }: SparkPlace): string {
   if (section !== undefined) return settingsAddress(section);
+  if (find !== undefined) return searchAddress(find.filters);
   if (isSparkPage(place)) return PAGE_ADDRESSES[place];
   switch (place) {
     case "order":
@@ -72,9 +81,15 @@ export const onUploadPage = (name: SparkPlaceName): boolean =>
 
 /** What a place is called, as the menu and the page itself call it. */
 export function placeWords(t: Translate, place: SparkPlace): string {
-  const { place: name, id, tab, section, page } = place;
+  const { place: name, id, tab, section, page, find } = place;
   if (section !== undefined) {
     return t("opens.what.section", { name: t(`opens.section.${section}`) });
+  }
+  if (find !== undefined) {
+    return t("opens.what.search", {
+      count: find.matched,
+      name: t("opens.page.documents"),
+    });
   }
   if (isSparkPage(name)) {
     return t("opens.what.page", { name: t(`opens.page.${name}`) });

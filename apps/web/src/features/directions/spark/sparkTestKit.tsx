@@ -1,7 +1,10 @@
-import type {
-  SparkAskResult,
-  SparkConversation,
-  SparkMessage,
+import {
+  sparkSourceSchema,
+  type SparkAskResult,
+  type SparkConversation,
+  type SparkFound,
+  type SparkMessage,
+  type SparkSource,
 } from "@orderpilot/shared";
 import { render, screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
@@ -40,6 +43,30 @@ export function message(over: Partial<SparkMessage> = {}): SparkMessage {
     createdAt: NOW,
     ...over,
   };
+}
+
+/** A packing list that a search found, as the server sends it. */
+export function foundPaper(
+  id: string,
+  over: Partial<SparkFound> = {},
+): SparkSource {
+  const name = over.name ?? `synthetic packing list ${id}.pdf`;
+  return sparkSourceSchema.parse({
+    kind: "document",
+    id,
+    label: `Document ${name}`,
+    found: {
+      name,
+      type: "PACKING_LIST",
+      documentNo: "PK-5512",
+      poNo: "PO 4500123",
+      company: "Quillon Trading Pte Ltd",
+      foundParts: [],
+      close: false,
+      readByAi: false,
+      ...over,
+    },
+  });
 }
 
 export function conversation(
@@ -170,6 +197,7 @@ export async function loadSparkWords() {
     "directions-spark",
     "directions-parts",
     "components",
+    "documents",
   ]);
 }
 
