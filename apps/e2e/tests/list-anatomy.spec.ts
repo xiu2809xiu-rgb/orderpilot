@@ -288,16 +288,24 @@ test.describe("The same, on touch at 390 px", () => {
     });
   }
 
-  // The columns of a list are wider than a phone, and so is a cell across all of them.
-  test("Customers: what a search did not find is said in full", async ({
+  // The headings of this list are wider than a phone, and so is a cell across all of them.
+  test("Vendors: what a search did not find is said in full, and stays when the table is scrolled", async ({
     page,
   }) => {
     await signInAs(page, "SUPPORT");
-    await page.goto("/master-data/customers?search=nothing+like+this");
+    await page.goto("/master-data/vendors?search=nothing+like+this");
     const words = page.getByText(
       "Change or clear the search and filters to see more.",
     );
     await expect(words).toBeVisible();
+    const table = page.getByRole("region", { name: /, scrollable table$/ });
+    expect(
+      await table.evaluate((frame) => frame.scrollWidth - frame.clientWidth),
+    ).toBeGreaterThan(20);
+    expect(await wordsAreCut(words)).toBe(false);
+    await table.evaluate((frame) => {
+      frame.scrollLeft = frame.scrollWidth;
+    });
     expect(await wordsAreCut(words)).toBe(false);
   });
 });

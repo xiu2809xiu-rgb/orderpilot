@@ -14,7 +14,6 @@ import {
   storeNewDraft,
   test,
   untilQuiet,
-  wordsAreCut,
 } from "../src/index.js";
 
 // The Documents page lists a person's own uploads and only theirs (#524, ADR
@@ -25,8 +24,6 @@ import {
 /** A document in the list. It goes by its number once it was read, and the name of its file stays the tooltip. */
 const documentOf = (page: Page, file: string) =>
   page.getByTitle(file, { exact: true });
-
-const NOTHING_FOUND = "Change or clear the search and filters to see more.";
 
 const searchOf = (page: Page) =>
   page.getByRole("searchbox", { name: "Search", exact: true });
@@ -186,7 +183,7 @@ test.describe("on a laptop 1366 px wide", () => {
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test("the name of a file that is one long word breaks inside its column, and what a search did not find is said in full", async ({
+  test("the name of a file that is one long word breaks inside its column", async ({
     page,
   }) => {
     const name = `purchase_order_scan_${"0123456789".repeat(5)}.pdf`;
@@ -197,19 +194,18 @@ test.describe("on a phone", () => {
     );
     await page.goto("/documents");
     const upload = documentOf(page, name);
-    await expect(upload).toBeVisible();
-    const link = await upload.boundingBox();
-    const cell = await page
-      .getByRole("cell")
-      .filter({ has: upload })
-      .boundingBox();
-    if (!link || !cell) throw new Error("the row is not drawn");
-    expect(link.x + link.width).toBeLessThanOrEqual(cell.x + cell.width);
-
-    await searchOf(page).fill("nothing like this");
-    const words = page.getByText(NOTHING_FOUND);
-    await expect(words).toBeVisible();
-    expect(await wordsAreCut(words)).toBe(false);
+    await expect(upload).toHaveText(name);
+    // The words are measured, because their box is as narrow as its column either way.
+    const over = await upload.evaluate((link) => {
+      const cell = link.closest("td, th");
+      if (!cell) throw new Error("the name stands in no cell");
+      const words = document.createRange();
+      words.selectNodeContents(link);
+      return (
+        words.getBoundingClientRect().right - cell.getBoundingClientRect().right
+      );
+    });
+    expect(over).toBeLessThanOrEqual(0);
   });
 });
 
