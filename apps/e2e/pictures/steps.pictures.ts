@@ -13,7 +13,7 @@ import { test } from "../src/picture.js";
 // steps page, in its quick look and on its own page.
 
 const SIZES = [
-  { size: "1440", tall: 1500, use: { viewport: { width: 1440, height: 900 } } },
+  { size: "1440", tall: 1900, use: { viewport: { width: 1440, height: 900 } } },
   {
     size: "390",
     tall: 2400,
