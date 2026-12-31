@@ -1,12 +1,16 @@
-import fontkit from "@pdf-lib/fontkit";
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { PDFDocument, rgb, type PDFFont } from "pdf-lib";
 import { PAGE, type Color, type DrawOp } from "./canvas.js";
-import { loadFont, type FontId } from "./fonts.js";
+import { faceOf, loadFont, type FontId } from "./fonts.js";
 
 export interface PdfMeta {
   title: string;
   subject: string;
   keywords: string[];
+  /** Who made it. Left out for a synthetic paper, which says what it is. */
+  author?: string;
+  /** When it was made. Left out for a synthetic paper: see FIXED_DATE. */
+  madeAt?: Date;
 }
 
 // A fixed moment, so the same drawing is the same bytes on any day. It is the
@@ -19,15 +23,18 @@ const color = ([r, g, b]: Color) => rgb(r, g, b);
 /** Starts a document with every field of its metadata fixed, so nothing reads a clock. */
 export async function newPdf(meta: PdfMeta): Promise<PDFDocument> {
   const doc = await PDFDocument.create({ updateMetadata: false });
-  doc.registerFontkit(fontkit);
+  // pdf-lib would parse each font anew for each document.
+  doc.registerFontkit({ create: faceOf });
   doc.setTitle(meta.title);
   doc.setSubject(meta.subject);
   doc.setKeywords(meta.keywords);
-  doc.setAuthor("Synthetic demo data");
-  doc.setCreator(CREATOR);
-  doc.setProducer(CREATOR);
-  doc.setCreationDate(FIXED_DATE);
-  doc.setModificationDate(FIXED_DATE);
+  doc.setAuthor(meta.author ?? "Synthetic demo data");
+  const creator = meta.author ?? CREATOR;
+  doc.setCreator(creator);
+  doc.setProducer(creator);
+  const madeAt = meta.madeAt ?? FIXED_DATE;
+  doc.setCreationDate(madeAt);
+  doc.setModificationDate(madeAt);
   return doc;
 }
 
@@ -50,7 +57,9 @@ export async function writeTextPdf(
     }
     return font;
   };
-  for (const ops of pages) {
+  for (const [index, ops] of pages.entries()) {
+    // A hundred pages take a server a second or more, and it has others to answer meanwhile.
+    if (index > 0) await nextTurn();
     const page = doc.addPage([PAGE.width, PAGE.height]);
     for (const op of ops) {
       if (op.kind === "text") {
@@ -82,5 +91,7 @@ export async function writeTextPdf(
       }
     }
   }
-  return doc.save({ useObjectStreams: false });
+  // pdf-lib gives way every 50 objects, which costs more than it helps on a page
+  // or two. Whoever draws many papers gives way between them.
+  return doc.save({ useObjectStreams: false, objectsPerTick: Infinity });
 }

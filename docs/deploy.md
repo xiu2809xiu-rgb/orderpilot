@@ -114,6 +114,8 @@ For the AI, `AI_PROVIDER=mock` is the default. It needs no key and costs nothing
 
 The new values count once the `api` and the `worker` have been made again: with the next deploy, or with `docker compose --env-file .env -f docker-compose.prod.yml up -d api worker`. The live demo holds synthetic data only, whichever provider answers.
 
+`AUDIT_PACK_PAPERS` is what the index of an audit pack looks for when an order has been invoiced: the customer PO, the proforma invoice, the sales invoice, the packing list, the air waybill or bill of lading, and the payment advice ([A-57](assumptions.md#until-the-next-client-meeting)). Leave it out until an auditor asks for other papers. `.env.example` says how it is written.
+
 ### 7. GitHub
 
 1. Repository **Settings, Environments, New environment**: `production`. Under **Deployment branches and tags** choose **Selected branches and tags** and add `main`.

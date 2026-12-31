@@ -92,13 +92,22 @@ export function totalsOf(lines: readonly FactLine[]): DocumentFacts["totals"] {
 }
 
 /**
+ * Whose dates and numbers a document prints. `fixed`: those of the set on its
+ * reference date, because a committed file cannot move with today. `dataset`:
+ * those of the set that is passed, for a paper shown beside that set.
+ */
+export type PaperDates = "fixed" | "dataset";
+
+/**
  * Everything a document prints, worked out once. The layouts only place it.
- * `dataset` may be any reference date: the documents of one order read the same.
+ * With fixed dates `dataset` may be of any reference date: the documents of one
+ * order read the same.
  */
 export function buildFacts(
   dataset: SyntheticDataset,
   orderNo: string,
   kind: DocumentKind,
+  paperDates: PaperDates = "fixed",
 ): DocumentFacts {
   if (!DOCUMENT_KINDS.includes(kind))
     throw new RangeError(`No ${kind} documents`);
@@ -112,7 +121,7 @@ export function buildFacts(
     (c) => c.no === order.header.sellToCustomerNo,
     `customer ${order.header.sellToCustomerNo}`,
   );
-  const anchor = pinned(orderNo);
+  const anchor = paperDates === "fixed" ? pinned(orderNo) : order;
   const lines = linesOf(order, kind, dataset.items);
   const totals = totalsOf(lines);
   const percent = order.header.prepaymentPercent;

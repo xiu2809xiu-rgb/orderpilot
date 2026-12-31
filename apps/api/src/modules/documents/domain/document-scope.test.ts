@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { dedupeScopeOf, isInScope, sessionFamilyOf } from "./document-scope.js";
+import {
+  dedupeScopeOf,
+  isInPackScope,
+  isInScope,
+  sessionFamilyOf,
+} from "./document-scope.js";
 
 const user = "0192b2b0-0000-7000-8000-000000000001";
 const family = "0192b2b0-0000-7000-8000-0000000000f1";
@@ -32,5 +37,28 @@ describe("isInScope", () => {
     expect(isInScope(stored, demoA)).toBe(true);
     expect(isInScope(stored, demoB)).toBe(false);
     expect(isInScope(stored, password)).toBe(false);
+  });
+});
+
+describe("isInPackScope", () => {
+  const colleague = {
+    userId: "0192b2b0-0000-7000-8000-000000000002",
+    demo: false,
+    sessionId: otherFamily,
+  };
+  const stored = (actor: typeof password) => ({
+    dedupeScope: dedupeScopeOf(actor),
+  });
+
+  it("lets staff pack what any colleague stored, and no visitor's", () => {
+    expect(isInPackScope(stored(password), password)).toBe(true);
+    expect(isInPackScope(stored(colleague), password)).toBe(true);
+    expect(isInPackScope(stored(demoA), password)).toBe(false);
+  });
+
+  it("lets a visitor pack only what this very sign-in stored", () => {
+    expect(isInPackScope(stored(demoA), demoA)).toBe(true);
+    expect(isInPackScope(stored(demoB), demoA)).toBe(false);
+    expect(isInPackScope(stored(password), demoA)).toBe(false);
   });
 });

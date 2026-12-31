@@ -126,6 +126,9 @@
       "review": "Confirm what was read from documents",
       "delete": "Delete uploads"
     },
+    "auditPacks": {
+      "build": "Build audit packs"
+    },
     "orders": {
       "read": "Read orders",
       "create": "Create orders",

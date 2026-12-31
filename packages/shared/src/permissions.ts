@@ -65,6 +65,11 @@ export const PERMISSIONS = [
   // a name of its own so drafting and sending can be split later. A route that
   // sends also needs drafts.read and drafts.edit, so this one alone sends nothing.
   "drafts.send",
+  // P-94 (ADR 0131): an audit pack takes many papers out of the system at once,
+  // also the uploads of colleagues, which a person cannot open one by one. The
+  // route also needs orders.read, documents.read and workflows.read, so this one
+  // alone opens nothing. Area 4 reviews who holds it (#252).
+  "auditPacks.build",
 ] as const;
 
 export const permissionSchema = z.enum(PERMISSIONS);
@@ -137,6 +142,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "drafts.read",
     "drafts.edit",
     "drafts.send",
+    "auditPacks.build",
   ],
   WAREHOUSE: [
     "orders.read",
@@ -156,6 +162,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "payments.confirm",
     "tasks.complete",
     "spark.use",
+    // Finance answers the auditors' questions about invoices and payments.
+    "auditPacks.build",
   ],
   LOGISTICS: [
     "orders.read",

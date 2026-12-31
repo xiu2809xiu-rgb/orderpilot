@@ -135,7 +135,9 @@ describe("audit viewer: reading the trail over HTTP", () => {
 
       it("registers only GET routes under /audit, and the route table is really read", () => {
         const routes = registeredRoutes();
-        const audit = routes.filter((r) => r.path.includes("/audit"));
+        // The whole word: an audit pack (/audit-packs) is no part of the trail.
+        const isAudit = (path: string) => path.split("/").includes("audit");
+        const audit = routes.filter((r) => isAudit(r.path));
         expect(audit.map((r) => r.path).sort()).toEqual(
           [EVENTS, `${EVENTS}/:id`, CHAIN, FILTER_OPTIONS].sort(),
         );
@@ -146,9 +148,9 @@ describe("audit viewer: reading the trail over HTTP", () => {
           expect(verbs, route.path).toEqual(["get"]);
         }
         // A control that proves the inventory sees writes: other areas have them.
-        expect(
-          routes.some((r) => r.methods.post && !r.path.includes("/audit")),
-        ).toBe(true);
+        expect(routes.some((r) => r.methods.post && !isAudit(r.path))).toBe(
+          true,
+        );
       });
 
       it("refuses every write verb on the list, one event, the chain and the filter options, with the CSRF token sent", async () => {

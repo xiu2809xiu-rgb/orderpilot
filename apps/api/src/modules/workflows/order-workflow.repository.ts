@@ -10,6 +10,7 @@ import {
   type OrderSnapshot,
   type OrderTransitionResult,
 } from "./domain/order-state-machine.js";
+import { RECORDED_MOVES, type RecordedMove } from "./domain/recorded-move.js";
 import { SALES_FLOW_KEY, SALES_FLOW_VERSION } from "./domain/sales-flow.js";
 
 const factsSchema = z.object({
@@ -35,6 +36,14 @@ const factsSchema = z.object({
     .optional(),
   /** An SPR was raised on the stock check, which then cannot be undone (#500's review). */
   sprRaised: z.boolean().optional(),
+});
+
+const moveSchema = z.object({
+  type: z.enum(RECORDED_MOVES),
+  occurredAt: z.date(),
+  actorKind: z.enum(["user", "system"]),
+  actorName: z.string(),
+  data: z.record(z.string(), z.string()).nullable(),
 });
 
 export interface StoredOrder {
@@ -65,6 +74,40 @@ export class OrderWorkflowRepository {
       select: { startedAt: true, facts: true },
     });
     return row && row.facts !== null ? row.startedAt : null;
+  }
+
+  /**
+   * What the machine recorded of this order, oldest first: its start and every
+   * move since. The sweep's reminders are no moves, and neither is the row that
+   * the seed writes for a sample.
+   */
+  async movesOf(orderRef: string): Promise<RecordedMove[]> {
+    const rows = await this.database.client.workflowEvent.findMany({
+      where: {
+        instance: { orderRef, definition: { key: SALES_FLOW_KEY } },
+        type: { in: [...RECORDED_MOVES] },
+      },
+      orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
+      select: {
+        type: true,
+        occurredAt: true,
+        actorKind: true,
+        actorName: true,
+        data: true,
+      },
+    });
+    return rows.map((row) => {
+      const { type, occurredAt, actorKind, actorName, data } =
+        moveSchema.parse(row);
+      const { reason = null, onBehalfOfName = null, ...rest } = data ?? {};
+      return {
+        type,
+        at: occurredAt,
+        person: actorKind === "user" ? actorName : onBehalfOfName,
+        reason,
+        data: rest,
+      };
+    });
   }
 
   /** False when this event is already there. The key is unique per order. */

@@ -18,6 +18,9 @@ export default defineConfig({
       "@orderpilot/synthetic-data": fromSource(
         "../../packages/synthetic-data/src/index.ts",
       ),
+      "@orderpilot/synthetic-documents": fromSource(
+        "../../packages/synthetic-documents/src/index.ts",
+      ),
     },
   },
   test: {

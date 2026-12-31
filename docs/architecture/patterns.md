@@ -773,6 +773,20 @@ The decisions are recorded in [ADR 0109](../adr/0109-a-filing-record-for-every-d
 | A `SELECT` for each way                | `documentsCloseTo` in `document-close.repository.ts`                      | Each way to come close is a branch of a `UNION ALL` and can use the index of its column. One condition over all of them could use none        |
 | One rule, two searches                 | `common/word-forms.ts`                                                    | The lists of master data and the cabinet read a plural in the same way                                                                        |
 
+## Audit packs (P-94)
+
+The decision is recorded in [ADR 0131](../adr/0131-an-audit-pack-is-made-while-it-is-sent.md). The code is under `apps/api/src/modules/audit-packs/`, and the stored papers come from `document-pack.service.ts` in `apps/api/src/modules/documents/`.
+
+| Pattern                                  | Where                                                               | Why                                                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Plan first, then make                    | `pack-planner.ts`, `pack-build.ts`                                  | What a pack holds is worked out before a file is read, and the question and the download ask the same planner         |
+| A generator as a stream                  | `PackBuild.pieces()`                                                | A piece is made when the last one was taken, so one stored file is held at a time, and only what was taken is counted |
+| The record before the last piece         | `pack-build.ts`                                                     | A pack that arrives whole always has its audit row, and so has one that broke off after something had left            |
+| A place that comes with its return       | `domain/pack-slots.ts`                                              | `take` answers with the function that gives the place back, so nobody can give back one that they do not have         |
+| A list that must be complete             | `domain/pack-history.ts`, `documents/domain/vendor-account-rule.ts` | A new move of the workflow or a new kind of paper does not compile until somebody gives it its words or its rule      |
+| A narrow reader of another area's record | `OrderRecordReader` in `modules/workflows`                          | The pack gets an order's moves as data, and area 2's tables stay area 2's                                             |
+| A cache that goes with its source        | `sample-papers.ts`                                                  | The drawings hang on the day's set in a `WeakMap`: when the set changes, they go with it                              |
+
 ## Who a proforma invoice asks to be paid (#633)
 
 The decision is recorded in [ADR 0113](../adr/0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md). The code is under `apps/api/src/modules/documents/`, `apps/api/src/modules/governance/` and `apps/web/src/features/directions/screens/upload/`.
