@@ -556,6 +556,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | C11 | A reminder goes out, and an escalation to a role with no inbox                            | The bell counts it and opens its order. The Reminders page starts with it       | Component, API    | Today (#755)          |
 | C12 | An order entered here asks for more than is in stock, then is packed or cancelled         | Short until it is packed, again if that is taken back, and not once cancelled   | API, end-to-end   | Today (#738)          |
 | C13 | An order entered here is packed, or held and then cancelled                               | On its customer's and its item's page it is open until it is cancelled          | API               | Today (#773)          |
+| C14 | A request, or the text of a file, holds a NUL character, which PostgreSQL cannot store    | The request is refused with 400. The file is read, and the letter marked        | Unit, API         | Today (#798)          |
 
 ### Checks, tracker and insights (area 3)
 

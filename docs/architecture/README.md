@@ -39,7 +39,7 @@ In this order, set up once in `bootstrap/configure-app.ts` (the tests call the s
 4. **Body parsing** (Nest's JSON parser). A malformed or oversized body is an error like any other.
 5. **Rate limiting** (a global guard, `RATE_LIMIT_MAX_REQUESTS` per `RATE_LIMIT_WINDOW_SECONDS`). The probes are exempt.
 6. **Routing** under `/api/v1` (prefix `api`, URI version `1`). The probes are at `/health`, `/health/live` and `/health/ready`.
-7. **Controller → pipe → service → repository / domain.** A `ZodValidationPipe` parses each body, query or param.
+7. **Controller → pipe → service → repository / domain.** A `ZodValidationPipe` parses each body, query or param, and refuses a text that PostgreSQL could not store (one with a NUL character).
 8. **Exception filter.** Any throw, from any step above or from a route, becomes `{ error: { code, message, details, traceId } }`.
 9. **A last handler** for paths nothing matched, outside `/api` too, so a 404 is never an HTML page.
 
