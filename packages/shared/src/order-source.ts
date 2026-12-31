@@ -1,6 +1,6 @@
-// Where an order's record comes from. It has a file of its own, with no import
-// but the record number, because the tasks, the checks and the orders list all
-// ask it, and `orders.ts` already leads back to `checks.ts`.
+// Where a record comes from: an order, an SPR or a task. It has a file of its
+// own, with no import but the record number, because the tasks, the checks and
+// the lists all ask it, and `orders.ts` already leads back to `checks.ts`.
 
 import { z } from "zod";
 import { parseRecordNumber } from "./record-number.js";
@@ -21,12 +21,31 @@ export function orderSourceOf(orderNo: string): OrderSource {
 }
 
 /**
- * Which of the two a task is. Every sample task names its order: one that names
- * none, such as a request raised from stock, is a stored record. The API counts
- * by this and the screens label by it, so the two cannot disagree.
+ * Where the running numbers of the sample SPRs start. A sample's number has the
+ * form of a stored SPR's and carries a day of the last weeks, today too. With
+ * one range for both, two SPRs could share a number, and so a page, and a
+ * person could decide the wrong one (ADR 0135). No day has 9,000 real SPRs.
+ */
+export const SAMPLE_SPR_SEQUENCE_FROM = 9001;
+
+/** Which of the two an SPR's number names. */
+export function sprSourceOf(recordNo: string): OrderSource {
+  const number = parseRecordNumber(recordNo);
+  return number?.type === "SPR" && number.sequence >= SAMPLE_SPR_SEQUENCE_FROM
+    ? "sample"
+    : "stored";
+}
+
+/**
+ * Which of the two a task is. A task about an order is what its order is. One
+ * that names no order is about an SPR raised from stock, whose own number says
+ * it, or else a stored record. The API counts by this and the screens label by
+ * it, so the two cannot disagree.
  */
 export function taskSourceOf(task: {
   readonly orderNo: string | null;
+  readonly ref?: { readonly recordNo: string } | null | undefined;
 }): OrderSource {
-  return task.orderNo === null ? "stored" : orderSourceOf(task.orderNo);
+  if (task.orderNo !== null) return orderSourceOf(task.orderNo);
+  return task.ref ? sprSourceOf(task.ref.recordNo) : "stored";
 }

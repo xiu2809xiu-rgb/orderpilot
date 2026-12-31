@@ -1,20 +1,28 @@
 import {
+  SAMPLE_SPR_SEQUENCE_FROM,
   formatRecordNumber,
   type RecordNumber,
   type RecordType,
 } from "@orderpilot/shared";
 
+/** Where a type's running numbers start, when that is not at 1. */
+const FIRST: Partial<Record<RecordType, number>> = {
+  SPR: SAMPLE_SPR_SEQUENCE_FROM,
+};
+
 /**
- * OrderPilot's own numbers in the shared format (`SPR-20261102-0001`): a
+ * OrderPilot's own numbers in the shared format (`PI-20261102-0001`): a
  * prefix, the day, and a running number that starts again each day for each
- * type. One counter serves the whole dataset, so no number is used twice.
+ * type. One counter serves the whole dataset, so no number is used twice. The
+ * SPRs start at 9001, out of reach of the numbers that stored SPRs get.
  */
 export class RecordNumberer {
   private readonly counts = new Map<string, number>();
 
   next(type: RecordType, date: string): RecordNumber {
     const key = `${type}-${date}`;
-    const sequence = (this.counts.get(key) ?? 0) + 1;
+    const last = this.counts.get(key);
+    const sequence = last === undefined ? (FIRST[type] ?? 1) : last + 1;
     this.counts.set(key, sequence);
     // Ten in the morning in Singapore, so the day cannot slip across midnight.
     return formatRecordNumber(
