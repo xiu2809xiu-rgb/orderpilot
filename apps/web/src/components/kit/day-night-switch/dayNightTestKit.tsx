@@ -3,6 +3,7 @@ import { useState } from "react";
 import { vi } from "vitest";
 import { DayNightSwitch } from "./DayNightSwitch";
 
+const NAME = "Light theme";
 /** Where the switch stands on the test's page. */
 export const LEFT = 100;
 const WIDTH = 69;
@@ -36,7 +37,7 @@ export function renderSwitch({ checked = true, sound = true } = {}) {
     return (
       <DayNightSwitch
         checked={day}
-        label="Light theme"
+        label={NAME}
         sound={sound}
         onCheckedChange={(next) => {
           onChange(next);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { must } from "@/test/must";
-import { DRAG_AFTER, GIVE, KnobDrag, THROW_WITHIN_MS } from "./knobDrag";
+import { DRAG_AFTER, KnobDrag, THROW_WITHIN_MS } from "./knobDrag";
 
 /** At this width the knob's way is 33 px, so one pixel is a 33rd of it. */
 const WIDTH = 69;
@@ -46,17 +46,12 @@ describe("KnobDrag", () => {
     expect(slowly(drag, 190)).toBeCloseTo(1 - 3 * PIXEL);
   });
 
-  it("gives a little past either end, less and less, and never more than its share", () => {
-    const byDay = slowly(press(1), 206);
-    const furtherByDay = slowly(press(1), 400);
-    expect(byDay).toBeGreaterThan(1);
-    expect(furtherByDay).toBeGreaterThan(byDay);
-    expect(furtherByDay).toBeLessThanOrEqual(1 + GIVE);
-    const byNight = slowly(press(0), 194);
-    const furtherByNight = slowly(press(0), 0);
-    expect(byNight).toBeLessThan(0);
-    expect(furtherByNight).toBeLessThan(byNight);
-    expect(furtherByNight).toBeGreaterThanOrEqual(-GIVE);
+  it("gives a little past either end, less and less, and never more than a twentieth", () => {
+    // Two of the 33 pixels past the end, of which it gives a little over one.
+    expect(slowly(press(1), 206)).toBeCloseTo(1.035);
+    expect(slowly(press(1), 400)).toBeCloseTo(1.05);
+    expect(slowly(press(0), 194)).toBeCloseTo(-0.035);
+    expect(slowly(press(0), 0)).toBeCloseTo(-0.05);
   });
 
   it("comes to rest on the nearer side", () => {
@@ -101,6 +96,12 @@ describe("KnobDrag", () => {
     const carried = press(1);
     carried.moveTo(190, 1021);
     expect(carried.release()).toBe(true);
+  });
+
+  it("judges a jump that took no time by its place, as no throw", () => {
+    const drag = press(1);
+    drag.moveTo(190, 1000);
+    expect(drag.release()).toBe(true);
   });
 
   it("throws nothing when the pointer rested before it let go", () => {

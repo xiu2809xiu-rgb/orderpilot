@@ -233,6 +233,7 @@ describe("typing", () => {
   it("chooses at the press of a mouse, before the button comes up again", async () => {
     render(<Harness initial="123456" />);
     layOutTheCells();
+    const focus = vi.spyOn(input(), "focus");
     const user = userEvent.setup();
     await user.pointer({
       keys: "[MouseLeft>]",
@@ -240,6 +241,8 @@ describe("typing", () => {
       coords: { clientX: 235 },
     });
     expect(input()).toHaveFocus();
+    // The browser's own focus would scroll the page to the field.
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
     expect([input().selectionStart, input().selectionEnd]).toEqual([3, 4]);
     expect(ring()?.style.getPropertyValue("--cf-i")).toBe("3");
     await user.pointer({
@@ -282,6 +285,8 @@ describe("typing", () => {
     render(<Harness initial="123456" state="verifying" />);
     layOutTheCells();
     const before = ring()?.style.getPropertyValue("--cf-i");
+    fireEvent.pointerDown(input(), { pointerType: "mouse" });
+    expect(fireEvent.mouseDown(input(), { clientX: 155 })).toBe(true);
     fireEvent.click(input(), { clientX: 155 });
     expect(ring()?.style.getPropertyValue("--cf-i")).toBe(before);
     expect(before).toBe("5");
@@ -508,6 +513,28 @@ describe("focus", () => {
     expect(ring()).toHaveAttribute("data-caret");
     await userEvent.setup().tab();
     expect(root()).not.toHaveAttribute("data-focused");
+    expect(ring()).not.toHaveAttribute("data-caret");
+  });
+
+  it("draws the caret in the empty cell that is next, and not on a chosen digit", () => {
+    render(<Harness initial="12" />);
+    layOutTheCells();
+    act(() => {
+      input().focus();
+    });
+    fireEvent.click(input(), { clientX: 195 });
+    expect(ring()).toHaveAttribute("data-caret");
+    fireEvent.click(input(), { clientX: 155 });
+    expect(ring()).not.toHaveAttribute("data-caret");
+  });
+
+  it("draws no caret in a field that is switched off while it has the focus", () => {
+    const { rerender } = render(<Harness initial="12" />);
+    act(() => {
+      input().focus();
+    });
+    expect(ring()).toHaveAttribute("data-caret");
+    rerender(<Harness initial="12" disabled />);
     expect(ring()).not.toHaveAttribute("data-caret");
   });
 

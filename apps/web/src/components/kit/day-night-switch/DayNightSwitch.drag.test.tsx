@@ -23,25 +23,36 @@ describe("a press on the day-night switch", () => {
     const { knob, onChange } = renderSwitch();
     point(knob, "pointerdown", DAY_X, 1000);
     point(knob, "pointermove", DAY_X - 3, 1020);
+    expect(heldAt(knob)).toBe("");
+    expect(knob).not.toHaveAttribute("data-held");
     point(knob, "pointerup", DAY_X - 3, 1040);
     clickAt(knob, 1040);
     expect(onChange.mock.calls).toEqual([[false]]);
     expect(heldAt(knob)).toBe("");
   });
 
-  it("is taken back when the pointer slides off before it lets go, as on any button", () => {
-    const { knob, onChange } = renderSwitch();
-    point(knob, "pointerdown", DAY_X, 1000);
-    point(knob, "pointermove", DAY_X, 1050, { y: 90 });
-    point(knob, "pointerup", DAY_X, 1100, { y: 90 });
-    clickAt(knob, 1100);
-    expect(onChange).not.toHaveBeenCalled();
-    // The next press is one of its own.
-    point(knob, "pointerdown", DAY_X, 1500);
-    point(knob, "pointerup", DAY_X, 1550);
-    clickAt(knob, 1550);
-    expect(onChange.mock.calls).toEqual([[false]]);
-  });
+  // As on any button. A few pixels to a side are no drag yet.
+  it.each([
+    ["to the left", LEFT + 1, LEFT - 2, 18],
+    ["to the right", LEFT + 68, LEFT + 71, 18],
+    ["upwards", DAY_X, DAY_X, -1],
+    ["downwards", DAY_X, DAY_X, 37],
+  ])(
+    "is taken back when the pointer slides off %s before it lets go",
+    (_way, from, to, y) => {
+      const { knob, onChange } = renderSwitch();
+      point(knob, "pointerdown", from, 1000);
+      point(knob, "pointermove", to, 1050, { y });
+      point(knob, "pointerup", to, 1100, { y });
+      clickAt(knob, 1100);
+      expect(onChange).not.toHaveBeenCalled();
+      // The next press is one of its own.
+      point(knob, "pointerdown", DAY_X, 1500);
+      point(knob, "pointerup", DAY_X, 1550);
+      clickAt(knob, 1550);
+      expect(onChange.mock.calls).toEqual([[false]]);
+    },
+  );
 
   it("counts when it comes right after a drag, however quickly", () => {
     const { knob, onChange } = renderSwitch();
@@ -105,8 +116,10 @@ describe("a drag of the day-night switch", () => {
     const { knob, onChange } = renderSwitch();
     point(knob, "pointerdown", DAY_X, 1000);
     point(knob, "pointerup", NIGHT_X, 1400);
-    clickAt(knob, 1400);
+    // The drop says so by itself, and the click after it adds nothing.
     expect(onChange.mock.calls).toEqual([[false]]);
+    clickAt(knob, 1400);
+    expect(onChange).toHaveBeenCalledOnce();
   });
 
   it("catches the knob in the middle of its glide", () => {
@@ -238,5 +251,19 @@ describe("a drag of the day-night switch", () => {
     point(knob, "pointerup", DAY_X, 2200);
     expect(onChange.mock.calls).toEqual([[false]]);
     expect(heldAt(knob)).toBe("");
+  });
+
+  it("leaves no wait behind when it leaves the page", () => {
+    vi.useFakeTimers();
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(LEFT, 0, 69, 36),
+    );
+    const { unmount } = render(
+      <DayNightSwitch checked label="Light theme" onCheckedChange={vi.fn()} />,
+    );
+    drag(screen.getByRole("switch"), DAY_X, NIGHT_X);
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

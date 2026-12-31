@@ -28,6 +28,12 @@ describe("the sound of the day-night switch", () => {
     expect(play.mock.calls).toEqual([[false], [true]]);
   });
 
+  it("is on when nobody says otherwise", () => {
+    render(<DayNightSwitch checked label="Light theme" />);
+    clickAt(screen.getByRole("switch"), 1000);
+    expect(play.mock.calls).toEqual([[false]]);
+  });
+
   it("comes once with a drag that switches", () => {
     const { knob } = renderSwitch();
     drag(knob, DAY_X, NIGHT_X);

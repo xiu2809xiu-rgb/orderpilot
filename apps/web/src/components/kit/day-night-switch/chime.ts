@@ -17,7 +17,7 @@ function note(
 ): OscillatorNode {
   const from = context.currentTime + after;
   const to = from + LENGTH;
-  const loudness = new GainNode(context, { gain: 0 });
+  const loudness = new GainNode(context);
   loudness.gain.setValueAtTime(0, from);
   loudness.gain.linearRampToValueAtTime(LOUDEST, from + RISE);
   loudness.gain.linearRampToValueAtTime(0, to);

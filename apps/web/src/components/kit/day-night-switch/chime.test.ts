@@ -44,20 +44,27 @@ class Voice {
   }
 }
 
-/** How loud each note gets, and how loud it is at its end. */
+/** How loud one note is, from step to step: each a value and its moment. */
 class Loudness {
+  readonly steps: [value: number, at: number][] = [];
   readonly gain = {
-    setValueAtTime: vi.fn(),
-    linearRampToValueAtTime: (value: number) => {
-      loudness.push(value);
+    setValueAtTime: (value: number, at: number) => {
+      this.steps.push([value, at]);
+    },
+    linearRampToValueAtTime: (value: number, at: number) => {
+      this.steps.push([value, at]);
     },
   };
   connect = vi.fn();
+
+  constructor() {
+    loudness.push(this);
+  }
 }
 
 const devices: Device[] = [];
 const voices: Voice[] = [];
-const loudness: number[] = [];
+const loudness: Loudness[] = [];
 
 beforeEach(() => {
   devices.length = 0;
@@ -94,11 +101,33 @@ describe("Chime", () => {
     },
   );
 
-  it("is soft, and each note ends in silence", () => {
+  it("lets each note rise out of silence, stay soft and end in silence", () => {
     new Chime().play(true);
-    expect(loudness).toHaveLength(4);
-    expect(Math.max(...loudness)).toBeLessThanOrEqual(0.05);
-    expect([loudness[1], loudness[3]]).toEqual([0, 0]);
+    expect(loudness).toHaveLength(2);
+    loudness.forEach(({ steps }, i) => {
+      const { from, to } = must(voices[i]);
+      expect(steps).toHaveLength(3);
+      const [loudest, risen] = must(steps[1]);
+      expect(steps).toEqual([
+        [0, from],
+        [loudest, risen],
+        [0, to],
+      ]);
+      expect(loudest).toBeGreaterThan(0);
+      expect(loudest).toBeLessThanOrEqual(0.05);
+      expect(risen).toBeGreaterThan(from);
+      expect(risen).toBeLessThan(from + 0.05);
+    });
+  });
+
+  it("sends each note through its own loudness to the speaker", () => {
+    new Chime().play(true);
+    const { destination } = must(devices[0]);
+    voices.forEach((voice, i) => {
+      const own = must(loudness[i]);
+      expect(voice.connect.mock.calls).toEqual([[own]]);
+      expect(own.connect.mock.calls).toEqual([[destination]]);
+    });
   });
 
   it("wakes a device that starts asleep, and gives it back when the last note has ended", () => {
