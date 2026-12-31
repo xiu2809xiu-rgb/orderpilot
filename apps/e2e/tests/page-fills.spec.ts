@@ -100,7 +100,7 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SUPPORT", "/workflows"],
   ["SUPPORT", "/exceptions"],
   ["PRODUCT_MANAGER", "/insights"],
-  ["AUDITOR", "/audit"],
+  ["SYSTEM_ADMIN", "/audit"],
   ["SYSTEM_ADMIN", "/governance"],
   ["SYSTEM_ADMIN", "/governance?tab=users"],
   ["SYSTEM_ADMIN", "/monitoring"],

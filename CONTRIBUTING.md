@@ -195,7 +195,7 @@ pnpm e2e
 
 - `pnpm e2e` signs in as each of the nine roles, so the default sign-in limit of 20 a minute is too tight for repeated runs. Set `AUTH_RATE_LIMIT_MAX_REQUESTS=1000` in the root `.env` and run `docker compose up -d --wait` again, as CI does. Leave `DEMO_MODE=true`: the tests sign in through the demo route.
 - `E2E_BASE_URL=http://localhost:5173 pnpm e2e` runs them against `pnpm dev` or any other stack instead.
-- `pnpm e2e -- -g "Auditor"` runs only the tests whose title matches. `pnpm --filter @orderpilot/e2e e2e:report` opens the last report.
+- `pnpm e2e -- -g "Finance"` runs only the tests whose title matches. `pnpm --filter @orderpilot/e2e e2e:report` opens the last report.
 - Never run them against the live demo: they sign in as every role and leave audit events.
 
 ### Take the pictures of a screen
@@ -663,6 +663,7 @@ test("the warehouse sees no New order button and is refused", async ({
 ```
 
 - Send `expectRefused` a body the route would accept, so the 403 cannot be a validation error.
+- Sign in as a role that stays. Management and the auditor retire ([ADR 0058](docs/adr/0058-seven-roles-six-teams-and-an-administrator.md)), so a test of any kind signs in as one of them only to prove something about that role.
 - Show in the same spec that the allowed role does see the button, or a misspelt name passes `expectNoButton` for the wrong reason.
 - Give each record a value of its own (a PO number with the test's name in it, say), because the tests run in parallel against one database and are run again.
 - axe "cannot judge" words, or "says nothing of the colour" of them: then nobody knows whether they can be read. Give them one plain colour to stand on. When a layer has to lie there, name it in `apps/e2e/src/clear-view.ts`, with the test that measures what it does to the words ([ADR 0034](docs/adr/0034-playwright-end-to-end-tests.md), decision 9).

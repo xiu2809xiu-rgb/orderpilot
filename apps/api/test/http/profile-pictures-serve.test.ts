@@ -84,7 +84,7 @@ describe("showing a picture to the people allowed to see it", () => {
       decidedAt: new Date(),
       decidedById: row.userId,
     });
-    for (const role of ["WAREHOUSE", "FINANCE", "AUDITOR"] as const) {
+    for (const role of ["WAREHOUSE", "FINANCE", "LOGISTICS"] as const) {
       const viewer = await demoSignIn(t, role);
       const res = await getImage(t, viewer, row.id);
       expect(res.status, role).toBe(200);
@@ -110,7 +110,7 @@ describe("showing a picture to the people allowed to see it", () => {
   });
 
   it("answers 304 for the same ETag while visible, and a 404 after a take-down, even for a browser that holds the picture", async () => {
-    const { browser, row } = await owned("MANAGEMENT");
+    const { browser, row } = await owned("LOGISTICS");
     await setStatus(row.id, {
       status: "APPROVED",
       decidedAt: new Date(),
@@ -163,7 +163,7 @@ describe("showing a picture to the people allowed to see it", () => {
       decidedAt: new Date(),
       decidedById: row.userId,
     });
-    const viewer = await demoSignIn(t, "AUDITOR");
+    const viewer = await demoSignIn(t, "FINANCE");
     expect((await getImage(t, viewer, row.id)).status).toBe(200);
     await prismaOf(t).user.update({
       where: { id: row.userId },

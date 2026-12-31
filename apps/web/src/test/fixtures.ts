@@ -4,6 +4,7 @@ import {
   ROLES,
   type AuthOptions,
   type ErrorCode,
+  type Permission,
   type Role,
   type Session,
   ERROR_HTTP_STATUS,
@@ -36,6 +37,24 @@ export function passwordSessionFor(role: Role): Session {
     ...sessionFor(role),
     permissions: [...DEFAULT_ROLE_PERMISSIONS[role]],
     demo: false,
+  };
+}
+
+/**
+ * A role whose permissions a system admin has changed. For a test about one
+ * permission: next to `sessionFor` of the same role, nothing else differs.
+ */
+export function sessionWith(role: Role, ...given: Permission[]): Session {
+  const session = sessionFor(role);
+  return { ...session, permissions: [...session.permissions, ...given] };
+}
+
+/** The same, with permissions taken away. */
+export function sessionWithout(role: Role, ...taken: Permission[]): Session {
+  const session = sessionFor(role);
+  return {
+    ...session,
+    permissions: session.permissions.filter((one) => !taken.includes(one)),
   };
 }
 

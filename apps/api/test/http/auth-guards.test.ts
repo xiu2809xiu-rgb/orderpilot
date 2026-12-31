@@ -155,7 +155,7 @@ describe("the guards", () => {
 
     it("audits every refusal with who, what and why", async () => {
       const before = (await auditEvents(t)).length;
-      const res = await call(t, as("AUDITOR"), "get", `${API}/probe/settings`);
+      const res = await call(t, as("FINANCE"), "get", `${API}/probe/settings`);
       expect(res.status).toBe(403);
       const events = await auditEvents(t);
       expect(events.length).toBe(before + 1);
@@ -163,12 +163,12 @@ describe("the guards", () => {
       expect(event?.action).toBe("auth.permission.refused");
       expect(event?.actor).toMatchObject({
         kind: "user",
-        userId: as("AUDITOR").session.user.id,
-        role: "AUDITOR",
+        userId: as("FINANCE").session.user.id,
+        role: "FINANCE",
       });
       expect(event?.changes).toMatchObject({ permission: "settings.manage" });
       expect(event?.traceId).toBe(res.headers["x-request-id"]);
-      // The auditor reads the summary, so it is in words. The route stays in the event.
+      // People read the summary in the audit log, so it is in words. The route stays in the event.
       expect(event?.summary).toMatch(/was refused changing the settings$/);
       expect(event?.summary).not.toContain("/");
       expect(event?.entityId).toContain("/probe/settings");

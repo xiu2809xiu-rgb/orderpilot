@@ -20,7 +20,7 @@ export async function ask(w: HelpWalker, question: string): Promise<void> {
 
 export const LOOKUP_WALKS = {
   "find-record": {
-    as: "MANAGEMENT",
+    as: "APPROVER",
     async go(w) {
       await w.press("Search or jump to");
       await w.dialog.getByRole("combobox").fill("SO-0006");
@@ -32,7 +32,7 @@ export const LOOKUP_WALKS = {
     },
   },
   "order-progress": {
-    as: "MANAGEMENT",
+    as: "APPROVER",
     async go(w) {
       await w.menu("Orders");
       await w.see("Stage");
@@ -40,7 +40,7 @@ export const LOOKUP_WALKS = {
     },
   },
   "late-orders": {
-    as: "MANAGEMENT",
+    as: "APPROVER",
     async go(w) {
       await w.menu("Orders");
       await w.press("Held up");
@@ -49,7 +49,7 @@ export const LOOKUP_WALKS = {
     },
   },
   "order-panel": {
-    as: "MANAGEMENT",
+    as: "APPROVER",
     async go(w) {
       await w.menu("Orders");
       const row = w.page.locator("main tbody tr").first();
@@ -95,7 +95,7 @@ export const LOOKUP_WALKS = {
     },
   },
   kpis: {
-    as: "MANAGEMENT",
+    as: "APPROVER",
     async go(w) {
       await w.menu("KPIs");
       await w.see("By hand today", "With OrderPilot");
@@ -123,11 +123,11 @@ export const LOOKUP_WALKS = {
     },
   },
   "ask-spark": {
-    as: "MANAGEMENT",
+    as: "APPROVER",
     go: (w) => ask(w, "How many of I-0001 are available?"),
   },
   dictate: {
-    as: "MANAGEMENT",
+    as: "APPROVER",
     go: (w) => w.press("Spark"),
     elsewhere: {
       "apps/web/src/features/directions/spark/SparkDictation.test.tsx": [
@@ -137,7 +137,7 @@ export const LOOKUP_WALKS = {
     },
   },
   "spark-conversations": {
-    as: "MANAGEMENT",
+    as: "PRODUCT_MANAGER",
     async go(w) {
       await ask(w, "Where is order SO-0006?");
       await expect(w.named("Mock AI")).toBeVisible();
@@ -146,7 +146,7 @@ export const LOOKUP_WALKS = {
     },
   },
   "spark-sources": {
-    as: "MANAGEMENT",
+    as: "FINANCE",
     async go(w) {
       await ask(w, "How many of I-0001 are available?");
       await w.see("Sources Spark looked at", "Mock AI");

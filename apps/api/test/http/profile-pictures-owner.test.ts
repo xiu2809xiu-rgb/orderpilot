@@ -158,8 +158,8 @@ describe("your own profile pictures", () => {
   });
 
   it("shows a pending demo picture only to the session that sent it: another session of the account sees nothing and cannot withdraw it", async () => {
-    const a = await demoSignIn(t, "MANAGEMENT");
-    const b = await demoSignIn(t, "MANAGEMENT");
+    const a = await demoSignIn(t, "FINANCE");
+    const b = await demoSignIn(t, "FINANCE");
     await putPicture(t, a, FLAT_JPEG);
     const row = (await pictureRows(t)).find(
       (r) => r.userId === a.session.user.id,
@@ -174,7 +174,7 @@ describe("your own profile pictures", () => {
   });
 
   it("gives the owner the reason after a rejection, and drops it once a newer picture is approved or sent", async () => {
-    const browser = await demoSignIn(t, "AUDITOR");
+    const browser = await demoSignIn(t, "LOGISTICS");
     await putPicture(t, browser, FLAT_JPEG);
     const row = (await pictureRows(t)).find(
       (r) => r.userId === browser.session.user.id,

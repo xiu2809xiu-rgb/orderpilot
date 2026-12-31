@@ -295,13 +295,13 @@ describe("sending a profile picture", () => {
   });
 
   it("writes at most one upload.refused row a minute for one person and reason", async () => {
-    const auditor = await demoSignIn(t, "AUDITOR");
+    const warehouse = await demoSignIn(t, "WAREHOUSE");
     for (let i = 0; i < 3; i += 1) {
-      const res = await putPicture(t, auditor, FLAT_JPEG.subarray(0, 700));
+      const res = await putPicture(t, warehouse, FLAT_JPEG.subarray(0, 700));
       expect(refusalOf(res.body)).toBe("damaged");
     }
     const rows = (await rowsOf(t, "profile-picture.upload.refused")).filter(
-      (e) => e.entityId === auditor.session.user.id,
+      (e) => e.entityId === warehouse.session.user.id,
     );
     expect(
       rows.map((e) => (e.changes as { reasonCode: string }).reasonCode),
@@ -598,7 +598,7 @@ describe("the limit of uploads in 24 hours", () => {
   });
 
   it("stamps a demo upload with its session family and a normal upload with none", async () => {
-    const demo = await demoSignIn(t, "MANAGEMENT");
+    const demo = await demoSignIn(t, "APPROVER");
     await send(demo, 128);
     const demoRow = (await pictureRows(t)).find(
       (r) => r.userId === demo.session.user.id,
@@ -613,7 +613,7 @@ describe("the limit of uploads in 24 hours", () => {
     ).sid;
     expect(demoRow?.sessionFamilyId).toBe(sid);
 
-    const normal = await passwordSignIn(t, await emailForRole("AUDITOR"));
+    const normal = await passwordSignIn(t, await emailForRole("LOGISTICS"));
     await send(normal, 128);
     const normalRow = (await pictureRows(t)).find(
       (r) => r.userId === normal.session.user.id,

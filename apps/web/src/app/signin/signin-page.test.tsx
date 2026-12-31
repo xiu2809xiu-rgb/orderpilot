@@ -111,11 +111,11 @@ describe("the sign-in page with demo mode on", () => {
     await user.click(
       within(screen.getByRole("list", { name: "More demo roles" })).getByRole(
         "button",
-        { name: /Auditor/ },
+        { name: /System admin/ },
       ),
     );
     await screen.findByRole("heading", {
-      name: /^Good (morning|afternoon|evening), Lucas/,
+      name: /^Good (morning|afternoon|evening), Daniel/,
     });
   });
 
