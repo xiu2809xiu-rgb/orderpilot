@@ -62,17 +62,21 @@ test.describe("The papers of a sample order", () => {
     ).toBeVisible();
   });
 
-  test("a packing list differs on the one line that prints another quantity", async ({
+  test("a paper that waits for a person says why its fields cannot be confirmed", async ({
     page,
   }) => {
     await openTab(page, "SO-0041", "documents");
-    await expect(
-      paper(page, /Packing list PL-/).getByText("Differs from the PO"),
-    ).toBeVisible();
+    const packingList = paper(page, /Packing list PL-/);
+    await expect(packingList.getByText("To confirm")).toBeVisible();
+    await expect(packingList.getByText("Differs from the PO")).toBeVisible();
     await expect(
       page.getByText(/^The documents of a sample order were never uploaded/),
     ).toBeVisible();
+  });
 
+  test("a packing list differs on the one line that prints another quantity", async ({
+    page,
+  }) => {
     await openTab(page, "SO-0041", "checks");
     const check = page.locator(".od-check").filter({ hasText: "PL-0041" });
     await expect(check.getByText("1 mismatch", { exact: true })).toBeVisible();
