@@ -16,6 +16,7 @@ export { decideTheFields } from "./decide-fields.js";
 export { BASE_URL, apiUrl } from "./env.js";
 export {
   changeDraft,
+  coverNewOrder,
   holdNewOrderForStock,
   packOrder,
   sendPiOfNewOrder,

@@ -1,6 +1,7 @@
 import { unmaskedOrderFlowSchema } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { facts } from "../orders/domain/test-facts.js";
+import type { RecordedMove } from "./domain/recorded-move.js";
 import type { OrderStatusView } from "./order-workflow.service.js";
 import { runningFlowOf } from "./running-flow.js";
 import { storedFlowOf } from "./stored-flow.js";
@@ -85,15 +86,45 @@ describe("a stored order's flow from its facts", () => {
 
 describe("a stored order's flow once the machine's view is laid over it", () => {
   const base = storedFlowOf(submitted, "Synthetic Customer", STARTED);
+  const start: RecordedMove = {
+    type: "ORDER_STARTED",
+    at: STARTED,
+    person: "Mei Tan",
+    reason: null,
+    data: { fields: "order-form" },
+  };
 
   it("waits on the product manager's stock check right after the submit", () => {
-    const flow = runningFlowOf(base, view(), [], null);
+    const flow = runningFlowOf(base, view(), [start], [], null);
     const current = flow.steps.find((step) => step.state === "current");
     expect(current).toMatchObject({
       key: "stock-checked",
       ownerRole: "PRODUCT_MANAGER",
     });
     expect(unmaskedOrderFlowSchema.safeParse(flow).success).toBe(true);
+  });
+
+  it("begins with what the person did who submitted it (#803)", () => {
+    const linesOf = (moves: RecordedMove[]) =>
+      runningFlowOf(base, view(), moves, [], null).timeline.map(
+        ({ actor, summary }) => [actor.kind, actor.name, summary],
+      );
+    const task = [
+      "system",
+      "OrderPilot",
+      "Task for Product manager: Stock checked",
+    ];
+    expect(linesOf([start])).toEqual([
+      ["user", "Mei Tan", "PO PO-TYPED-1 entered for SO-20261213-0007"],
+      ["user", "Mei Tan", "Step done: Fields confirmed"],
+      task,
+    ]);
+    // One that the system started for nobody is the system's.
+    expect(linesOf([{ ...start, person: null }])).toEqual([
+      ["system", "OrderPilot", "PO PO-TYPED-1 entered for SO-20261213-0007"],
+      ["system", "OrderPilot", "Step done: Fields confirmed"],
+      task,
+    ]);
   });
 
   it("keeps the submit's time on the first steps after a later move", () => {
@@ -104,8 +135,18 @@ describe("a stored order's flow once the machine's view is laid over it", () => 
         status: "StockChecked",
         currentStep: "pi-sent",
         ownerRole: "SUPPORT",
-        since: later,
+        since: new Date("2026-12-15T05:00:00.000Z"),
       }),
+      [
+        start,
+        {
+          type: "STOCK_CHECKED",
+          at: later,
+          person: "Priya Nair",
+          reason: null,
+          data: { stockCoversOrder: "true" },
+        },
+      ],
       [],
       "360.00",
     );

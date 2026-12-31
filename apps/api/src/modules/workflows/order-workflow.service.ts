@@ -28,6 +28,7 @@ import {
   type OrderSnapshot,
   type OrderTransitionResult,
 } from "./domain/order-state-machine.js";
+import type { RecordedMove } from "./domain/recorded-move.js";
 import {
   OrderWorkflowRepository,
   type StoredOrder,
@@ -313,6 +314,11 @@ export class OrderWorkflowService {
   async statusOf(orderRef: string): Promise<OrderStatusView | null> {
     const stored = await this.repository.find(orderRef);
     return stored ? this.viewOf(orderRef, stored) : null;
+  }
+
+  /** Every move of the order that the machine recorded, oldest first; none for an order it does not run. */
+  movesOf(orderRef: string): Promise<RecordedMove[]> {
+    return this.repository.movesOf(orderRef);
   }
 
   /** The prepayment the order's gate waits for; null with none due, or for an order the machine does not run. */

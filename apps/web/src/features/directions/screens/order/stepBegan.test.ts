@@ -2,7 +2,8 @@ import type { TimelineStep } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { STEP_TIMES } from "../../data/index";
 import { buildJourney } from "./journeyModel";
-import { stepBegan } from "./stepBegan";
+import { flowOf } from "./orderPageTestKit";
+import { isOnCredit, stepBegan } from "./stepBegan";
 
 const done = (key: string, completedAt: string | null) => ({
   key,
@@ -56,6 +57,24 @@ describe("stepBegan", () => {
     expect(stepBegan(record, 10)).toEqual(new Date("2026-11-21T07:00:00.000Z"));
   });
 
+  it("does not start again with a payment on credit terms, which moves no order on", () => {
+    const record = [
+      done("pi-sent", "2026-11-20T08:00:00.000Z"),
+      done("packed", "2026-11-21T07:00:00.000Z"),
+      done("payment-confirmed", "2026-12-20T06:00:00.000Z"),
+    ];
+    const packed = new Date("2026-11-21T07:00:00.000Z");
+    expect(stepBegan(record, 6, true)).toEqual(packed);
+    // Paid while the goods are being packed, which the order did not wait for either.
+    expect(stepBegan(record, 5, true)).toEqual(
+      new Date("2026-11-20T08:00:00.000Z"),
+    );
+    // Where a prepayment is asked for, it is what let the packing begin.
+    expect(stepBegan(record, 5, false)).toEqual(
+      new Date("2026-12-20T06:00:00.000Z"),
+    );
+  });
+
   it("places each step of the record on the journey's nine, as Home places its tasks", () => {
     const at = (key: string, current: number) =>
       stepBegan([done(key, "2026-11-10T08:00:00.000Z")], current);
@@ -102,6 +121,22 @@ describe("stepBegan", () => {
     expect(
       stepBegan([done("pi-sent", "2026-11-14T08:00:00.000Z")], null),
     ).toBeUndefined();
+  });
+});
+
+describe("isOnCredit", () => {
+  it.each([
+    ["0", true],
+    ["0.00", true],
+    ["0.5", false],
+    ["100", false],
+  ])("reads a prepayment of %s percent as %s", (prepaymentPercent, credit) => {
+    const { data } = flowOf("SO-0001", { prepaymentPercent });
+    expect(isOnCredit(data)).toBe(credit);
+  });
+
+  it("does not say so of an order whose record has not come", () => {
+    expect(isOnCredit(undefined)).toBe(false);
   });
 });
 

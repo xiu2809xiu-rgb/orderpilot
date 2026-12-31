@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { entry } from "./orderPageTestKit";
-import { latestAct, latestWords } from "./newestAct";
+import { latestAct, latestWords, toldToTheEnd } from "./newestAct";
 
 beforeAll(async () => {
   await i18n.loadNamespaces(["directions-orders"]);
@@ -117,6 +117,87 @@ describe("an entry that lies ahead of the moment it is read at", () => {
 
   it("leaves no act when every act is still ahead", () => {
     expect(latestAct([ahead], NOW)).toBeNull();
+  });
+});
+
+describe("toldToTheEnd", () => {
+  const CHECKED_AT = "2026-11-20T02:00:00.000Z";
+  const LATER = "2026-11-20T03:00:00.000Z";
+  const checked = entry(
+    1,
+    CHECKED_AT,
+    "step.completed",
+    PERSON("Priya Nair"),
+    "Step done: Stock checked",
+  );
+  const taskAt = (at: string) =>
+    entry(2, at, "task.created", SYSTEM, "Task for Support: Pro forma invoice");
+
+  it("is the timeline when the order came to its step with the newest act", () => {
+    const timeline = [checked, taskAt(CHECKED_AT)];
+    expect(toldToTheEnd({ timeline, cancelled: null })).toBe(timeline);
+  });
+
+  it("is nothing when the order came to its step after it, as with an act that was taken back", () => {
+    const timeline = [checked, taskAt(LATER)];
+    expect(toldToTheEnd({ timeline, cancelled: null })).toBeUndefined();
+  });
+
+  it("is the timeline when a payment came in since, which moves no step on credit terms", () => {
+    const paid = entry(
+      3,
+      LATER,
+      "payment.confirmed",
+      PERSON("Grace Ong"),
+      "Balance confirmed",
+    );
+    const timeline = [checked, taskAt(CHECKED_AT), paid];
+    expect(toldToTheEnd({ timeline, cancelled: null })).toBe(timeline);
+  });
+
+  it("is nothing once the order was cancelled after the newest act", () => {
+    const cancelled = { reason: "No longer needed", at: LATER };
+    expect(toldToTheEnd({ timeline: [checked], cancelled })).toBeUndefined();
+  });
+
+  it("is nothing once the PI was issued again after the newest act, until somebody acts after that", () => {
+    const sent = entry(
+      3,
+      CHECKED_AT,
+      "step.completed",
+      PERSON("Mei Tan"),
+      "Step done: Pro forma invoice sent",
+    );
+    const pi = {
+      recordNo: "PI-20261120-0001",
+      issue: 2,
+      sentAt: LATER,
+      sentBy: "Mei Tan",
+      reversals: [
+        { issue: 1, reason: "Wrong terms", at: LATER, by: "Mei Tan" },
+      ],
+      reissuable: true,
+    };
+    const waiting = [sent, taskAt(CHECKED_AT)];
+    expect(
+      toldToTheEnd({ timeline: waiting, cancelled: null, pi }),
+    ).toBeUndefined();
+
+    const PAID_AT = "2026-11-20T04:00:00.000Z";
+    const paid = entry(
+      4,
+      PAID_AT,
+      "payment.confirmed",
+      PERSON("Grace Ong"),
+      "Prepayment confirmed",
+    );
+    const moved = [sent, paid, taskAt(PAID_AT)];
+    expect(toldToTheEnd({ timeline: moved, cancelled: null, pi })).toBe(moved);
+  });
+
+  it("is the timeline of an order that waits for nothing more", () => {
+    const timeline = [checked];
+    expect(toldToTheEnd({ timeline, cancelled: null })).toBe(timeline);
   });
 });
 

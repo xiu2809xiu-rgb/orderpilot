@@ -163,7 +163,15 @@ describe("the status card", () => {
 describe("the latest act", () => {
   it("shows who did what and when, with the way to the order's steps", async () => {
     stubApi();
-    stubFlow(() => flowOf("SO-0001", { timeline: [PACKED, REMINDER] }));
+    // A sample's story opens the next task a day later. Nobody has acted since.
+    const task = entry(
+      9,
+      "2026-11-21T01:00:00.000Z",
+      "task.created",
+      { kind: "system", name: "OrderPilot" },
+      "Task for Support: Invoiced",
+    );
+    stubFlow(() => flowOf("SO-0001", { timeline: [PACKED, task, REMINDER] }));
     open("SO-0001");
     const line = await screen.findByText(
       "Latest: Hafiz Rahman marked Packed as done, 20 Nov at 06:10",

@@ -4,6 +4,7 @@ import { useTrackerList } from "@/lib/api/generated/endpoints/tracker/tracker";
 import { isForbidden } from "@/lib/query-status";
 import { useFirstWait } from "@/lib/useFirstWait";
 import { isInFlowHere, isUntracked } from "../orders/orderRow";
+import { toldToTheEnd } from "./newestAct";
 import { untracked } from "./untracked";
 import { useOrderAction } from "./useOrderAction";
 import { useOrderFlow } from "./useOrderFlow";
@@ -34,6 +35,7 @@ export function useOrderRead(orderNo: string) {
     pageSize: 5,
   });
   const flow = useOrderFlow(orderNo, asksFlow);
+  const record = flow.data?.data;
   const action = useOrderAction(orderNo);
 
   // The tracker is where the journey, checks and events come from. An order it
@@ -79,7 +81,7 @@ export function useOrderRead(orderNo: string) {
     journey,
     trackerRefused,
     action,
-    acts: flow.data?.data.timeline,
+    acts: record && !asksTracker ? toldToTheEnd(record) : record?.timeline,
     inWorkflow: asksFlow,
     toConfirm:
       unconfirmed.data?.data.some((row) => row.orderNo === orderNo) ?? false,

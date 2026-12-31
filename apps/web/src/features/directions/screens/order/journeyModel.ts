@@ -99,6 +99,10 @@ export function buildJourney(input: {
   /** 1 to 9, 10 for finished, null when the order is not in the flow. */
   current: number | null;
   events: readonly TimelineStep[];
+  /** Who finished each step, by its number, where the order has a record that says so. Else its events do. */
+  finished?: ReadonlyMap<number, DoneBy>;
+  /** The steps that are still to come, also where the order has gone on without them. */
+  open?: ReadonlySet<number>;
   stepTimes: readonly StepTime[];
   /** `YYYY-MM-DD`, in Singapore. */
   today: string;
@@ -166,11 +170,22 @@ export function buildJourney(input: {
     cursor = due < today ? today : due;
   }
 
+  const finisherOf = (position: number): DoneBy | null =>
+    (input.finished
+      ? input.finished.get(position)
+      : finishedBy(doneBy.get(position))) ?? null;
+
   const steps = SALES_STEP_IDS.map((id, index): JourneyStepInfo => {
     const position = index + 1;
+    const isBehind = position < current;
     const state =
-      position < current ? "done" : position === current ? "now" : "later";
-    const stat = statOf(stepTimes, id);
+      position === current
+        ? "now"
+        : isBehind && !input.open?.has(position)
+          ? "done"
+          : "later";
+    // A usual time only says something of a step that is still ahead.
+    const stat = isBehind ? null : statOf(stepTimes, id);
     let expectedOn: string | null = null;
     if (state === "later" && stat && cursor !== null) {
       cursor = addDays(cursor, Math.ceil(stat.median));
@@ -181,11 +196,10 @@ export function buildJourney(input: {
       id,
       state,
       team: STEP_TEAM[id],
-      doneBy:
-        state === "done" ? (finishedBy(doneBy.get(position)) ?? null) : null,
+      doneBy: state === "done" ? finisherOf(position) : null,
       since: state === "now" ? since : null,
       waitedDays: state === "now" ? waitedDays : null,
-      usual: state === "done" || !stat ? null : usualDuration(stat),
+      usual: stat ? usualDuration(stat) : null,
       expectedOn,
     };
   });

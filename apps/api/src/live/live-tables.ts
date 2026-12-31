@@ -26,11 +26,12 @@ export const LISTS_OF_TABLE: Readonly<Record<TableName, readonly LiveList[]>> =
     WorkflowRecord: ["workflows"],
     WorkflowNotification: ["workflows"],
     WorkflowTaskSla: ["workflows"],
+    // An order's steps say who finished each one, and when.
+    WorkflowEvent: ["workflows"],
     PaymentConfirmation: ["workflows"],
     ApprovalUserSetup: ["workflows"],
     DocumentTypeConfig: ["workflows"],
-    // An event is stored with the instance it moved, and a command is only the memory of a repeated request.
-    WorkflowEvent: [],
+    // A command is only the memory of a repeated request.
     WorkflowCommand: [],
     RecordCounter: [],
 

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterEach,
@@ -9,6 +9,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
 import { sessionFor } from "@/test/fixtures";
@@ -97,6 +98,44 @@ describe("the page of an order typed in here that a team holds", () => {
         /^Latest: Mei Tan marked Fields confirmed as done/,
       ),
     ).toBeVisible();
+  });
+
+  it("names no latest act once the order has moved on without one, as when a PI is taken back", async () => {
+    stubApi({ specs: [HELD] });
+    const CHECKED_AT = "2026-12-13T02:10:00.000Z";
+    const timelineWith = (cameHere: string) => [
+      entry(
+        1,
+        CHECKED_AT,
+        "step.completed",
+        { kind: "user", name: "Priya Nair" },
+        "Step done: Stock checked",
+      ),
+      entry(
+        2,
+        cameHere,
+        "task.created",
+        { kind: "system", name: "OrderPilot" },
+        "Task for Support: Pro forma invoice sent",
+      ),
+    ];
+    let timeline = timelineWith(CHECKED_AT);
+    stubFlow(() => flowOf(HELD.orderNo, { timeline }));
+    const client = createQueryClient();
+    renderAt(
+      <OrderPage orderNo={HELD.orderNo} />,
+      `/orders/${HELD.orderNo}`,
+      client,
+    );
+    expect(
+      await screen.findByText(/^Latest: Priya Nair marked Stock checked/),
+    ).toBeVisible();
+
+    timeline = timelineWith("2026-12-13T03:00:00.000Z");
+    await client.invalidateQueries();
+    await waitFor(() => {
+      expect(screen.queryByText(/^Latest:/)).toBeNull();
+    });
   });
 
   it("says the tracker follows only the demo orders, and links to the order's steps", async () => {

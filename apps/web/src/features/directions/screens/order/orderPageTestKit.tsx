@@ -35,6 +35,8 @@ export interface FlowBody {
   steps?: unknown[];
   timeline?: unknown[];
   documents?: unknown[];
+  /** What is asked for before the goods ship: "0" on credit terms. */
+  prepaymentPercent?: string;
   /** Why and when the order was cancelled; left out for one that was not. */
   cancelled?: OrderCancellation;
 }
@@ -53,7 +55,7 @@ export function flowOf(orderNo: string, body: FlowBody = {}) {
       steps: body.steps ?? [],
       timeline: body.timeline ?? [],
       payment: {
-        prepaymentPercent: "30",
+        prepaymentPercent: body.prepaymentPercent ?? "30",
         amountDue: null,
         confirmations: [],
       },
