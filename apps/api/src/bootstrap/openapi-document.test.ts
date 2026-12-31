@@ -31,6 +31,7 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/ai/status",
       "/api/v1/ai/usage-today",
       "/api/v1/analytics/clickstream",
+      "/api/v1/audit-packs/contents",
       "/api/v1/audit/chain",
       "/api/v1/audit/events",
       "/api/v1/audit/events/{id}",

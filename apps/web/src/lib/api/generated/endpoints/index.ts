@@ -1,6 +1,7 @@
 export * from './ai/ai.ts';
 export * from './analytics/analytics.ts';
 export * from './audit/audit.ts';
+export * from './audit-packs/audit-packs.ts';
 export * from './auth/auth.ts';
 export * from './availability/availability.ts';
 export * from './connectors/connectors.ts';

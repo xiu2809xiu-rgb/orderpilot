@@ -40,4 +40,5 @@ export const TwoStepVerify200DataPermissionsItem = {
   draftsread: 'drafts.read',
   draftsedit: 'drafts.edit',
   draftssend: 'drafts.send',
+  auditPacksbuild: 'auditPacks.build',
 } as const;
