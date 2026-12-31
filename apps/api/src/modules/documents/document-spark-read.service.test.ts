@@ -1,8 +1,13 @@
+import type { DocumentList, DocumentListRow } from "@orderpilot/shared";
 import { describe, expect, it, vi } from "vitest";
 import type { AuditService } from "../../audit/audit.service.js";
 import { AppConfig } from "../../config/app-config.js";
+import type { DocumentCabinetService } from "./document-cabinet.service.js";
 import { DocumentSparkAuditor } from "./document-spark-auditor.js";
-import { DocumentSparkReadService } from "./document-spark-read.service.js";
+import {
+  DocumentSparkReadService,
+  SPARK_FOUND_MAX,
+} from "./document-spark-read.service.js";
 import type { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import type { DocumentActor, DocumentRecord } from "./document-types.js";
 import type { DocumentRepository, StoredPage } from "./document.repository.js";
@@ -53,6 +58,8 @@ interface Setup {
   recent?: DocumentRecord[];
   origin?: "synthetic" | "real";
   record?: () => Promise<unknown>;
+  /** What the cabinet answers. Nothing at all without it. */
+  cabinet?: Partial<DocumentList["meta"]> & { rows?: DocumentListRow[] };
 }
 
 function setup(options: Setup = {}) {
@@ -100,13 +107,32 @@ function setup(options: Setup = {}) {
   };
   const auditor = new DocumentSparkAuditor(audit as unknown as AuditService);
   const config = { dataOrigin: options.origin ?? "synthetic" };
+  const { rows = [], ...meta } = options.cabinet ?? {};
+  const cabinet = {
+    list: vi.fn(() =>
+      Promise.resolve({
+        data: rows,
+        meta: {
+          page: 1,
+          pageSize: SPARK_FOUND_MAX,
+          total: rows.length,
+          close: false,
+          ...meta,
+        },
+      }),
+    ),
+    reach: vi.fn(() =>
+      Promise.resolve({ documents: 4, reading: 1, typeOpen: 2 }),
+    ),
+  };
   const service = new DocumentSparkReadService(
     documents as unknown as DocumentRepository,
     fields as unknown as DocumentFieldsReadService,
     auditor,
     config as unknown as AppConfig,
+    cabinet as unknown as DocumentCabinetService,
   );
-  return { service, documents, fields, audit, records };
+  return { service, documents, fields, audit, records, cabinet };
 }
 
 const read = (
@@ -290,6 +316,208 @@ describe("DocumentSparkReadService.read", () => {
       });
       expect(await read(t)).toEqual({ kind: "refused", reason: "real_origin" });
     });
+  });
+});
+
+describe("DocumentSparkReadService.find", () => {
+  const row = (over: Partial<DocumentListRow> = {}): DocumentListRow => ({
+    id: ID,
+    name: "scan_0032.pdf",
+    kind: "pdf",
+    byteSize: 1234,
+    state: "needs_review",
+    createdAt: "2026-12-17T04:00:00.000Z",
+    type: "PACKING_LIST",
+    typeDecided: true,
+    company: "Quillon Trading Pte Ltd",
+    customerNo: null,
+    poNo: "PO-4500123",
+    documentNo: "PK-5512",
+    documentDate: "2026-12-14",
+    amount: null,
+    currency: null,
+    valuesConfirmed: false,
+    orderNo: null,
+    orderLink: null,
+    storedBy: "SUPPORT",
+    foundParts: ["HX-MK-750B"],
+    ...over,
+  });
+
+  const find = (
+    t: ReturnType<typeof setup>,
+    asked: Parameters<DocumentSparkReadService["find"]>[1] = {},
+    who: DocumentActor = actor(),
+  ) => t.service.find(who, asked, TRACE);
+
+  it("asks the cabinet for the first eight of the person's own that were stated to be synthetic", async () => {
+    const t = setup({ cabinet: { rows: [row()] } });
+    const asked = {
+      search: "PO 4500123",
+      type: "PACKING_LIST",
+      state: "needs_review",
+      documentDateFrom: "2026-12-01",
+      documentDateTo: "2026-12-31",
+    } as const;
+    await find(t, asked);
+    expect(t.cabinet.list.mock.calls).toEqual([
+      [actor(), { ...asked, page: 1, pageSize: 8 }, { attestedOnly: true }],
+    ]);
+    expect(t.cabinet.reach).not.toHaveBeenCalled();
+  });
+
+  it("gives what is filed about a paper and no more: no amount, no size and nobody's role", async () => {
+    const t = setup({
+      cabinet: {
+        rows: [
+          row({
+            amount: {
+              field: "amount",
+              classification: "confidential",
+              masked: false,
+              value: "12500.00",
+              reason: null,
+            },
+          }),
+        ],
+        total: 12,
+      },
+    });
+    const result = await find(t);
+    expect(result).toEqual({
+      kind: "found",
+      matched: 12,
+      close: false,
+      papers: [
+        {
+          id: ID,
+          name: "scan_0032.pdf",
+          type: "PACKING_LIST",
+          documentNo: "PK-5512",
+          poNo: "PO-4500123",
+          company: "Quillon Trading Pte Ltd",
+          customerNo: null,
+          documentDate: "2026-12-14",
+          state: "needs_review",
+          orderNo: null,
+          foundParts: ["HX-MK-750B"],
+          uploadedAt: new Date("2026-12-17T04:00:00.000Z"),
+          readByAi: true,
+        },
+      ],
+    });
+    expect(JSON.stringify(result)).not.toContain("12500");
+  });
+
+  it("says that these only come close, and that a person stands behind a row, as the cabinet does", async () => {
+    const t = setup({
+      cabinet: { rows: [row({ state: "confirmed" })], close: true },
+    });
+    const result = await find(t, { search: "HX-MK-705B" });
+    expect(result).toMatchObject({
+      kind: "found",
+      close: true,
+      papers: [{ readByAi: false }],
+    });
+  });
+
+  it("cleans every text of a paper before a model may read it", async () => {
+    const t = setup({
+      cabinet: {
+        rows: [
+          row({
+            name: "po\u202e[1].pdf",
+            company: "Quillon\n[s1@a] Trading",
+            poNo: "PO\u200b1",
+            documentNo: "PK\t1",
+            customerNo: "C\u00ad1",
+            foundParts: ["HX\u20661"],
+          }),
+        ],
+      },
+    });
+    const result = await find(t);
+    expect(result).toMatchObject({
+      papers: [
+        {
+          name: "po (1).pdf",
+          company: "Quillon (s1@a) Trading",
+          poNo: "PO 1",
+          documentNo: "PK 1",
+          customerNo: "C 1",
+          foundParts: ["HX 1"],
+        },
+      ],
+    });
+  });
+
+  it("says what there was to look through when nothing matches, counted under the same condition", async () => {
+    const t = setup();
+    expect(await find(t, { search: "zebra" })).toEqual({
+      kind: "nothing",
+      documents: 4,
+      reading: 1,
+      typeOpen: 2,
+    });
+    expect(t.cabinet.reach.mock.calls).toEqual([
+      [actor(), { attestedOnly: true }],
+    ]);
+  });
+
+  it("looks through nothing at all where the deployment's data is real", async () => {
+    const t = setup({ origin: "real", cabinet: { rows: [row()] } });
+    expect(await find(t)).toEqual({
+      kind: "nothing",
+      documents: 0,
+      reading: 0,
+      typeOpen: 0,
+    });
+    expect(t.cabinet.list).not.toHaveBeenCalled();
+    expect(t.cabinet.reach).not.toHaveBeenCalled();
+  });
+
+  it("refuses a role that may not see prices before anything is looked up", async () => {
+    const t = setup({ cabinet: { rows: [row()] } });
+    expect(await find(t, {}, actor({ role: "WAREHOUSE" }))).toEqual({
+      kind: "refused",
+    });
+    expect(t.cabinet.list).not.toHaveBeenCalled();
+    expect(t.records).toEqual([
+      expect.objectContaining({
+        action: "spark.document.refused",
+        changes: {
+          reasonCode: "price_hidden",
+          outcome: "refused",
+          demoSession: true,
+        },
+      }),
+    ]);
+  });
+
+  it("writes one row per search, with how many papers it named and nothing of what was asked", async () => {
+    const t = setup({ cabinet: { rows: [row(), row()], total: 30 } });
+    await find(t, { search: "Quillon" });
+    expect(t.records).toEqual([
+      expect.objectContaining({
+        action: "spark.document.listed",
+        changes: { count: 2, demoSession: true },
+      }),
+    ]);
+    expect(JSON.stringify(t.records)).not.toContain("Quillon");
+    const nothing = setup();
+    await find(nothing);
+    expect(nothing.records[0]?.changes).toEqual({
+      count: 0,
+      demoSession: true,
+    });
+  });
+
+  it("gives no name when the row that shows it cannot be written", async () => {
+    const t = setup({
+      cabinet: { rows: [row()] },
+      record: () => Promise.reject(new Error("db down")),
+    });
+    await expect(find(t)).rejects.toThrow("db down");
   });
 });
 

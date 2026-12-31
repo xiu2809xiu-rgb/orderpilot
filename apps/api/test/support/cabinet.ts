@@ -47,6 +47,8 @@ export interface CabinetDocument {
   readonly minutesAgo?: number;
   /** The visitor when it is left out. */
   readonly storedBy?: string;
+  /** True when it was stated to be synthetic demo data. Spark is told of no other. */
+  readonly attested?: boolean;
 }
 
 /**
@@ -61,6 +63,7 @@ export async function putInCabinet(
   const id = randomUUID();
   const status = document.status ?? "NEEDS_REVIEW";
   const uploadedById = document.storedBy ?? visitor.userId;
+  const attested = document.attested ?? false;
   const createdAt = new Date(Date.now() - (document.minutesAgo ?? 1) * 60_000);
   await prismaOf(t).document.create({
     data: {
@@ -70,7 +73,8 @@ export async function putInCabinet(
       sha256: randomBytes(32).toString("hex"),
       objectKey: `documents/2026/12/${id}.pdf`,
       status,
-      attested: false,
+      attested,
+      attestedById: attested ? uploadedById : null,
       uploadedById,
       sessionFamilyId: visitor.familyId,
       dedupeScope: `family:${visitor.familyId}`,

@@ -13,6 +13,7 @@ import {
   DocumentCabinetRepository,
   type CabinetFilter,
   type CabinetPage,
+  type CabinetReach,
 } from "./document-cabinet.repository.js";
 import { DocumentCloseRepository } from "./document-close.repository.js";
 import type { DocumentActor } from "./document-types.js";
@@ -30,6 +31,9 @@ interface Found extends CabinetPage {
 }
 
 const NOTHING: Found = { rows: [], total: 0, parts: new Map(), close: false };
+
+/** What a caller of ours adds to the rule of who may read a document. No request can. */
+export type CabinetNarrowing = Pick<CabinetFilter, "attestedOnly">;
 
 /**
  * The document cabinet (P-92 step 2, ADR 0130): a page of the caller's own
@@ -49,8 +53,10 @@ export class DocumentCabinetService {
   async list(
     actor: DocumentActor,
     query: DocumentListQuery,
+    narrowed: CabinetNarrowing = {},
   ): Promise<DocumentList> {
-    const found = await this.find(await this.filterOf(actor, query), query);
+    const filter = { ...(await this.filterOf(actor, query)), ...narrowed };
+    const found = await this.find(filter, query);
     const roles = await this.rolesOf(found.rows.map((row) => row.uploadedById));
     return {
       data: found.rows.map((row) =>
@@ -70,6 +76,17 @@ export class DocumentCabinetService {
         close: found.close,
       },
     };
+  }
+
+  /** What there is to look through, for a search that found nothing. */
+  reach(
+    actor: DocumentActor,
+    narrowed: CabinetNarrowing = {},
+  ): Promise<CabinetReach> {
+    return this.cabinet.reach({
+      dedupeScope: dedupeScopeOf(actor),
+      ...narrowed,
+    });
   }
 
   /** What the filters can offer the caller. */

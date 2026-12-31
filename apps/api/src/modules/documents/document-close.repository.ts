@@ -8,10 +8,11 @@ import { partsByDocument, type FoundParts } from "./domain/found-parts.js";
  * How close is just close enough, on pg_trgm's scale from 0 to 1. A label
  * counts by its best stretch of letters (`word_similarity`), a number only as a
  * whole. One wrong character inside a part number of eleven gives 0.6, and two
- * products of one maker about 0.2.
+ * products of one maker about 0.2. Two neighbours swapped cost the most of all
+ * single mistakes: 0.385 in a part number of eight, the shortest of the demo set (ADR 0133).
  */
 const CLOSE_LABEL = 0.6;
-const CLOSE_NUMBER = 0.4;
+const CLOSE_NUMBER = 0.38;
 
 /** What was typed is a number when it holds a digit, as PO, part and order numbers do. */
 const DIGIT = /\d/;

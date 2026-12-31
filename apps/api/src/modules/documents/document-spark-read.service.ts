@@ -1,7 +1,16 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { DocumentStatus } from "@orderpilot/shared";
+import {
+  onlyReadByAi,
+  type ClassifiedDocumentType,
+  type DocumentListRow,
+  type DocumentSearch,
+  type DocumentState,
+  type DocumentStatus,
+} from "@orderpilot/shared";
 import { AppConfig } from "../../config/app-config.js";
 import { OrderMasking } from "../orders/domain/order-masking.js";
+import type { CabinetReach } from "./document-cabinet.repository.js";
+import { DocumentCabinetService } from "./document-cabinet.service.js";
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import { DocumentSparkAuditor } from "./document-spark-auditor.js";
 import type { DocumentActor, DocumentRecord } from "./document-types.js";
@@ -22,6 +31,43 @@ export interface SparkDocumentListed {
   /** Whether `get_document` can give its text and fields: its pages are stored and its status is served. */
   readonly readable: boolean;
 }
+
+/**
+ * One upload that a search found: what the cabinet files about it, in the
+ * cleaned form in which a model may read it. Nothing of its pages, and not its amount.
+ */
+export interface SparkPaper {
+  readonly id: string;
+  readonly name: string;
+  readonly type: ClassifiedDocumentType | null;
+  readonly documentNo: string | null;
+  readonly poNo: string | null;
+  readonly company: string | null;
+  readonly customerNo: string | null;
+  /** The date printed on it, YYYY-MM-DD. */
+  readonly documentDate: string | null;
+  readonly state: DocumentState;
+  readonly orderNo: string | null;
+  /** The part numbers the search found it by. */
+  readonly foundParts: readonly string[];
+  readonly uploadedAt: Date;
+  /** Whether the AI alone stands behind what is filed about it. */
+  readonly readByAi: boolean;
+}
+
+export type SparkDocumentFind =
+  | {
+      readonly kind: "found";
+      /** The first of them, in the order of the Documents page. */
+      readonly papers: readonly SparkPaper[];
+      /** How many match in all. */
+      readonly matched: number;
+      /** True when nothing holds what was asked for, and these only come close. */
+      readonly close: boolean;
+    }
+  /** Nothing matches, and what there was to look through. */
+  | ({ readonly kind: "nothing" } & CabinetReach)
+  | { readonly kind: "refused" };
 
 /** One field as Spark shows it: its value passed through the same cleaning as the page text, and nothing of where on the page it was. */
 export interface SparkDocumentField {
@@ -96,6 +142,9 @@ type Gated =
 /** The most uploads one list looks through before it filters: the cut is on the newest, so an old one is never reached. */
 const LIST_WINDOW = 50;
 
+/** How many papers one search names. The button under an answer opens all of them. */
+export const SPARK_FOUND_MAX = 8;
+
 /**
  * What Spark may read of a person's own uploads (ADR 0092). It is the one gate
  * of Spark's document tools and of an offer to open an upload (ADR 0108), as `DocumentFieldsReadService.open` is of
@@ -127,7 +176,33 @@ export class DocumentSparkReadService {
     @Inject(DocumentSparkAuditor)
     private readonly auditor: DocumentSparkAuditor,
     @Inject(AppConfig) private readonly config: AppConfig,
+    @Inject(DocumentCabinetService)
+    private readonly cabinet: DocumentCabinetService,
   ) {}
+
+  /**
+   * The person's uploads that match what was asked, as the Documents page finds
+   * them (ADR 0133): the same search, and the same rows in the same order. That
+   * they were stated to be synthetic is a condition of the search itself, so no
+   * total, no close match and no count can tell of a real one.
+   */
+  async find(
+    actor: DocumentActor,
+    asked: DocumentSearch,
+    traceId: string,
+  ): Promise<SparkDocumentFind> {
+    if (!this.masking.canSeeAmount(actor.role)) {
+      await this.auditor.refused(actor, actor.userId, "price_hidden", traceId);
+      return { kind: "refused" };
+    }
+    const answer = await this.lookedUp(actor, asked);
+    // Before any name leaves: a list that the trail cannot show is not given.
+    await this.auditor.listed(actor, {
+      count: answer.kind === "found" ? answer.papers.length : 0,
+      traceId,
+    });
+    return answer;
+  }
 
   /**
    * The person's newest uploads that Spark may name: only synthetic ones. A
@@ -253,6 +328,32 @@ export class DocumentSparkReadService {
     };
   }
 
+  private async lookedUp(
+    actor: DocumentActor,
+    asked: DocumentSearch,
+  ): Promise<SparkDocumentFind> {
+    // Where the deployment's data is real, not even a file that somebody stated
+    // to be synthetic counts as it, so there is nothing to look through.
+    if (documentOriginOf(this.config.dataOrigin, true) !== "synthetic") {
+      return { kind: "nothing", documents: 0, reading: 0, typeOpen: 0 };
+    }
+    const { data, meta } = await this.cabinet.list(
+      actor,
+      { ...asked, page: 1, pageSize: SPARK_FOUND_MAX },
+      ONLY_ATTESTED,
+    );
+    if (meta.total === 0) {
+      const reach = await this.cabinet.reach(actor, ONLY_ATTESTED);
+      return { kind: "nothing", ...reach };
+    }
+    return {
+      kind: "found",
+      papers: data.map(paperOf),
+      matched: meta.total,
+      close: meta.close,
+    };
+  }
+
   /** The price rule, the scope and the origin, in that order, each refusal audited. */
   private async gated(
     actor: DocumentActor,
@@ -291,6 +392,29 @@ export class DocumentSparkReadService {
     });
   }
 }
+
+const ONLY_ATTESTED = { attestedOnly: true };
+
+function paperOf(row: DocumentListRow): SparkPaper {
+  return {
+    id: row.id,
+    name: promptTextOf(row.name),
+    type: row.type,
+    documentNo: cleaned(row.documentNo),
+    poNo: cleaned(row.poNo),
+    company: cleaned(row.company),
+    customerNo: cleaned(row.customerNo),
+    documentDate: row.documentDate,
+    state: row.state,
+    orderNo: row.orderNo,
+    foundParts: row.foundParts.map(promptTextOf),
+    uploadedAt: new Date(row.createdAt),
+    readByAi: onlyReadByAi(row),
+  };
+}
+
+const cleaned = (text: string | null): string | null =>
+  text === null ? null : promptTextOf(text);
 
 /** Pieces of a page in reading order: a row is one line, and the pieces of a row are one space apart. */
 function textOf(

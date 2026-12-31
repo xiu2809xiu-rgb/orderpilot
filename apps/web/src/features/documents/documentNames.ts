@@ -4,6 +4,9 @@ import { formatMoney } from "@/lib/format";
 
 // What a row of the cabinet says about its document, in the words of the page.
 
+// The API asks it too, for the papers that Spark finds.
+export { onlyReadByAi } from "@orderpilot/shared";
+
 /** What a document goes by: its own number once one was read, until then the name of its file. */
 export function documentTitle(row: DocumentListRow): string {
   // The number of a PO is its PO number, and of any other paper a number of its own.
@@ -29,21 +32,6 @@ export function documentType(
 /** The name and what it is on one line, for an export. */
 export function documentInWords(t: TFunction, row: DocumentListRow): string {
   return [documentTitle(row), documentType(t, row)].filter(Boolean).join(", ");
-}
-
-/** Whether the AI alone stands behind what the row says. While it is still reading, the state says enough. */
-export function onlyReadByAi(row: DocumentListRow): boolean {
-  if (row.state === "confirmed" || row.state === "reading") return false;
-  if (row.type === null) return false;
-  if (!row.typeDecided) return true;
-  const values = [
-    row.company,
-    row.poNo,
-    row.documentNo,
-    row.documentDate,
-    row.amount,
-  ];
-  return !row.valuesConfirmed && values.some((value) => value !== null);
 }
 
 /** The amount with the currency on the paper, or null when there is none or the server kept it back. */

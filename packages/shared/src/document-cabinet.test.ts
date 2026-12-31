@@ -6,6 +6,9 @@ import {
   documentListQuerySchema,
   documentListRowSchema,
   documentListSchema,
+  documentSearchSchema,
+  onlyReadByAi,
+  type DocumentListRow,
 } from "./document-cabinet.js";
 
 const asked = (query: Record<string, string>) =>
@@ -71,7 +74,36 @@ describe("what the document cabinet can be asked", () => {
   });
 });
 
-const row = {
+describe("what Spark can narrow a person's documents by", () => {
+  it("is five filters of the list, by the same rules", () => {
+    const search = {
+      search: "4500123 Quillon",
+      type: "PACKING_LIST",
+      state: "needs_review",
+      documentDateFrom: "2026-12-01",
+      documentDateTo: "2026-12-31",
+    };
+    expect(documentSearchSchema.parse(search)).toEqual(search);
+    expect(asked(search).data).toEqual({ page: 1, pageSize: 25, ...search });
+    for (const [field, value] of [
+      ["search", "p"],
+      ["type", "INVOICE"],
+      ["state", "NEEDS_REVIEW"],
+      ["documentDateFrom", "2026-02-30"],
+    ] as const) {
+      expect(
+        documentSearchSchema.safeParse({ [field]: value }).success,
+        field,
+      ).toBe(false);
+    }
+  });
+
+  it("asks for everything with nothing in it", () => {
+    expect(documentSearchSchema.parse({})).toEqual({});
+  });
+});
+
+const row: DocumentListRow = {
   id: "0198f2c8-0000-7000-8000-000000000001",
   name: "po.pdf",
   kind: "pdf",
@@ -168,6 +200,23 @@ describe("what the document cabinet answers", () => {
     );
     const page = { data: [row], meta: { ...meta, close: true } };
     expect(documentListSchema.parse(page)).toEqual(page);
+  });
+
+  it("says that the AI alone has read a row, until a person stands behind its type and its values", () => {
+    const read: DocumentListRow = {
+      ...row,
+      state: "needs_review",
+      typeDecided: false,
+      valuesConfirmed: false,
+    };
+    expect(onlyReadByAi(read)).toBe(true);
+    expect(onlyReadByAi({ ...read, typeDecided: true })).toBe(true);
+    expect(
+      onlyReadByAi({ ...read, typeDecided: true, valuesConfirmed: true }),
+    ).toBe(false);
+    expect(onlyReadByAi({ ...read, state: "confirmed" })).toBe(false);
+    expect(onlyReadByAi({ ...read, state: "reading" })).toBe(false);
+    expect(onlyReadByAi({ ...read, type: null })).toBe(false);
   });
 
   it("offers companies, PO numbers and roles to filter by", () => {

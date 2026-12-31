@@ -123,6 +123,10 @@ function setup(given: Stored = {}) {
       asked.push(`storers of ${scope}`);
       return Promise.resolve(given.storers ?? [ME]);
     },
+    reach: (scope: Partial<CabinetFilter>) => {
+      asked.push(`reach of ${JSON.stringify(scope)}`);
+      return Promise.resolve({ documents: 3, reading: 1, typeOpen: 2 });
+    },
   } as unknown as DocumentCabinetRepository;
   const close = {
     documentsCloseTo: (scope: string, terms: readonly CabinetTerm[]) => {
@@ -154,6 +158,19 @@ function setup(given: Stored = {}) {
 }
 
 const MINE = `user:${ME}`;
+
+describe("how far a search reaches", () => {
+  it("is asked of the caller's own scope, with what the caller narrows it by", async () => {
+    const { service, asked } = setup();
+    const reach = await service.reach(actorOf(true), { attestedOnly: true });
+    expect(reach).toEqual({ documents: 3, reading: 1, typeOpen: 2 });
+    await service.reach(actorOf(false));
+    expect(asked).toEqual([
+      `reach of {"dedupeScope":"family:${SESSION}","attestedOnly":true}`,
+      `reach of {"dedupeScope":"${MINE}"}`,
+    ]);
+  });
+});
 
 describe("whose documents and which of them", () => {
   it("asks for the sign-in's own scope in a demo and the account's own otherwise", async () => {
@@ -310,6 +327,17 @@ describe("the search", () => {
       "CUSTOMER_PO",
     ]);
     expect(cuts.at(-1)).toMatchObject({ page: 2, pageSize: 10 });
+  });
+
+  it("keeps to what was stated to be synthetic for a caller that asks for it, in every way it looks, and never by itself", async () => {
+    const { service, filters } = setup({ closeTo: { quilon: [stored(1)] } });
+    await service.list(actorOf(false), search("quilon"), {
+      attestedOnly: true,
+    });
+    // Once for what holds the word, and once among what comes close to it.
+    expect(filters.map((filter) => filter.attestedOnly)).toEqual([true, true]);
+    await service.list(actorOf(false), PAGE);
+    expect(filters.at(-1)?.attestedOnly).toBeUndefined();
   });
 
   it("says nothing of coming close when not even that finds anything", async () => {

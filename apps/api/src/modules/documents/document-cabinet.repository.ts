@@ -3,7 +3,10 @@ import {
   classifiedDocumentTypeSchema,
   DOCUMENT_CHOICES_MAX,
   DOCUMENT_FILTER_MAX,
+  DOCUMENT_WORKING_STATUSES,
   documentOrderLinkSchema,
+  LISTED_DOCUMENT_STATUSES,
+  READABLE_DOCUMENT_TYPES,
   type ClassifiedDocumentType,
   type DocumentStatus,
 } from "@orderpilot/shared";
@@ -26,6 +29,8 @@ export interface CabinetFilter {
   readonly documentDateFrom?: string | undefined;
   readonly documentDateTo?: string | undefined;
   readonly storedByIds?: readonly string[] | undefined;
+  /** Only what a person stated to be synthetic demo data, which is all that Spark may be told of (ADR 0092). */
+  readonly attestedOnly?: boolean | undefined;
 }
 
 export interface PageCut {
@@ -36,6 +41,18 @@ export interface PageCut {
 export interface CabinetPage {
   readonly rows: readonly DocumentListRecord[];
   readonly total: number;
+}
+
+/** What a search that found nothing can say of the documents it looked through. */
+export interface CabinetReach {
+  readonly documents: number;
+  /** Of these, the ones that are still being read. */
+  readonly reading: number;
+  /**
+   * Of these, the ones that file no number and no company yet, because a person
+   * has to confirm first what kind of paper they are (ADR 0095 and 0096).
+   */
+  readonly typeOpen: number;
 }
 
 /** What stands before a word of the labels: they are joined by blanks, and a file name has marks of its own. */
@@ -68,6 +85,12 @@ const ROW = {
 } as const satisfies Prisma.DocumentSelect;
 
 type StoredRow = Prisma.DocumentGetPayload<{ select: typeof ROW }>;
+
+/** The types whose fields are read once a person has confirmed them, and "other", which may turn out to be one. */
+const MAY_HAVE_FIELDS: readonly ClassifiedDocumentType[] = [
+  ...READABLE_DOCUMENT_TYPES,
+  "OTHER",
+];
 
 /** Newest first. The id breaks a tie of two uploads in one millisecond, so a page never repeats or skips a row. */
 const NEWEST_FIRST: Prisma.DocumentOrderByWithRelationInput[] = [
@@ -133,6 +156,38 @@ export class DocumentCabinetRepository {
     };
   }
 
+  /** How far a search of one scope reaches, whatever it was for. */
+  async reach(
+    scope: Pick<CabinetFilter, "dedupeScope" | "attestedOnly">,
+  ): Promise<CabinetReach> {
+    const where = documentsOf(
+      { ...scope, statuses: LISTED_DOCUMENT_STATUSES },
+      [],
+    );
+    const documents = this.database.client.document;
+    const [all, reading, typeOpen] = await Promise.all([
+      documents.count({ where }),
+      documents.count({
+        where: { ...where, status: { in: [...DOCUMENT_WORKING_STATUSES] } },
+      }),
+      documents.count({
+        where: {
+          ...where,
+          status: "NEEDS_REVIEW",
+          filing: {
+            dedupeScope: scope.dedupeScope,
+            docType: { in: [...MAY_HAVE_FIELDS] },
+            typeDecided: false,
+            companyName: null,
+            poKey: null,
+            documentNoKey: null,
+          },
+        },
+      }),
+    ]);
+    return { documents: all, reading, typeOpen };
+  }
+
   /** The part numbers of these documents that hold one of the terms. */
   async partsHolding(
     documentIds: readonly string[],
@@ -196,11 +251,12 @@ function documentsOf(
   filter: CabinetFilter,
   terms: readonly CabinetTerm[],
 ): Prisma.DocumentWhereInput {
-  const { dedupeScope, statuses, storedByIds } = filter;
+  const { dedupeScope, statuses, storedByIds, attestedOnly = false } = filter;
   const asked = filingsOf(filter, terms);
   return {
     dedupeScope,
     status: { in: [...statuses] },
+    ...(attestedOnly ? { attested: true } : {}),
     ...(storedByIds === undefined
       ? {}
       : { uploadedById: { in: [...storedByIds] } }),

@@ -45,6 +45,19 @@ export const documentListQuerySchema = pageQuerySchema.extend({
 });
 export type DocumentListQuery = z.infer<typeof documentListQuerySchema>;
 
+/**
+ * What Spark can narrow a person's documents by (P-97, ADR 0133). They are
+ * filters of the list above, so what Spark searched for opens as the same list.
+ */
+export const documentSearchSchema = documentListQuerySchema.pick({
+  search: true,
+  type: true,
+  state: true,
+  documentDateFrom: true,
+  documentDateTo: true,
+});
+export type DocumentSearch = z.infer<typeof documentSearchSchema>;
+
 /** How a document came to its order: the order was made from it, or it was attached to one. */
 export const DOCUMENT_ORDER_LINKS = ["MADE_FROM", "ATTACHED"] as const;
 export const documentOrderLinkSchema = z.enum(DOCUMENT_ORDER_LINKS);
@@ -84,6 +97,21 @@ export const documentListRowSchema = z.object({
   foundParts: z.array(z.string()).max(DOCUMENT_FOUND_PARTS_MAX),
 });
 export type DocumentListRow = z.infer<typeof documentListRowSchema>;
+
+/** Whether the AI alone stands behind what the row says. While it is still reading, the state says enough. */
+export function onlyReadByAi(row: DocumentListRow): boolean {
+  if (row.state === "confirmed" || row.state === "reading") return false;
+  if (row.type === null) return false;
+  if (!row.typeDecided) return true;
+  const values = [
+    row.company,
+    row.poNo,
+    row.documentNo,
+    row.documentDate,
+    row.amount,
+  ];
+  return !row.valuesConfirmed && values.some((value) => value !== null);
+}
 
 export const documentListSchema = z.object({
   data: z.array(documentListRowSchema),
