@@ -272,6 +272,17 @@ describe("the SPR approval page", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("keeps the fields in a box that scrolls, because a phone is narrower than their table", async () => {
+    server.use(getWorkflowsSprMockHandler(spr(null)));
+    open("APPROVER");
+    const box = await screen.findByRole("region", {
+      name: "Fields, scrollable table",
+    });
+    expect(
+      within(box).getByRole("row", { name: /Delivery terms/ }),
+    ).toBeInTheDocument();
+  });
+
   it("shows the unit cost and the amount to a role that sees the item cost (#382)", async () => {
     server.use(getWorkflowsSprMockHandler(spr(null)));
     open("PRODUCT_MANAGER");
