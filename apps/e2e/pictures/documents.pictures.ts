@@ -46,7 +46,10 @@ async function fillCabinet(page: Page): Promise<void> {
   await put("pi-so-0063", "scan0042.pdf");
   await sendDocument(
     page,
-    await demoPaper("po-letter-so-0120-scanned.pdf", "scan0043.pdf"),
+    await demoPaper(
+      "po-letter-so-0120-scanned.pdf",
+      "20261218_scan_of_a_purchase_order_from_the_front_desk.pdf",
+    ),
   );
   await put("po-boxed-so-0102", "vellamar po.pdf");
 }
@@ -94,6 +97,12 @@ for (const { size, use } of SIZES) {
       await search("PO-IN-4807", 1, "found");
       await search("90zz0065", 1, "part");
       await search("PO-IN-4808", 1, "close");
+      await page.getByRole("button", { name: "More", exact: true }).click();
+      await expect(page.getByRole("menuitem", { name: "Print" })).toBeVisible();
+      await untilQuiet(page);
+      await picture(`documents-close-more-${size}`);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toHaveCount(0);
       await searchOf(page).fill("nothing like this");
       await expect(page.getByText("No results match")).toBeVisible();
       await untilQuiet(page);

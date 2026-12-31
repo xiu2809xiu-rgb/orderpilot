@@ -8,6 +8,7 @@ import {
   expectRefused,
   packingListSheet,
   putInCabinet,
+  sendDocument,
   signInAs,
   test,
 } from "../src/index.js";
@@ -96,10 +97,23 @@ test("a document is found by its PO number, its company or a part number, and wh
     await expect(close).toHaveCount(0);
   });
 
-  await test.step("a number with one digit wrong only comes close", async () => {
+  await test.step("a number with one digit wrong only comes close, and is not taken away as a match", async () => {
     await find("PO-BD-4899", order, packed);
     await expect(close).toBeVisible();
     await checkPage(page);
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    const menu = page.getByRole("menu");
+    await expect(
+      menu.getByText("Only exact matches can be exported or printed."),
+    ).toBeVisible();
+    await expect(
+      menu.getByRole("menuitem", { name: "Export as CSV" }),
+    ).toHaveAttribute("aria-disabled", "true");
+    await expectNoAxeFaults(page, '[role="menu"]', undefined, {
+      menuOpen: true,
+    });
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
   });
 
   await test.step("a number that nothing resembles finds nothing", async () => {
@@ -121,6 +135,31 @@ test("a document is found by its PO number, its company or a part number, and wh
     await expect(packed).toHaveCount(0);
     await expect(order).toBeVisible();
     await expectNoAxeFaults(page, '[role="dialog"]');
+  });
+});
+
+test.describe("on a phone", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("the name of a file that is one long word breaks inside its column", async ({
+    page,
+  }) => {
+    const name = `purchase_order_scan_${"0123456789".repeat(5)}.pdf`;
+    await signInAs(page, "SUPPORT", { fresh: true });
+    await sendDocument(
+      page,
+      await demoPaper("po-letter-so-0120-scanned.pdf", name),
+    );
+    await page.goto("/documents");
+    const upload = documentOf(page, name);
+    await expect(upload).toBeVisible();
+    const link = await upload.boundingBox();
+    const cell = await page
+      .getByRole("cell")
+      .filter({ has: upload })
+      .boundingBox();
+    if (!link || !cell) throw new Error("the row is not drawn");
+    expect(link.x + link.width).toBeLessThanOrEqual(cell.x + cell.width);
   });
 });
 
