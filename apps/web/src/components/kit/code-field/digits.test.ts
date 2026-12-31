@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeCell, cellAtPoint, sanitizeDigits, typedOver } from "./digits";
+import { activeCell, nearestCell, sanitizeDigits, typedOver } from "./digits";
 
 describe("sanitizeDigits", () => {
   it("keeps digits and the first six", () => {
@@ -29,26 +29,37 @@ describe("activeCell", () => {
   });
 });
 
-describe("cellAtPoint", () => {
-  it("finds the cell under a point of a 240 px field", () => {
-    expect(cellAtPoint(10, 0, 240, 6)).toBe(0);
-    expect(cellAtPoint(70, 0, 240, 6)).toBe(1);
-    expect(cellAtPoint(239, 0, 240, 6)).toBe(5);
+describe("nearestCell", () => {
+  // Six cells of 30 px with 10 px between them, from 100 px on.
+  const middles = [115, 155, 195, 235, 275, 315];
+
+  it("finds the cell a person presses, on its middle and at its edges", () => {
+    expect(nearestCell(115, middles, 6)).toBe(0);
+    expect(nearestCell(141, middles, 6)).toBe(1);
+    expect(nearestCell(169, middles, 6)).toBe(1);
+    expect(nearestCell(315, middles, 6)).toBe(5);
+  });
+
+  it("takes the nearer cell for a press between two, and the later one half way", () => {
+    expect(nearestCell(134, middles, 6)).toBe(0);
+    expect(nearestCell(136, middles, 6)).toBe(1);
+    expect(nearestCell(135, middles, 6)).toBe(1);
+  });
+
+  it("takes the first or the last cell for a press outside them", () => {
+    expect(nearestCell(0, middles, 6)).toBe(0);
+    expect(nearestCell(900, middles, 6)).toBe(5);
   });
 
   it("never goes past the first empty cell", () => {
-    expect(cellAtPoint(239, 0, 240, 2)).toBe(2);
-    expect(cellAtPoint(239, 0, 240, 0)).toBe(0);
+    expect(nearestCell(315, middles, 2)).toBe(2);
+    expect(nearestCell(315, middles, 0)).toBe(0);
+    expect(nearestCell(115, middles, 2)).toBe(0);
   });
 
-  it("allows for the field's own left edge, and for a point before it", () => {
-    expect(cellAtPoint(110, 100, 240, 6)).toBe(0);
-    expect(cellAtPoint(50, 100, 240, 6)).toBe(0);
-  });
-
-  it("falls back to the first empty cell where there is no layout", () => {
-    expect(cellAtPoint(50, 0, 0, 3)).toBe(3);
-    expect(cellAtPoint(50, 0, 0, 6)).toBe(5);
+  it("takes the first empty cell where nothing is laid out", () => {
+    expect(nearestCell(50, [0, 0, 0, 0, 0, 0], 3)).toBe(3);
+    expect(nearestCell(50, [0, 0, 0, 0, 0, 0], 6)).toBe(5);
   });
 });
 

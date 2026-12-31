@@ -173,12 +173,10 @@ describe("the code field's size", () => {
     expect(css).toMatch(/--cf-pill:\s*11rem/);
   });
 
-  it("scales nothing with a transform to fit a screen", () => {
-    // The two scales that remain are inside keyframes: the cells on mount and the check.
-    const outside = css
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
-    expect(outside).not.toMatch(/scale/);
+  it("scales nothing, to fit a screen or to move", () => {
+    const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(code).toMatch(/translateX/);
+    expect(code).not.toMatch(/scale/);
   });
 
   it("sizes the input at 16 px so a phone does not zoom on focus", () => {

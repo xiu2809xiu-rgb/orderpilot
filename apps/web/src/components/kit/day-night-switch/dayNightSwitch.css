@@ -1,0 +1,108 @@
+/* The day-night switch (DayNightSwitch.tsx, ADR 0062). One number draws all of
+   it: --dn-day is 1 by day and 0 by night. aria-checked sets it, and it glides
+   from the one to the other. While a person drags the knob, useKnobDrag.ts sets
+   it on the button instead. */
+@property --dn-day {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+/* The sky keeps its own colours. The tokens change with the theme all at once,
+   and this picture has to pass through every shade between the two. */
+.dn-switch {
+  --dn-day: 0;
+  --dn-share: clamp(0%, var(--dn-day) * 100%, 100%);
+  --dn-knob: color-mix(in oklab, #ffffff var(--dn-share), #2b4f69);
+  --dn-sun: #d97706;
+  --dn-moon: #f1fbfb;
+  display: block;
+  flex: none;
+  height: var(--bar-ctl, 2.25rem);
+  aspect-ratio: 69 / 36;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, #cfe8ee var(--dn-share), #14344d);
+  box-shadow: inset 0 0 0 1px var(--input);
+  cursor: grab;
+  /* Sideways is the knob's way. Up and down still scroll the page. */
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  /* The knob goes a little past its end and comes back, as a spring does. */
+  transition:
+    --dn-day 320ms cubic-bezier(0.34, 1.3, 0.64, 1),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+.dn-switch[aria-checked="true"] {
+  --dn-day: 1;
+}
+.dn-switch:hover {
+  box-shadow: inset 0 0 0 1px var(--foreground);
+}
+.dn-switch:active {
+  cursor: grabbing;
+}
+/* Under a finger the knob is where the finger is. */
+.dn-switch[data-held] {
+  transition-duration: 0ms;
+}
+
+/* The button takes every press, so the picture takes none. */
+.dn-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.dn-stars {
+  fill: var(--dn-moon);
+  opacity: clamp(0, 1.5 - var(--dn-day) * 2.5, 1);
+}
+.dn-cloud {
+  fill: #ffffff;
+  opacity: clamp(0, var(--dn-day) * 2.5 - 1, 1);
+  transform: translateX(calc((var(--dn-day) - 1) * 10px));
+}
+.dn-knob {
+  transform: translate(calc(18px + var(--dn-day) * 33px), 18px);
+}
+.dn-face {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.dn-switch:active .dn-face {
+  transform: scale(0.95);
+}
+.dn-plate {
+  fill: var(--dn-knob);
+  stroke: rgb(9 34 57 / 0.16);
+}
+.dn-rays {
+  stroke: var(--dn-sun);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  opacity: clamp(0, var(--dn-day) * 2.5 - 0.9, 1);
+  transform: rotate(calc((var(--dn-day) - 1) * 135deg))
+    scale(calc(0.6 + var(--dn-day) * 0.4));
+}
+/* Sun and moon are one disc. The shade in the knob's own colour slides over it
+   for the night and leaves the crescent. */
+.dn-body {
+  fill: color-mix(in oklab, var(--dn-sun) var(--dn-share), var(--dn-moon));
+  transform: scale(calc(1 - var(--dn-day) * 0.36));
+}
+.dn-shade {
+  fill: var(--dn-knob);
+  transform: translate(
+      calc(3.6px + var(--dn-day) * 5px),
+      calc(-3.2px - var(--dn-day) * 5px)
+    )
+    scale(max(0, 1 - var(--dn-day)));
+}
+
+/* A contrast theme takes the ground and the edge away and leaves the picture
+   its colours, so the switch gets an edge of that theme. */
+@media (forced-colors: active) {
+  .dn-switch {
+    border: 1px solid ButtonText;
+  }
+}

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { PixelToggle } from "@/components/kit/pixel-toggle/PixelToggle";
+import { DayNightSwitch } from "@/components/kit/day-night-switch/DayNightSwitch";
 import { useThemeStore } from "@/lib/theme";
 import { useIsDark } from "@/lib/useIsDark";
 
@@ -16,7 +16,7 @@ export function ThemeSwitch() {
   const dark = useIsDark();
   const setPreference = useThemeStore((state) => state.setPreference);
   return (
-    <PixelToggle
+    <DayNightSwitch
       checked={!dark}
       label={t("theme.switch")}
       onCheckedChange={(day) => {

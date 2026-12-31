@@ -1,3 +1,5 @@
+This is how the switch looked until 1 Jan 2027. The one that replaced it is in [area-1/day-night-switch](../../area-1/day-night-switch/README.md) (#689).
+
 Taken on 22 Nov 2026 in Edge (with its GPU, so the WebGL2 glass draws) from a Docker build of this branch at 5094b289, on the synthetic demo data, signed in as Support, light and dark. Made by a throwaway Playwright script that is not kept in the repository.
 
 | File                                       | What it shows                                                                                                 |

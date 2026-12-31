@@ -39,12 +39,21 @@ describe("the field's motion", () => {
     );
   });
 
-  it("writes the two durations the sheet owns as the numbers it holds", () => {
+  it("writes the durations the sheet owns as the numbers it holds", () => {
     expect(declared(css, "cf-shake")).toBe(
       `${String(codeFieldMotion.shakeMs)}ms`,
     );
     expect(declared(css, "cf-spin")).toBe(
       `${String(codeFieldMotion.spinnerMs)}ms`,
+    );
+    expect(declared(css, "cf-word-wait")).toBe(
+      `${String(codeFieldMotion.wordWaitMs)}ms`,
+    );
+  });
+
+  it("has the pill's word there when the fold ends", () => {
+    expect(codeFieldMotion.wordWaitMs + codeFieldMotion.digitRiseMs).toBe(
+      codeFieldMotion.collapseMs,
     );
   });
 
@@ -53,7 +62,7 @@ describe("the field's motion", () => {
     expect(css).toMatch(/animation: cf-cells-in var\(--motion-slow\)/);
     expect(css).toMatch(/animation: cf-rise var\(--motion-fast\)/);
     expect(css).toMatch(/inline-size var\(--motion-base\)/);
-    expect(css).toMatch(/animation: cf-pop var\(--motion-slow\)/);
+    expect(css).toMatch(/animation: cf-tick var\(--motion-slow\)/);
   });
 
   it("keeps every transition and every finite animation inside 150 to 250 ms", () => {
@@ -62,6 +71,7 @@ describe("the field's motion", () => {
       "--motion-base": ms(declared(tokens, "motion-base")),
       "--motion-slow": ms(declared(tokens, "motion-slow")),
       "--cf-shake": ms(declared(css, "cf-shake")),
+      "--cf-word-wait": ms(declared(css, "cf-word-wait")),
     };
     const seconds = (token: string): number | undefined => {
       const literal = /^(\d+(?:\.\d+)?)(ms|s)$/.exec(token);

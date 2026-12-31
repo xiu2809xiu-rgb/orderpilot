@@ -1,4 +1,8 @@
-// Kit: "OTP Input Verification" design by bestsaasdesigns (https://x.com/bestsaasdesigns/status/2111020282551132539), as re-made in a bundle by LeiBox (https://leibox.pantoria.cn, otp-verification), supplied 24 Nov 2026, no licence stated. A port, not the bundle: no GSAP, no shadow root, no embedded font, no icons carried. Adapted to OrderPilot's tokens.
+// The field for a one-time code: six drawn cells over one real input. The code
+// is our own (#689, ADR 0068). The idea, a pill that unfolds into six cells and
+// folds back while a code is checked, is the "OTP Input Verification" design by
+// bestsaasdesigns (https://x.com/bestsaasdesigns/status/2111020282551132539),
+// which we met in LeiBox's version (https://leibox.pantoria.cn).
 import { Check, LoaderCircle } from "lucide-react";
 import { useId, type Ref } from "react";
 import { cn } from "@/lib/utils";
@@ -93,8 +97,6 @@ export function CodeField({
     inputRef,
   });
   const ring = useRingSpring(field.active);
-  const caret =
-    field.focused && state === "input" && !value[field.active] && !disabled;
   const described = [labels.hint ? hintId : "", statusId, describedBy ?? ""]
     .filter(Boolean)
     .join(" ");
@@ -119,7 +121,7 @@ export function CodeField({
             }
           }}
         >
-          <div className="cf-cells" aria-hidden="true">
+          <div ref={field.cells} className="cf-cells" aria-hidden="true">
             {Array.from({ length: CODE_LENGTH }, (_, cell) => (
               <span key={cell} className="cf-cell">
                 {value[cell] ? (
@@ -136,7 +138,7 @@ export function CodeField({
             <span
               ref={ring}
               className="cf-ring"
-              data-caret={caret || undefined}
+              data-caret={field.showsCaret || undefined}
             >
               <span className="cf-caret" />
             </span>

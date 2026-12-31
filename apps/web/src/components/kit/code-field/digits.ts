@@ -14,16 +14,26 @@ export function activeCell(raw: string, caret: number | null): number {
   return Math.min(sanitizeDigits(before).length, CODE_LENGTH - 1);
 }
 
-/** The cell under a pointer, never past the first empty cell. */
-export function cellAtPoint(
+/**
+ * The cell nearest to a pointer, of those a person can choose: each cell with a
+ * digit, and the first empty one. `middles` says where the middle of every
+ * drawn cell is on the screen, from the first cell to the last.
+ */
+export function nearestCell(
   x: number,
-  left: number,
-  width: number,
+  middles: readonly number[],
   filled: number,
 ): number {
-  if (width <= 0) return Math.min(filled, CODE_LENGTH - 1);
-  const raw = Math.floor(((x - left) / width) * CODE_LENGTH);
-  return Math.max(0, Math.min(raw, filled, CODE_LENGTH - 1));
+  let nearest = 0;
+  let distance = Number.POSITIVE_INFINITY;
+  middles.slice(0, filled + 1).forEach((middle, cell) => {
+    const away = Math.abs(middle - x);
+    // Of two that are as near, the later: that is where typing goes on.
+    if (away > distance) return;
+    nearest = cell;
+    distance = away;
+  });
+  return nearest;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { adminNoticesModule } from "./admin-notices";
 import { dropdownMenuModule } from "./dropdown-menu";
 import { popoverModule } from "./popover";
 import { sheetModule } from "./sheet";
@@ -8,6 +9,7 @@ import { sheetModule } from "./sheet";
  */
 export async function loadShellOverlays(): Promise<void> {
   await Promise.all([
+    adminNoticesModule.load(),
     dropdownMenuModule.load(),
     popoverModule.load(),
     sheetModule.load(),
