@@ -260,6 +260,8 @@ describe("the task to ask for a revised PO", () => {
     expect(link).toHaveAccessibleDescription(
       "Opens a message to the customer. You read it before you send it.",
     );
+    // A link that looks like a button, not a link inside one.
+    expect(link.closest("button")).toBeNull();
     expect(screen.getByRole("button", { name: "Mark as asked" })).toBeVisible();
     expect(filled()).toEqual(["Ask for a revised PO"]);
   });

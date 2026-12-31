@@ -5,6 +5,7 @@ import { useToastStore } from "@/components/common/toast";
 import { readDone } from "@/features/directions/screens/home/doneToday";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
+import { holdBack } from "@/test/holdBack";
 import {
   draft,
   gate,
@@ -29,6 +30,9 @@ beforeEach(() => {
   localStorage.clear();
   useToastStore.setState({ items: [] });
 });
+
+/** Longer than anything takes that does not wait for what is held back. */
+const pause = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 const ASK = "?tab=messages&ask=revised-po";
 const TITLE = "Ask for a revised PO";
@@ -82,6 +86,22 @@ describe("a link that asks for a revised PO", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => {
       expect(panelHeading()).toHaveFocus();
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("is answered in its place, so Back does not come past it again", async () => {
+    serveDrafts();
+    const user = userEvent.setup();
+    const { router } = renderMessages();
+    await screen.findByText(/No message has been written/);
+    const { key } = router.state.location;
+    await router.navigate(`/orders/${ORDER}${ASK}`);
+    await screen.findByRole("dialog", { name: TITLE });
+    await user.keyboard("{Escape}");
+    await router.navigate(-1);
+    await waitFor(() => {
+      expect(router.state.location.key).toBe(key);
     });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -153,6 +173,41 @@ describe("a link that asks for a revised PO", () => {
     expect(requests.created).toHaveLength(1);
   });
 
+  it("asks while a message about something else is being written", async () => {
+    const { hold, open } = gate();
+    serveDrafts({ hold });
+    const user = userEvent.setup();
+    const { router } = renderMessages();
+    await user.click(
+      await screen.findByRole("button", { name: "New message" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Draft with AI" }),
+    );
+    await screen.findByText("The AI is writing a first version");
+    await router.navigate(`/orders/${ORDER}${ASK}`);
+    expect(
+      await screen.findByRole("dialog", { name: TITLE }),
+    ).toBeInTheDocument();
+    open();
+  });
+
+  it("asks again when the request before it could not be started", async () => {
+    serveDrafts({
+      fail: { create: { status: 503, code: "UPSTREAM_UNAVAILABLE" } },
+    });
+    const user = userEvent.setup();
+    const { router } = renderMessages({ search: ASK });
+    await user.click(
+      await screen.findByRole("button", { name: "Draft with AI" }),
+    );
+    await screen.findByRole("alert");
+    await router.navigate(`/orders/${ORDER}${ASK}`);
+    expect(
+      await screen.findByRole("dialog", { name: TITLE }),
+    ).toBeInTheDocument();
+  });
+
   it("still asks when the messages could not be read", async () => {
     serveDrafts({ fail: { list: { status: 404, code: "NOT_FOUND" } } });
     renderMessages({ search: ASK });
@@ -185,6 +240,26 @@ describe("a link that asks for a revised PO", () => {
 
 describe("the note on a short order", () => {
   const NOTE = "The order asks for more than is in stock.";
+  /** A sample, whose own sentence says that the order has been read. */
+  const shortSample = () => ({ ...short(), captureState: null });
+
+  it("waits until the messages say that none was made", async () => {
+    serveDrafts({ detail: shortSample() });
+    const release = holdBack("*/api/v1/drafts");
+    renderMessages();
+    await screen.findByText(/This is a sample order/);
+    expect(screen.queryByText(NOTE)).toBeNull();
+    release();
+    expect(await screen.findByText(NOTE)).toBeVisible();
+  });
+
+  it("is not for a person who may only read the messages", async () => {
+    serveDrafts({ detail: shortSample() });
+    renderMessages({ permissions: ["drafts.read", "orders.read"] });
+    await screen.findByText(/This is a sample order/);
+    await screen.findByText(/No message has been written/);
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
 
   it("offers the request, and gives the focus back to its button", async () => {
     serveDrafts({ detail: short() });
@@ -267,6 +342,8 @@ describe("sending the request while it is the person's task", () => {
         `${LINE} Sending it also finishes your task.`,
       );
     });
+    // Nothing has left yet, so there is nothing to mark as asked.
+    expect(within(card).queryByText(HINT)).toBeNull();
     expect(requests.completed).toEqual([]);
     await confirm();
     expect(await within(card).findByText(/Sent by Sara Tan/)).toBeVisible();
@@ -286,6 +363,24 @@ describe("sending the request while it is the person's task", () => {
       { kind: "REQUEST_PO_REVISION", orderNo: ORDER },
     ]);
     expect(within(card).queryByText(HINT)).toBeNull();
+  });
+
+  it("says that both are done once the page shows it", async () => {
+    const { requests, confirm } = await sending({
+      drafts: [request()],
+      tasks: [requestTask()],
+    });
+    const release = holdBack("*/api/v1/drafts");
+    await confirm();
+    await waitFor(() => {
+      expect(requests.completed).toHaveLength(1);
+    });
+    await pause();
+    expect(toasts()).toEqual([]);
+    release();
+    await waitFor(() => {
+      expect(toasts()).toHaveLength(1);
+    });
   });
 
   it("counts as sent although the task could not be finished, and says how to finish it", async () => {

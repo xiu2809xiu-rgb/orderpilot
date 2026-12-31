@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ErrorCode } from "@orderpilot/shared";
 import { beforeAll, describe, expect, it } from "vitest";
 import { axeViolations } from "@/test/axe";
+import { holdBack } from "@/test/holdBack";
 import {
   aiDraft,
   draft,
@@ -89,6 +90,23 @@ describe("sending a message", () => {
     ).toBeVisible();
     await waitFor(() => {
       expect(within(card).getByRole("heading")).toHaveFocus();
+    });
+  });
+
+  it("keeps the question until the list has the sent message, so none is sent twice", async () => {
+    const { card, dialog, confirm, requests } = await asking();
+    const release = holdBack("*/api/v1/drafts");
+    await confirm();
+    await waitFor(() => {
+      expect(requests.sent).toHaveLength(1);
+    });
+    // Longer than it takes to close when nothing is waited for.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(dialog).toBeInTheDocument();
+    release();
+    expect(await within(card).findByText(/Sent by Sara Tan/)).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
     });
   });
 
