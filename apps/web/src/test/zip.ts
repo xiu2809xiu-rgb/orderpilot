@@ -3,6 +3,8 @@ const utf8 = new TextEncoder();
 interface ZipOptions {
   /** How many files its last record says it has. By default as many as it has. */
   says?: number;
+  /** How many bytes each header carries besides the name. This app's API writes none. */
+  extra?: number;
 }
 
 /** Numbers of two or four bytes, written where a ZIP has them. */
@@ -37,7 +39,7 @@ function joined(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
  */
 export function zipOf(
   files: readonly (readonly [name: string, bytes: Uint8Array])[],
-  { says = files.length }: ZipOptions = {},
+  { says = files.length, extra = 0 }: ZipOptions = {},
 ): { bytes: Uint8Array<ArrayBuffer>; ends: readonly number[] } {
   const ends: number[] = [];
   const places: number[] = [];
@@ -45,15 +47,16 @@ export function zipOf(
   const bodies = files.map(([name, bytes]) => {
     const called = utf8.encode(name);
     places.push(at);
-    at += 30 + called.length + bytes.length;
+    at += 30 + called.length + extra + bytes.length;
     ends.push(at);
     const header = record(30, [
       [0, 0x04034b50, 4],
       [18, bytes.length, 4],
       [22, bytes.length, 4],
       [26, called.length, 2],
+      [28, extra, 2],
     ]);
-    return joined([header, called, bytes]);
+    return joined([header, called, new Uint8Array(extra), bytes]);
   });
   const list = joined(
     files.map(([name, bytes], index) => {

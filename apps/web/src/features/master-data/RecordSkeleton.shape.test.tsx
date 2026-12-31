@@ -19,7 +19,8 @@ function shapeOf(container: HTMLElement) {
   const head = must(container.querySelector(".ph-head"));
   return {
     line: head.querySelector(".dx-page-intro") !== null,
-    buttons: head.querySelector(".dx-page-actions")?.childElementCount ?? 0,
+    // Without a button there is no box for them either: it would keep a gap.
+    buttons: head.querySelector(".dx-page-actions")?.childElementCount ?? null,
     folds: must(container.querySelector(".rec-folds")).childElementCount,
     lead: container.querySelectorAll(".rec-lead").length,
     list: container.querySelectorAll(".rec-list").length,
@@ -78,7 +79,7 @@ describe("a record's page waits in the shape it will have", () => {
       "WAREHOUSE",
     );
     expect(before).toEqual(after);
-    expect(before.buttons).toBe(0);
+    expect(before.buttons).toBeNull();
   });
 
   it("for a vendor", async () => {
@@ -100,7 +101,7 @@ describe("a record's page waits in the shape it will have", () => {
       "SUPPORT",
     );
     expect(before).toEqual(after);
-    expect(before).toMatchObject({ buttons: 0, line: true, folds: 3 });
+    expect(before).toMatchObject({ buttons: null, line: true, folds: 3 });
   });
 
   it("names the page only once it has come", async () => {

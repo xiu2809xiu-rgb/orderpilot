@@ -1429,6 +1429,20 @@ describe("ApiClient.take, for a file that is made while it is sent", () => {
       vi.useRealTimers();
     });
 
+    it("with no limit on the whole of it", async () => {
+      const limit = vi.spyOn(AbortSignal, "timeout");
+      try {
+        const file = fileInPieces();
+        const whole = taking(file.answer).take(route, scope, options);
+        file.send(bytes(1));
+        file.end();
+        await whole;
+        expect(limit).not.toHaveBeenCalled();
+      } finally {
+        limit.mockRestore();
+      }
+    });
+
     it("for as long as something comes, and no longer than a minute and a bit for the next piece", async () => {
       const file = fileInPieces();
       const ended = vi.fn();

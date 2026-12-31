@@ -13,8 +13,10 @@ import { makePack, usePackRun } from "./packRun";
 const saved = vi.hoisted(
   () => [] as { name: string; content: Blob; type: string }[],
 );
+const browser = vi.hoisted(() => ({ canSave: true }));
 vi.mock("@/components/common/data-table/export/download", () => ({
   downloadFile: (name: string, content: Blob, type: string) => {
+    if (!browser.canSave) throw new Error("no room for it");
     saved.push({ name, content, type });
   },
 }));
@@ -36,6 +38,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   saved.length = 0;
+  browser.canSave = true;
   fetched.mockReset();
   vi.stubGlobal("fetch", fetched);
   usePackRun.setState({ running: false });
@@ -71,6 +74,10 @@ const messages = () =>
 const isRunning = () => usePackRun.getState().running;
 
 describe("an audit pack on its way", () => {
+  it("is none when the app opens", () => {
+    expect(usePackRun.getInitialState()).toEqual({ running: false });
+  });
+
   it("is saved whole under the name of what it is about, and the corner says so", async () => {
     const { file, ended } = begin();
     expect(isRunning()).toBe(true);
@@ -162,8 +169,11 @@ describe("an audit pack on its way", () => {
 
   it("is not saved for whoever signs in just as its last piece comes", async () => {
     const { file, ended } = begin();
-    // Answered whole already, so the abort finds nothing left to break.
     file.send(pack.bytes);
+    await waitFor(() => {
+      expect(file.taken()).toBe(true);
+    });
+    // All of it has been read, so the abort finds nothing left to break.
     file.end();
     act(() => {
       useSessionStore.setState({ status: "anonymous", session: null });
@@ -202,6 +212,16 @@ describe("an audit pack that fails", () => {
     await ended;
     expect(saved).toEqual([]);
     expect(messages()).toEqual(failed("It did not arrive whole. Try again."));
+    expect(isRunning()).toBe(false);
+  });
+
+  it("does not say that it broke off when it came whole and cannot be saved", async () => {
+    browser.canSave = false;
+    const { file, ended } = begin();
+    file.send(pack.bytes);
+    file.end();
+    await ended;
+    expect(messages()).toEqual(failed("Something went wrong."));
     expect(isRunning()).toBe(false);
   });
 

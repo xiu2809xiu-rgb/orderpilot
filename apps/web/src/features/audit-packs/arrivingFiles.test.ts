@@ -8,13 +8,14 @@ const sheet = zipOf([
   ["xl/workbook.xml", words("<workbook/>")],
   ["xl/sheet1.xml", words("<sheet/>")],
 ]).bytes;
-const pack = zipOf([
+const FILES = [
   ["SO-0001/01 Customer PO PO-LK-4100.pdf", words("%PDF-1.7 the PO")],
   ["SO-0001/02 Packing list PL-1.xlsx", sheet],
   // An empty file has a header and a name, and nothing else.
   ["SO-0001/03 Other.csv", words("")],
   ["Index.pdf", words("%PDF-1.7 the index")],
-]);
+] as const;
+const pack = zipOf(FILES);
 
 function fed(bytes: Uint8Array, size = bytes.length): ArrivingFiles {
   const arriving = new ArrivingFiles();
@@ -38,6 +39,15 @@ describe("the files of a pack while it comes in", () => {
       expect(arriving.isWhole).toBe(true);
     },
   );
+
+  it("are found also when a header carries more than the name", () => {
+    const { bytes, ends } = zipOf(FILES, { extra: 9 });
+    for (const [index, end] of ends.entries()) {
+      expect(fed(bytes.subarray(0, end - 1)).count).toBe(index);
+      expect(fed(bytes.subarray(0, end)).count).toBe(index + 1);
+    }
+    expect(fed(bytes).isWhole).toBe(true);
+  });
 
   it("are whole only with the very last byte", () => {
     for (let length = 0; length < pack.bytes.length; length += 1) {

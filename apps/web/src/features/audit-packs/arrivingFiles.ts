@@ -77,7 +77,6 @@ export class ArrivingFiles {
     const header = numbersOf(this.#kept);
     if (header.getUint32(0, true) !== FILE_HEADER) {
       this.#listed = true;
-      this.#kept = this.#kept.slice(-LAST_RECORD_SIZE);
       return;
     }
     const [size, name, extra] = [

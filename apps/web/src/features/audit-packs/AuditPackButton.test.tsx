@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, expect, it } from "vitest";
 import { AuditPackButton } from "./AuditPackButton";
@@ -22,6 +22,9 @@ it("opens the pack of its own record, and has the focus again once that has clos
       }}
     />,
   );
+  // Time for a dialog that nobody asked for to come.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(screen.queryByRole("dialog")).toBeNull();
   const button = screen.getByRole("button", { name: "Audit pack" });
   await user.click(button);
   expect(
