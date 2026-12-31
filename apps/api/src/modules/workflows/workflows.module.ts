@@ -31,6 +31,7 @@ import { SprRaiseService } from "./spr-raise.service.js";
 import { SprRecordRepository } from "./spr-record.repository.js";
 import { SprRoutingService } from "./spr-routing.service.js";
 import { StockCheckReader } from "./stock-check-reader.js";
+import { StockSprRepository } from "./stock-spr.repository.js";
 import { StoredWorkflowReadModel } from "./stored-workflow-read-model.js";
 import { TaskSlaService } from "./task-sla.service.js";
 import { TaskSweepService } from "./task-sweep.service.js";
@@ -76,6 +77,8 @@ import { WorkflowsService } from "./workflows.service.js";
     // Stateless, so a second instance beside OrderStatusModule's is harmless.
     OrderWorkflowRepository,
     SprRecordRepository,
+    // An SPR raised from stock, which has a workflow of its own (#251, point 1).
+    StockSprRepository,
     SprApprovalService,
     SprRaiseService,
     RunningTaskActions,
