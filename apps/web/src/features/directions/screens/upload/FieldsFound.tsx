@@ -14,10 +14,12 @@ import { FoundPage } from "./FoundPage";
 import { ModelReadBanner } from "./ModelReadBanner";
 import { ModelReadLines } from "./ModelReadLines";
 import { OpenDemoReview } from "./OpenDemoReview";
+import { PaperColumns } from "./PaperColumns";
 import { payeeProgressOf, type PayeeOpened } from "./payeeState";
 import { useFoundDecisions } from "./useFoundDecisions";
 import { isSheetName } from "./uploadRules";
 import { useFieldSelection } from "./useFieldSelection";
+import { useShownLine } from "./useShownLine";
 
 /**
  * A document whose fields were read: the page on the left with a box on every
@@ -59,7 +61,7 @@ export function FieldsFound({
   // Who gets paid stands above the list, so the two come together.
   const listComing = useFirstWait(query.isPending || payee.isLoading);
   const [payeeOpened, setPayeeOpened] = useState<PayeeOpened>(null);
-  const [line, setLine] = useState<string | null>(null);
+  const line = useShownLine();
   const { selection, page, setPage, choose, revealed } =
     useFieldSelection(startPage);
   // Try again removes the button that had focus, and focus would fall to the
@@ -114,13 +116,12 @@ export function FieldsFound({
         <FieldsHead
           counts={document.counts}
           sheet={sheet}
-          canDecide={decide.can}
           result={result}
           waiting={coming}
         />
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
-        <div className="lg:sticky lg:top-[calc(var(--review-bar,5rem)+0.75rem)]">
+      <PaperColumns
+        paper={
           <FoundPage
             documentId={document.id}
             name={document.name}
@@ -129,13 +130,15 @@ export function FieldsFound({
             page={page}
             onPage={setPage}
             selection={selection}
-            line={line}
+            line={line.line}
+            onLineRevealed={line.revealed}
             onChoose={(field) => {
               choose(field, "box");
             }}
             onRevealed={revealed}
           />
-        </div>
+        }
+      >
         <div
           ref={column}
           tabIndex={-1}
@@ -146,9 +149,9 @@ export function FieldsFound({
               <ModelReadBanner modelRead={modelRead} />
               <ModelReadLines
                 lines={modelRead.lines}
-                chosen={line}
+                chosen={line.line?.segmentId ?? null}
                 onChoose={(chosen) => {
-                  setLine(chosen.segmentId);
+                  line.show(chosen.segmentId);
                   setPage(chosen.page);
                 }}
               />
@@ -182,12 +185,12 @@ export function FieldsFound({
                 ? undefined
                 : (shownPage, segmentId) => {
                     setPage(shownPage);
-                    setLine(segmentId);
+                    line.show(segmentId);
                   }
             }
           />
         </div>
-      </div>
+      </PaperColumns>
       {demo ? (
         <OpenDemoReview note={t("found.demoNote")} onDemo={onDemo} />
       ) : null}

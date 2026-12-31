@@ -92,17 +92,37 @@ const drawnPage = (page: number) =>
   });
 
 describe("the fields found on a document that needs review", () => {
-  it("says what was read, how many fields were found, how many are to check, and who read them", async () => {
+  it("says over the page how many fields were found and how many are to check, and that nothing is confirmed", async () => {
     serveFields();
     servePages(TWO_PAGES);
     mount();
-    expect(
-      await screen.findByText("Read 2 pages and 3 pieces of text"),
-    ).toBeVisible();
     // Six of the seven have a value; the four that are uncertain are to check.
-    expect(await screen.findByText(/Found 6 fields\./)).toBeVisible();
-    expect(screen.getByText(/4 to check first\./)).toBeVisible();
-    expect(screen.getByText("Read by: Mock AI, by fixed rules")).toBeVisible();
+    expect(
+      await screen.findByText("Found 6 fields. 4 to check first."),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Nothing is confirmed yet, and no order is made."),
+    ).toBeVisible();
+  });
+
+  it("keeps how it was read one press away: how much text there was, who read it, and that confidence is no measured accuracy", async () => {
+    const user = userEvent.setup();
+    serveFields();
+    servePages(TWO_PAGES);
+    mount();
+    await screen.findByText(/^Found 6 fields/);
+    const how = [
+      "Read 2 pages and 3 pieces of text",
+      "Read by: Mock AI, by fixed rules",
+      "Confidence is what the reader reported, lowered by what the page shows. It is not a measured accuracy.",
+    ];
+    for (const words of how) {
+      expect(screen.getByText(words)).not.toBeVisible();
+    }
+    await user.click(
+      screen.getByText("How this was read", { selector: "summary" }),
+    );
+    for (const words of how) expect(screen.getByText(words)).toBeVisible();
   });
 
   it("names the model when a model read the fields, and says what the reader noted in words", async () => {
@@ -115,7 +135,9 @@ describe("the fields found on a document that needs review", () => {
     });
     servePages(TWO_PAGES);
     mount();
-    expect(await screen.findByText("Read by: a-synthetic-model")).toBeVisible();
+    expect(
+      await screen.findByText("Read by: a-synthetic-model"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Mock AI/)).toBeNull();
     const notes = screen.getByRole("list", { name: "What the reader noted" });
     expect(
@@ -123,20 +145,6 @@ describe("the fields found on a document that needs review", () => {
     ).toBeVisible();
     expect(
       within(notes).getByText("The lines do not add up to the total."),
-    ).toBeVisible();
-  });
-
-  it("says that confidence is not a measured accuracy and that nothing is confirmed", async () => {
-    serveFields();
-    servePages(TWO_PAGES);
-    mount();
-    expect(
-      await screen.findByText(
-        "Confidence is what the reader reported, lowered by what the page shows. It is not a measured accuracy.",
-      ),
-    ).toBeVisible();
-    expect(
-      screen.getByText("Nothing is confirmed yet, and no order is made."),
     ).toBeVisible();
   });
 

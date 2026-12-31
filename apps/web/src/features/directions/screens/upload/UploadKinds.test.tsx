@@ -319,12 +319,12 @@ describe("what the page says of a stored file of each kind", () => {
     });
     upload(undefined, ADDRESS);
     expect(
-      await screen.findByText("Read 1 sheet and 6 cells with text"),
-    ).toBeVisible();
-    expect(
       await screen.findByText("Sheet 1: 6 cells, in 2 rows and 3 columns"),
     ).toBeVisible();
     expect(await screen.findByText("SYN-1001")).toBeVisible();
+    // How it was read is counted in sheets and cells, one press away.
+    const how = screen.getByText("Read 1 sheet and 6 cells with text");
+    expect(how.closest("details")).not.toHaveAttribute("open");
     // A sheet has no page to draw, so no box is drawn over one either.
     expect(screen.queryByRole("img")).toBeNull();
     expect(fileRoute).not.toHaveBeenCalled();

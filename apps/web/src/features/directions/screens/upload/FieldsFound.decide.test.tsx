@@ -437,12 +437,19 @@ describe("one press, one request, and what a refusal leaves", () => {
 });
 
 describe("who may decide", () => {
-  it("tells a role that may decide that each decision is saved as soon as it is made", async () => {
+  it("tells a person that their decisions are saved from the first one on, and not before", async () => {
+    const user = userEvent.setup();
     serveReview();
     mountReview();
     expect(await fieldList()).toBeInTheDocument();
     expect(
-      screen.getByText("Each decision is saved as soon as you make it."),
+      screen.getByText("Nothing is confirmed yet, and no order is made."),
+    ).toBeVisible();
+    await user.click(await button("Confirm PO number"));
+    expect(
+      await screen.findByText(
+        "Your decisions are saved. The document is not confirmed until you confirm it, and no order is made.",
+      ),
     ).toBeVisible();
   });
 
@@ -463,9 +470,6 @@ describe("who may decide", () => {
     expect(screen.queryByRole("button", { name: /Mark line/ })).toBeNull();
     expect(
       screen.queryByRole("button", { name: "Confirm the document" }),
-    ).toBeNull();
-    expect(
-      screen.queryByText("Each decision is saved as soon as you make it."),
     ).toBeNull();
     expect(await axeViolations(document.body)).toEqual([]);
   });

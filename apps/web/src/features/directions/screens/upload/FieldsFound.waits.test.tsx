@@ -36,21 +36,30 @@ const holdBack = (path: "fields" | "payee" | "pages") =>
 
 const A_BLOCK = '[data-slot="skeleton"]';
 
-/** The lines of the green message at the top, a grey block for each that is on its way. */
-function linesOf(words: HTMLElement): string[] {
-  const message = must(words.closest('[data-slot="alert"]'));
-  return [...message.children]
+/** What each line says, a grey block for one that is on its way. */
+const wordsOf = (lines: Iterable<Element>) =>
+  [...lines]
     .filter((line) => line.tagName !== "svg")
     .map((line) =>
       line.querySelector(A_BLOCK) ? "a grey block" : line.textContent,
     );
+
+/** The lines of the green message over a confirmed document. */
+const linesOf = (words: HTMLElement) =>
+  wordsOf(must(words.closest('[data-slot="alert"]')).children);
+
+/** The lines over the page of a document to decide: the ones in view, and the ones behind "How this was read". */
+function head() {
+  const all = must(document.querySelector('[data-slot="fields-head"]'));
+  return {
+    inView: wordsOf(must(all.querySelector('[role="status"]')).children),
+    folded: wordsOf(must(all.querySelector("details > div")).children),
+  };
 }
 
 const READ = "Read 2 pages and 2 pieces of text";
-const TRUE_OF_ALL = [
-  "Confidence is what the reader reported, lowered by what the page shows. It is not a measured accuracy.",
-  "Each decision is saved as soon as you make it.",
-];
+const CONFIDENCE =
+  "Confidence is what the reader reported, lowered by what the page shows. It is not a measured accuracy.";
 const DECIDED = {
   decidedAt: "2026-12-27T03:00:00.000Z",
   decidedById: SUPPORT_ID,
@@ -65,30 +74,26 @@ describe("a stored document while its fields are on their way", () => {
     must(stand.fields[0]).review.status = "CONFIRMED";
     const come = holdBack("fields");
     mountReview();
-    const title = await screen.findByText(READ);
-    // Beside words that are there already, the blocks do not shimmer.
+    const known = await screen.findByText(READ);
+    // The page stands under them, so the blocks do not shimmer.
     expect(
-      title.closest('[data-slot="alert"]')?.querySelectorAll(".dx-shimmer"),
+      document.querySelectorAll('[data-slot="fields-head"] .dx-shimmer'),
     ).toHaveLength(0);
-    const [note] = TRUE_OF_ALL.map((words) => screen.getByText(words));
     // Whether anything is decided is not known either, so nothing is said of it.
-    expect(linesOf(title)).toEqual([
-      READ,
-      "a grey block",
-      "a grey block",
-      ...TRUE_OF_ALL,
-      "a grey block",
-    ]);
+    expect(head()).toEqual({
+      inView: ["a grey block", "a grey block"],
+      folded: [READ, "a grey block", CONFIDENCE],
+    });
     come();
     await fieldList();
-    expect(linesOf(title)).toEqual([
-      READ,
-      "Found 7 fields. 3 to check first.",
-      "Read by: Mock AI, by fixed rules",
-      ...TRUE_OF_ALL,
-      "Your decisions are saved. The document is not confirmed until you confirm it, and no order is made.",
-    ]);
-    expect(note).toBeInTheDocument();
+    expect(head()).toEqual({
+      inView: [
+        "Found 7 fields. 3 to check first.",
+        "Your decisions are saved. The document is not confirmed until you confirm it, and no order is made.",
+      ],
+      folded: [READ, "Read by: Mock AI, by fixed rules", CONFIDENCE],
+    });
+    expect(known).toBeInTheDocument();
   });
 
   it("says only that the document is not confirmed when they cannot be had, and stays as it is while they are asked for again", async () => {
@@ -96,23 +101,23 @@ describe("a stored document while its fields are on their way", () => {
     serveFields({ status: 503 });
     mountReview();
     await screen.findByText("Could not load the fields");
-    const title = screen.getByText(READ);
-    const known = [
-      READ,
-      "The document is not confirmed yet, and no order is made.",
-    ];
-    expect(linesOf(title)).toEqual(known);
+    const known = {
+      inView: ["The document is not confirmed yet, and no order is made."],
+      folded: [READ],
+    };
+    expect(head()).toEqual(known);
 
     serveReview();
     const come = holdBack("fields");
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByRole("status", { name: "Loading the fields" });
-    expect(linesOf(title)).toEqual(known);
+    expect(head()).toEqual(known);
     come();
     await fieldList();
-    const told = linesOf(title);
-    expect(told).toHaveLength(6);
-    expect(told[5]).toBe("Nothing is confirmed yet, and no order is made.");
+    expect(head().inView).toEqual([
+      "Found 7 fields. 3 to check first.",
+      "Nothing is confirmed yet, and no order is made.",
+    ]);
   });
 
   it("keeps the line of the time on a confirmed document, and says the rest at once", async () => {

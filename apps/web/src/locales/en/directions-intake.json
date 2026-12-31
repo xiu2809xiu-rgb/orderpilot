@@ -360,11 +360,11 @@
     "checkCount_one": "{{count}} to check first.",
     "checkCount_other": "{{count}} to check first.",
     "nothingToCheck": "None to check first.",
+    "how": "How this was read",
     "reader": "Read by: {{reader}}",
     "readerMock": "Mock AI, by fixed rules",
     "readerModel": "{{model}}",
     "confidenceNote": "Confidence is what the reader reported, lowered by what the page shows. It is not a measured accuracy.",
-    "savedAsYouGo": "Each decision is saved as soon as you make it.",
     "notConfirmed": "Nothing is confirmed yet, and no order is made.",
     "warningsLabel": "What the reader noted",
     "list": {

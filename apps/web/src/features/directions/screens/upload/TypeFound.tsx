@@ -8,13 +8,15 @@ import { ConfirmedHead } from "./ConfirmedHead";
 import { DocumentTypeCard } from "./DocumentTypeCard";
 import { LineBox } from "./LineBox";
 import { PageView } from "./pdf/PageView";
-import { ReadAlert } from "./ReadAlert";
+import { PaperColumns } from "./PaperColumns";
+import { ReadLines } from "./ReadLines";
 import { ReviewRefusal } from "./ReviewRefusal";
 import { CONFIRM_DOCUMENT_ID, whileRunning } from "./reviewState";
 import { effectiveType, type Classification } from "./reviewTypes";
 import { readsNow, readsNowNames, typeNoteOf } from "./typeNote";
 import { SheetSummary } from "./SheetSummary";
 import { isSheetName } from "./uploadRules";
+import { useShownLine } from "./useShownLine";
 import { useTypeDecision } from "./useTypeDecision";
 
 /**
@@ -45,7 +47,7 @@ export function TypeFound({
   useEffect(() => {
     if (startPage !== undefined) setPage(startPage);
   }, [startPage]);
-  const [line, setLine] = useState<string | null>(null);
+  const line = useShownLine();
   const [focusTo, setFocusTo] = useState<string | null>(null);
   // The page draws the new state after the answer, so focus is tried again when the status changes.
   useEffect(() => {
@@ -101,11 +103,11 @@ export function TypeFound({
           onReopen={() => void decide.reopenDocument()}
         />
       ) : document.counts ? (
-        <ReadAlert counts={document.counts} sheet={sheet} />
+        <ReadLines counts={document.counts} sheet={sheet} />
       ) : null}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
-        <div className="lg:sticky lg:top-[calc(var(--review-bar,5rem)+0.75rem)]">
-          {sheet ? (
+      <PaperColumns
+        paper={
+          sheet ? (
             <SheetSummary
               documentId={document.id}
               name={document.name}
@@ -121,12 +123,14 @@ export function TypeFound({
               layer={(pageNo) => (
                 <LineBox
                   page={layout.find((p) => p.pageNo === pageNo)}
-                  segmentId={line}
+                  line={line.line}
+                  onRevealed={line.revealed}
                 />
               )}
             />
-          )}
-        </div>
+          )
+        }
+      >
         <div className="flex flex-col gap-4">
           <DocumentTypeCard
             documentId={document.id}
@@ -142,7 +146,7 @@ export function TypeFound({
                 ? undefined
                 : (shownPage, segmentId) => {
                     setPage(shownPage);
-                    setLine(segmentId);
+                    line.show(segmentId);
                   }
             }
           />
@@ -182,7 +186,7 @@ export function TypeFound({
             </p>
           )}
         </div>
-      </div>
+      </PaperColumns>
     </div>
   );
 }

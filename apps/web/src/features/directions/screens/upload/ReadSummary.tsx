@@ -1,9 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { AlertDescription } from "@/components/kit/Alert";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
 import { OpenDemoReview } from "./OpenDemoReview";
 import { PageView } from "./pdf/PageView";
-import { ReadAlert } from "./ReadAlert";
+import { ReadLines } from "./ReadLines";
 import { SheetSummary } from "./SheetSummary";
 import { isSheetName } from "./uploadRules";
 
@@ -30,11 +29,9 @@ export function ReadSummary({
   const sheet = isSheetName(document.name);
   return (
     <div className="flex flex-col gap-4">
-      <ReadAlert counts={document.counts} sheet={sheet}>
-        <AlertDescription>
-          {demo ? t("readText.demoNote") : t("readText.fieldsLater")}
-        </AlertDescription>
-      </ReadAlert>
+      <ReadLines counts={document.counts} sheet={sheet}>
+        <p>{demo ? t("readText.demoNote") : t("readText.fieldsLater")}</p>
+      </ReadLines>
       {sheet ? (
         <SheetSummary
           documentId={document.id}

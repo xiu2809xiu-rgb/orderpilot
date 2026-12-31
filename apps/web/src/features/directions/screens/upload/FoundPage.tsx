@@ -7,6 +7,7 @@ import { PageView } from "./pdf/PageView";
 import { SheetSummary } from "./SheetSummary";
 import { isPictureName, isSheetName } from "./uploadRules";
 import type { Selection } from "./useFieldSelection";
+import type { ShownLine } from "./useShownLine";
 
 /**
  * The page's side of the review: the page itself with a box on every field
@@ -27,6 +28,7 @@ export function FoundPage({
   line,
   onChoose,
   onRevealed,
+  onLineRevealed,
 }: {
   documentId: string;
   name: string;
@@ -36,10 +38,11 @@ export function FoundPage({
   page: number;
   onPage: (page: number) => void;
   selection: Selection | null;
-  /** The piece of text whose box is drawn, or null. */
-  line: string | null;
+  /** The line of text whose box is drawn, or null. */
+  line: ShownLine | null;
   onChoose: (field: FoundField) => void;
   onRevealed: (what: "box", n: number) => void;
+  onLineRevealed: () => void;
 }) {
   // The same ask as the page's own: asked once, shared by the query cache.
   const layout = useDocumentsPages(documentId).data?.data.pages ?? [];
@@ -70,7 +73,11 @@ export function FoundPage({
                     onChoose={onChoose}
                     onRevealed={onRevealed}
                   />
-                  <LineBox page={shown} segmentId={line} />
+                  <LineBox
+                    page={shown}
+                    line={line}
+                    onRevealed={onLineRevealed}
+                  />
                 </>
               );
             }
