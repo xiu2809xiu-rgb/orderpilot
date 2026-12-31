@@ -1,0 +1,44 @@
+[
+ {
+  "id": 160,
+  "file": "apps/api/src/modules/drafts/draft-ai.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-ai.test.ts"
+  ],
+  "from": 2566,
+  "to": 2618,
+  "put": "",
+  "line": 66,
+  "what": "property gone",
+  "was": "documents: [this.prompt.documentOf(facts)], "
+ },
+ {
+  "id": 162,
+  "file": "apps/api/src/modules/drafts/draft-ai.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-ai.test.ts"
+  ],
+  "from": 2578,
+  "to": 2607,
+  "put": "",
+  "line": 66,
+  "what": "item gone",
+  "was": "this.prompt.documentOf(facts)"
+ },
+ {
+  "id": 230,
+  "file": "apps/api/src/modules/drafts/draft-views.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/drafts-names.test.ts"
+  ],
+  "from": 1094,
+  "to": 1097,
+  "put": "",
+  "line": 28,
+  "what": "item gone",
+  "was": "row"
+ }
+]

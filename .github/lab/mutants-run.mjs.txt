@@ -1,0 +1,62 @@
+// Runs one share of the faults: node run.mjs <mutants.json> <share, from 1> <shares>
+// Prints one line for each: M|id|noticed or MISSED or ERROR|ms|names of the tests that failed.
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+const [file, share, shares] = process.argv.slice(2);
+const root = process.cwd();
+const all = JSON.parse(readFileSync(file, "utf8"));
+const setOf = (m) => `${m.cwd}|${m.tests.join(" ")}`;
+// Neighbours share their tests, so a share takes every nth one.
+const mine = all.filter((_, at) => at % Number(shares) === Number(share) - 1);
+
+/** With `first`, it stops at the first test that fails: the fault is noticed, and which others would fail is not asked. */
+function run(cwd, tests, limitMs, first = false) {
+  const out = path.join(root, "mutants-out.json");
+  rmSync(out, { force: true });
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const child = spawn(process.execPath, ["node_modules/vitest/vitest.mjs", "run", ...tests, ...(first ? ["--bail=1"] : []), "--reporter=json", `--outputFile=${out}`], { cwd: path.join(root, cwd), stdio: "ignore", detached: true });
+    const timer = setTimeout(() => { try { process.kill(-child.pid, "SIGKILL"); } catch { /* over */ } }, limitMs);
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      const ms = Date.now() - started;
+      const report = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : null;
+      const cases = (report?.testResults ?? []).flatMap((one) => one.assertionResults);
+      resolve({
+        code, ms,
+        names: cases.map((one) => one.fullName),
+        failed: cases.filter((one) => one.status === "failed").map((one) => one.fullName),
+        broken: (report?.testResults ?? []).filter((one) => one.status === "failed" && one.assertionResults.length === 0).length,
+        // A check behind the tests, such as the one on the tables a list reads, fails the file and names no test.
+        behind: (report?.testResults ?? []).map((one) => (one.message ?? "").replace(/\s+/g, " ").slice(0, 160)).filter((one) => one !== ""),
+      });
+    });
+  });
+}
+
+const limits = new Map();
+for (const m of mine) {
+  const set = setOf(m);
+  if (limits.has(set)) continue;
+  const clean = await run(m.cwd, m.tests, 300_000);
+  if (clean.code !== 0) {
+    console.log(`CLEAN RUN FAILED|${set}|${clean.failed.join(" ~~ ")}`);
+    process.exit(1);
+  }
+  limits.set(set, clean.ms * 3 + 120_000);
+  for (const name of clean.names) console.log(`T|${set}|${name}`);
+}
+for (const m of mine) {
+  const at = path.join(root, m.file);
+  const text = readFileSync(at, "utf8");
+  writeFileSync(at, text.slice(0, m.from) + m.put + text.slice(m.to));
+  try {
+    const { code, ms, failed, broken, behind } = await run(m.cwd, m.tests, limits.get(setOf(m)), process.env.BAIL === "1");
+    const end = failed.length > 0 ? "noticed" : code === 0 ? "MISSED" : broken > 0 ? "ERROR at import" : code === null ? "ERROR never ended" : behind.length > 0 ? "noticed behind the tests" : "ERROR";
+    console.log(`M|${m.id}|${end}|${ms}|${(failed.length > 0 ? failed : behind).join(" ~~ ")}`);
+  } finally {
+    writeFileSync(at, text);
+  }
+}
+console.log("ALL DONE");
