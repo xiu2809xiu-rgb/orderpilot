@@ -14,6 +14,7 @@ import {
   sprDecisionResultSchema,
   sprDecisionUndoResultSchema,
   sprDetailSchema,
+  sprMoveResultSchema,
   taskActionResultSchema,
   workflowReminderSchema,
   handedTaskSchema,
@@ -42,6 +43,7 @@ export const orderFlowResponseSchema = z.object({
 });
 export const sprResponseSchema = mockEnvelope(sprDetailSchema);
 export const sprDecisionResponseSchema = dataEnvelope(sprDecisionResultSchema);
+export const sprMoveResponseSchema = dataEnvelope(sprMoveResultSchema);
 export const paymentResponseSchema = mockEnvelope(paymentResultSchema);
 export const paymentUndoResponseSchema = mockEnvelope(paymentUndoResultSchema);
 export const piReissueResponseSchema = dataEnvelope(piReissueResultSchema);

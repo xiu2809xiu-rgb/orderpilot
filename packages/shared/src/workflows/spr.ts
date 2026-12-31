@@ -181,6 +181,20 @@ export const sprDecisionUndoResultSchema = mockRecordedSchema.extend({
 });
 export type SprDecisionUndoResult = z.infer<typeof sprDecisionUndoResultSchema>;
 
+/** What a move of an SPR's own flow answers: the coordinator's two, and a withdrawal. */
+export const sprMoveResultSchema = mockRecordedSchema.extend({
+  recordNo: sprNumberSchema,
+  /** Where the SPR is now. */
+  stage: z.enum(SPR_STAGES),
+});
+export type SprMoveResult = z.infer<typeof sprMoveResultSchema>;
+
+/** Whoever raised an SPR says why they take it back. It cannot be undone. */
+export const sprWithdrawInputSchema = z.object({
+  reason: z.string().trim().min(1, "Say why").max(500),
+});
+export type SprWithdrawInput = z.infer<typeof sprWithdrawInputSchema>;
+
 export const paymentResultSchema = mockRecordedSchema.extend({
   orderNo: orderNoSchema,
   /** The confirmation's id, which the Undo route takes. */

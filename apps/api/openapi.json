@@ -5974,6 +5974,217 @@
         "tags": ["Workflows"]
       }
     },
+    "/api/v1/workflows/sprs/{recordNo}/route": {
+      "post": {
+        "operationId": "Workflows_routeSpr",
+        "parameters": [
+          {
+            "name": "recordNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "example": "SPR-20261102-0001"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "applied": {
+                          "type": "boolean",
+                          "enum": [true]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "recordNo": {
+                          "type": "string",
+                          "pattern": "^SPR-\\d{8}-\\d{4,}$"
+                        },
+                        "stage": {
+                          "type": "string",
+                          "enum": [
+                            "suggested",
+                            "with-coordinator",
+                            "with-approvers",
+                            "decided",
+                            "handed-back",
+                            "ordered",
+                            "withdrawn"
+                          ]
+                        }
+                      },
+                      "required": ["applied", "message", "recordNo", "stage"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "The coordinator sends an SPR raised from stock to the approvers (#251, point 1). Whoever does never decides it. A sample's is not found here. Audited",
+        "tags": ["Workflows"]
+      }
+    },
+    "/api/v1/workflows/sprs/{recordNo}/hand-back": {
+      "post": {
+        "operationId": "Workflows_handBackSpr",
+        "parameters": [
+          {
+            "name": "recordNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "example": "SPR-20261102-0001"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "applied": {
+                          "type": "boolean",
+                          "enum": [true]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "recordNo": {
+                          "type": "string",
+                          "pattern": "^SPR-\\d{8}-\\d{4,}$"
+                        },
+                        "stage": {
+                          "type": "string",
+                          "enum": [
+                            "suggested",
+                            "with-coordinator",
+                            "with-approvers",
+                            "decided",
+                            "handed-back",
+                            "ordered",
+                            "withdrawn"
+                          ]
+                        }
+                      },
+                      "required": ["applied", "message", "recordNo", "stage"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "The coordinator hands an approved SPR back to the product manager, for its vendor PO. Its decision can no longer be undone after this. Audited",
+        "tags": ["Workflows"]
+      }
+    },
+    "/api/v1/workflows/sprs/{recordNo}/withdraw": {
+      "post": {
+        "operationId": "Workflows_withdrawSpr",
+        "parameters": [
+          {
+            "name": "recordNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "example": "SPR-20261102-0001"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": ["reason"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "applied": {
+                          "type": "boolean",
+                          "enum": [true]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "recordNo": {
+                          "type": "string",
+                          "pattern": "^SPR-\\d{8}-\\d{4,}$"
+                        },
+                        "stage": {
+                          "type": "string",
+                          "enum": [
+                            "suggested",
+                            "with-coordinator",
+                            "with-approvers",
+                            "decided",
+                            "handed-back",
+                            "ordered",
+                            "withdrawn"
+                          ]
+                        }
+                      },
+                      "required": ["applied", "message", "recordNo", "stage"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whoever raised an SPR from stock takes it back, with a reason, up to its approval. Cannot be undone. Audited",
+        "tags": ["Workflows"]
+      }
+    },
     "/api/v1/workflows/document-config": {
       "get": {
         "operationId": "Workflows_documentConfig",

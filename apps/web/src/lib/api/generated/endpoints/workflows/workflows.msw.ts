@@ -33,6 +33,7 @@ import type {
   WorkflowsConfirmPayment200,
   WorkflowsConfirmPaymentBody,
   WorkflowsDocumentConfig200,
+  WorkflowsHandBackSpr200,
   WorkflowsHandedToMe200,
   WorkflowsInboxReminders200,
   WorkflowsInboxTasks200,
@@ -45,13 +46,16 @@ import type {
   WorkflowsReissuePiBody,
   WorkflowsReject200,
   WorkflowsRejectBody,
+  WorkflowsRouteSpr200,
   WorkflowsSlaSettings200,
   WorkflowsSpr200,
   WorkflowsUndoDecision200,
   WorkflowsUndoPayment200,
   WorkflowsUndoSaleApproval200,
   WorkflowsUndoStockCheck200,
-  WorkflowsUndoTask200
+  WorkflowsUndoTask200,
+  WorkflowsWithdrawSpr200,
+  WorkflowsWithdrawSprBody
 } from '../../model';
 
 
@@ -100,6 +104,12 @@ export const getWorkflowsApproveResponseMock = (overrideResponse: Partial<Extrac
 export const getWorkflowsRejectResponseMock = (overrideResponse: Partial<Extract<WorkflowsReject200, object>> = {}): WorkflowsReject200 => ({data: {applied: faker.helpers.arrayElement([true] as const), message: faker.string.alpha({length: {min: 10, max: 20}}), recordNo: faker.helpers.fromRegExp("^SPR-\\d{8}-\\d{4,}$"), outcome: faker.helpers.arrayElement(['approved','rejected'] as const), comment: faker.string.alpha({length: {min: 10, max: 20}}), passedToName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 20}}), undefined])}, ...overrideResponse})
 
 export const getWorkflowsUndoDecisionResponseMock = (overrideResponse: Partial<Extract<WorkflowsUndoDecision200, object>> = {}): WorkflowsUndoDecision200 => ({data: {applied: faker.helpers.arrayElement([true] as const), message: faker.string.alpha({length: {min: 10, max: 20}}), recordNo: faker.helpers.fromRegExp("^SPR-\\d{8}-\\d{4,}$")}, ...overrideResponse})
+
+export const getWorkflowsRouteSprResponseMock = (overrideResponse: Partial<Extract<WorkflowsRouteSpr200, object>> = {}): WorkflowsRouteSpr200 => ({data: {applied: faker.helpers.arrayElement([true] as const), message: faker.string.alpha({length: {min: 10, max: 20}}), recordNo: faker.helpers.fromRegExp("^SPR-\\d{8}-\\d{4,}$"), stage: faker.helpers.arrayElement(['suggested','with-coordinator','with-approvers','decided','handed-back','ordered','withdrawn'] as const)}, ...overrideResponse})
+
+export const getWorkflowsHandBackSprResponseMock = (overrideResponse: Partial<Extract<WorkflowsHandBackSpr200, object>> = {}): WorkflowsHandBackSpr200 => ({data: {applied: faker.helpers.arrayElement([true] as const), message: faker.string.alpha({length: {min: 10, max: 20}}), recordNo: faker.helpers.fromRegExp("^SPR-\\d{8}-\\d{4,}$"), stage: faker.helpers.arrayElement(['suggested','with-coordinator','with-approvers','decided','handed-back','ordered','withdrawn'] as const)}, ...overrideResponse})
+
+export const getWorkflowsWithdrawSprResponseMock = (overrideResponse: Partial<Extract<WorkflowsWithdrawSpr200, object>> = {}): WorkflowsWithdrawSpr200 => ({data: {applied: faker.helpers.arrayElement([true] as const), message: faker.string.alpha({length: {min: 10, max: 20}}), recordNo: faker.helpers.fromRegExp("^SPR-\\d{8}-\\d{4,}$"), stage: faker.helpers.arrayElement(['suggested','with-coordinator','with-approvers','decided','handed-back','ordered','withdrawn'] as const)}, ...overrideResponse})
 
 export const getWorkflowsDocumentConfigResponseMock = (overrideResponse: Partial<Extract<WorkflowsDocumentConfig200, object>> = {}): WorkflowsDocumentConfig200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({documentType: faker.helpers.arrayElement(['SPR','CUSTOMER_PO','PROFORMA_INVOICE','VENDOR_PI','VENDOR_INVOICE','SALES_INVOICE','CREDIT_NOTE','PACKING_LIST','DELIVERY_ORDER','AWB','BILL_OF_LADING','IMPORT_PERMIT','PAYMENT_ADVICE','SPR_FORM','OTHER'] as const), label: faker.string.alpha({length: {min: 1, max: 20}}), fields: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.helpers.fromRegExp("^[a-z][A-Za-z0-9]*$"), label: faker.string.alpha({length: {min: 1, max: 20}}), kind: faker.helpers.arrayElement(['text','number','date','choice'] as const), required: faker.datatype.boolean(), visible: faker.datatype.boolean(), defaultValue: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), choices: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}})))}))})), ...overrideResponse})
 
@@ -382,6 +392,42 @@ export const getWorkflowsUndoDecisionMockHandler = (overrideResponse?: Workflows
   }, options)
 }
 
+export const getWorkflowsRouteSprMockHandler = (overrideResponse?: WorkflowsRouteSpr200 | ((info: Parameters<HttpResponseResolver<{ recordNo: string }>>[0]) => Promise<WorkflowsRouteSpr200> | WorkflowsRouteSpr200), options?: RequestHandlerOptions) => {
+  return http.post<{ recordNo: string }>('*/api/v1/workflows/sprs/:recordNo/route', async (info: Parameters<HttpResponseResolver<{ recordNo: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getWorkflowsRouteSprResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getWorkflowsHandBackSprMockHandler = (overrideResponse?: WorkflowsHandBackSpr200 | ((info: Parameters<HttpResponseResolver<{ recordNo: string }>>[0]) => Promise<WorkflowsHandBackSpr200> | WorkflowsHandBackSpr200), options?: RequestHandlerOptions) => {
+  return http.post<{ recordNo: string }>('*/api/v1/workflows/sprs/:recordNo/hand-back', async (info: Parameters<HttpResponseResolver<{ recordNo: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getWorkflowsHandBackSprResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getWorkflowsWithdrawSprMockHandler = (overrideResponse?: WorkflowsWithdrawSpr200 | ((info: Parameters<HttpResponseResolver<{ recordNo: string }, WorkflowsWithdrawSprBody>>[0]) => Promise<WorkflowsWithdrawSpr200> | WorkflowsWithdrawSpr200), options?: RequestHandlerOptions) => {
+  return http.post<{ recordNo: string }, WorkflowsWithdrawSprBody>('*/api/v1/workflows/sprs/:recordNo/withdraw', async (info: Parameters<HttpResponseResolver<{ recordNo: string }, WorkflowsWithdrawSprBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getWorkflowsWithdrawSprResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getWorkflowsDocumentConfigMockHandler = (overrideResponse?: WorkflowsDocumentConfig200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<WorkflowsDocumentConfig200> | WorkflowsDocumentConfig200), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/workflows/document-config', async (info: Parameters<HttpResponseResolver>[0]) => {
 
@@ -429,6 +475,9 @@ export const getWorkflowsMock = () => [
   getWorkflowsApproveMockHandler(),
   getWorkflowsRejectMockHandler(),
   getWorkflowsUndoDecisionMockHandler(),
+  getWorkflowsRouteSprMockHandler(),
+  getWorkflowsHandBackSprMockHandler(),
+  getWorkflowsWithdrawSprMockHandler(),
   getWorkflowsDocumentConfigMockHandler(),
   getWorkflowsOpenRulesMockHandler()
 ]
