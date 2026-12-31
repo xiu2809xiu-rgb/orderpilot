@@ -225,7 +225,8 @@ describe("the stored papers of an audit pack", () => {
   describe("name the orders of a month", () => {
     it("once each, by the day a paper of theirs came in", async () => {
       const scope = dedupeScopeOf(staff());
-      const [inside, before, dropped] = [fresh("SO"), fresh("SO"), fresh("SO")];
+      const [inside, also] = [fresh("SO"), fresh("SO")];
+      const [before, dropped] = [fresh("SO"), fresh("SO")];
       const paper = { name: "a paper", scope };
       await store({
         ...paper,
@@ -236,6 +237,11 @@ describe("the stored papers of an audit pack", () => {
         ...paper,
         orderNo: inside,
         cameIn: "2025-03-06T02:00:00Z",
+      });
+      await store({
+        ...paper,
+        orderNo: also,
+        cameIn: "2025-03-31T15:59:59Z",
       });
       await store({
         ...paper,
@@ -251,9 +257,8 @@ describe("the stored papers of an audit pack", () => {
         });
       }
       await store({ ...paper, cameIn: "2025-03-07T02:00:00Z" });
-      expect(
-        await papers().ordersWithPapers(singaporeMonth("2025-03")),
-      ).toEqual([inside]);
+      const found = await papers().ordersWithPapers(singaporeMonth("2025-03"));
+      expect(found.toSorted()).toEqual([inside, also].toSorted());
     });
   });
 });
