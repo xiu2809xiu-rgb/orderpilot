@@ -37,6 +37,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -49,7 +50,7 @@ async function ask(user: User, dialog: HTMLElement, question: string) {
 }
 
 describe("the suggested questions", () => {
-  it("offers the stock, the waiting-orders and the open-a-page questions, and no sales question, to a role that may read orders", async () => {
+  it("offers the stock, the waiting orders and the person's own documents, and no sales question, to a role that may read orders", async () => {
     serveSpark();
     panel();
     const dialog = await openPanel();
@@ -64,7 +65,9 @@ describe("the suggested questions", () => {
       }),
     ).toBeVisible();
     expect(
-      within(dialog).getByRole("button", { name: "Open the orders page" }),
+      within(dialog).getByRole("button", {
+        name: "Which of my documents need checking?",
+      }),
     ).toBeVisible();
     // Spark has no tool for sales history, so it is not offered as a question.
     expect(
@@ -89,6 +92,30 @@ describe("the suggested questions", () => {
         .map((button) => button.textContent),
     ).toEqual(["How do I upload a customer's PO?"]);
   });
+
+  it.each([
+    ["a role that may not upload", sessionFor("WAREHOUSE")],
+    [
+      "a sign-in that has no upload page",
+      { ...sessionFor("SUPPORT"), demo: false },
+    ],
+  ])(
+    "offers a page to open, and no search of uploads, to %s",
+    async (_case, session) => {
+      // As a build that people use has it: the upload page is there for a demo sign-in alone.
+      vi.stubEnv("DEV", false);
+      useSessionStore.setState({ status: "active", session });
+      serveSpark();
+      panel();
+      const dialog = await openPanel();
+      expect(
+        within(dialog).getByRole("button", { name: "Open the orders page" }),
+      ).toBeVisible();
+      expect(
+        within(dialog).queryByRole("button", { name: /my documents/ }),
+      ).toBeNull();
+    },
+  );
 
   it("asks the question of the button it was pressed on", async () => {
     const calls = serveSpark();

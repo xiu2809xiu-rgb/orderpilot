@@ -423,20 +423,21 @@ test.describe("Spark offers to open a place", () => {
     test("the suggested question gives a button 44 px tall, and a tap closes Spark on the page", async ({
       page,
     }) => {
+      // Somebody new has uploaded nothing, so the answer leads to the Upload page.
       await signInAs(page, "SUPPORT", { fresh: true });
       await page.goto("/");
       await page.getByRole("button", { name: "Spark", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: "Spark" });
       await dialog
-        .getByRole("button", { name: "Open the orders page" })
+        .getByRole("button", { name: "Which of my documents need checking?" })
         .click();
-      const button = dialog.getByRole("link", { name: "Open the Orders page" });
+      const button = dialog.getByRole("link", { name: "Open the Upload page" });
       await expect(button).toBeVisible();
       const box = await button.boundingBox();
       if (box === null) throw new Error("The button has no box.");
       expect(box.height).toBeGreaterThanOrEqual(44);
       await button.tap();
-      await expect(page).toHaveURL(/\/orders$/);
+      await expect(page).toHaveURL(/\/upload$/);
       await expect(dialog).toBeHidden();
       await expect(page.locator("#main")).toBeFocused();
     });

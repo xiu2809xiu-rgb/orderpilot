@@ -352,6 +352,7 @@ describe("the line under an answer with no source", () => {
 
 describe("the suggestion to open a page", () => {
   it("asks for the orders page", async () => {
+    signIn("WAREHOUSE");
     const calls = serveSpark();
     const user = userEvent.setup();
     panelAt();

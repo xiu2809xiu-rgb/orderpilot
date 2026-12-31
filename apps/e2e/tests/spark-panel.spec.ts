@@ -426,7 +426,9 @@ test.describe("The accessibility rules", () => {
       await expectNoAxeFaults(
         page,
         "[data-spark-panel]",
-        spark(page).getByRole("button", { name: "Open the orders page" }),
+        spark(page).getByRole("button", {
+          name: "Which of my documents need checking?",
+        }),
       );
     });
   }

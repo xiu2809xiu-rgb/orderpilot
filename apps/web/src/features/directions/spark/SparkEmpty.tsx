@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useUploadEntry } from "@/app/shell/demoParts";
 import { useSessionStore } from "@/stores/session";
 import { suggestionsFor } from "./suggestions";
 
@@ -10,7 +11,8 @@ import { suggestionsFor } from "./suggestions";
  */
 export function SparkEmpty({ onAsk }: { onAsk: (question: string) => void }) {
   const { t } = useTranslation("directions-spark");
-  const suggestions = suggestionsFor(useSessionStore((state) => state.session));
+  const session = useSessionStore((state) => state.session);
+  const suggestions = suggestionsFor(session, useUploadEntry());
   return (
     <div className="flex flex-col gap-3">
       <h3 className="fs-20 font-semibold text-foreground">

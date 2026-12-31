@@ -21,7 +21,7 @@ export const SPARK_TOPICS = [
     roles: ASK_SPARK,
     page: null,
     intro:
-      "Spark is the assistant in OrderPilot. It looks up stock and orders, and it knows this guide.",
+      "Spark is the assistant in OrderPilot. It looks up stock, orders and the documents you uploaded, and it knows this guide.",
     steps: [
       "Press **Spark** in the top bar.",
       "Type your question and press Enter, or press one of the suggestions.",
@@ -94,7 +94,7 @@ export const SPARK_TOPICS = [
     roles: ASK_SPARK,
     page: null,
     steps: [
-      "Look under the answer, at **Sources Spark looked at** or **From the help guide**.",
+      "Look under the answer: at the documents it found, **Sources Spark looked at** or **From the help guide**.",
       "Press one to open the page it came from.",
     ],
     note: "An answer that looked nothing up has none. **Mock AI** at an answer means that fixed rules wrote it, and that no AI service was asked.",

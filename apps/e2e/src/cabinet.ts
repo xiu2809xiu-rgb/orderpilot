@@ -72,16 +72,32 @@ export async function putInCabinet(
   type?: ClassifiedDocumentType,
 ): Promise<string> {
   const id = await sendDocument(page, file);
-  const documentVersion = await onceRead(page, id);
-  if (type !== undefined) {
-    const decided = await page.request.put(apiUrl(documentTypePath(id)), {
-      data: { action: "change", type, documentVersion },
-      headers: await writeHeaders(page),
-    });
-    expect(decided.status(), await decided.text()).toBe(200);
-    await onceRead(page, id);
-  }
+  await onceRead(page, id);
+  if (type !== undefined) await decideType(page, id, type);
   return id;
+}
+
+/** Says what kind of paper a document is, as a person does on its review page, and waits until it has been read as one. */
+export async function decideType(
+  page: Page,
+  id: string,
+  type: ClassifiedDocumentType,
+): Promise<void> {
+  const documentVersion = await onceRead(page, id);
+  const decided = await page.request.put(apiUrl(documentTypePath(id)), {
+    data: { action: "change", type, documentVersion },
+    headers: await writeHeaders(page),
+  });
+  expect(decided.status(), await decided.text()).toBe(200);
+  await onceRead(page, id);
+}
+
+/** Deletes a document of the person who is signed in, as its review page does. */
+export async function deleteUpload(page: Page, id: string): Promise<void> {
+  const deleted = await page.request.delete(apiUrl(documentPath(id)), {
+    headers: await writeHeaders(page),
+  });
+  expect(deleted.status(), await deleted.text()).toBe(200);
 }
 
 /** Attaches a document to an order, as its page does. */

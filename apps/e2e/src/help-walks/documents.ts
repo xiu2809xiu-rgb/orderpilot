@@ -7,6 +7,7 @@ import {
   storeProformaInvoice,
   typedFor,
 } from "../stored-documents.js";
+import { ask } from "./lookup.js";
 import { newDraft } from "./made.js";
 
 const PO = "customer order.pdf";
@@ -122,6 +123,13 @@ export const DOCUMENT_WALKS = {
       await w.press("More filters");
       await w.press("Type");
       await w.seeIn({ inside: w.page.getByRole("option") }, "Packing list");
+      // Once for the options, and once for the panel that they stand in.
+      await w.page.keyboard.press("Escape");
+      await w.page.keyboard.press("Escape");
+      await ask(w, "The packing list for PO 4500123");
+      await expect(
+        w.dialog.getByText(/^I found no packing list for PO 4500123/),
+      ).toBeVisible();
     },
   },
   "read-again": {

@@ -60,7 +60,9 @@ for (const { size, use } of [
     test("the empty panel", async ({ page, picture }) => {
       const dialog = await openSpark(page);
       await expect(
-        dialog.getByRole("button", { name: "Open the orders page" }),
+        dialog.getByRole("button", {
+          name: "Which of my documents need checking?",
+        }),
       ).toBeVisible();
       await page.mouse.move(1, 1);
       await picture(`spark-empty-${size}`);

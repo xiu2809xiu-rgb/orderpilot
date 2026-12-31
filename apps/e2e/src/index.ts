@@ -9,7 +9,13 @@ export {
   type BankHold,
 } from "./bank-holds.js";
 export { axeFaults, expectNoAxeFaults } from "./axe.js";
-export { attachToOrder, putInCabinet, sendDocument } from "./cabinet.js";
+export {
+  attachToOrder,
+  decideType,
+  deleteUpload,
+  putInCabinet,
+  sendDocument,
+} from "./cabinet.js";
 export { checkPage, SIZES } from "./check-page.js";
 export { wordsAreCut } from "./cut-words.js";
 export { decideTheFields } from "./decide-fields.js";

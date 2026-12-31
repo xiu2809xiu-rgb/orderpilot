@@ -29,6 +29,7 @@
       "kpis": "How do I see the KPIs?",
       "audit-log": "How do I find out who changed something?"
     },
+    "uploads": "Which of my documents need checking?",
     "open": "Open the orders page"
   },
   "note": "Spark is an AI and can be wrong. It changes nothing.",

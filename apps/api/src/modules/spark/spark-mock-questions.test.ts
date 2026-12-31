@@ -236,6 +236,7 @@ describe("the tool the mock asks for", () => {
       "look for all papers of a company that I uploaded",
       "find all packing lists that I uploaded",
       "which of my papers still need review",
+      "find the packing list for PO 4500123",
     ]);
   });
 

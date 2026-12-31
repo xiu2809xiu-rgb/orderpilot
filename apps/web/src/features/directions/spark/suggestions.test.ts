@@ -25,20 +25,26 @@ describe("the questions Spark offers", () => {
     },
   );
 
-  it("are the lookups too for a role that may read orders", () => {
-    expect(suggestionsFor(sessionFor("WAREHOUSE"))).toEqual([
+  it("are the lookups too for a role that may read orders, the last by whether the person may upload", () => {
+    expect(suggestionsFor(sessionFor("WAREHOUSE"), false)).toEqual([
       "stock",
       "waiting",
       "howTo.pack-order",
       "open",
     ]);
+    expect(suggestionsFor(sessionFor("SUPPORT"), true)).toEqual([
+      "stock",
+      "waiting",
+      "howTo.upload-document",
+      "uploads",
+    ]);
     // A System admin works on no order.
-    expect(suggestionsFor(sessionFor("SYSTEM_ADMIN"))).toEqual([
+    expect(suggestionsFor(sessionFor("SYSTEM_ADMIN"), false)).toEqual([
       "howTo.disable-user",
     ]);
   });
 
   it("are none before somebody is signed in", () => {
-    expect(suggestionsFor(null)).toEqual([]);
+    expect(suggestionsFor(null, false)).toEqual([]);
   });
 });
