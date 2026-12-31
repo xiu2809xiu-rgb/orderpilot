@@ -1,0 +1,1898 @@
+diff --git a/apps/api/src/modules/ai/domain/output-guard.ts b/apps/api/src/modules/ai/domain/output-guard.ts
+index c7952b514..261f3e99e 100644
+--- a/apps/api/src/modules/ai/domain/output-guard.ts
++++ b/apps/api/src/modules/ai/domain/output-guard.ts
+@@ -38,8 +38,7 @@ function unwrapCodeFence(text: string): string {
+ /**
+  * One zod issue in words that name the field but never the value. Path
+  * segments are the schema's own names, except where they are a record's keys,
+- * which come from the model: those are replaced. A check of our own can say
+- * what it wants in `params.hint`: a fixed sentence, never a part of the answer.
++ * which come from the model: those are replaced.
+  */
+ export function describeIssue(issue: z.core.$ZodIssue): string {
+   const path =
+@@ -66,10 +65,6 @@ export function describeIssue(issue: z.core.$ZodIssue): string {
+       return `${path}: wrong format`;
+     case "unrecognized_keys":
+       return `${path}: has a field that is not allowed`;
+-    case "custom": {
+-      const hint: unknown = issue.params?.hint;
+-      return `${path}: ${typeof hint === "string" ? hint : "not valid"}`;
+-    }
+     default:
+       return `${path}: not valid`;
+   }
+diff --git a/apps/api/src/modules/drafts/domain/draft-kinds.ts b/apps/api/src/modules/drafts/domain/draft-kinds.ts
+index ebc1f02f1..bb6d0fc7b 100644
+--- a/apps/api/src/modules/drafts/domain/draft-kinds.ts
++++ b/apps/api/src/modules/drafts/domain/draft-kinds.ts
+@@ -1,34 +1,44 @@
+ import type { DraftKind, DraftSubjectType } from "@orderpilot/shared";
+-import { SIGN_OFF, tidyReference } from "./letter.js";
+-import {
+-  revisionBodyOf,
+-  revisionWordsOf,
+-  type RevisionSource,
+-} from "./revision-request.js";
+ 
+ /** What a kind is for. A kind belongs to one subject type. */
+ interface DraftKindSpec {
+   readonly subjectType: DraftSubjectType;
+-  /** The subject line a blank draft starts with, and the text under it. */
+-  readonly subjectOf: (reference: string) => string;
+-  readonly starterOf: (order: RevisionSource) => string;
++  /** The subject line a blank draft starts with, and the facts the starter text needs. */
++  readonly subjectOf: (poRef: string) => string;
++  readonly starterOf: (poRef: string) => string;
+ }
+ 
+-/** What the list of short items may take of a body of 4,000 characters. */
+-const STARTER_LIST_ROOM = 3000;
++/**
++ * The PO reference is the customer's text: it can hold a line break or run
++ * long, and the subject is one line of at most 150 characters (a database
++ * CHECK). It is folded to one line and cut here, so a starter can never
++ * break the constraint. The longest wrapper is 26 characters.
++ */
++export const STARTER_REFERENCE_MAX_LENGTH = 60;
++const WHITESPACE_OR_CONTROL = /[\s\p{Cc}]+/gu;
++
++export function tidyReference(poRef: string): string {
++  return poRef
++    .replace(WHITESPACE_OR_CONTROL, " ")
++    .trim()
++    .slice(0, STARTER_REFERENCE_MAX_LENGTH)
++    .trim();
++}
++
++const SIGN_OFF = "Kind regards,\nSpectra Innovations";
+ 
+ const KINDS: Readonly<Record<DraftKind, DraftKindSpec>> = {
+   CUSTOMER_ORDER_UPDATE: {
+     subjectType: "ORDER",
+-    subjectOf: (reference) => `Update on your order ${reference}`,
+-    starterOf: (order) =>
+-      `Hello,\n\nThis is an update on your order ${tidyReference(order.customerPoReference)}.\n\n(Write the status and the expected ship date here.)\n\n${SIGN_OFF}`,
++    subjectOf: (poRef) => `Update on your order ${poRef}`,
++    starterOf: (poRef) =>
++      `Hello,\n\nThis is an update on your order ${poRef}.\n\n(Write the status and the expected ship date here.)\n\n${SIGN_OFF}`,
+   },
+   CUSTOMER_REVISE_PO: {
+     subjectType: "ORDER",
+-    subjectOf: (reference) => `Please revise your order ${reference}`,
+-    starterOf: (order) =>
+-      revisionBodyOf(revisionWordsOf(order, STARTER_LIST_ROOM)),
++    subjectOf: (poRef) => `Please revise your order ${poRef}`,
++    starterOf: (poRef) =>
++      `Hello,\n\nWe cannot supply all of the quantity on your order ${poRef} from the stock we have. Please send a revised PO for the quantity available.\n\n(List the items and the quantities available here.)\n\n${SIGN_OFF}`,
+   },
+ };
+ 
+@@ -51,11 +61,12 @@ export class DraftKinds {
+   /** What a person writing from a blank starts with: a subject and a few plain lines. */
+   starterOf(
+     kind: DraftKind,
+-    order: RevisionSource,
++    poRef: string,
+   ): { readonly subject: string; readonly body: string } {
++    const reference = tidyReference(poRef);
+     return {
+-      subject: KINDS[kind].subjectOf(tidyReference(order.customerPoReference)),
+-      body: KINDS[kind].starterOf(order),
++      subject: KINDS[kind].subjectOf(reference),
++      body: KINDS[kind].starterOf(reference),
+     };
+   }
+ }
+diff --git a/apps/api/src/modules/drafts/domain/draft-order.ts b/apps/api/src/modules/drafts/domain/draft-order.ts
+index 9bb15bffc..99c85cd4d 100644
+--- a/apps/api/src/modules/drafts/domain/draft-order.ts
++++ b/apps/api/src/modules/drafts/domain/draft-order.ts
+@@ -1,5 +1,4 @@
+ import type { CustomerWords } from "./customer-words.js";
+-import type { ShortItem } from "./revision-request.js";
+ 
+ /**
+  * What a draft may know of an order. This is the whole of it: no unit price,
+@@ -19,7 +18,7 @@ export interface DraftSourceOrder {
+     readonly itemNo: string;
+     readonly description: string;
+     readonly quantity: string;
++    /** What stock can supply of the line, or null when stock covers it or is not known. */
++    readonly availableQuantity: string | null;
+   }[];
+-  /** The items the order asks more of than we have. */
+-  readonly short: readonly ShortItem[];
+ }
+diff --git a/apps/api/src/modules/drafts/domain/draft-prompt.ts b/apps/api/src/modules/drafts/domain/draft-prompt.ts
+index 028c1289c..0dabe901d 100644
+--- a/apps/api/src/modules/drafts/domain/draft-prompt.ts
++++ b/apps/api/src/modules/drafts/domain/draft-prompt.ts
+@@ -6,13 +6,11 @@ import {
+   formatQuantity,
+ } from "@orderpilot/shared";
+ import { z } from "zod";
+-import { dayInWords, type CustomerWords } from "./customer-words.js";
++import { dayInWords } from "./customer-words.js";
+ import type { DraftSourceOrder } from "./draft-order.js";
+-import { oneLine } from "./letter.js";
+-import { revisionWordsOf, type RevisionWords } from "./revision-request.js";
+ 
+ export const DRAFT_FEATURE = "draft-message";
+-export const DRAFT_PROMPT_VERSION = "draft-message.v3";
++export const DRAFT_PROMPT_VERSION = "draft-message.v2";
+ /** What the fenced block of facts is called, for the gateway's fence and for the mock script that reads it. */
+ export const DRAFT_FACTS_LABEL = "document:order-facts";
+ 
+@@ -25,9 +23,8 @@ export const DRAFT_INSTRUCTIONS = [
+   "You draft a short, polite plain-text email from Spectra Innovations to a customer about one order. A person will read it, may change it and decides whether to use it.",
+   "Use only the facts in the data block. Do not guess a date, a quantity or a status that it does not give.",
+   "In an order update, `status` and `shipping` are written for the customer: keep what they say. When `status` is null, say that the order is being handled. When `shipping` is null, write nothing about shipping.",
+-  "In a request to revise the PO, `reason` and `ask` are written for the customer: keep what they say. Between them copy every line of `canSupply` exactly as it stands, each on a line of its own after a dash. Ask for nothing else, and offer no part shipment, no later delivery, no other item and no date.",
+-  "Write in English, at most 150 words without the lines you copy. Plain text only.",
+-  "Do not write an amount of money, payment terms, bank details, phone numbers or links, and do not promise anything beyond the facts.",
++  "Write in English, at most 150 words. Plain text only.",
++  "Do not write prices, totals, payment terms, bank details, phone numbers or links, and do not promise anything beyond the facts.",
+   "Answer with a subject and a body.",
+ ].join("\n");
+ 
+@@ -53,64 +50,53 @@ export const draftAnswerSchema = z.object({
+ });
+ export type DraftAnswer = z.infer<typeof draftAnswerSchema>;
+ 
+-interface OrderFacts {
++export interface DraftFacts {
++  readonly kind: DraftKind;
+   readonly orderNo: string;
+   readonly customerNo: string;
+   readonly customerName: string | null;
+   readonly customerPoReference: string;
+   /** In words, such as "17 Dec 2026", as every date in the facts. */
+   readonly orderDate: string;
+-}
+-
+-/** Whole sentences for the customer, and what is on the order. */
+-export interface UpdateFacts extends OrderFacts, CustomerWords {
+-  readonly kind: Extract<DraftKind, "CUSTOMER_ORDER_UPDATE">;
++  /** Whole sentences for the customer. Only an order update has them. */
++  readonly status: string | null;
++  readonly shipping: string | null;
+   readonly lines: readonly {
+     readonly itemNo: string;
+     readonly description: string;
+     readonly quantity: string;
++    readonly availableQuantity: string | null;
+   }[];
+ }
+ 
+-/**
+- * The words of the request and nothing more of the order. It waits for the
+- * customer, so its ship date would promise too much, and an item that stock
+- * covers is no part of the question.
+- */
+-export interface RevisionFacts extends OrderFacts, RevisionWords {
+-  readonly kind: Extract<DraftKind, "CUSTOMER_REVISE_PO">;
+-}
+-
+-export type DraftFacts = UpdateFacts | RevisionFacts;
+-
+-/** The most lines put in the facts of an update: a long order is cut, and the cut is said. */
++/** The most lines put in the facts: a long order is cut, and the cut is said. */
+ export const DRAFT_FACT_LINES = 20;
+ 
+-/** What the list of short items may take of the 2,000 characters of an AI's body. */
+-const AI_LIST_ROOM = 1000;
+-
+ export class DraftPrompt {
+   factsOf(kind: DraftKind, order: DraftSourceOrder): DraftFacts {
+-    const facts: OrderFacts = {
++    // An order whose PO is to be revised waits for the customer, so its ship
++    // date would promise too much.
++    const told =
++      kind === "CUSTOMER_ORDER_UPDATE"
++        ? order.told
++        : { status: null, shipping: null };
++    return {
++      kind,
+       orderNo: order.orderNo,
+       customerNo: order.customerNo,
+       customerName: order.customerName,
+       customerPoReference: order.customerPoReference,
+       orderDate: dayInWords(order.orderDate),
+-    };
+-    if (kind === "CUSTOMER_REVISE_PO") {
+-      const { reason, canSupply, ask } = revisionWordsOf(order, AI_LIST_ROOM);
+-      return { kind, ...facts, reason, canSupply, ask };
+-    }
+-    return {
+-      kind,
+-      ...facts,
+-      status: order.told.status,
+-      shipping: order.told.shipping,
++      status: told.status,
++      shipping: told.shipping,
+       lines: order.lines.slice(0, DRAFT_FACT_LINES).map((line) => ({
+         itemNo: line.itemNo,
+         description: line.description,
+         quantity: formatQuantity(line.quantity),
++        availableQuantity:
++          line.availableQuantity === null
++            ? null
++            : formatQuantity(line.availableQuantity),
+       })),
+     };
+   }
+@@ -119,24 +105,4 @@ export class DraftPrompt {
+   documentOf(facts: DraftFacts): { label: string; text: string } {
+     return { label: DRAFT_FACTS_LABEL, text: JSON.stringify(facts, null, 2) };
+   }
+-
+-  /**
+-   * What an answer to these facts must be. A request to revise the PO has to
+-   * hold every line it was given, or the gateway asks again: a quantity that a
+-   * customer reads is ours, never one that a model changed or left out.
+-   */
+-  answerSchemaFor(facts: DraftFacts): z.ZodType<DraftAnswer> {
+-    if (facts.kind !== "CUSTOMER_REVISE_PO") return draftAnswerSchema;
+-    return draftAnswerSchema.superRefine((answer, context) => {
+-      const body = oneLine(answer.body);
+-      if (facts.canSupply.every((line) => body.includes(line))) return;
+-      context.addIssue({
+-        code: "custom",
+-        path: ["body"],
+-        params: {
+-          hint: "must hold every line of `canSupply` exactly as it stands",
+-        },
+-      });
+-    });
+-  }
+ }
+diff --git a/apps/api/src/modules/drafts/domain/letter.ts b/apps/api/src/modules/drafts/domain/letter.ts
+deleted file mode 100644
+index cb5253973..000000000
+--- a/apps/api/src/modules/drafts/domain/letter.ts
++++ /dev/null
+@@ -1,20 +0,0 @@
+-const WHITESPACE_OR_CONTROL = /[\s\p{Cc}]+/gu;
+-
+-/** A text of the customer's PO as one line: it can hold a line break or a control character. */
+-export function oneLine(text: string): string {
+-  return text.replace(WHITESPACE_OR_CONTROL, " ").trim();
+-}
+-
+-const REFERENCE_MAX_LENGTH = 60;
+-
+-/**
+- * The customer's own number for the PO, folded to one line and cut: the
+- * subject is one line of at most 150 characters (a database CHECK), and the
+- * longest words around the number are 26 characters, so a starter can never
+- * break the constraint.
+- */
+-export function tidyReference(poRef: string): string {
+-  return oneLine(poRef).slice(0, REFERENCE_MAX_LENGTH).trim();
+-}
+-
+-export const SIGN_OFF = "Kind regards,\nSpectra Innovations";
+diff --git a/apps/api/src/modules/drafts/domain/revision-request.ts b/apps/api/src/modules/drafts/domain/revision-request.ts
+deleted file mode 100644
+index 8762ec98c..000000000
+--- a/apps/api/src/modules/drafts/domain/revision-request.ts
++++ /dev/null
+@@ -1,146 +0,0 @@
+-import {
+-  compareDecimal,
+-  formatQuantity,
+-  subtractDecimal,
+-  sumDecimal,
+-} from "@orderpilot/shared";
+-import { oneLine, SIGN_OFF, tidyReference } from "./letter.js";
+-
+-/** An item that an order asks more of than we have. */
+-export interface ShortItem {
+-  readonly itemNo: string;
+-  readonly description: string;
+-  /** Over all its lines together, as the shortage is counted. */
+-  readonly ordered: string;
+-  readonly available: string;
+-}
+-
+-interface OrderLine {
+-  readonly itemNo: string;
+-  readonly description: string;
+-  readonly quantity: string;
+-  /** What the whole order lacks of the line's item, or null when stock covers it or is not known. */
+-  readonly shortBy: string | null;
+-}
+-
+-const isNone = (quantity: string): boolean =>
+-  compareDecimal(quantity, "0") <= 0;
+-
+-/**
+- * The short items of an order, in the order of its lines. `shortBy` belongs to
+- * the item and stands on every line of it, so the lines of one item are added
+- * up first: taken line by line, the customer would be told less than we have.
+- */
+-export function shortItemsOf(lines: readonly OrderLine[]): ShortItem[] {
+-  const firstOf = new Map<string, OrderLine>();
+-  for (const line of lines) {
+-    if (!firstOf.has(line.itemNo)) firstOf.set(line.itemNo, line);
+-  }
+-  return [...firstOf.values()].flatMap(({ itemNo, description, shortBy }) => {
+-    if (shortBy === null) return [];
+-    const ordered = sumDecimal(
+-      lines.filter((line) => line.itemNo === itemNo).map((l) => l.quantity),
+-    );
+-    // Business Central can hold less than nothing of an item that is promised away.
+-    const left = subtractDecimal(ordered, shortBy);
+-    return [
+-      { itemNo, description, ordered, available: isNone(left) ? "0" : left },
+-    ];
+-  });
+-}
+-
+-/** What a request to revise the PO may know of the order. */
+-export interface RevisionSource {
+-  readonly orderNo: string;
+-  readonly customerPoReference: string;
+-  readonly lines: readonly { readonly itemNo: string }[];
+-  readonly short: readonly ShortItem[];
+-}
+-
+-/**
+- * A request to revise the PO to what we can supply, at the PO's prices (ADR
+- * 0049), in words for the customer. Rules write all of it, so no model decides
+- * a figure that a customer reads: the AI is given these words, and an answer
+- * that does not hold every line of `canSupply` as it stands is not taken.
+- */
+-export interface RevisionWords {
+-  readonly reason: string;
+-  /** One line for each short item, or a line in brackets for a person to fill in. */
+-  readonly canSupply: readonly string[];
+-  readonly ask: string;
+-}
+-
+-/** For an order that our stock figures cover, when a person has said that the stock does not. */
+-export const LIST_BY_HAND =
+-  "(List the items and the quantities available here.)";
+-
+-function lineOf(item: ShortItem): string {
+-  const supply = isNone(item.available)
+-    ? "we have none"
+-    : `we can supply ${formatQuantity(item.available)}`;
+-  return `${oneLine(item.description)} (${item.itemNo}): you ordered ${formatQuantity(item.ordered)}, ${supply}`;
+-}
+-
+-/** As many lines as fit in `room` characters. A cut is said, for a person to complete. */
+-function linesOf(short: readonly ShortItem[], room: number): string[] {
+-  if (short.length === 0) return [LIST_BY_HAND];
+-  const kept: string[] = [];
+-  let used = 0;
+-  for (const line of short.map(lineOf)) {
+-    used += line.length;
+-    if (used > room) break;
+-    kept.push(line);
+-  }
+-  const left = short.length - kept.length;
+-  return left === 0
+-    ? kept
+-    : [...kept, `(Short items to add to this list by hand: ${String(left)}.)`];
+-}
+-
+-const THE_REST_STAYS =
+-  "The PO number, the prices and everything else stay as they are.";
+-
+-/** `room` is how many characters the lines of the short items may take. */
+-export function revisionWordsOf(
+-  order: RevisionSource,
+-  room: number,
+-): RevisionWords {
+-  const none = new Set(
+-    order.short
+-      .filter((item) => isNone(item.available))
+-      .map((item) => item.itemNo),
+-  );
+-  const thanks = `Thank you for your order ${tidyReference(order.customerPoReference)} (our reference ${order.orderNo}).`;
+-  const canSupply = linesOf(order.short, room);
+-  // A PO cannot be revised to nothing at all.
+-  if (none.size > 0 && order.lines.every((line) => none.has(line.itemNo))) {
+-    return {
+-      reason: `${thanks} We have none of it in stock:`,
+-      canSupply,
+-      ask: "Please tell us how you would like to go on with this order.",
+-    };
+-  }
+-  const wanted =
+-    none.size === 0
+-      ? "a revised PO with these quantities"
+-      : "a revised PO with these quantities, without the items we have none of";
+-  return {
+-    reason: `${thanks} We do not have enough stock for all of it:`,
+-    canSupply,
+-    ask: `Please send us ${wanted}. ${THE_REST_STAYS}`,
+-  };
+-}
+-
+-/** The whole message, as a person starts it and as the Mock AI writes it. */
+-export function revisionBodyOf(words: RevisionWords): string {
+-  return [
+-    "Hello,",
+-    "",
+-    words.reason,
+-    ...words.canSupply.map((line) => `- ${line}`),
+-    "",
+-    words.ask,
+-    "",
+-    SIGN_OFF,
+-  ].join("\n");
+-}
+diff --git a/apps/api/src/modules/drafts/draft-ai.service.ts b/apps/api/src/modules/drafts/draft-ai.service.ts
+index 614a0ab3b..0ced336d1 100644
+--- a/apps/api/src/modules/drafts/draft-ai.service.ts
++++ b/apps/api/src/modules/drafts/draft-ai.service.ts
+@@ -11,6 +11,7 @@ import {
+   DRAFT_INSTRUCTIONS,
+   DRAFT_PROMPT_VERSION,
+   DraftPrompt,
++  draftAnswerSchema,
+ } from "./domain/draft-prompt.js";
+ import type { DraftText } from "./drafts.service.js";
+ 
+@@ -51,7 +52,6 @@ export class DraftAiService {
+     // The trace id is the person's request id joined with a fresh id: it is
+     // what finds this call's usage record, and nobody else can write it.
+     const traceId = `${author.requestId}:${randomUUID()}`;
+-    const facts = this.prompt.factsOf(kind, order);
+     const { object, mock, usage } = await this.gateway.generateObject(
+       {
+         feature: DRAFT_FEATURE,
+@@ -63,8 +63,8 @@ export class DraftAiService {
+       },
+       {
+         instructions: DRAFT_INSTRUCTIONS,
+-        documents: [this.prompt.documentOf(facts)],
+-        schema: this.prompt.answerSchemaFor(facts),
++        documents: [this.prompt.documentOf(this.prompt.factsOf(kind, order))],
++        schema: draftAnswerSchema,
+       },
+     );
+     return {
+diff --git a/apps/api/src/modules/drafts/draft-order.reader.ts b/apps/api/src/modules/drafts/draft-order.reader.ts
+index 4c686fa63..3205d3631 100644
+--- a/apps/api/src/modules/drafts/draft-order.reader.ts
++++ b/apps/api/src/modules/drafts/draft-order.reader.ts
+@@ -1,6 +1,11 @@
+ import { Inject, Injectable } from "@nestjs/common";
+ import type { Role, SalesOrderDetail } from "@orderpilot/shared";
+-import { orderStatusSchema, singaporeDate } from "@orderpilot/shared";
++import {
++  compareDecimal,
++  orderStatusSchema,
++  singaporeDate,
++  subtractDecimal,
++} from "@orderpilot/shared";
+ import { NotFoundError } from "../../common/domain-error.js";
+ import {
+   SYNTHETIC_SOURCE,
+@@ -15,7 +20,6 @@ import {
+   type CustomerWords,
+ } from "./domain/customer-words.js";
+ import type { DraftSourceOrder } from "./domain/draft-order.js";
+-import { shortItemsOf } from "./domain/revision-request.js";
+ 
+ /**
+  * Reads an order for a draft, as the signed-in person would read it on the
+@@ -52,8 +56,11 @@ export class DraftOrderReader {
+         itemNo: line.itemNo,
+         description: line.description,
+         quantity: line.quantity,
++        availableQuantity:
++          line.shortBy === null
++            ? null
++            : this.floorAtZero(subtractDecimal(line.quantity, line.shortBy)),
+       })),
+-      short: shortItemsOf(order.lines),
+     };
+   }
+ 
+@@ -91,4 +98,8 @@ export class DraftOrderReader {
+       ? wordsOfSample(sample.sampleScreenState, dates)
+       : WORDS_WITHOUT_STATE;
+   }
++
++  private floorAtZero(value: string): string {
++    return compareDecimal(value, "0") < 0 ? "0" : value;
++  }
+ }
+diff --git a/apps/api/src/modules/drafts/drafts.mock-script.ts b/apps/api/src/modules/drafts/drafts.mock-script.ts
+index 34750d439..b4a0f5b4c 100644
+--- a/apps/api/src/modules/drafts/drafts.mock-script.ts
++++ b/apps/api/src/modules/drafts/drafts.mock-script.ts
+@@ -10,11 +10,7 @@ import {
+   DRAFT_FEATURE,
+   DRAFT_FACT_LINES,
+   type DraftFacts,
+-  type RevisionFacts,
+-  type UpdateFacts,
+ } from "./domain/draft-prompt.js";
+-import { SIGN_OFF } from "./domain/letter.js";
+-import { revisionBodyOf } from "./domain/revision-request.js";
+ 
+ /**
+  * What the mock says when it cannot find the facts in the request. It is not
+@@ -24,6 +20,8 @@ import { revisionBodyOf } from "./domain/revision-request.js";
+ export const DRAFT_NO_FACTS =
+   "The Mock AI could not find the order facts in this request.";
+ 
++const SIGN_OFF = "Kind regards,\nSpectra Innovations";
++
+ // The block as the gateway fences it: a nonce in the tag, then the facts. A
+ // literal pattern, never built from a string; a test ties the label in it to
+ // DRAFT_FACTS_LABEL, so the two cannot drift apart.
+@@ -34,16 +32,28 @@ function factsOf(userText: string): DraftFacts | null {
+   const block = FACTS_BLOCK.exec(userText)?.[1];
+   if (block === undefined) return null;
+   try {
+-    const parsed = JSON.parse(block) as Partial<DraftFacts>;
++    const parsed = JSON.parse(block) as Partial<DraftFacts> & {
++      kind?: unknown;
++    };
+     const kind = draftKindSchema.safeParse(parsed.kind);
+     if (!kind.success || typeof parsed.orderNo !== "string") return null;
+-    return parsed as DraftFacts;
++    return { ...(parsed as DraftFacts), kind: kind.data };
+   } catch {
+     return null;
+   }
+ }
+ 
+-function updateOf(facts: UpdateFacts): { subject: string; body: string } {
++function linesOf(
++  facts: DraftFacts,
++  only?: (l: DraftFacts["lines"][number]) => boolean,
++): string[] {
++  const kept = only === undefined ? facts.lines : facts.lines.filter(only);
++  return kept.map(
++    (line) => `- ${line.quantity} x ${line.description} (${line.itemNo})`,
++  );
++}
++
++function updateOf(facts: DraftFacts): { subject: string; body: string } {
+   return {
+     subject: `Update on your order ${facts.customerPoReference}`,
+     body: [
+@@ -56,22 +66,34 @@ function updateOf(facts: UpdateFacts): { subject: string; body: string } {
+         .join(" "),
+       "",
+       "Items on the order:",
+-      ...facts.lines.map(
+-        (line) => `- ${line.quantity} x ${line.description} (${line.itemNo})`,
+-      ),
++      ...linesOf(facts),
+       "",
+       SIGN_OFF,
+-      ...(facts.lines.length < DRAFT_FACT_LINES
+-        ? []
+-        : ["", "(Only the first lines of a long order are listed here.)"]),
+     ].join("\n"),
+   };
+ }
+ 
+-function reviseOf(facts: RevisionFacts): { subject: string; body: string } {
++function reviseOf(facts: DraftFacts): { subject: string; body: string } {
++  const short = facts.lines.filter((line) => line.availableQuantity !== null);
++  const shortLines = short.map(
++    (line) =>
++      `- ${line.description} (${line.itemNo}): you ordered ${line.quantity}, we can supply ${line.availableQuantity ?? "0"}`,
++  );
+   return {
+     subject: `Please revise your order ${facts.customerPoReference}`,
+-    body: revisionBodyOf(facts),
++    body: [
++      "Hello,",
++      "",
++      `We cannot supply the full quantity on your order ${facts.customerPoReference} (our reference ${facts.orderNo}) from the stock we have.`,
++      "",
++      ...(shortLines.length > 0
++        ? ["The quantities we can supply:", ...shortLines]
++        : ["Please check the quantities with us:", ...linesOf(facts)]),
++      "",
++      "Please send us a revised PO for the quantities available, and we will go ahead with it.",
++      "",
++      SIGN_OFF,
++    ].join("\n"),
+   };
+ }
+ 
+@@ -86,9 +108,13 @@ export const draftMockScript: MockScript = (context) => {
+   if (facts === null) return mockText(DRAFT_NO_FACTS);
+   const written =
+     facts.kind === "CUSTOMER_REVISE_PO" ? reviseOf(facts) : updateOf(facts);
++  const cut =
++    facts.lines.length >= DRAFT_FACT_LINES
++      ? "\n\n(Only the first lines of a long order are listed here.)"
++      : "";
+   return mockJson({
+     subject: written.subject.slice(0, 150),
+-    body: written.body.slice(0, 2000),
++    body: `${written.body}${cut}`.slice(0, 2000),
+   });
+ };
+ 
+diff --git a/apps/api/src/modules/drafts/drafts.service.ts b/apps/api/src/modules/drafts/drafts.service.ts
+index eac95ef0f..11dc09214 100644
+--- a/apps/api/src/modules/drafts/drafts.service.ts
++++ b/apps/api/src/modules/drafts/drafts.service.ts
+@@ -255,7 +255,7 @@ export class DraftsService {
+       );
+       return written;
+     }
+-    const starter = this.kinds.starterOf(input.kind, order);
++    const starter = this.kinds.starterOf(input.kind, order.customerPoReference);
+     // The same shared rules the database repeats: a starter that broke them
+     // would be a 500 at the insert, with no audit row.
+     return {
+diff --git a/apps/web/src/features/directions/screens/home/TaskButton.tsx b/apps/web/src/features/directions/screens/home/TaskButton.tsx
+index 0e99eb493..ee5b95523 100644
+--- a/apps/web/src/features/directions/screens/home/TaskButton.tsx
++++ b/apps/web/src/features/directions/screens/home/TaskButton.tsx
+@@ -15,9 +15,7 @@ import { canComplete } from "./useCompleteTask";
+  * is never approved from here, and a payment is never confirmed from here: the
+  * button opens the form that asks for the amount, the bank reference and the
+  * date. A stock check opens the order's steps page, where the product manager
+- * answers it. A revised PO is asked for in a message to the customer, which
+- * finishes the task when it is sent; only who may not write one marks it as
+- * asked here. The fields read from a PO have no screen of their own for a
++ * answers it. The fields read from a PO have no screen of their own for a
+  * stored document, so that button only opens the order and says nothing of a
+  * review. It carries the task's id and order as data attributes, which the
+  * focus and the tests find it by.
+@@ -38,29 +36,17 @@ export function TaskButton({
+   const links = useOrderLinks();
+   const recordsId = useId();
+   const order = task.orderNo;
+-  const ask =
+-    task.kind === "REQUEST_PO_REVISION" && order
+-      ? links.revisedPo(order)
+-      : null;
+-  const marks = canComplete(task) && !ask;
+-  const verb =
+-    marks && task.kind === "REQUEST_PO_REVISION"
+-      ? t("needs.markAsked")
+-      : t(`needs.actions.${task.kind}`);
++  const verb = t(`needs.actions.${task.kind}`);
+   const label = t("needs.actionOn", {
+     action: verb,
+     order: order ?? task.ref?.recordNo ?? "",
+   });
+   const paying = task.kind === "CONFIRM_PAYMENT";
+   // The button says what it records, and a screen reader hears what it does not do.
+-  // The payment link says what its form asks for, and the link to a message that
+-  // nothing leaves before it is read.
+-  const records = ask
+-    ? t("needs.records.REQUEST_PO_REVISION")
+-    : t(
+-        `needs.records.${task.kind === "RAISE_SPR" || paying ? task.kind : "default"}`,
+-      );
+-  const explains = paying || ask !== null;
++  // The payment link says what its form asks for.
++  const records = t(
++    `needs.records.${task.kind === "RAISE_SPR" || paying ? task.kind : "default"}`,
++  );
+   const look = {
+     variant: filled ? "default" : "outline",
+     size: "lg",
+@@ -72,7 +58,7 @@ export function TaskButton({
+     "data-order": order ?? undefined,
+   };
+ 
+-  if (marks) {
++  if (canComplete(task)) {
+     const Icon = task.kind === "RAISE_SPR" ? ClipboardPlus : Check;
+     return (
+       <TaskTip hint={records} beside className="w-full sm:w-auto">
+@@ -95,19 +81,21 @@ export function TaskButton({
+   }
+ 
+   // An SPR opens on its own page, where it is decided; a payment opens the form
+-  // on the order's steps page, and the stock check the question there; the
+-  // request for a revised PO its message; the rest open their order.
++  // on the order's steps page, and the stock check the question there; the rest
++  // open their order.
+   const onSteps = paying || task.kind === "CHECK_STOCK";
+   const href = task.ref
+     ? sprHref(task.ref.recordNo)
+     : order
+-      ? (ask ?? (onSteps ? stepsHref(order) : links.order(order)))
++      ? onSteps
++        ? stepsHref(order)
++        : links.order(order)
+       : null;
+   if (!href) return null;
+   return (
+     <TaskTip
+       hint={records}
+-      enabled={explains}
++      enabled={paying}
+       beside
+       className="w-full sm:w-auto"
+     >
+@@ -116,11 +104,11 @@ export function TaskButton({
+           to={href}
+           {...hooks}
+           aria-label={label}
+-          aria-describedby={explains ? recordsId : undefined}
++          aria-describedby={paying ? recordsId : undefined}
+         >
+           {verb}
+           <ArrowRight aria-hidden="true" />
+-          {explains ? (
++          {paying ? (
+             <span id={recordsId} className="sr-only">
+               {records}
+             </span>
+diff --git a/apps/web/src/features/directions/screens/home/homeLinks.ts b/apps/web/src/features/directions/screens/home/homeLinks.ts
+index d669da2eb..56ee7592d 100644
+--- a/apps/web/src/features/directions/screens/home/homeLinks.ts
++++ b/apps/web/src/features/directions/screens/home/homeLinks.ts
+@@ -14,9 +14,6 @@ export function stepsHref(orderNo: string): string {
+   return `/workflows/orders/${encodeURIComponent(orderNo)}`;
+ }
+ 
+-/** What `ask` says in the address of an order that asks for that message. */
+-export const REVISED_PO = "revised-po";
+-
+ /** An SPR's own page, where it is read and decided. */
+ export function sprHref(recordNo: string): string {
+   return `/workflows/sprs/${encodeURIComponent(recordNo)}`;
+@@ -31,10 +28,6 @@ export function sprHref(recordNo: string): string {
+ export function useOrderLinks() {
+   const session = useSessionStore((state) => state.session);
+   const orders = hasPermission(session, "orders.read");
+-  const writes =
+-    orders &&
+-    hasPermission(session, "drafts.read") &&
+-    hasPermission(session, "drafts.edit");
+   return useMemo(
+     () => ({
+       order: (orderNo: string): string =>
+@@ -42,14 +35,7 @@ export function useOrderLinks() {
+       /** The orders at one step: `?step=` takes the tracker's step id. No link for a role that may not read Orders: there is nothing else to send it to. */
+       step: (stepId: string): string | null =>
+         orders ? `/orders?step=${stepId}` : null,
+-      /**
+-       * The request for a revised PO, among the order's messages. No link for a
+-       * role that may not write one. Following it stores nothing: the tab asks
+-       * who writes the first version.
+-       */
+-      revisedPo: (orderNo: string): string | null =>
+-        writes ? `${orderHref(orderNo)}?tab=messages&ask=${REVISED_PO}` : null,
+     }),
+-    [orders, writes],
++    [orders],
+   );
+ }
+diff --git a/apps/web/src/features/directions/screens/order/AskRevisedPo.tsx b/apps/web/src/features/directions/screens/order/AskRevisedPo.tsx
+deleted file mode 100644
+index f6451f574..000000000
+--- a/apps/web/src/features/directions/screens/order/AskRevisedPo.tsx
++++ /dev/null
+@@ -1,32 +0,0 @@
+-import { Mail } from "lucide-react";
+-import { useId } from "react";
+-import { useTranslation } from "react-i18next";
+-import { Link } from "react-router";
+-import { Button } from "@/components/ui/button";
+-import { TaskTip } from "../home/TaskTip";
+-
+-/**
+- * The way to the request for a revised PO, in the same words as on Home. It
+- * opens the order's messages, where the first version is written and read;
+- * sending it finishes the person's task.
+- */
+-export function AskRevisedPo({ to }: { to: string }) {
+-  const { t } = useTranslation("directions-home");
+-  const hintId = useId();
+-  const hint = t("needs.records.REQUEST_PO_REVISION");
+-  return (
+-    <>
+-      <TaskTip hint={hint}>
+-        <Button asChild className="pointer-coarse:h-11">
+-          <Link to={to} aria-describedby={hintId}>
+-            <Mail aria-hidden="true" />
+-            {t("needs.actions.REQUEST_PO_REVISION")}
+-          </Link>
+-        </Button>
+-      </TaskTip>
+-      <span id={hintId} className="sr-only">
+-        {hint}
+-      </span>
+-    </>
+-  );
+-}
+diff --git a/apps/web/src/features/directions/screens/order/OrderAction.tsx b/apps/web/src/features/directions/screens/order/OrderAction.tsx
+index 85387ecef..1018dfd4d 100644
+--- a/apps/web/src/features/directions/screens/order/OrderAction.tsx
++++ b/apps/web/src/features/directions/screens/order/OrderAction.tsx
+@@ -6,11 +6,10 @@ import { Link } from "react-router";
+ import { ProgressButton } from "@/components/common/ProgressButton";
+ import { Button } from "@/components/ui/button";
+ import { DueTimer } from "@/components/parts/DueTimer";
+-import { stepsHref, useOrderLinks } from "../home/homeLinks";
++import { stepsHref } from "../home/homeLinks";
+ import { canComplete, useCompleteTask } from "../home/useCompleteTask";
+ import { useDoneToday } from "../home/useDoneToday";
+ import { TaskTip } from "../home/TaskTip";
+-import { AskRevisedPo } from "./AskRevisedPo";
+ import { ReviewNotice } from "./ReviewNotice";
+ 
+ /**
+@@ -18,9 +17,7 @@ import { ReviewNotice } from "./ReviewNotice";
+  * the same words as Home's row for the same task (the `directions-home` keys),
+  * with the same line that says what it records. A task that one click finishes
+  * (send the PI, mark packed) is finished here, as on Home, with the app's own
+- * toast and Undo, and is noted in Done today. A revised PO is asked for in a
+- * message, so that is the main button for who may write one, and Mark as asked
+- * stands beside it for a request made in another way. An SPR is decided on its own
++ * toast and Undo, and is noted in Done today. An SPR is decided on its own
+  * page, so its button says Review and opens the SPR. A payment is entered on
+  * the order's steps page, where the form asks for the amount, the bank
+  * reference and the date, so its button opens that page. The task that confirms
+@@ -42,7 +39,6 @@ export function OrderAction({
+   const { t } = useTranslation("directions-orders");
+   const { t: tHome } = useTranslation("directions-home");
+   const recordsId = useId();
+-  const links = useOrderLinks();
+   const { record, forget } = useDoneToday();
+   const completion = useCompleteTask({
+     onDone: record,
+@@ -57,11 +53,7 @@ export function OrderAction({
+       </p>
+     );
+   }
+-  const asking = task.kind === "REQUEST_PO_REVISION";
+-  const ask = asking ? links.revisedPo(orderNo) : null;
+-  const verb = asking
+-    ? tHome("needs.markAsked")
+-    : tHome(`needs.actions.${task.kind}`);
++  const verb = tHome(`needs.actions.${task.kind}`);
+   // The same line for every task, so the notice for the fields keeps the due time Home shows.
+   const dueLine = (
+     <span className="od-action-due fs-14">
+@@ -88,11 +80,9 @@ export function OrderAction({
+   }
+   return (
+     <>
+-      {ask ? <AskRevisedPo to={ask} /> : null}
+       {canComplete(task) ? (
+         <TaskTip hint={records}>
+           <ProgressButton
+-            variant={ask ? "outline" : "default"}
+             className="pointer-coarse:h-11"
+             progress={completion.isBusy(task) ? "working" : "idle"}
+             aria-describedby={recordsId}
+diff --git a/apps/web/src/features/directions/screens/order/OrderPage.tsx b/apps/web/src/features/directions/screens/order/OrderPage.tsx
+index ef1e86701..f28140754 100644
+--- a/apps/web/src/features/directions/screens/order/OrderPage.tsx
++++ b/apps/web/src/features/directions/screens/order/OrderPage.tsx
+@@ -93,7 +93,6 @@ export function OrderPage({
+           detail: found ?? null,
+           checks: events.checks,
+           asStock: typedHere,
+-          waitsForPo: read.waitsForPo,
+         });
+   const tone = orderTone(late, sentence !== "");
+ 
+diff --git a/apps/web/src/features/directions/screens/order/statusSentence.ts b/apps/web/src/features/directions/screens/order/statusSentence.ts
+index 03b484ad9..61f61c0b8 100644
+--- a/apps/web/src/features/directions/screens/order/statusSentence.ts
++++ b/apps/web/src/features/directions/screens/order/statusSentence.ts
+@@ -12,8 +12,6 @@ export interface StatusInput {
+    * the reason it is held: it is worded as one, and no check is read.
+    */
+   asStock?: boolean;
+-  /** The order stands still until the customer sends a revised PO. */
+-  waitsForPo?: boolean;
+ }
+ 
+ /**
+@@ -75,17 +73,11 @@ function whyShort(
+  * The one reason the order is held, when the data gives one: a shortage, or
+  * else the first failed check. Current Stage and Held at are the page's own
+  * facts already, so this says only what they do not. With no reason there is
+- * nothing left for it to add, so it says nothing. An order that is held for its
+- * stock alone also says what it waits for.
++ * nothing left for it to add, so it says nothing.
+  */
+ export function statusSentence(t: TFunction, input: StatusInput): string {
+   // The stock sentence is whole: it already says that no team holds the order.
+   if (input.asStock) return whyShort(t, input.detail, "stock") ?? "";
+   const why = whyShort(t, input.detail) ?? whyFailed(t, input.checks);
+-  return [
+-    why ? t("order.status.whyOnly", { why }) : null,
+-    input.waitsForPo ? t("order.status.waitsForPo") : null,
+-  ]
+-    .filter((part) => part !== null)
+-    .join(" ");
++  return why ? t("order.status.whyOnly", { why }) : "";
+ }
+diff --git a/apps/web/src/features/directions/screens/order/useOrderRead.ts b/apps/web/src/features/directions/screens/order/useOrderRead.ts
+index 55b8889cb..659f020de 100644
+--- a/apps/web/src/features/directions/screens/order/useOrderRead.ts
++++ b/apps/web/src/features/directions/screens/order/useOrderRead.ts
+@@ -9,7 +9,6 @@ import { untracked } from "./untracked";
+ import { useOrderAction } from "./useOrderAction";
+ import { useOrderFlow } from "./useOrderFlow";
+ import { useOrderJourney } from "./useOrderJourney";
+-import { waitsForRevisedPo } from "./waitsForRevisedPo";
+ 
+ const isMissing = (error: unknown) =>
+   error instanceof ApiError && error.code === "NOT_FOUND";
+@@ -83,7 +82,6 @@ export function useOrderRead(orderNo: string) {
+     trackerRefused,
+     action,
+     acts: record && !asksTracker ? toldToTheEnd(record) : record?.timeline,
+-    waitsForPo: waitsForRevisedPo(record),
+     inWorkflow: asksFlow,
+     toConfirm:
+       unconfirmed.data?.data.some((row) => row.orderNo === orderNo) ?? false,
+diff --git a/apps/web/src/features/directions/screens/order/waitsForRevisedPo.ts b/apps/web/src/features/directions/screens/order/waitsForRevisedPo.ts
+deleted file mode 100644
+index 95f24c1b6..000000000
+--- a/apps/web/src/features/directions/screens/order/waitsForRevisedPo.ts
++++ /dev/null
+@@ -1,12 +0,0 @@
+-import type { OrderFlow } from "@orderpilot/shared";
+-
+-/**
+- * Whether an order stands still until the customer sends a revised PO: the
+- * product manager said that the stock is short, and nothing else holds it. The
+- * hold is the workflow's own state, read from its flow and never worked out from
+- * the stock here.
+- */
+-export function waitsForRevisedPo(flow: OrderFlow | undefined): boolean {
+-  const check = flow?.stockCheck;
+-  return check?.stockCoversOrder === false && check.cancellable;
+-}
+diff --git a/apps/web/src/features/drafts/CardDialogs.tsx b/apps/web/src/features/drafts/CardDialogs.tsx
+index ba77cff7a..48c659525 100644
+--- a/apps/web/src/features/drafts/CardDialogs.tsx
++++ b/apps/web/src/features/drafts/CardDialogs.tsx
+@@ -7,8 +7,6 @@ import { SendDialog } from "./SendDialog";
+ export interface Asked {
+   to: "send" | "discard";
+   seen: Draft;
+-  /** Whether sending it also finishes the person's own open task. */
+-  finishesTask: boolean;
+ }
+ 
+ /** The send and discard questions of one card. */
+@@ -44,7 +42,6 @@ export function CardDialogs({
+     return (
+       <SendDialog
+         draft={asked.seen}
+-        finishesTask={asked.finishesTask}
+         onClose={onClose}
+         onSend={async () => {
+           await onSend(asked.seen);
+diff --git a/apps/web/src/features/drafts/DraftCard.tsx b/apps/web/src/features/drafts/DraftCard.tsx
+index 80ad9dd9f..7384398f3 100644
+--- a/apps/web/src/features/drafts/DraftCard.tsx
++++ b/apps/web/src/features/drafts/DraftCard.tsx
+@@ -25,7 +25,7 @@ export function DraftCard({
+   onDirty,
+   takeFocus,
+   onFocused,
+-  finishTask,
++  markAsked,
+ }: {
+   draft: Draft;
+   rights: DraftRights;
+@@ -36,8 +36,7 @@ export function DraftCard({
+   /** A message just made: its heading takes focus. */
+   takeFocus: boolean;
+   onFocused: () => void;
+-  /** Finishes the open task that sending this message does, if there is one. */
+-  finishTask: (() => Promise<boolean>) | null;
++  markAsked: boolean;
+ }) {
+   const { t } = useTranslation("drafts");
+   const headingId = useId();
+@@ -51,7 +50,7 @@ export function DraftCard({
+   const [dirtyOf] = useState(() => (on: boolean) => {
+     onDirty(draft.id, on);
+   });
+-  const { send, save, discard } = useDraftActions(finishTask);
++  const { send, save, discard } = useDraftActions();
+   const card = useCardProblem(draft.id, () => {
+     onEditing(draft.id, false);
+     setFocusOn("heading");
+@@ -75,7 +74,7 @@ export function DraftCard({
+   };
+   const ask = (to: Asked["to"]) => () => {
+     card.clear();
+-    setAsked({ to, seen: draft, finishesTask: finishTask !== null });
++    setAsked({ to, seen: draft });
+   };
+   const open = draft.status === "DRAFT";
+   // Until it is read again nothing is offered, so nothing is sent blindly.
+@@ -130,7 +129,7 @@ export function DraftCard({
+           }
+         />
+       ) : null}
+-      {finishTask && draft.status === "SENT" ? (
++      {markAsked && draft.status === "SENT" ? (
+         <p className="fs-14 max-w-[72ch]">{t("next.markAsked")}</p>
+       ) : null}
+       <CardActions
+diff --git a/apps/web/src/features/drafts/KindChoice.tsx b/apps/web/src/features/drafts/KindChoice.tsx
+deleted file mode 100644
+index 34b5cf778..000000000
+--- a/apps/web/src/features/drafts/KindChoice.tsx
++++ /dev/null
+@@ -1,65 +0,0 @@
+-import { DRAFT_KINDS, type DraftKind } from "@orderpilot/shared";
+-import { Circle, CircleDot } from "lucide-react";
+-import { useId, type Ref } from "react";
+-import { useTranslation } from "react-i18next";
+-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+-
+-/** What a message is about, one card for each kind. */
+-export function KindChoice({
+-  labelledBy,
+-  kind,
+-  onKind,
+-  chosenRef,
+-}: {
+-  labelledBy: string;
+-  kind: DraftKind;
+-  onKind: (kind: DraftKind) => void;
+-  chosenRef: Ref<HTMLButtonElement>;
+-}) {
+-  const { t } = useTranslation("drafts");
+-  const id = useId();
+-  return (
+-    <RadioGroup
+-      aria-labelledby={labelledBy}
+-      value={kind}
+-      onValueChange={(next) => {
+-        const found = DRAFT_KINDS.find((one) => one === next);
+-        if (found) onKind(found);
+-      }}
+-    >
+-      {DRAFT_KINDS.map((one) => (
+-        <RadioGroupItem
+-          key={one}
+-          ref={one === kind ? chosenRef : undefined}
+-          value={one}
+-          aria-labelledby={`${id}-${one}`}
+-          aria-describedby={`${id}-${one}-help`}
+-          className="flex w-full cursor-pointer items-start gap-3 rounded-md border p-s2 text-left data-[state=checked]:border-primary data-[state=checked]:bg-accent"
+-        >
+-          {one === kind ? (
+-            <CircleDot
+-              aria-hidden="true"
+-              className="mt-0.5 size-4 shrink-0 text-primary"
+-            />
+-          ) : (
+-            <Circle
+-              aria-hidden="true"
+-              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+-            />
+-          )}
+-          <span className="space-y-1">
+-            <span id={`${id}-${one}`} className="fs-14 block font-medium">
+-              {t(`kind.${one}`)}
+-            </span>
+-            <span
+-              id={`${id}-${one}-help`}
+-              className="fs-14 block text-muted-foreground"
+-            >
+-              {t(`help.${one}`)}
+-            </span>
+-          </span>
+-        </RadioGroupItem>
+-      ))}
+-    </RadioGroup>
+-  );
+-}
+diff --git a/apps/web/src/features/drafts/MessagesNotes.tsx b/apps/web/src/features/drafts/MessagesNotes.tsx
+index 45c023816..701e3175b 100644
+--- a/apps/web/src/features/drafts/MessagesNotes.tsx
++++ b/apps/web/src/features/drafts/MessagesNotes.tsx
+@@ -21,7 +21,6 @@ export function MessagesNotes({
+   rights,
+   sendingEnabled,
+   headingRef,
+-  offersRequest,
+   onNew,
+   onRevise,
+ }: {
+@@ -29,8 +28,6 @@ export function MessagesNotes({
+   rights: DraftRights;
+   sendingEnabled: boolean;
+   headingRef: Ref<HTMLHeadingElement>;
+-  /** Whether a short order is offered the request: none was made, and no task offers it. */
+-  offersRequest: boolean;
+   onNew: () => void;
+   onRevise: () => void;
+ }) {
+@@ -64,7 +61,7 @@ export function MessagesNotes({
+           {t("new")}
+         </Button>
+       ) : null}
+-      {rights.create && offersRequest && detail?.shortage ? (
++      {rights.create && detail?.shortage ? (
+         <div className="fs-14 flex flex-wrap items-center gap-x-s2 gap-y-1 rounded-md border border-warning/40 bg-warning-surface p-s2">
+           <p className="flex items-start gap-2">
+             <TriangleAlert
+diff --git a/apps/web/src/features/drafts/MessagesTab.tsx b/apps/web/src/features/drafts/MessagesTab.tsx
+index 3c58c17f0..30df1a4b1 100644
+--- a/apps/web/src/features/drafts/MessagesTab.tsx
++++ b/apps/web/src/features/drafts/MessagesTab.tsx
+@@ -9,15 +9,11 @@ import { LeaveDialog } from "./LeaveDialog";
+ import { MessageList } from "./MessageList";
+ import { MessagesNotes } from "./MessagesNotes";
+ import { NewMessageDialog } from "./NewMessageDialog";
+-import { useAskByAddress } from "./useAskByAddress";
+ import { useCreateDraft, type Choice } from "./useCreateDraft";
+ import { useDraftRights } from "./useDraftRights";
+-import { useFinishAsked } from "./useFinishAsked";
+ import { useLeaveGuard } from "./useLeaveGuard";
+ import { useMessages } from "./useMessages";
+ 
+-const REQUEST = "CUSTOMER_REVISE_PO" satisfies DraftKind;
+-
+ /** A person who is typing, or has a dialog open, keeps their place. */
+ function isBusyElsewhere(): boolean {
+   const active = document.activeElement;
+@@ -39,10 +35,8 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
+   const { create, attempts, dismiss } = useCreateDraft(orderNo);
+   const { setDirty, blocker, rememberField, lastField } = useLeaveGuard();
+   const { task } = useOrderAction(orderNo);
+-  const finishAsked = useFinishAsked(task);
+   const heading = useRef<HTMLHeadingElement>(null);
+-  /** The question on screen: about any message, or about the one asked for. */
+-  const [asking, setAsking] = useState<"any" | typeof REQUEST | null>(null);
++  const [asking, setAsking] = useState<DraftKind | null>(null);
+   const [editing, setEditing] = useState<ReadonlySet<string>>(new Set());
+   const [focusId, setFocusId] = useState<string | null>(null);
+ 
+@@ -70,26 +64,6 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
+     });
+   };
+ 
+-  const requests = messages.list.data?.data.filter(
+-    (one) => one.kind === REQUEST && one.status !== "DISCARDED",
+-  );
+-  const askRevisedPo = () => {
+-    // One is enough: one that is still open is read and sent instead.
+-    const open = requests?.find((one) => one.status === "DRAFT");
+-    if (open) setFocusId(open.id);
+-    else setAsking(REQUEST);
+-  };
+-  const requestComes = attempts.some(
+-    ({ status, choice }) => status === "pending" && choice?.kind === REQUEST,
+-  );
+-  useAskByAddress(!messages.list.isPending, () => {
+-    if (!rights.create) return;
+-    // The pressed link may be far above, or on another page. The question gives
+-    // the focus back to here, where the message comes.
+-    heading.current?.focus();
+-    if (!requestComes) askRevisedPo();
+-  });
+-
+   const sendingEnabled = messages.list.data?.meta.sendingEnabled ?? true;
+   return (
+     <div className="space-y-s3" onFocusCapture={rememberField}>
+@@ -98,14 +72,12 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
+         rights={rights}
+         sendingEnabled={sendingEnabled}
+         headingRef={heading}
+-        // The task has its own button at the top of the page.
+-        offersRequest={
+-          !messages.list.isPending && !finishAsked && !requests?.length
+-        }
+         onNew={() => {
+-          setAsking("any");
++          setAsking("CUSTOMER_ORDER_UPDATE");
++        }}
++        onRevise={() => {
++          setAsking("CUSTOMER_REVISE_PO");
+         }}
+-        onRevise={askRevisedPo}
+       />
+       <MessageList
+         messages={messages}
+@@ -141,13 +113,16 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
+             onDirty={setDirty}
+             takeFocus={focusId === draft.id}
+             onFocused={onFocused}
+-            finishTask={draft.kind === REQUEST ? finishAsked : null}
++            markAsked={
++              draft.kind === "CUSTOMER_REVISE_PO" &&
++              task?.kind === "REQUEST_PO_REVISION"
++            }
+           />
+         )}
+       </MessageList>
+       {asking ? (
+         <NewMessageDialog
+-          about={asking === "any" ? null : asking}
++          initial={asking}
+           onClose={() => {
+             setAsking(null);
+           }}
+diff --git a/apps/web/src/features/drafts/NewMessageDialog.tsx b/apps/web/src/features/drafts/NewMessageDialog.tsx
+index 1a10627d8..57dec9cb1 100644
+--- a/apps/web/src/features/drafts/NewMessageDialog.tsx
++++ b/apps/web/src/features/drafts/NewMessageDialog.tsx
+@@ -1,5 +1,9 @@
+-import type { DraftKind, DraftMode } from "@orderpilot/shared";
+-import { PenLine, Sparkles } from "lucide-react";
++import {
++  DRAFT_KINDS,
++  type DraftKind,
++  type DraftMode,
++} from "@orderpilot/shared";
++import { Circle, CircleDot, PenLine, Sparkles } from "lucide-react";
+ import { useId, useRef, useState } from "react";
+ import { useTranslation } from "react-i18next";
+ import { Button } from "@/components/ui/button";
+@@ -11,31 +15,24 @@ import {
+   DialogHeader,
+   DialogTitle,
+ } from "@/components/ui/dialog";
++import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+ import { useRestoreFocus } from "@/lib/useRestoreFocus";
+-import { KindChoice } from "./KindChoice";
+ 
+-/**
+- * What the message is about, then who writes the first version. A person who
+- * came to ask for a revised PO has answered the first, so only the second is
+- * left.
+- */
++/** One question, what the message is about, then who writes the first version. */
+ export function NewMessageDialog({
+-  about,
++  initial,
+   onChoose,
+   onClose,
+ }: {
+-  about: "CUSTOMER_REVISE_PO" | null;
++  initial: DraftKind;
+   onChoose: (kind: DraftKind, mode: DraftMode) => void;
+   onClose: () => void;
+ }) {
+   const { t } = useTranslation("drafts");
+-  const aboutId = useId();
+-  const [picked, setPicked] = useState<DraftKind>("CUSTOMER_ORDER_UPDATE");
++  const id = useId();
++  const [kind, setKind] = useState<DraftKind>(initial);
+   const chosen = useRef<HTMLButtonElement>(null);
+-  const write = useRef<HTMLButtonElement>(null);
+-  const focus = useRestoreFocus(() => chosen.current ?? write.current);
+-  const kind = about ?? picked;
+-  const words = about ? "request" : "dialog";
++  const focus = useRestoreFocus(() => chosen.current);
+   return (
+     <Dialog
+       open
+@@ -45,19 +42,53 @@ export function NewMessageDialog({
+     >
+       <DialogContent className="sm:max-w-md" {...focus}>
+         <DialogHeader className="text-left">
+-          <DialogTitle>{t(`${words}.title`)}</DialogTitle>
+-          <DialogDescription id={aboutId}>
+-            {t(`${words}.about`)}
++          <DialogTitle>{t("dialog.title")}</DialogTitle>
++          <DialogDescription id={`${id}-about`}>
++            {t("dialog.about")}
+           </DialogDescription>
+         </DialogHeader>
+-        {about ? null : (
+-          <KindChoice
+-            labelledBy={aboutId}
+-            kind={picked}
+-            onKind={setPicked}
+-            chosenRef={chosen}
+-          />
+-        )}
++        <RadioGroup
++          aria-labelledby={`${id}-about`}
++          value={kind}
++          onValueChange={(next) => {
++            const found = DRAFT_KINDS.find((one) => one === next);
++            if (found) setKind(found);
++          }}
++        >
++          {DRAFT_KINDS.map((one) => (
++            <RadioGroupItem
++              key={one}
++              ref={one === kind ? chosen : undefined}
++              value={one}
++              aria-labelledby={`${id}-${one}`}
++              aria-describedby={`${id}-${one}-help`}
++              className="flex w-full cursor-pointer items-start gap-3 rounded-md border p-s2 text-left data-[state=checked]:border-primary data-[state=checked]:bg-accent"
++            >
++              {one === kind ? (
++                <CircleDot
++                  aria-hidden="true"
++                  className="mt-0.5 size-4 shrink-0 text-primary"
++                />
++              ) : (
++                <Circle
++                  aria-hidden="true"
++                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
++                />
++              )}
++              <span className="space-y-1">
++                <span id={`${id}-${one}`} className="fs-14 block font-medium">
++                  {t(`kind.${one}`)}
++                </span>
++                <span
++                  id={`${id}-${one}-help`}
++                  className="fs-14 block text-muted-foreground"
++                >
++                  {t(`help.${one}`)}
++                </span>
++              </span>
++            </RadioGroupItem>
++          ))}
++        </RadioGroup>
+         <DialogFooter>
+           <Button
+             type="button"
+@@ -71,7 +102,6 @@ export function NewMessageDialog({
+             {t("dialog.blank")}
+           </Button>
+           <Button
+-            ref={write}
+             type="button"
+             className="max-sm:min-h-11"
+             onClick={() => {
+diff --git a/apps/web/src/features/drafts/SendDialog.tsx b/apps/web/src/features/drafts/SendDialog.tsx
+index 5284cbf1f..5201bc582 100644
+--- a/apps/web/src/features/drafts/SendDialog.tsx
++++ b/apps/web/src/features/drafts/SendDialog.tsx
+@@ -16,20 +16,16 @@ import { DraftAddress } from "./DraftAddress";
+ import { DraftText } from "./DraftText";
+ 
+ /**
+- * Exactly what will leave, and the one press that sends it, with the task it
+- * finishes. Focus starts on Cancel, and a second press while it is on its way
+- * does nothing.
++ * Exactly what will leave, and the one press that sends it. Focus starts on
++ * Cancel, and a second press while it is on its way does nothing.
+  */
+ export function SendDialog({
+   draft,
+-  finishesTask,
+   onSend,
+   onClose,
+   returnTo,
+ }: {
+   draft: Draft;
+-  /** Whether sending it also finishes the person's own open task. */
+-  finishesTask: boolean;
+   onSend: () => Promise<void>;
+   onClose: () => void;
+   /** Where focus goes when the dialog has gone. */
+@@ -63,9 +59,7 @@ export function SendDialog({
+       >
+         <DialogHeader className="text-left">
+           <DialogTitle>{t("send.title")}</DialogTitle>
+-          <DialogDescription>
+-            {t(finishesTask ? "send.lineWithTask" : "send.line")}
+-          </DialogDescription>
++          <DialogDescription>{t("send.line")}</DialogDescription>
+         </DialogHeader>
+         <DraftAddress draft={draft} />
+         <ScrollRegion
+diff --git a/apps/web/src/features/drafts/useAskByAddress.ts b/apps/web/src/features/drafts/useAskByAddress.ts
+deleted file mode 100644
+index 0aba914ed..000000000
+--- a/apps/web/src/features/drafts/useAskByAddress.ts
++++ /dev/null
+@@ -1,23 +0,0 @@
+-import { useEffect, useEffectEvent } from "react";
+-import { useSearchParams } from "react-router";
+-import { REVISED_PO } from "@/features/directions/screens/home/homeLinks";
+-
+-/**
+- * A link elsewhere can ask for the request for a revised PO: `?ask=revised-po`.
+- * It is answered once the messages are here, because one that is still open is
+- * then shown instead of a second one. The word leaves the address with that, so
+- * a reload or Back does not ask again. Nothing is stored by it.
+- */
+-export function useAskByAddress(ready: boolean, onAsk: () => void) {
+-  const [params, setParams] = useSearchParams();
+-  const asked = params.get("ask") === REVISED_PO;
+-  const answer = useEffectEvent(() => {
+-    const rest = new URLSearchParams(params);
+-    rest.delete("ask");
+-    setParams(rest, { replace: true });
+-    onAsk();
+-  });
+-  useEffect(() => {
+-    if (asked && ready) answer();
+-  }, [asked, ready]);
+-}
+diff --git a/apps/web/src/features/drafts/useDraftActions.ts b/apps/web/src/features/drafts/useDraftActions.ts
+index 3ba510038..92139d74b 100644
+--- a/apps/web/src/features/drafts/useDraftActions.ts
++++ b/apps/web/src/features/drafts/useDraftActions.ts
+@@ -20,10 +20,8 @@ export const NOW = "always" as const;
+  * The three changes to a draft. Each one carries the version the person saw,
+  * and after each the order's list is read again. A read that fails here is not
+  * the action's failure: the change is made, and the list says for itself.
+- * `finishTask` finishes the task that sending this message does, and reads
+- * everything again itself.
+  */
+-export function useDraftActions(finishTask: (() => Promise<boolean>) | null) {
++export function useDraftActions() {
+   const { t } = useTranslation("drafts");
+   const reload = useReload();
+   const after = (words: string) => async () => {
+@@ -33,17 +31,7 @@ export function useDraftActions(finishTask: (() => Promise<boolean>) | null) {
+   const send = useMutation({
+     networkMode: NOW,
+     mutationFn: (seen: Draft) => draftsSend(seen.id, { version: seen.version }),
+-    onSuccess: async () => {
+-      if (!finishTask) {
+-        await after(t("toast.sent"))();
+-        return;
+-      }
+-      const finished = await finishTask();
+-      toast.done(
+-        t("toast.sent"),
+-        finished ? { description: t("toast.asked") } : undefined,
+-      );
+-    },
++    onSuccess: after(t("toast.sent")),
+   });
+   const save = useMutation({
+     networkMode: NOW,
+diff --git a/apps/web/src/features/drafts/useFinishAsked.ts b/apps/web/src/features/drafts/useFinishAsked.ts
+deleted file mode 100644
+index 238c4bdbc..000000000
+--- a/apps/web/src/features/drafts/useFinishAsked.ts
++++ /dev/null
+@@ -1,28 +0,0 @@
+-import type { WorkflowTask } from "@orderpilot/shared";
+-import { useQueryClient } from "@tanstack/react-query";
+-import { workflowsCompleteTask } from "@/lib/api/generated/endpoints/workflows/workflows";
+-import { recordFinishedTask } from "@/lib/done-today";
+-
+-/**
+- * A request for a revised PO that was sent is what Support's task asked for, so
+- * the task is finished with it. Null while the person has no such task. The
+- * message has left by then, whatever comes of this, so a failure here is never
+- * the send's: the answer says no, the task stays open, and the message's card
+- * says how to finish it.
+- */
+-export function useFinishAsked(
+-  task: WorkflowTask | null,
+-): (() => Promise<boolean>) | null {
+-  const client = useQueryClient();
+-  if (task?.kind !== "REQUEST_PO_REVISION") return null;
+-  return async () => {
+-    const finished = await workflowsCompleteTask(task.id).then(
+-      () => true,
+-      () => false,
+-    );
+-    if (finished) recordFinishedTask(task);
+-    // The task, the order's page, the menu's numbers and the messages.
+-    await client.invalidateQueries();
+-    return finished;
+-  };
+-}
+diff --git a/apps/web/src/features/workflows/ShortStockActions.tsx b/apps/web/src/features/workflows/ShortStockActions.tsx
+deleted file mode 100644
+index 4bbff9210..000000000
+--- a/apps/web/src/features/workflows/ShortStockActions.tsx
++++ /dev/null
+@@ -1,62 +0,0 @@
+-import { Mail } from "lucide-react";
+-import { useState } from "react";
+-import { useTranslation } from "react-i18next";
+-import { Link } from "react-router";
+-import { Button } from "@/components/ui/button";
+-import { useOrderLinks } from "@/features/directions/screens/home/homeLinks";
+-import { useOrderAction } from "@/features/directions/screens/order/useOrderAction";
+-import { CancelOrderDialog } from "./CancelOrderDialog";
+-
+-/**
+- * What Support does about an order that the short-stock hold alone keeps: ask
+- * the customer for a revised PO while that is still their task, or cancel the
+- * order when the customer will not revise it.
+- */
+-export function ShortStockActions({
+-  orderNo,
+-  onCancelled,
+-}: {
+-  orderNo: string;
+-  /** Support cancelled the order: this card goes, so the page takes focus. */
+-  onCancelled: () => void;
+-}) {
+-  const { t } = useTranslation("workflows");
+-  const links = useOrderLinks();
+-  const { task } = useOrderAction(orderNo);
+-  const [cancelling, setCancelling] = useState(false);
+-  const ask =
+-    task?.kind === "REQUEST_PO_REVISION" ? links.revisedPo(orderNo) : null;
+-  return (
+-    <>
+-      {ask ? (
+-        <Button asChild size="lg" className="min-h-11">
+-          <Link to={ask}>
+-            <Mail aria-hidden="true" />
+-            {t("stockCheck.ask")}
+-          </Link>
+-        </Button>
+-      ) : null}
+-      <div className="space-y-s2">
+-        <p className="text-sm text-muted-foreground">{t("cancel.when")}</p>
+-        <Button
+-          type="button"
+-          variant="outline"
+-          size="lg"
+-          className="min-h-11"
+-          onClick={() => {
+-            setCancelling(true);
+-          }}
+-        >
+-          {t("cancel.start")}
+-        </Button>
+-        {cancelling ? (
+-          <CancelOrderDialog
+-            orderNo={orderNo}
+-            onOpenChange={setCancelling}
+-            onCancelled={onCancelled}
+-          />
+-        ) : null}
+-      </div>
+-    </>
+-  );
+-}
+diff --git a/apps/web/src/features/workflows/StockCheckPanel.tsx b/apps/web/src/features/workflows/StockCheckPanel.tsx
+index 60b2089f3..d66ac2816 100644
+--- a/apps/web/src/features/workflows/StockCheckPanel.tsx
++++ b/apps/web/src/features/workflows/StockCheckPanel.tsx
+@@ -3,13 +3,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
+ import { useEffect, useRef, useState } from "react";
+ import { useTranslation } from "react-i18next";
+ import { ErrorPanel, ProgressButton, toast } from "@/components/common";
++import { Button } from "@/components/ui/button";
+ import {
+   workflowsCheckStock,
+   workflowsUndoStockCheck,
+ } from "@/lib/api/generated/endpoints/workflows/workflows";
+ import { onThePage } from "@/lib/onThePage";
+ import { useSessionStore } from "@/stores/session";
+-import { ShortStockActions } from "./ShortStockActions";
++import { CancelOrderDialog } from "./CancelOrderDialog";
+ import { StockCheckLines } from "./StockCheckLines";
+ 
+ /**
+@@ -17,8 +18,7 @@ import { StockCheckLines } from "./StockCheckLines";
+  * the stock available, one question and two answers. The answer moves the
+  * order at once, so the toast offers Undo while nothing has followed it. The
+  * server refuses anyone else; every other role reads where the check stands.
+- * While the short-stock hold alone keeps the order, Support asks the customer
+- * for a revised PO from here, or cancels it.
++ * While the short-stock hold alone keeps the order, Support may cancel it.
+  */
+ export function StockCheckPanel({
+   orderNo,
+@@ -35,6 +35,7 @@ export function StockCheckPanel({
+   const queryClient = useQueryClient();
+   const answered = useRef<HTMLParagraphElement>(null);
+   const [justAnswered, setJustAnswered] = useState(false);
++  const [cancelling, setCancelling] = useState(false);
+   const answer = useMutation({
+     mutationFn: (stockCoversOrder: boolean) =>
+       workflowsCheckStock(orderNo, { stockCoversOrder }),
+@@ -132,7 +133,27 @@ export function StockCheckPanel({
+         </p>
+       )}
+       {role === "SUPPORT" && check.cancellable ? (
+-        <ShortStockActions orderNo={orderNo} onCancelled={onCancelled} />
++        <div className="space-y-s2">
++          <p className="text-sm text-muted-foreground">{t("cancel.when")}</p>
++          <Button
++            type="button"
++            variant="outline"
++            size="lg"
++            className="min-h-11"
++            onClick={() => {
++              setCancelling(true);
++            }}
++          >
++            {t("cancel.start")}
++          </Button>
++          {cancelling ? (
++            <CancelOrderDialog
++              orderNo={orderNo}
++              onOpenChange={setCancelling}
++              onCancelled={onCancelled}
++            />
++          ) : null}
++        </div>
+       ) : null}
+     </div>
+   );
+diff --git a/apps/web/src/features/workflows/TaskCard.tsx b/apps/web/src/features/workflows/TaskCard.tsx
+index 096c53cc9..1469a0f7a 100644
+--- a/apps/web/src/features/workflows/TaskCard.tsx
++++ b/apps/web/src/features/workflows/TaskCard.tsx
+@@ -3,12 +3,41 @@ import type { TFunction } from "i18next";
+ import { ArrowRight } from "lucide-react";
+ import { useTranslation } from "react-i18next";
+ import { MaskedValue, RecordLink, StatusBadge } from "@/components/common";
++import {
++  stepsHref,
++  useOrderLinks,
++} from "@/features/directions/screens/home/homeLinks";
+ import { buttonVariants } from "@/components/ui/button";
+ import { cn } from "@/lib/utils";
+ import { formatAmount, formatDate, isToday } from "./format";
+ import { RecordRefLine } from "./RecordRefLine";
+ import { SprLine } from "./SprLine";
+-import { useTaskTarget } from "./useTaskTarget";
++
++/**
++ * The kinds finished on the order's steps page: it holds the payment form, the
++ * stock-check question, and Support's cancel of an order short on stock.
++ */
++const ON_STEPS: ReadonlySet<WorkflowTask["kind"]> = new Set([
++  "CONFIRM_PAYMENT",
++  "CHECK_STOCK",
++  "REQUEST_PO_REVISION",
++]);
++
++/**
++ * Where a task leads (#290): an SPR task to the SPR, one finished on the steps
++ * page to that page, and the rest to the order's own page, or the nearest page
++ * the role may open.
++ */
++function targetOf(
++  task: WorkflowTask,
++  orderPage: (orderNo: string) => string,
++): string | null {
++  if (task.ref) return `/workflows/sprs/${task.ref.recordNo}`;
++  if (!task.orderNo) return null;
++  return ON_STEPS.has(task.kind)
++    ? stepsHref(task.orderNo)
++    : orderPage(task.orderNo);
++}
+ 
+ function dueText(task: WorkflowTask, t: TFunction<"workflows">): string {
+   return isToday(task.dueAt)
+@@ -17,12 +46,12 @@ function dueText(task: WorkflowTask, t: TFunction<"workflows">): string {
+ }
+ 
+ /**
+- * One task. Its single action opens the SPR for an SPR task, the message for a
+- * revised PO, and the order for the rest. At a desk it is one compact row in a
+- * list, led by what tells tasks apart (the customer and the amount), with a
+- * quiet action, so a long inbox fits on a screen and no row shouts. `touch` is
+- * the warehouse's tablet layout: the same row with bigger text, every target
+- * 44 px. A task is worded as Home words it.
++ * One task. Its single action opens the SPR for an SPR task and the order for
++ * the rest. At a desk it is one compact row in a list, led by what tells tasks
++ * apart (the customer and the amount), with a quiet action, so a long inbox
++ * fits on a screen and no row shouts. `touch` is the warehouse's tablet
++ * layout: the same row with bigger text, every target 44 px. A task is worded
++ * as Home words it.
+  */
+ export function TaskCard({
+   task,
+@@ -39,13 +68,14 @@ export function TaskCard({
+ }) {
+   const { t } = useTranslation("workflows");
+   const { t: tHome } = useTranslation("directions-home");
+-  const target = useTaskTarget(task);
++  const links = useOrderLinks();
++  const target = targetOf(task, links.order);
+   // Worded as Home words it, so one task reads the same on both pages (#290).
+   const what = tHome(`needs.kind.${task.kind}`);
+   const action =
+     target && canOpen ? (
+       <RecordLink
+-        to={target.to}
++        to={target}
+         className={cn(
+           touch
+             ? // Outline, as at a desk: twenty bright primary buttons in one inbox
+@@ -57,7 +87,11 @@ export function TaskCard({
+             : cn(buttonVariants({ variant: "outline" }), "min-h-11 shrink-0"),
+         )}
+       >
+-        {target.label}
++        {task.ref
++          ? t("task.openRequest")
++          : task.kind === "CONFIRM_PAYMENT"
++            ? tHome("needs.actions.CONFIRM_PAYMENT")
++            : t("task.openOrder")}
+         <ArrowRight aria-hidden="true" />
+       </RecordLink>
+     ) : null;
+diff --git a/apps/web/src/features/workflows/useTaskTarget.ts b/apps/web/src/features/workflows/useTaskTarget.ts
+deleted file mode 100644
+index 89fd9920b..000000000
+--- a/apps/web/src/features/workflows/useTaskTarget.ts
++++ /dev/null
+@@ -1,49 +0,0 @@
+-import type { WorkflowTask } from "@orderpilot/shared";
+-import { useTranslation } from "react-i18next";
+-import {
+-  sprHref,
+-  stepsHref,
+-  useOrderLinks,
+-} from "@/features/directions/screens/home/homeLinks";
+-
+-/**
+- * The kinds finished on the order's steps page: it holds the payment form, the
+- * stock-check question, and Support's cancel of an order short on stock.
+- */
+-const ON_STEPS: ReadonlySet<WorkflowTask["kind"]> = new Set([
+-  "CONFIRM_PAYMENT",
+-  "CHECK_STOCK",
+-  "REQUEST_PO_REVISION",
+-]);
+-
+-/**
+- * Where a task leads (#290) and what its button says: an SPR task to the SPR,
+- * one finished on the steps page to that page, and the rest to the order's own
+- * page, or the nearest page the role may open. A revised PO is asked for in a
+- * message, so whoever may write one goes straight to it (#228).
+- */
+-export function useTaskTarget(
+-  task: WorkflowTask,
+-): { to: string; label: string } | null {
+-  const { t } = useTranslation("workflows");
+-  const { t: tHome } = useTranslation("directions-home");
+-  const links = useOrderLinks();
+-  if (task.ref) {
+-    return { to: sprHref(task.ref.recordNo), label: t("task.openRequest") };
+-  }
+-  if (!task.orderNo) return null;
+-  const message =
+-    task.kind === "REQUEST_PO_REVISION" ? links.revisedPo(task.orderNo) : null;
+-  return {
+-    to:
+-      message ??
+-      (ON_STEPS.has(task.kind)
+-        ? stepsHref(task.orderNo)
+-        : links.order(task.orderNo)),
+-    // Home's own words where the button leads to a form or a message.
+-    label:
+-      message || task.kind === "CONFIRM_PAYMENT"
+-        ? tHome(`needs.actions.${task.kind}`)
+-        : t("task.openOrder"),
+-  };
+-}
+diff --git a/apps/web/src/locales/en/directions-home.json b/apps/web/src/locales/en/directions-home.json
+index 19593b17e..9b042717b 100644
+--- a/apps/web/src/locales/en/directions-home.json
++++ b/apps/web/src/locales/en/directions-home.json
+@@ -46,7 +46,7 @@
+     "actions": {
+       "REVIEW_FIELDS": "Open order",
+       "CHECK_STOCK": "Check stock",
+-      "REQUEST_PO_REVISION": "Ask for a revised PO",
++      "REQUEST_PO_REVISION": "Mark as asked",
+       "RAISE_SPR": "Raise",
+       "APPROVE_SPR": "Review",
+       "PLACE_VENDOR_PO": "Mark as placed",
+@@ -56,10 +56,8 @@
+       "RECOUNT_CARTONS": "Mark as counted",
+       "ADD_SHIPPING_DOCUMENTS": "Mark documents as added"
+     },
+-    "markAsked": "Mark as asked",
+     "records": {
+       "default": "Records that this is done. OrderPilot sends nothing.",
+-      "REQUEST_PO_REVISION": "Opens a message to the customer. You read it before you send it.",
+       "RAISE_SPR": "Raises the SPR for approval. OrderPilot buys nothing.",
+       "CONFIRM_PAYMENT": "Opens the form for the amount, the bank reference and the date."
+     },
+diff --git a/apps/web/src/locales/en/directions-orders.json b/apps/web/src/locales/en/directions-orders.json
+index 3c47c2b6e..0d12bfb38 100644
+--- a/apps/web/src/locales/en/directions-orders.json
++++ b/apps/web/src/locales/en/directions-orders.json
+@@ -277,7 +277,6 @@
+     "notFoundBack": "Back to Orders",
+     "status": {
+       "whyOnly": "{{why}}.",
+-      "waitsForPo": "On hold until the customer sends a revised PO.",
+       "why": {
+         "check": {
+           "quantity": "The packing list differs from the PO",
+diff --git a/apps/web/src/locales/en/drafts.json b/apps/web/src/locales/en/drafts.json
+index 92d62cfe3..507ca6408 100644
+--- a/apps/web/src/locales/en/drafts.json
++++ b/apps/web/src/locales/en/drafts.json
+@@ -9,7 +9,7 @@
+   "new": "New message",
+   "shortage": {
+     "line": "The order asks for more than is in stock.",
+-    "action": "Ask for a revised PO"
++    "action": "Ask the customer for a revised PO"
+   },
+   "sendingOff": "Sending is switched off here. You can still write, edit and discard messages.",
+   "readOnly": "Support edits and sends these messages.",
+@@ -21,7 +21,7 @@
+   },
+   "help": {
+     "CUSTOMER_ORDER_UPDATE": "The status and the expected ship date.",
+-    "CUSTOMER_REVISE_PO": "The short items, and how many of each we can supply."
++    "CUSTOMER_REVISE_PO": "Ask the customer to lower the quantity to what is available."
+   },
+   "dialog": {
+     "title": "New message",
+@@ -29,10 +29,6 @@
+     "ai": "Draft with AI",
+     "blank": "Write it myself"
+   },
+-  "request": {
+-    "title": "Ask for a revised PO",
+-    "about": "Who writes the first version? You read it before you send it."
+-  },
+   "writing": {
+     "ai": "The AI is writing a first version",
+     "blank": "Starting your message",
+@@ -82,7 +78,6 @@
+   "send": {
+     "title": "Send this message?",
+     "line": "This exact text goes to the Mailpit test inbox. No customer receives it.",
+-    "lineWithTask": "This exact text goes to the Mailpit test inbox. No customer receives it. Sending it also finishes your task.",
+     "region": "The message to be sent",
+     "confirm": "Send",
+     "cancel": "Cancel"
+@@ -97,12 +92,11 @@
+   },
+   "toast": {
+     "sent": "Message sent to the test inbox",
+-    "asked": "Your task is done too. The order stays on hold until the customer sends a revised PO.",
+     "saved": "Message saved",
+     "discarded": "Message discarded"
+   },
+   "next": {
+-    "markAsked": "Your task to ask for a revised PO is still open. If this message did it, press Mark as asked at the top of this page."
++    "markAsked": "If your task “Ask the customer for a revised PO” is still open, mark it as asked at the top of this page."
+   },
+   "pager": {
+     "label": "Pages of messages",
+diff --git a/apps/web/src/locales/en/workflows.json b/apps/web/src/locales/en/workflows.json
+index 0e762d836..e1d9afcee 100644
+--- a/apps/web/src/locales/en/workflows.json
++++ b/apps/web/src/locales/en/workflows.json
+@@ -316,7 +316,6 @@
+     "yes": "Yes, it covers the order",
+     "no": "No, the stock is short",
+     "waiting": "Waiting on the product manager to answer.",
+-    "ask": "Ask for a revised PO",
+     "covered": "Answered: the stock covers the order. Support checks and sends the PI next.",
+     "short": "Answered: the stock is short. The order is held until the customer sends a revised PO, and Support asks for it.",
+     "toast": {
