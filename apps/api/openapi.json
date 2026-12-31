@@ -6988,9 +6988,15 @@
                                 "type": "string",
                                 "minLength": 1
                               },
-                              "status": {
+                              "state": {
                                 "type": "string",
-                                "enum": ["suggested", "submitted", "approved"]
+                                "enum": [
+                                  "suggested",
+                                  "with-approvers",
+                                  "rejected",
+                                  "approved",
+                                  "ordered"
+                                ]
                               },
                               "quantity": {
                                 "type": "string",
@@ -7010,7 +7016,7 @@
                               "navisionNo",
                               "purchaseOrderStatus",
                               "orderNo",
-                              "status",
+                              "state",
                               "quantity",
                               "needBy",
                               "requestedBy"
@@ -13381,6 +13387,356 @@
         },
         "summary": "The differences a revised PO would make. Writes nothing and tells nobody",
         "tags": ["Orders"]
+      }
+    },
+    "/api/v1/sprs": {
+      "get": {
+        "operationId": "Sprs_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "suggested",
+                "with-approvers",
+                "rejected",
+                "approved",
+                "ordered"
+              ]
+            }
+          },
+          {
+            "name": "brand",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "vendorNo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recordNo",
+                "item",
+                "state",
+                "quantity",
+                "amount",
+                "needBy",
+                "vendor",
+                "requestedAt"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "recordNo": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": ["sample", "stored"]
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "suggested",
+                              "with-approvers",
+                              "rejected",
+                              "approved",
+                              "ordered"
+                            ]
+                          },
+                          "held": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "by": {
+                                "type": "string",
+                                "enum": [
+                                  "SYSTEM_ADMIN",
+                                  "PRODUCT_MANAGER",
+                                  "APPROVER",
+                                  "SUPPORT",
+                                  "WAREHOUSE",
+                                  "FINANCE",
+                                  "LOGISTICS",
+                                  "MANAGEMENT",
+                                  "AUDITOR"
+                                ]
+                              },
+                              "since": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              }
+                            },
+                            "required": ["by", "since"],
+                            "additionalProperties": false
+                          },
+                          "item": {
+                            "type": "object",
+                            "properties": {
+                              "no": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "description": {
+                                "nullable": true,
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "partNumber": {
+                                "nullable": true,
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "brand": {
+                                "nullable": true,
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "no",
+                              "description",
+                              "partNumber",
+                              "brand"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "vendor": {
+                            "type": "object",
+                            "properties": {
+                              "no": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "nullable": true,
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": ["no", "name"],
+                            "additionalProperties": false
+                          },
+                          "quantity": {
+                            "type": "string",
+                            "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                          },
+                          "amount": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "classification": {
+                                "type": "string",
+                                "enum": [
+                                  "public",
+                                  "internal",
+                                  "confidential",
+                                  "restricted"
+                                ]
+                              },
+                              "masked": {
+                                "type": "boolean"
+                              },
+                              "value": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "role",
+                                  "bankDetails",
+                                  "price",
+                                  "policy"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "field",
+                              "classification",
+                              "masked",
+                              "value",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "currencyCode": {
+                            "type": "string",
+                            "minLength": 3,
+                            "maxLength": 3
+                          },
+                          "requestedBy": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "requestedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "needBy": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "purchaseOrderNo": {
+                            "nullable": true,
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "recordNo",
+                          "source",
+                          "state",
+                          "held",
+                          "item",
+                          "vendor",
+                          "quantity",
+                          "amount",
+                          "currencyCode",
+                          "requestedBy",
+                          "requestedAt",
+                          "needBy",
+                          "purchaseOrderNo"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 200
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "mock": {
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data", "meta"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. Every row is a sample until a person can raise an SPR from stock",
+        "tags": ["SPRs"]
       }
     },
     "/api/v1/tracker/orders": {

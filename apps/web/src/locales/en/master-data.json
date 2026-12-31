@@ -157,11 +157,6 @@
       "purchaseOrder": {
         "open": "On order",
         "received": "Received"
-      },
-      "statuses": {
-        "suggested": "Suggested",
-        "submitted": "With the approver",
-        "approved": "Approved"
       }
     },
     "details": {

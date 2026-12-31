@@ -252,7 +252,7 @@ describe("an item", () => {
             navisionNo: "PO-0033",
             purchaseOrderStatus,
             orderNo: "SO-0012",
-            status: "approved",
+            state: "ordered",
             quantity: "100",
             needBy: "2026-11-05",
             requestedBy: "Synthetic Manager",
@@ -377,7 +377,7 @@ describe("an item", () => {
               navisionNo: at === 2 ? null : "PO-0033",
               purchaseOrderStatus,
               orderNo: "SO-0012",
-              status: "approved" as const,
+              state: purchaseOrderStatus ? "ordered" : "approved",
               quantity: "100",
               needBy: "2026-11-05",
               requestedBy: "Synthetic Manager",
@@ -401,8 +401,8 @@ describe("an item", () => {
     const rest =
       "for SO-0012, requested by Synthetic Manager, needed by 5 Nov 2026";
     expect(firstCells("SPRs for this item")).toEqual([
-      `SPR-0010Approved${rest}, PO-0033 on order`,
-      `SPR-0011Approved${rest}, PO-0033 received`,
+      `SPR-0010Ordered${rest}, PO-0033 on order`,
+      `SPR-0011Ordered${rest}, PO-0033 received`,
       `SPR-0012Approved${rest}`,
     ]);
   });

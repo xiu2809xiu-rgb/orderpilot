@@ -6,7 +6,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { MasterDataItem200DataSprsItemPurchaseOrderStatus } from './masterDataItem200DataSprsItemPurchaseOrderStatus.ts';
-import type { MasterDataItem200DataSprsItemStatus } from './masterDataItem200DataSprsItemStatus.ts';
+import type { MasterDataItem200DataSprsItemState } from './masterDataItem200DataSprsItemState.ts';
 
 export type MasterDataItem200DataSprsItem = {
   /** @minLength 1 */
@@ -17,7 +17,7 @@ export type MasterDataItem200DataSprsItem = {
   purchaseOrderStatus: MasterDataItem200DataSprsItemPurchaseOrderStatus;
   /** @minLength 1 */
   orderNo: string;
-  status: MasterDataItem200DataSprsItemStatus;
+  state: MasterDataItem200DataSprsItemState;
   /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
   quantity: string;
   /** @minLength 1 */

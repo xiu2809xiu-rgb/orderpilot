@@ -20,8 +20,9 @@ export const LISTS_OF_TABLE: Readonly<Record<TableName, readonly LiveList[]>> =
     SalesOrderPoVersionLine: ["orders"],
 
     // Workflows. The status of an order comes from its workflow, and so does whether it still has to ship.
-    WorkflowDefinition: ["workflows", "orders", "master-data"],
-    WorkflowInstance: ["workflows", "orders", "master-data"],
+    // Where an SPR stands comes from the workflow of the order it covers.
+    WorkflowDefinition: ["workflows", "orders", "sprs", "master-data"],
+    WorkflowInstance: ["workflows", "orders", "sprs", "master-data"],
     WorkflowTask: ["workflows"],
     WorkflowRecord: ["workflows"],
     WorkflowNotification: ["workflows"],

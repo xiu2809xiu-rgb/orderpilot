@@ -7,6 +7,7 @@ import { z } from "zod";
 import { mockEnvelope, mockPageEnvelope } from "./checks.js";
 import { maskedFieldSchema } from "./governance/masking.js";
 import { decimalStringSchema } from "./money.js";
+import { sprStateSchema } from "./sprs.js";
 
 /** A number in the path or a filter: `I-0001`, `C-0001`, `V-0001`. */
 export const navisionNoSchema = z
@@ -166,7 +167,8 @@ export const itemSprSchema = z.object({
   /** The state of that purchase order: a received one is no longer open. */
   purchaseOrderStatus: purchaseOrderState.nullable(),
   orderNo: z.string().min(1),
-  status: z.enum(["suggested", "submitted", "approved"]),
+  /** Where it stands, in the words of the SPR list. */
+  state: sprStateSchema,
   quantity: decimalStringSchema,
   needBy: z.string().min(1),
   requestedBy: z.string().min(1),

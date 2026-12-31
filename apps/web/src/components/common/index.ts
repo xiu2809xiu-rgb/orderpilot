@@ -70,6 +70,7 @@ export { PlannedPage } from "./PlannedPage";
 export { formatRelative, RelativeTime } from "./RelativeTime";
 export { ScrollRegion } from "./ScrollRegion";
 export { SectionCard } from "./SectionCard";
+export { SprStateChip } from "./SprStateChip";
 export { StatePanel } from "./StatePanel";
 export {
   EmptyState,
