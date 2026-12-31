@@ -1,11 +1,13 @@
 import { z } from "zod";
 import { pageEnvelope, pageQuerySchema, dataEnvelope } from "./envelope.js";
 import { userRefSchema } from "./identity.js";
+import { pictureAiStatusSchema } from "./my-picture.js";
 
 // Profile pictures a person approves (ADR 0069). The browser prepares a small
 // square JPEG; the server checks it again, cleans it and keeps it for review.
 // Fixed rules refuse a bad file, an AI check (only when the data rule allows
 // one) tells the reviewer what it sees, and a person approves or rejects.
+// What a person reads of their own picture is in my-picture.ts.
 
 export const PROFILE_PICTURE_LIMITS = {
   /** The largest body the upload route reads. */
@@ -108,51 +110,12 @@ export function hasNoControlCharacters(text: string): boolean {
   return true;
 }
 
-/** What the owner may read about the AI check: whether one looked, never what it said. */
-export const PICTURE_AI_STATUSES = [
-  "CHECKED",
-  "NOT_ALLOWED",
-  "NOT_RUN",
-] as const;
-export const pictureAiStatusSchema = z.enum(PICTURE_AI_STATUSES);
-export type PictureAiStatus = z.infer<typeof pictureAiStatusSchema>;
-
-export const pictureAiOwnerSchema = z.object({ status: pictureAiStatusSchema });
-export type PictureAiOwner = z.infer<typeof pictureAiOwnerSchema>;
-
 export const PICTURE_AI_VERDICTS = [
   "LOOKS_FINE",
   "NEEDS_A_CLOSER_LOOK",
 ] as const;
 export const pictureAiVerdictSchema = z.enum(PICTURE_AI_VERDICTS);
 export type PictureAiVerdict = z.infer<typeof pictureAiVerdictSchema>;
-
-export const PICTURE_NOTICE_KINDS = ["REJECTED", "TAKEN_DOWN"] as const;
-export const pictureNoticeKindSchema = z.enum(PICTURE_NOTICE_KINDS);
-export type PictureNoticeKind = z.infer<typeof pictureNoticeKindSchema>;
-
-/** The owner's own pictures: the approved one, the one waiting, the last decision against them, and the cap. */
-export const myPictureSchema = z.object({
-  approved: z.object({ id: z.uuid(), decidedAt: z.iso.datetime() }).nullable(),
-  pending: z
-    .object({
-      id: z.uuid(),
-      createdAt: z.iso.datetime(),
-      ai: pictureAiOwnerSchema,
-    })
-    .nullable(),
-  notice: z
-    .object({
-      kind: pictureNoticeKindSchema,
-      reasonCode: z.string().min(1),
-      note: z.string().nullable(),
-      decidedAt: z.iso.datetime(),
-    })
-    .nullable(),
-  uploads: z.object({ used: z.int().min(0), limit: z.int().min(1) }),
-});
-export type MyPicture = z.infer<typeof myPictureSchema>;
-export const myPictureResponseSchema = dataEnvelope(myPictureSchema);
 
 /** One picture as a reviewer sees it. The caller's own pictures are never listed. */
 export const reviewItemSchema = z.object({
@@ -218,34 +181,3 @@ export type PictureRejectRequest = z.infer<typeof pictureRejectRequestSchema>;
 export type PictureTakeDownRequest = z.infer<
   typeof pictureTakeDownRequestSchema
 >;
-
-/** What the web needs to call the two routes it does not generate. */
-interface PictureRoute<Req, Res extends z.ZodType> {
-  method: "GET" | "PUT";
-  path: string;
-  /** True when a state-changing call must send the CSRF header. */
-  csrf: boolean;
-  /** Null: a GET has none, and the upload's body is raw bytes, not JSON. */
-  request: Req;
-  response: Res;
-  /** Set when the body is raw bytes: the one content type the route takes. */
-  rawContentType?: "image/jpeg";
-}
-
-export const pictureRoutes = {
-  mine: {
-    method: "GET",
-    path: "/profile-pictures/mine",
-    csrf: false,
-    request: null,
-    response: myPictureResponseSchema,
-  } satisfies PictureRoute<null, typeof myPictureResponseSchema>,
-  upload: {
-    method: "PUT",
-    path: "/profile-pictures/mine",
-    csrf: true,
-    request: null,
-    response: myPictureResponseSchema,
-    rawContentType: "image/jpeg",
-  } satisfies PictureRoute<null, typeof myPictureResponseSchema>,
-} as const;

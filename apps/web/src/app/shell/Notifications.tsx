@@ -1,18 +1,19 @@
 import { apiPath, workflowNoticeSchema } from "@orderpilot/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { z } from "zod";
 import { RecordLink } from "@/components/common/RecordLink";
 import { Button } from "@/components/ui/button";
 import { orderHref } from "@/features/directions/screens/home/homeLinks";
-import { AdminNotices } from "@/features/governance/notices/AdminNotices";
 import { useAdminNotices } from "@/features/governance/notices/useAdminNotices";
 import { apiClient } from "@/lib/api/instance";
+import { prefetch, whenIdle } from "@/lib/deferred";
 import { formatDay } from "@/lib/format";
 import { hasPermission, useSessionStore } from "@/stores/session";
+import { AdminNotices, adminNoticesModule } from "./overlays/admin-notices";
 import { Popover, PopoverContent, PopoverTrigger } from "./overlays/popover";
 
 const NEXT = 5;
@@ -62,6 +63,16 @@ export function Notifications() {
     enabled: mayGetOne,
   });
   const notices = useAdminNotices(decides, open);
+  useEffect(() => {
+    if (!decides) return;
+    const get = () => {
+      prefetch(adminNoticesModule);
+    };
+    // As the popover itself: when there is time for it, and at the opening
+    // again in case it did not arrive.
+    if (!open) return whenIdle(get);
+    get();
+  }, [decides, open]);
   const total = reminders.data?.meta.total ?? 0;
   const unread = notices.data?.meta.unread ?? 0;
   const badge = total + unread;
