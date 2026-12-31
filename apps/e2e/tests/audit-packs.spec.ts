@@ -37,6 +37,12 @@ async function openMore(page: Page): Promise<void> {
   await expect(page.getByRole("menuitem", { name: "Print" })).toBeVisible();
 }
 
+/** The month before this one. This one can be a day old and have no paper. */
+async function chooseLastMonth(page: Page, dialog: Locator): Promise<void> {
+  await dialog.getByRole("combobox", { name: "Month" }).click();
+  await page.getByRole("option").nth(1).click();
+}
+
 /** How many papers the dialog says that the pack would hold. */
 async function papersOf(dialog: Locator): Promise<number> {
   const says = dialog.getByText(/^[\d,]+ papers?(?:, [\d,]+ orders?)?$/);
@@ -108,6 +114,16 @@ for (const { on, size, role } of [
         exact: true,
       });
       await expectNoAxeFaults(page, '[role="dialog"]');
+
+      const take = dialog.getByRole("button", { name: "Download" });
+      const stood = await take.boundingBox();
+      await chooseLastMonth(page, dialog);
+      expect(await papersOf(dialog)).toBeGreaterThan(20);
+      await expect(
+        dialog.getByText(/in the index without a file$/),
+      ).toBeVisible();
+      expect(await take.boundingBox(), "nothing moves for it").toEqual(stood);
+
       await dialog.getByRole("radio", { name: "Customer" }).click();
       await dialog.getByRole("combobox", { name: "Customer" }).click();
       await page.keyboard.type("C-0006");
@@ -138,9 +154,7 @@ test.describe("A month's audit pack", () => {
       name: "Audit pack",
       exact: true,
     });
-    await dialog.getByRole("combobox", { name: "Month" }).click();
-    // The month before this one. This one can be a day old and have no paper.
-    await page.getByRole("option").nth(1).click();
+    await chooseLastMonth(page, dialog);
     const papers = await papersOf(dialog);
     expect(papers).toBeGreaterThan(20);
 

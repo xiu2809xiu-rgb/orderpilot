@@ -71,7 +71,7 @@ export function AuditPackDialog({
         </DialogHeader>
         {subject ? null : <ScopeFields form={form} />}
         {/* As high as what usually comes, so that the buttons stay where they are. */}
-        <div className="min-h-16">
+        <div className="min-h-16 pointer-coarse:min-h-19">
           {scope === null ? null : query.isError ? (
             <ErrorPanel
               error={query.error}
