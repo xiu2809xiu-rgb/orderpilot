@@ -2,20 +2,15 @@ import type { ClassifiedDocumentType } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { searchWays, type CabinetTerm } from "./cabinet-search.js";
 
-/** A term as it is made of what was typed: with its letters and digits alone as another way to write it. */
-const term = (text: string, over: Partial<CabinetTerm> = {}): CabinetTerm => {
-  const key = text.replace(/[^\p{L}\p{N}]/gu, "");
-  return {
-    texts: key === text ? [text] : [text, key],
-    key,
-    type: null,
-    atStart: false,
-    ...over,
-  };
-};
-
-/** What has less than two letters or digits in it is looked for as it was typed, and is no number. */
-const marks = (typed: string) => term(typed, { texts: [typed], key: null });
+/** A term with one way to write it. */
+const term = (text: string, over: Partial<CabinetTerm> = {}): CabinetTerm => ({
+  texts: [text],
+  key: text.replace(/[^\p{L}\p{N}]/gu, ""),
+  numbers: [],
+  type: null,
+  atStart: false,
+  ...over,
+});
 
 /** The words a way looks for, as they were typed. */
 const words = (typed: string) =>
@@ -32,7 +27,9 @@ const types = (typed: string) =>
 describe("the ways to look for what was typed", () => {
   it("has one way for one word", () => {
     expect(searchWays("quillon")).toEqual([[term("quillon")]]);
-    expect(searchWays("PO-4500123")).toEqual([[term("po-4500123")]]);
+    expect(searchWays("HX-MK-750B")).toEqual([
+      [term("hx-mk-750b", { texts: ["hx-mk-750b", "hxmk750b"] })],
+    ]);
   });
 
   it("looks for several words in one piece first, and then for each of them", () => {
@@ -95,12 +92,12 @@ describe("the ways to look for what was typed", () => {
   });
 
   it("has a way even for marks alone, which hold no word and no number", () => {
-    expect(searchWays("--")).toEqual([[marks("--")]]);
+    expect(searchWays("--")).toEqual([[term("--", { key: null })]]);
   });
 
   it("never looks for single characters alone, because they are in nearly every document", () => {
     for (const typed of ["q.", "#5", "(b)"]) {
-      expect(searchWays(typed), typed).toEqual([[marks(typed)]]);
+      expect(searchWays(typed), typed).toEqual([[term(typed, { key: null })]]);
     }
     expect(searchWays("5 3")).toEqual([[term("5 3")]]);
     // Beside a word one still counts: a document has to hold all that was typed.
@@ -119,32 +116,45 @@ describe("one thing to look for", () => {
     ]);
   });
 
+  it("counts a word without the marks inside it as well", () => {
+    expect(searchWays("pro-forma")[0]?.[0]?.texts).toEqual([
+      "pro-forma",
+      "proforma",
+    ]);
+    expect(searchWays("purchase order")[0]?.[0]?.texts).toEqual([
+      "purchase order",
+      "purchaseorder",
+    ]);
+  });
+
+  it("takes all of it in one piece in no other way than as it was typed", () => {
+    // Else "100%" would find a plain 100, and "scan 0031" only a file called "scan0031".
+    for (const typed of ["100%", "scan 0031", "so 0078", "p.o. 77"]) {
+      expect(searchWays(typed)[0], typed).toEqual([term(typed)]);
+    }
+  });
+
   it.each<[string, string, readonly string[]]>([
     [
-      "an order, whose number has a day in it",
+      "an order, which has a day in it",
       "SO202612020001",
-      ["so202612020001", "so-202612020001", "so-20261202-0001"],
+      ["so-202612020001", "so-20261202-0001"],
     ],
-    [
-      "the beginning of such a number",
-      "so2026120200",
-      ["so2026120200", "so-2026120200", "so-20261202-00"],
-    ],
-    ["a day alone", "SO20261202", ["so20261202", "so-20261202"]],
-    ["a customer", "c0036", ["c0036", "c-0036"]],
-    [
-      "an order with a blank in its number",
-      "SO 0078",
-      ["so 0078", "so0078", "so-0078"],
-    ],
-    ["one that has its marks", "SO-0078", ["so-0078", "so0078"]],
-    ["one with no letters before it", "202612020001", ["202612020001"]],
-    ["one with letters after it too", "HX750B", ["hx750b"]],
-    ["a name and a year", "Quillon 2026", ["quillon 2026", "quillon2026"]],
+    ["only its beginning", "so2026120200", ["so-2026120200", "so-20261202-00"]],
+    ["the day alone", "SO20261202", ["so-20261202"]],
+    ["a customer", "c0036", ["c-0036"]],
+    ["one that has its mark", "SO-0078", ["so-0078"]],
+    ["digits alone", "202612020001", []],
+    ["a part number", "HX750B", []],
+    ["a name and a year", "Quillon2026", []],
   ])(
-    "looks for a number with the marks that were left out: %s",
-    (_, typed, texts) => {
-      expect(searchWays(typed)[0]?.[0]?.texts).toEqual(texts);
+    "says how an order's or a customer's number is filed: %s",
+    (_, typed, numbers) => {
+      expect(
+        searchWays(typed)
+          .at(-1)
+          ?.map((one) => one.numbers),
+      ).toEqual([numbers]);
     },
   );
 

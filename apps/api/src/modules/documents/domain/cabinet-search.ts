@@ -8,13 +8,19 @@ import { filingKey } from "./document-filing-record.js";
 /** One thing to look for, and where it counts. */
 export interface CabinetTerm {
   /**
-   * In lower case: the word, and then every other way it may be written (see
-   * `termOf`). One of them is enough, in the labels or in the customer number.
-   * The labels are a document's file name, company, numbers, type and order.
+   * In lower case: the word, and then every other way it may be written. One of
+   * them in the labels is enough. The labels are a document's file name, company,
+   * numbers, type and order.
    */
   readonly texts: readonly [string, ...string[]];
   /** Its letters and digits alone, for the PO number, the document number and the part numbers. Null when it is too short to mean one. */
   readonly key: string | null;
+  /**
+   * The same as an order's or a customer's number with its marks:
+   * "so202612020001" is SO-20261202-0001, and "c0036" is C-0036. A filing keeps
+   * no key of these two, as it does of a PO number.
+   */
+  readonly numbers: readonly string[];
   /** The type it is another name for, or null. */
   readonly type: ClassifiedDocumentType | null;
   /**
@@ -110,7 +116,7 @@ export function searchWays(typed: string): readonly (readonly CabinetTerm[])[] {
   if (words[0]?.texts[0] === text || ABBREVIATION.test(withoutMarks(text))) {
     return [words];
   }
-  const whole = [termOf([text], null)];
+  const whole = [termOf(text, null)];
   const saysMore = words.some(
     ({ texts: [word] }) => word.length >= DOCUMENT_SEARCH_MIN,
   );
@@ -137,55 +143,55 @@ function termsOf(words: readonly string[]): readonly CabinetTerm[] {
   const terms: CabinetTerm[] = [];
   let rest = words;
   while (rest.length > 0) {
-    const plain = rest.map(withoutDots);
     const name = OTHER_NAMES.find((one) =>
-      one.words.every((word, at) => word === singularOf(plain[at] ?? "")),
-    );
-    const count = name?.words.length ?? 1;
-    const own = plain.slice(0, count);
-    terms.push(
-      termOf(
-        [
-          own.join(" "),
-          own.map(singularOf).join(" "),
-          rest.slice(0, count).join(" "),
-        ],
-        name?.type ?? null,
+      one.words.every(
+        (word, at) => word === singularOf(withoutDots(rest[at] ?? "")),
       ),
     );
-    rest = rest.slice(count);
+    const own = rest.slice(0, name?.words.length ?? 1);
+    terms.push(wordOf(own, name?.type ?? null));
+    rest = rest.slice(own.length);
   }
   return terms;
 }
 
 /**
- * A term and every way it may be written: in the singular, with the dots of an
- * abbreviation, without any mark at all, and with the marks of a number.
+ * A word, or the words of one name, with every other way to write it: in the
+ * singular, with the dots of an abbreviation, and without the marks inside it.
  */
-function termOf(
-  forms: CabinetTerm["texts"],
+function wordOf(
+  words: readonly string[],
   type: ClassifiedDocumentType | null,
 ): CabinetTerm {
-  const [text] = forms;
-  const plain = filingKey(text) ?? "";
-  const key = plain.length >= DOCUMENT_SEARCH_MIN ? plain : null;
-  const unmarked = key === null ? [] : [key, ...withMarks(key)];
-  const [, ...others] = new Set([...forms, ...unmarked]);
+  const plain = words.map(withoutDots);
+  const term = termOf(plain.join(" "), type);
+  const [text] = term.texts;
+  const others = new Set([
+    plain.map(singularOf).join(" "),
+    words.join(" "),
+    term.key ?? text,
+  ]);
+  others.delete(text);
+  return { ...term, texts: [text, ...others], numbers: withMarks(term.key) };
+}
+
+/** One thing to look for, just as it was typed. */
+function termOf(
+  text: string,
+  type: ClassifiedDocumentType | null,
+): CabinetTerm {
+  const key = filingKey(text) ?? "";
   return {
-    texts: [text, ...others],
-    key,
+    texts: [text],
+    key: key.length >= DOCUMENT_SEARCH_MIN ? key : null,
+    numbers: [],
     type,
-    atStart: TWO_LETTERS.test(plain),
+    atStart: TWO_LETTERS.test(key),
   };
 }
 
-/**
- * The marks that people leave out: "so202612020001" is SO-20261202-0001, and
- * "c0036" is C-0036. A filing keeps no key of these two, as it does of a PO
- * number, so they are looked for as they are written.
- */
-function withMarks(key: string): readonly string[] {
-  const [, letters, digits] = LETTERS_THEN_DIGITS.exec(key) ?? [];
+function withMarks(key: string | null): readonly string[] {
+  const [, letters, digits] = LETTERS_THEN_DIGITS.exec(key ?? "") ?? [];
   if (letters === undefined || digits === undefined) return [];
   const [day, rest] = [digits.slice(0, DAY_DIGITS), digits.slice(DAY_DIGITS)];
   return [

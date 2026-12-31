@@ -247,7 +247,11 @@ function holding(term: CabinetTerm): Prisma.DocumentFilingWhereInput {
   return {
     OR: [
       ...labelHolding(term).map((searchText) => ({ searchText })),
-      ...customerHolding(term).map((customerNo) => ({ customerNo })),
+      { customerNo: customerHolding(term) },
+      ...term.numbers.flatMap((number): Prisma.DocumentFilingWhereInput[] => [
+        { orderNo: { startsWith: number, mode: "insensitive" } },
+        { customerNo: { startsWith: number, mode: "insensitive" } },
+      ]),
       ...(number === null
         ? []
         : [
@@ -274,16 +278,13 @@ function labelHolding({
 
 /** The customer number is filed as Business Central writes it, and it is no label. */
 function customerHolding({
-  texts,
+  texts: [text],
   atStart,
-}: CabinetTerm): readonly Prisma.StringNullableFilter[] {
-  return texts
-    .map(likeLiteral)
-    .map((text) =>
-      atStart
-        ? { startsWith: text, mode: "insensitive" }
-        : { contains: text, mode: "insensitive" },
-    );
+}: CabinetTerm): Prisma.StringNullableFilter {
+  const wanted = likeLiteral(text);
+  return atStart
+    ? { startsWith: wanted, mode: "insensitive" }
+    : { contains: wanted, mode: "insensitive" };
 }
 
 /** A key holds letters and digits only, so LIKE reads it as it is. */
