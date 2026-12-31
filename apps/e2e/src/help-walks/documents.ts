@@ -17,10 +17,10 @@ const READ = { timeout: 45_000 };
 
 const E2E = "apps/e2e/tests";
 
-/** The file, from the list of the person's own uploads. */
-async function open(w: HelpWalker, name: string): Promise<void> {
+/** The document, from the list of the person's own uploads: it goes by its number, and by its file's name in the tooltip. */
+async function open(w: HelpWalker, file: string): Promise<void> {
   await w.menu("Documents");
-  await w.page.getByRole("link", { name }).first().click();
+  await w.page.getByTitle(file, { exact: true }).first().click();
 }
 
 const thePo = (w: HelpWalker) => w.made("a PO", () => storeOrder(w.page));
@@ -115,6 +115,7 @@ export const DOCUMENT_WALKS = {
     as: "SUPPORT",
     async go(w) {
       await w.menu("Documents");
+      await w.see("Search", "More filters");
       await w.press("State");
       await w.seeIn({ inside: w.page.getByRole("option") }, "Needs review");
     },
