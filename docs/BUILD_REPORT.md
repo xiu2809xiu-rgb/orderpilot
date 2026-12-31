@@ -383,7 +383,7 @@ Why it is slower than planned: every builder stopped at a usage limit several ti
 | P-72  | SPR approval on the templates                         | `feat/template-spr-approval`     | Not started                                                                         |
 | P-38  | The task inbox on the templates                       | `feat/template-inbox`            | Not started                                                                         |
 | P-73  | Exceptions on the templates                           | `feat/issue-168-exceptions`      | In review, [#743](https://github.com/xiu2809xiu-rgb/orderpilot/pull/743)            |
-| P-74  | Tracker and KPIs on the templates                     | `feat/template-tracker-insights` | Not started                                                                         |
+| P-74  | Tracker and KPIs on the templates                     | `feat/template-tracker-insights` | In review, [#781](https://github.com/xiu2809xiu-rgb/orderpilot/pull/781)            |
 | P-75  | Audit log on the template                             | `feat/template-audit`            | Not started                                                                         |
 | P-76  | Governance and monitoring on the templates            | `feat/template-monitoring`       | Not started                                                                         |
 | P-78  | Room in the entry bundle                              | `perf/entry-bundle-room`         | Merged, [#183](https://github.com/xiu2809xiu-rgb/orderpilot/pull/183)               |

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { Kpi } from "@orderpilot/shared";
 import { GradientText } from "@/components/kit/GradientText";
 import { SpotlightCard } from "@/components/kit/SpotlightCard";
+import { KpiTargetStatus } from "./KpiTargetStatus";
 
 /**
  * One tile for each measure: the label, then the figure in gradient type. The
@@ -37,7 +38,18 @@ export function KpiTiles({ measures }: { measures: readonly Kpi[] }) {
                   <GradientText>{kpi.withOrderPilot}</GradientText>
                 </dd>
               </div>
+              <div className="col-span-2">
+                <dt className="dx-meta">{t("kpi.target")}</dt>
+                <dd className="fs-14 tabular-nums text-foreground">
+                  {kpi.target === undefined
+                    ? t("kpi.notSet")
+                    : `${String(kpi.target)} ${kpi.unit}`}
+                </dd>
+              </div>
             </dl>
+            <p className="fs-14 text-muted-foreground">
+              <KpiTargetStatus kpi={kpi} />
+            </p>
             <p className="fs-14 text-muted-foreground">
               <span className="font-medium">{t("kpi.definition")}:</span>{" "}
               {kpi.definition}
