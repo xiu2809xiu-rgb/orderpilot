@@ -25,7 +25,7 @@ export function DraftCard({
   onDirty,
   takeFocus,
   onFocused,
-  markAsked,
+  finishTask,
 }: {
   draft: Draft;
   rights: DraftRights;
@@ -36,7 +36,8 @@ export function DraftCard({
   /** A message just made: its heading takes focus. */
   takeFocus: boolean;
   onFocused: () => void;
-  markAsked: boolean;
+  /** Finishes the open task that sending this message does, if there is one. */
+  finishTask: (() => Promise<boolean>) | null;
 }) {
   const { t } = useTranslation("drafts");
   const headingId = useId();
@@ -50,7 +51,7 @@ export function DraftCard({
   const [dirtyOf] = useState(() => (on: boolean) => {
     onDirty(draft.id, on);
   });
-  const { send, save, discard } = useDraftActions();
+  const { send, save, discard } = useDraftActions(finishTask);
   const card = useCardProblem(draft.id, () => {
     onEditing(draft.id, false);
     setFocusOn("heading");
@@ -74,7 +75,7 @@ export function DraftCard({
   };
   const ask = (to: Asked["to"]) => () => {
     card.clear();
-    setAsked({ to, seen: draft });
+    setAsked({ to, seen: draft, finishesTask: finishTask !== null });
   };
   const open = draft.status === "DRAFT";
   // Until it is read again nothing is offered, so nothing is sent blindly.
@@ -129,7 +130,7 @@ export function DraftCard({
           }
         />
       ) : null}
-      {markAsked && draft.status === "SENT" ? (
+      {finishTask && draft.status === "SENT" ? (
         <p className="fs-14 max-w-[72ch]">{t("next.markAsked")}</p>
       ) : null}
       <CardActions

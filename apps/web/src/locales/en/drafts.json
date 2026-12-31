@@ -9,7 +9,7 @@
   "new": "New message",
   "shortage": {
     "line": "The order asks for more than is in stock.",
-    "action": "Ask the customer for a revised PO"
+    "action": "Ask for a revised PO"
   },
   "sendingOff": "Sending is switched off here. You can still write, edit and discard messages.",
   "readOnly": "Support edits and sends these messages.",
@@ -21,13 +21,17 @@
   },
   "help": {
     "CUSTOMER_ORDER_UPDATE": "The status and the expected ship date.",
-    "CUSTOMER_REVISE_PO": "Ask the customer to lower the quantity to what is available."
+    "CUSTOMER_REVISE_PO": "The short items, and how many of each we can supply."
   },
   "dialog": {
     "title": "New message",
     "about": "What is it about?",
     "ai": "Draft with AI",
     "blank": "Write it myself"
+  },
+  "request": {
+    "title": "Ask for a revised PO",
+    "about": "Who writes the first version? You read it before you send it."
   },
   "writing": {
     "ai": "The AI is writing a first version",
@@ -78,6 +82,7 @@
   "send": {
     "title": "Send this message?",
     "line": "This exact text goes to the Mailpit test inbox. No customer receives it.",
+    "lineWithTask": "This exact text goes to the Mailpit test inbox. No customer receives it. Sending it also finishes your task.",
     "region": "The message to be sent",
     "confirm": "Send",
     "cancel": "Cancel"
@@ -92,11 +97,12 @@
   },
   "toast": {
     "sent": "Message sent to the test inbox",
+    "asked": "Your task is done too. The order stays on hold until the customer sends a revised PO.",
     "saved": "Message saved",
     "discarded": "Message discarded"
   },
   "next": {
-    "markAsked": "If your task “Ask the customer for a revised PO” is still open, mark it as asked at the top of this page."
+    "markAsked": "Your task to ask for a revised PO is still open. If this message did it, press Mark as asked at the top of this page."
   },
   "pager": {
     "label": "Pages of messages",

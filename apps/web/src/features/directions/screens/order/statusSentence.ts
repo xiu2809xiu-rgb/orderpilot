@@ -12,6 +12,8 @@ export interface StatusInput {
    * the reason it is held: it is worded as one, and no check is read.
    */
   asStock?: boolean;
+  /** The order stands still until the customer sends a revised PO. */
+  waitsForPo?: boolean;
 }
 
 /**
@@ -73,11 +75,17 @@ function whyShort(
  * The one reason the order is held, when the data gives one: a shortage, or
  * else the first failed check. Current Stage and Held at are the page's own
  * facts already, so this says only what they do not. With no reason there is
- * nothing left for it to add, so it says nothing.
+ * nothing left for it to add, so it says nothing. An order that is held for its
+ * stock alone also says what it waits for.
  */
 export function statusSentence(t: TFunction, input: StatusInput): string {
   // The stock sentence is whole: it already says that no team holds the order.
   if (input.asStock) return whyShort(t, input.detail, "stock") ?? "";
   const why = whyShort(t, input.detail) ?? whyFailed(t, input.checks);
-  return why ? t("order.status.whyOnly", { why }) : "";
+  return [
+    why ? t("order.status.whyOnly", { why }) : null,
+    input.waitsForPo ? t("order.status.waitsForPo") : null,
+  ]
+    .filter((part) => part !== null)
+    .join(" ");
 }

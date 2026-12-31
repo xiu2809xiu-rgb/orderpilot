@@ -3,41 +3,12 @@ import type { TFunction } from "i18next";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { MaskedValue, RecordLink, StatusBadge } from "@/components/common";
-import {
-  stepsHref,
-  useOrderLinks,
-} from "@/features/directions/screens/home/homeLinks";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatAmount, formatDate, isToday } from "./format";
 import { RecordRefLine } from "./RecordRefLine";
 import { SprLine } from "./SprLine";
-
-/**
- * The kinds finished on the order's steps page: it holds the payment form, the
- * stock-check question, and Support's cancel of an order short on stock.
- */
-const ON_STEPS: ReadonlySet<WorkflowTask["kind"]> = new Set([
-  "CONFIRM_PAYMENT",
-  "CHECK_STOCK",
-  "REQUEST_PO_REVISION",
-]);
-
-/**
- * Where a task leads (#290): an SPR task to the SPR, one finished on the steps
- * page to that page, and the rest to the order's own page, or the nearest page
- * the role may open.
- */
-function targetOf(
-  task: WorkflowTask,
-  orderPage: (orderNo: string) => string,
-): string | null {
-  if (task.ref) return `/workflows/sprs/${task.ref.recordNo}`;
-  if (!task.orderNo) return null;
-  return ON_STEPS.has(task.kind)
-    ? stepsHref(task.orderNo)
-    : orderPage(task.orderNo);
-}
+import { useTaskTarget } from "./useTaskTarget";
 
 function dueText(task: WorkflowTask, t: TFunction<"workflows">): string {
   return isToday(task.dueAt)
@@ -46,12 +17,12 @@ function dueText(task: WorkflowTask, t: TFunction<"workflows">): string {
 }
 
 /**
- * One task. Its single action opens the SPR for an SPR task and the order for
- * the rest. At a desk it is one compact row in a list, led by what tells tasks
- * apart (the customer and the amount), with a quiet action, so a long inbox
- * fits on a screen and no row shouts. `touch` is the warehouse's tablet
- * layout: the same row with bigger text, every target 44 px. A task is worded
- * as Home words it.
+ * One task. Its single action opens the SPR for an SPR task, the message for a
+ * revised PO, and the order for the rest. At a desk it is one compact row in a
+ * list, led by what tells tasks apart (the customer and the amount), with a
+ * quiet action, so a long inbox fits on a screen and no row shouts. `touch` is
+ * the warehouse's tablet layout: the same row with bigger text, every target
+ * 44 px. A task is worded as Home words it.
  */
 export function TaskCard({
   task,
@@ -68,14 +39,13 @@ export function TaskCard({
 }) {
   const { t } = useTranslation("workflows");
   const { t: tHome } = useTranslation("directions-home");
-  const links = useOrderLinks();
-  const target = targetOf(task, links.order);
+  const target = useTaskTarget(task);
   // Worded as Home words it, so one task reads the same on both pages (#290).
   const what = tHome(`needs.kind.${task.kind}`);
   const action =
     target && canOpen ? (
       <RecordLink
-        to={target}
+        to={target.to}
         className={cn(
           touch
             ? // Outline, as at a desk: twenty bright primary buttons in one inbox
@@ -87,11 +57,7 @@ export function TaskCard({
             : cn(buttonVariants({ variant: "outline" }), "min-h-11 shrink-0"),
         )}
       >
-        {task.ref
-          ? t("task.openRequest")
-          : task.kind === "CONFIRM_PAYMENT"
-            ? tHome("needs.actions.CONFIRM_PAYMENT")
-            : t("task.openOrder")}
+        {target.label}
         <ArrowRight aria-hidden="true" />
       </RecordLink>
     ) : null;

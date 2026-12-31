@@ -16,16 +16,20 @@ import { DraftAddress } from "./DraftAddress";
 import { DraftText } from "./DraftText";
 
 /**
- * Exactly what will leave, and the one press that sends it. Focus starts on
- * Cancel, and a second press while it is on its way does nothing.
+ * Exactly what will leave, and the one press that sends it, with the task it
+ * finishes. Focus starts on Cancel, and a second press while it is on its way
+ * does nothing.
  */
 export function SendDialog({
   draft,
+  finishesTask,
   onSend,
   onClose,
   returnTo,
 }: {
   draft: Draft;
+  /** Whether sending it also finishes the person's own open task. */
+  finishesTask: boolean;
   onSend: () => Promise<void>;
   onClose: () => void;
   /** Where focus goes when the dialog has gone. */
@@ -59,7 +63,9 @@ export function SendDialog({
       >
         <DialogHeader className="text-left">
           <DialogTitle>{t("send.title")}</DialogTitle>
-          <DialogDescription>{t("send.line")}</DialogDescription>
+          <DialogDescription>
+            {t(finishesTask ? "send.lineWithTask" : "send.line")}
+          </DialogDescription>
         </DialogHeader>
         <DraftAddress draft={draft} />
         <ScrollRegion

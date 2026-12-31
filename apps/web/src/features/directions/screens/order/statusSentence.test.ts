@@ -159,6 +159,18 @@ describe("statusSentence", () => {
     );
   });
 
+  it("says after the shortage what an order held for its stock alone waits for", () => {
+    expect(statusSentence(t, input({ detail: SHORT, waitsForPo: true }))).toBe(
+      "707 short on Samsung SSD 1 TB NVMe. On hold until the customer sends a revised PO.",
+    );
+  });
+
+  it("still says what the order waits for once the stock would cover it", () => {
+    expect(statusSentence(t, input({ waitsForPo: true }))).toBe(
+      "On hold until the customer sends a revised PO.",
+    );
+  });
+
   it("says nothing as stock information when no line is short, and reads no check", () => {
     expect(
       statusSentence(

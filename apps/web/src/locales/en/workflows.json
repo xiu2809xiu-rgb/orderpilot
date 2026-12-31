@@ -316,6 +316,7 @@
     "yes": "Yes, it covers the order",
     "no": "No, the stock is short",
     "waiting": "Waiting on the product manager to answer.",
+    "ask": "Ask for a revised PO",
     "covered": "Answered: the stock covers the order. Support checks and sends the PI next.",
     "short": "Answered: the stock is short. The order is held until the customer sends a revised PO, and Support asks for it.",
     "toast": {

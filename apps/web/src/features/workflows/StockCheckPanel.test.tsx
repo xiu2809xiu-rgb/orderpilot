@@ -5,6 +5,8 @@ import i18n from "@/i18n";
 import { useToastStore } from "@/components/common/toast";
 import {
   getWorkflowsCheckStockMockHandler,
+  getWorkflowsMyTasksMockHandler,
+  getWorkflowsMyTasksResponseMock,
   getWorkflowsOrderFlowMockHandler,
   getWorkflowsOrderFlowResponseMock,
   getWorkflowsUndoStockCheckMockHandler,
@@ -89,6 +91,36 @@ const RESULT = {
   stockCoversOrder: false,
   next: "REQUEST_PO_REVISION" as const,
 };
+
+/** The person's open tasks: none, or the one to ask for a revised PO. */
+function tasks(open: boolean) {
+  const data = open
+    ? [
+        {
+          id: "00000000-0000-4000-8000-000000000041",
+          kind: "REQUEST_PO_REVISION" as const,
+          title: "Ask the customer to revise the PO",
+          assigneeRole: "SUPPORT" as const,
+          orderNo: ORDER,
+          ref: null,
+          status: "OPEN" as const,
+          createdAt: "2026-12-15T01:00:00Z",
+          dueAt: "2026-12-16T01:00:00Z",
+          overdue: false,
+        },
+      ]
+    : [];
+  return getWorkflowsMyTasksResponseMock({
+    data,
+    meta: {
+      page: 1,
+      pageSize: 50,
+      total: data.length,
+      samples: 0,
+      mock: false,
+    },
+  });
+}
 
 describe("the stock check on an order's steps page (#251, point 4)", () => {
   beforeAll(async () => {
@@ -223,6 +255,55 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
         /the stock covers the order\. Support checks and sends the PI next/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("offers Support the request for a revised PO before the cancel, while it is their task (#228)", async () => {
+    let open = true;
+    server.use(
+      getWorkflowsOrderFlowMockHandler(flow(false)),
+      http.get("*/api/v1/workflows/tasks", () =>
+        HttpResponse.json(tasks(open)),
+      ),
+    );
+    const { container, unmount } = openOrder("SUPPORT");
+    const ask = await screen.findByRole("link", {
+      name: "Ask for a revised PO",
+    });
+    expect(ask).toHaveAttribute(
+      "href",
+      `/orders/${ORDER}?tab=messages&ask=revised-po`,
+    );
+    const cancel = screen.getByRole("button", { name: "Cancel order" });
+    expect(
+      ask.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(await axeViolations(container)).toEqual([]);
+    unmount();
+
+    // Once they have asked, only the cancel is left.
+    open = false;
+    openOrder("SUPPORT");
+    expect(
+      await screen.findByRole("button", { name: "Cancel order" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Ask for a revised PO" }),
+    ).toBeNull();
+  });
+
+  it("offers the request to nobody else", async () => {
+    server.use(
+      getWorkflowsOrderFlowMockHandler(flow(false)),
+      getWorkflowsMyTasksMockHandler(tasks(false)),
+    );
+    openOrder("PRODUCT_MANAGER");
+    expect(
+      await screen.findByText(/the stock is short\. The order is held/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Ask for a revised PO" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
   });
 
   it("says when someone already answered, with the trace id, and a retry shows the answer", async () => {

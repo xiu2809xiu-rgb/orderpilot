@@ -6,10 +6,11 @@ import { Link } from "react-router";
 import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import { DueTimer } from "@/components/parts/DueTimer";
-import { stepsHref } from "../home/homeLinks";
+import { stepsHref, useOrderLinks } from "../home/homeLinks";
 import { canComplete, useCompleteTask } from "../home/useCompleteTask";
 import { useDoneToday } from "../home/useDoneToday";
 import { TaskTip } from "../home/TaskTip";
+import { AskRevisedPo } from "./AskRevisedPo";
 import { ReviewNotice } from "./ReviewNotice";
 
 /**
@@ -17,7 +18,9 @@ import { ReviewNotice } from "./ReviewNotice";
  * the same words as Home's row for the same task (the `directions-home` keys),
  * with the same line that says what it records. A task that one click finishes
  * (send the PI, mark packed) is finished here, as on Home, with the app's own
- * toast and Undo, and is noted in Done today. An SPR is decided on its own
+ * toast and Undo, and is noted in Done today. A revised PO is asked for in a
+ * message, so that is the main button for who may write one, and Mark as asked
+ * stands beside it for a request made in another way. An SPR is decided on its own
  * page, so its button says Review and opens the SPR. A payment is entered on
  * the order's steps page, where the form asks for the amount, the bank
  * reference and the date, so its button opens that page. The task that confirms
@@ -39,6 +42,7 @@ export function OrderAction({
   const { t } = useTranslation("directions-orders");
   const { t: tHome } = useTranslation("directions-home");
   const recordsId = useId();
+  const links = useOrderLinks();
   const { record, forget } = useDoneToday();
   const completion = useCompleteTask({
     onDone: record,
@@ -53,7 +57,11 @@ export function OrderAction({
       </p>
     );
   }
-  const verb = tHome(`needs.actions.${task.kind}`);
+  const asking = task.kind === "REQUEST_PO_REVISION";
+  const ask = asking ? links.revisedPo(orderNo) : null;
+  const verb = asking
+    ? tHome("needs.markAsked")
+    : tHome(`needs.actions.${task.kind}`);
   // The same line for every task, so the notice for the fields keeps the due time Home shows.
   const dueLine = (
     <span className="od-action-due fs-14">
@@ -80,9 +88,11 @@ export function OrderAction({
   }
   return (
     <>
+      {ask ? <AskRevisedPo to={ask} /> : null}
       {canComplete(task) ? (
         <TaskTip hint={records}>
           <ProgressButton
+            variant={ask ? "outline" : "default"}
             className="pointer-coarse:h-11"
             progress={completion.isBusy(task) ? "working" : "idle"}
             aria-describedby={recordsId}

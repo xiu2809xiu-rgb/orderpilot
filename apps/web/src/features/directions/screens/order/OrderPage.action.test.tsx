@@ -11,7 +11,7 @@ import {
 } from "vitest";
 import { useToastStore } from "@/components/common/toast";
 import { useSessionStore } from "@/stores/session";
-import { sessionFor } from "@/test/fixtures";
+import { sessionFor, sessionWithout } from "@/test/fixtures";
 import { watchProgress } from "@/test/watchProgress";
 import { loadNamespaces, stubApi, taskOn } from "../orders/ordersTestKit";
 import { OrderPage } from "./OrderPage";
@@ -236,6 +236,57 @@ describe("the same words as Home for the same task", () => {
       await screen.findByRole("link", { name: "Enter payment details" }),
     );
     expect(calls.some((call) => call.startsWith("POST "))).toBe(false);
+  });
+});
+
+describe("the task to ask for a revised PO", () => {
+  const asked = { tasks: [taskOn(ORDER, "REQUEST_PO_REVISION")] };
+  /** The page's filled buttons, whatever they are drawn as. */
+  const filled = () =>
+    [...document.querySelectorAll('[data-variant="default"]')].map(
+      (one) => one.textContent,
+    );
+
+  it("has the message as its one filled button, and Mark as asked beside it for a request made in another way", async () => {
+    stubApi(asked);
+    open();
+    const link = await screen.findByRole("link", {
+      name: "Ask for a revised PO",
+    });
+    expect(link).toHaveAttribute(
+      "href",
+      `/orders/${ORDER}?tab=messages&ask=revised-po`,
+    );
+    expect(link).toHaveAccessibleDescription(
+      "Opens a message to the customer. You read it before you send it.",
+    );
+    expect(screen.getByRole("button", { name: "Mark as asked" })).toBeVisible();
+    expect(filled()).toEqual(["Ask for a revised PO"]);
+  });
+
+  it("leaves only Mark as asked to who may not write a message", async () => {
+    useSessionStore.setState({
+      status: "active",
+      session: sessionWithout("SUPPORT", "drafts.edit"),
+    });
+    stubApi(asked);
+    open();
+    expect(
+      await screen.findByRole("button", { name: "Mark as asked" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Ask for a revised PO" }),
+    ).toBeNull();
+    expect(filled()).toEqual(["Mark as asked"]);
+  });
+
+  it("is offered for no other task", async () => {
+    stubApi({ tasks: [taskOn(ORDER, "SEND_PI")] });
+    open();
+    await screen.findByRole("button", { name: "Mark PI as sent" });
+    expect(
+      screen.queryByRole("link", { name: "Ask for a revised PO" }),
+    ).toBeNull();
   });
 });
 

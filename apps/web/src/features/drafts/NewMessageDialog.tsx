@@ -1,9 +1,5 @@
-import {
-  DRAFT_KINDS,
-  type DraftKind,
-  type DraftMode,
-} from "@orderpilot/shared";
-import { Circle, CircleDot, PenLine, Sparkles } from "lucide-react";
+import type { DraftKind, DraftMode } from "@orderpilot/shared";
+import { PenLine, Sparkles } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -15,24 +11,31 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useRestoreFocus } from "@/lib/useRestoreFocus";
+import { KindChoice } from "./KindChoice";
 
-/** One question, what the message is about, then who writes the first version. */
+/**
+ * What the message is about, then who writes the first version. A person who
+ * came to ask for a revised PO has answered the first, so only the second is
+ * left.
+ */
 export function NewMessageDialog({
-  initial,
+  about,
   onChoose,
   onClose,
 }: {
-  initial: DraftKind;
+  about: "CUSTOMER_REVISE_PO" | null;
   onChoose: (kind: DraftKind, mode: DraftMode) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation("drafts");
-  const id = useId();
-  const [kind, setKind] = useState<DraftKind>(initial);
+  const aboutId = useId();
+  const [picked, setPicked] = useState<DraftKind>("CUSTOMER_ORDER_UPDATE");
   const chosen = useRef<HTMLButtonElement>(null);
-  const focus = useRestoreFocus(() => chosen.current);
+  const write = useRef<HTMLButtonElement>(null);
+  const focus = useRestoreFocus(() => chosen.current ?? write.current);
+  const kind = about ?? picked;
+  const words = about ? "request" : "dialog";
   return (
     <Dialog
       open
@@ -42,53 +45,19 @@ export function NewMessageDialog({
     >
       <DialogContent className="sm:max-w-md" {...focus}>
         <DialogHeader className="text-left">
-          <DialogTitle>{t("dialog.title")}</DialogTitle>
-          <DialogDescription id={`${id}-about`}>
-            {t("dialog.about")}
+          <DialogTitle>{t(`${words}.title`)}</DialogTitle>
+          <DialogDescription id={aboutId}>
+            {t(`${words}.about`)}
           </DialogDescription>
         </DialogHeader>
-        <RadioGroup
-          aria-labelledby={`${id}-about`}
-          value={kind}
-          onValueChange={(next) => {
-            const found = DRAFT_KINDS.find((one) => one === next);
-            if (found) setKind(found);
-          }}
-        >
-          {DRAFT_KINDS.map((one) => (
-            <RadioGroupItem
-              key={one}
-              ref={one === kind ? chosen : undefined}
-              value={one}
-              aria-labelledby={`${id}-${one}`}
-              aria-describedby={`${id}-${one}-help`}
-              className="flex w-full cursor-pointer items-start gap-3 rounded-md border p-s2 text-left data-[state=checked]:border-primary data-[state=checked]:bg-accent"
-            >
-              {one === kind ? (
-                <CircleDot
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-primary"
-                />
-              ) : (
-                <Circle
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                />
-              )}
-              <span className="space-y-1">
-                <span id={`${id}-${one}`} className="fs-14 block font-medium">
-                  {t(`kind.${one}`)}
-                </span>
-                <span
-                  id={`${id}-${one}-help`}
-                  className="fs-14 block text-muted-foreground"
-                >
-                  {t(`help.${one}`)}
-                </span>
-              </span>
-            </RadioGroupItem>
-          ))}
-        </RadioGroup>
+        {about ? null : (
+          <KindChoice
+            labelledBy={aboutId}
+            kind={picked}
+            onKind={setPicked}
+            chosenRef={chosen}
+          />
+        )}
         <DialogFooter>
           <Button
             type="button"
@@ -102,6 +71,7 @@ export function NewMessageDialog({
             {t("dialog.blank")}
           </Button>
           <Button
+            ref={write}
             type="button"
             className="max-sm:min-h-11"
             onClick={() => {

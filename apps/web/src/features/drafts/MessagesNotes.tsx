@@ -21,6 +21,7 @@ export function MessagesNotes({
   rights,
   sendingEnabled,
   headingRef,
+  offersRequest,
   onNew,
   onRevise,
 }: {
@@ -28,6 +29,8 @@ export function MessagesNotes({
   rights: DraftRights;
   sendingEnabled: boolean;
   headingRef: Ref<HTMLHeadingElement>;
+  /** Whether a short order is offered the request: none was made, and no task offers it. */
+  offersRequest: boolean;
   onNew: () => void;
   onRevise: () => void;
 }) {
@@ -61,7 +64,7 @@ export function MessagesNotes({
           {t("new")}
         </Button>
       ) : null}
-      {rights.create && detail?.shortage ? (
+      {rights.create && offersRequest && detail?.shortage ? (
         <div className="fs-14 flex flex-wrap items-center gap-x-s2 gap-y-1 rounded-md border border-warning/40 bg-warning-surface p-s2">
           <p className="flex items-start gap-2">
             <TriangleAlert

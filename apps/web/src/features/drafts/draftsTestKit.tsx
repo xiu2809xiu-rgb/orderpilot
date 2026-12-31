@@ -11,6 +11,7 @@ import type {
   Permission,
   Role,
   SalesOrderDetail,
+  WorkflowTask,
 } from "@orderpilot/shared";
 import { Toaster } from "@/components/common/Toaster";
 import { OrderTabs } from "@/features/directions/screens/order/OrderTabs";
@@ -83,6 +84,20 @@ export const aiDraft = (over: Partial<Draft> = {}): Draft =>
     ...over,
   });
 
+/** Support's task on the order: ask the customer for a revised PO. */
+export const requestTask = (): WorkflowTask => ({
+  id: "44444444-4444-4444-8444-444444444444",
+  kind: "REQUEST_PO_REVISION",
+  title: "Ask the customer to revise the PO",
+  assigneeRole: "SUPPORT",
+  orderNo: ORDER,
+  ref: null,
+  status: "OPEN",
+  createdAt: "2026-11-09T01:00:00.000Z",
+  dueAt: "2026-11-10T01:00:00.000Z",
+  overdue: false,
+});
+
 /** Holds the fake server's answers back until the test opens it. */
 export function gate(): { hold: Promise<void>; open: () => void } {
   let release: () => void = () => undefined;
@@ -103,11 +118,16 @@ export type Failure =
 
 export interface DraftsApi {
   drafts?: Draft[];
+  /** The person's open tasks. A completed one goes. */
+  tasks?: WorkflowTask[];
   detail?: SalesOrderDetail;
   sendingEnabled?: boolean;
   total?: number;
   fail?: Partial<
-    Record<"list" | "create" | "update" | "send" | "discard", Failure>
+    Record<
+      "list" | "create" | "update" | "send" | "discard" | "complete",
+      Failure
+    >
   >;
   /** Each write waits for this before it answers. */
   hold?: Promise<void>;
@@ -119,6 +139,8 @@ export interface DraftsRequests {
   updated: unknown[];
   sent: unknown[];
   discarded: unknown[];
+  /** The ids of the tasks that were completed, refused ones too. */
+  completed: string[];
 }
 
 const refusal = (failure: Failure) =>
@@ -149,6 +171,7 @@ export function serveDrafts(api: DraftsApi = {}): DraftsRequests {
     updated: [],
     sent: [],
     discarded: [],
+    completed: [],
   };
   const held = () => api.drafts ?? [];
   const change = (id: unknown, over: Partial<Draft>): Draft => {
@@ -163,10 +186,21 @@ export function serveDrafts(api: DraftsApi = {}): DraftsRequests {
     ),
     http.get("*/api/v1/workflows/tasks", () =>
       HttpResponse.json({
-        data: [],
-        meta: { page: 1, pageSize: 50, total: 0, mock: true },
+        data: api.tasks ?? [],
+        meta: {
+          page: 1,
+          pageSize: 50,
+          total: api.tasks?.length ?? 0,
+          mock: true,
+        },
       }),
     ),
+    http.post("*/api/v1/workflows/tasks/:id/complete", ({ params }) => {
+      requests.completed.push(String(params.id));
+      if (api.fail?.complete) return refusal(api.fail.complete);
+      api.tasks = api.tasks?.filter((one) => one.id !== params.id);
+      return HttpResponse.json({ data: { applied: true, message: "Done." } });
+    }),
     http.get("*/api/v1/drafts", ({ request }) => {
       requests.lists.push(new URL(request.url).search);
       if (api.fail?.list) return refusal(api.fail.list);
