@@ -512,7 +512,9 @@ describe("the order workflow, against the real database and area 4's real policy
 
   it("treats a real status with no facts as a sample, and damaged facts as damage", async () => {
     const definition =
-      await database.client.workflowDefinition.findFirstOrThrow();
+      await database.client.workflowDefinition.findFirstOrThrow({
+        where: { key: "sales-order" },
+      });
     const noFacts = orderRef();
     const damaged = orderRef();
     await database.client.workflowInstance.create({
