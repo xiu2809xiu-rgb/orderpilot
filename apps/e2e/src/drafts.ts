@@ -2,26 +2,34 @@ import type { Page } from "@playwright/test";
 import { draftResponseSchema } from "@orderpilot/shared";
 import { callAs } from "./api.js";
 
+type Writer = "Draft with AI" | "Write it myself";
+
 /**
- * Presses one of the two buttons of the New message dialog and returns the id
- * of the draft the server made, so a test can clear it away whatever happens.
+ * Says in the open dialog who writes the first version, and returns the id of
+ * the draft the server made, so a test can clear it away whatever happens.
  */
-export async function startDraft(
+export async function chooseWriter(
   page: Page,
-  button: "Draft with AI" | "Write it myself",
+  dialog: "New message" | "Ask for a revised PO",
+  button: Writer,
 ): Promise<string> {
-  await page.getByRole("button", { name: "New message" }).click();
   const made = page.waitForResponse(
     (res) =>
       new URL(res.url()).pathname === "/api/v1/drafts" &&
       res.request().method() === "POST",
   );
   await page
-    .getByRole("dialog", { name: "New message" })
+    .getByRole("dialog", { name: dialog })
     .getByRole("button", { name: button })
     .click();
   const res = await made;
   return draftResponseSchema.parse(await res.json()).data.id;
+}
+
+/** Starts a message of the kind that the New message dialog offers first. */
+export async function startDraft(page: Page, button: Writer): Promise<string> {
+  await page.getByRole("button", { name: "New message" }).click();
+  return chooseWriter(page, "New message", button);
 }
 
 /** An order holds at most five open drafts, so a test leaves none behind. */

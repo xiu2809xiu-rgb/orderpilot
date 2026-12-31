@@ -18,6 +18,7 @@ export {
   changeDraft,
   coverNewOrder,
   holdNewOrderForStock,
+  holdShortOrder,
   packOrder,
   sendPiOfNewOrder,
   shortOrderToPack,

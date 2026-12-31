@@ -129,6 +129,18 @@ async function submitAndCheckStock(
 export const holdNewOrderForStock = (): Promise<string> =>
   submitAndCheckStock(false);
 
+/**
+ * An order for more of one item than anybody holds, on two of its lines, which
+ * the Product manager has found short. Gives what the server now holds.
+ */
+export async function holdShortOrder(): Promise<SalesOrderDetail> {
+  const orderNo = await submitAndCheckStock(false, {
+    ...newPo(),
+    lines: [...lineOf("60000", "1.00"), ...lineOf("39999", "1.00")],
+  });
+  return write("SUPPORT", "GET", `/orders/${orderNo}`);
+}
+
 /** A new order that the stock covers, so Support has its proforma invoice to send. */
 export const coverNewOrder = (): Promise<string> => submitAndCheckStock(true);
 

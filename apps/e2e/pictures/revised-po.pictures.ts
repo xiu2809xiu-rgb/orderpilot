@@ -1,0 +1,124 @@
+import type { Page } from "@playwright/test";
+import { chooseWriter, discardIfOpen } from "../src/drafts.js";
+import { expect, holdShortOrder, signInAs, untilQuiet } from "../src/index.js";
+import { deleteMail, mailWithSubject } from "../src/mail.js";
+import { test } from "../src/picture.js";
+
+// Asking for a revised PO (P-90): Support's way from the task to the sent
+// message, and what the Product manager who found the stock short sees.
+
+const SIZES = [
+  { size: "1440", tall: 1500, use: { viewport: { width: 1440, height: 900 } } },
+  {
+    size: "390",
+    tall: 2300,
+    use: {
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    },
+  },
+];
+
+const ask = (page: Page) =>
+  page.getByRole("link", { name: "Ask for a revised PO" }).first();
+
+async function openOrder(page: Page, orderNo: string) {
+  await page.goto(`/orders/${orderNo}`);
+  await expect(page.getByRole("region", { name: "Order lines" })).toBeVisible();
+  await untilQuiet(page);
+}
+
+async function openSteps(page: Page, orderNo: string) {
+  await page.goto(`/workflows/orders/${orderNo}`);
+  await expect(page.getByRole("region", { name: "Timeline" })).toBeVisible();
+  await untilQuiet(page);
+}
+
+for (const { size, tall, use } of SIZES) {
+  test.describe(size, () => {
+    test.use(use);
+
+    let draftId: string | null = null;
+    let subject: string | null = null;
+    test.afterEach(async () => {
+      if (draftId) await discardIfOpen(draftId);
+      if (subject) {
+        const sent = await mailWithSubject(subject);
+        await deleteMail(sent.map((message) => message.id));
+      }
+      draftId = null;
+      subject = null;
+    });
+
+    test("Support, from the task to the sent message", async ({
+      page,
+      picture,
+    }) => {
+      const order = await holdShortOrder();
+      subject = `Please revise your order ${order.externalDocumentNo}`;
+      await signInAs(page, "SUPPORT");
+      await page.goto("/");
+      await expect(ask(page)).toBeVisible();
+      await untilQuiet(page);
+      await picture(`revised-po-home-${size}`);
+
+      await page.goto("/workflows");
+      await expect(ask(page)).toBeVisible();
+      await untilQuiet(page);
+      await picture(`revised-po-tasks-${size}`);
+
+      await openSteps(page, order.orderNo);
+      await picture(`revised-po-steps-${size}`);
+
+      await openOrder(page, order.orderNo);
+      await picture(`revised-po-order-${size}`);
+
+      await ask(page).click();
+      const question = page.getByRole("dialog", {
+        name: "Ask for a revised PO",
+      });
+      await expect(question).toBeVisible();
+      await untilQuiet(page);
+      await picture(`revised-po-question-${size}`);
+
+      draftId = await chooseWriter(
+        page,
+        "Ask for a revised PO",
+        "Draft with AI",
+      );
+      const card = page.getByRole("article").first();
+      await expect(card.getByRole("heading")).toBeFocused();
+      await untilQuiet(page);
+      // The page scrolls in a panel of its own, so a taller window shows it whole.
+      await page.setViewportSize({ width: use.viewport.width, height: tall });
+      await picture(`revised-po-message-${size}`);
+
+      await page.setViewportSize(use.viewport);
+      await card.getByRole("button", { name: "Send" }).click();
+      const last = page.getByRole("dialog", { name: "Send this message?" });
+      await expect(last).toBeVisible();
+      await picture(`revised-po-send-${size}`);
+      await last.getByRole("button", { name: "Send" }).click();
+
+      await expect(card.getByText(/Sent by /)).toBeVisible();
+      await page.setViewportSize({ width: use.viewport.width, height: tall });
+      await expect(
+        page.getByText("You have no open task on this order."),
+      ).toBeVisible();
+      await picture(`revised-po-sent-${size}`);
+    });
+
+    test("the Product manager, who found it short", async ({
+      page,
+      picture,
+    }) => {
+      const { orderNo } = await holdShortOrder();
+      await signInAs(page, "PRODUCT_MANAGER");
+      await openOrder(page, orderNo);
+      await picture(`revised-po-product-manager-${size}`);
+      await openSteps(page, orderNo);
+      await picture(`revised-po-product-manager-steps-${size}`);
+    });
+  });
+}
