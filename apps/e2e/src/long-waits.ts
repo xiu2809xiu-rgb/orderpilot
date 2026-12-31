@@ -69,21 +69,19 @@ export async function chooseAttachment(
   return dialog;
 }
 
-/**
- * From now on the page sends no more than so many bytes a second. What is
- * returned gives it back its speed, also for a file that is on its way.
- */
-export async function slowUploads(
+async function slowDown(
   page: Page,
+  way: "downloadThroughput" | "uploadThroughput",
   bytesPerSecond: number,
 ): Promise<() => Promise<void>> {
   const browser = await page.context().newCDPSession(page);
-  const speed = (uploadThroughput: number) =>
+  const speed = (limit: number) =>
     browser.send("Network.emulateNetworkConditions", {
       offline: false,
       latency: 0,
       downloadThroughput: -1,
-      uploadThroughput,
+      uploadThroughput: -1,
+      [way]: limit,
     });
   await browser.send("Network.enable");
   await speed(bytesPerSecond);
@@ -91,6 +89,17 @@ export async function slowUploads(
     await speed(-1);
   };
 }
+
+/**
+ * From now on the page sends no more than so many bytes a second. What is
+ * returned gives it back its speed, also for a file that is on its way.
+ */
+export const slowUploads = (page: Page, bytesPerSecond: number) =>
+  slowDown(page, "uploadThroughput", bytesPerSecond);
+
+/** The same for what the page is sent. */
+export const slowDownloads = (page: Page, bytesPerSecond: number) =>
+  slowDown(page, "downloadThroughput", bytesPerSecond);
 
 type Step = "done" | "active" | "waiting" | "stopped";
 
