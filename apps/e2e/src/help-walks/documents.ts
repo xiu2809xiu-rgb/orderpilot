@@ -116,6 +116,9 @@ export const DOCUMENT_WALKS = {
     async go(w) {
       await w.menu("Documents");
       await w.see("Search", "More filters");
+      await w.press("Type");
+      await w.seeIn({ inside: w.page.getByRole("option") }, "Packing list");
+      await w.page.keyboard.press("Escape");
       await w.press("State");
       await w.seeIn({ inside: w.page.getByRole("option") }, "Needs review");
     },
