@@ -13,6 +13,8 @@ describe("a word as it is meant", () => {
       ["hv", "have"],
       ["frm", "from"],
       ["w", "with"],
+      ["whats", "what"],
+      ["teh", "the"],
       ["+", "and"],
       ["/", "or"],
     ]);

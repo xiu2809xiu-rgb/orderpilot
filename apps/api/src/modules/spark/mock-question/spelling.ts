@@ -18,6 +18,18 @@ const SHORT: ReadonlyMap<string, string> = new Map([
   ["thks", "thanks"],
   ["tks", "thanks"],
   ["tmr", "tomorrow"],
+  ["whats", "what"],
+  ["wheres", "where"],
+  ["whos", "who"],
+  ["theres", "there"],
+  ["thats", "that"],
+  ["im", "i'm"],
+  ["ive", "i've"],
+  ["teh", "the"],
+  ["hte", "the"],
+  ["adn", "and"],
+  ["taht", "that"],
+  ["wiht", "with"],
 ]);
 
 /** "Didnt" and "cant" have lost their mark, and "want" has not. */

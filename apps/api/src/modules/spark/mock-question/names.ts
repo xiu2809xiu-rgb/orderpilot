@@ -33,7 +33,11 @@ const NOT_A_NAME = setOf(
 
 /** Words of a company's name that are often typed in small letters: "Quillon trading pte ltd". */
 const OF_A_COMPANY = setOf(
-  "trading technology technologies systems solutions components computers electronics devices enterprise enterprises international distribution distributors group holdings industries logistics supplies services pte pvt ltd limited llc llp inc corp corporation co company plc gmbh sdn bhd fze fzco",
+  "trading technology technologies systems solutions components computers electronics digital devices enterprise enterprises international distribution distributors group holdings industries logistics supplies services pte pvt ltd limited llc llp inc corp corporation co company plc gmbh sdn bhd fze fzco",
+);
+/** And these only with a capital: "Barrow Import Export", while "import documents" are papers. */
+const OF_A_WRITTEN_ONE = setOf(
+  "air sea import export sales shipping product products commercial electronic first",
 );
 /** A company may have one of them in its name, and most have not: "the POs from India". */
 const PLACES = setOf(
@@ -56,9 +60,13 @@ const isWrittenAt = (sentence: Sentence, at: number): boolean =>
 /** The place after a name that begins at `start`, at a comma at the latest. */
 function endOfWritten(sentence: Sentence, start: number): number {
   const { words, used } = sentence;
-  const isPart = (at: number): boolean =>
-    isWrittenAt(sentence, at) ||
-    (!used.has(at) && OF_A_COMPANY.has(lowAt(sentence, at)));
+  const isPart = (at: number): boolean => {
+    const low = lowAt(sentence, at);
+    const isOfOne =
+      OF_A_COMPANY.has(low) ||
+      (words[at]?.capital === true && OF_A_WRITTEN_ONE.has(low));
+    return isWrittenAt(sentence, at) || (!used.has(at) && isOfOne);
+  };
   let end = start + 1;
   while (end - start < NAME_WORDS_MAX && words[end - 1]?.ends !== true) {
     const [link, then] = [lowAt(sentence, end), lowAt(sentence, end + 1)];
@@ -77,7 +85,10 @@ function endOfGuessed(sentence: Sentence, start: number): number {
   while (sentence.words[end - 1]?.ends !== true) {
     const isAndSons =
       lowAt(sentence, end) === "and" && AFTER_AND.has(lowAt(sentence, end + 1));
-    if (!isAndSons && !mayBeName(sentence, end)) break;
+    const isPart =
+      mayBeName(sentence, end) ||
+      (isOpenAt(sentence, end) && OF_A_COMPANY.has(lowAt(sentence, end)));
+    if (!isAndSons && !isPart) break;
     end += isAndSons ? 2 : 1;
   }
   return end;
@@ -100,7 +111,7 @@ const SENDS = setOf(
 );
 /** "Sent to Quillon" and "the invoice to Quillon", and neither "posted to Business Central" nor "a shipment to India". */
 const TAKES_TO = setOf(
-  "send sent ship shipped deliver delivered issue issued address addressed bill billed invoiced email emailed mailed forward forwarded sold made belong belongs belonging",
+  "send sent ship shipped deliver delivered issue issued address addressed bill billed invoiced email emailed mailed forward forwarded sold made belong belongs belonging relate relates related relating refer refers referring",
 );
 const STANDS_BETWEEN = setOf("latest last newest recent new -");
 const IS_DONE = /^(?:un)?(?:check|confirm|review)ed$/;
@@ -136,6 +147,27 @@ function isBeforeKind(
   return isKind(at);
 }
 
+/** The place of "their" in "their latest invoice", or -1 where no such word stands. */
+export function theirsAt(sentence: Sentence, kind: KindAt): number {
+  let at = kind.at - 1;
+  while (STANDS_BETWEEN.has(lowAt(sentence, at))) at -= 1;
+  return /^(?:their|its|his|her)$/.test(lowAt(sentence, at)) ? at : -1;
+}
+
+/** "Quillon wants their invoice again": it is the paper of the one who was named last before it. */
+function ownsTheNext(
+  sentence: Sentence,
+  kinds: readonly KindAt[],
+  next: number,
+): boolean {
+  const kind = kinds.find(({ at }) => at >= next);
+  const theirs = kind === undefined ? -1 : theirsAt(sentence, kind);
+  if (theirs === -1) return false;
+  return ![...sentence.words.keys()]
+    .slice(next, theirs)
+    .some((place) => isWrittenAt(sentence, place));
+}
+
 /** How sure it is that a name stands from `at` to `next`, the surest first, or null when none can. */
 function rankOf(
   sentence: Sentence,
@@ -148,6 +180,10 @@ function rankOf(
   const lead = leadOf(sentence, at);
   const low = lowAt(sentence, lead);
   if (/^(?:from|of)$/.test(low)) return 1;
+  // "Customer: Quillon" and ", vendor is Halvorn", and not "our customer Quillon wants"
+  const what = lowAt(sentence, at - 1) === "is" ? at - 2 : at - 1;
+  const beginsWithIt = what === 0 || words[what - 1]?.ends === true;
+  if (PARTIES.has(lowAt(sentence, what)) && beginsWithIt) return 1;
   // By its capital alone the first word of a sentence is no name.
   const isOwner = (words[next - 1]?.owner ?? null) !== null;
   const isMore = at > 0 || next > 1 || isOwner;
@@ -173,7 +209,7 @@ function rankOf(
     low === "to" &&
     (kinds.some((kind) => kind.next === lead) ||
       [lead - 1, lead - 2].some((one) => TAKES_TO.has(lowAt(sentence, one))));
-  return isSent ? 2 : null;
+  return isSent || ownsTheNext(sentence, kinds, next) ? 2 : null;
 }
 
 /** "Quillon" in "Quillon's", and every other word as it was typed. */

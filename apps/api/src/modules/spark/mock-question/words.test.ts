@@ -39,6 +39,22 @@ describe("the sentences of a question", () => {
     ]);
   });
 
+  it("goes on with it as well when the next one says which ones are meant", () => {
+    expect(sentencesOf("Show me the POs. I want the overdue ones.")).toEqual([
+      "Show me the POs, the overdue ones.",
+    ]);
+    expect(sentencesOf("Show me the POs. Those from Quillon.")).toEqual([
+      "Show me the POs, Those from Quillon.",
+    ]);
+    for (const two of [
+      ["Find PO 4501.", "Is it the right one?"],
+      ["Find PO 4501.", "I need it."],
+      ["Find the POs.", "Those are urgent."],
+    ]) {
+      expect(sentencesOf(two.join(" "))).toEqual(two);
+    }
+  });
+
   it("has none when nothing was asked", () => {
     expect(sentencesOf("")).toEqual([]);
     expect(sentencesOf("\n\n")).toEqual([]);

@@ -31,6 +31,7 @@ describe("how it stands with a paper", () => {
       ],
       ["Which POs are confirmed?", { type: PO, state: "confirmed" }],
       ["Which of my uploads failed?", { state: "failed" }],
+      ["did any of my files fail to read", { state: "failed" }],
       ["documents which have failed", { state: "failed" }],
       ["Which documents are being read?", { state: "reading" }],
       ["find documents by status needs review", { state: "needs_review" }],

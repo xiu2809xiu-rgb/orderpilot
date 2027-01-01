@@ -41,6 +41,10 @@ describe("the time", () => {
       });
     }
     expect(wantedIn("What have I uploaded?")?.time).toBe("none");
+    // Whose papers they are says nothing of the time behind it.
+    const question = "POs from our overseas customers last month";
+    expectSearches([[question, { type: PO, ...DECEMBER }]]);
+    expectLeftOut([[question, "overseas customers"]]);
   });
 
   it("tells one paper from the others, when nothing more is said of it", () => {

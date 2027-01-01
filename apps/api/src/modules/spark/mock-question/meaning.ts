@@ -1,0 +1,220 @@
+import type { DocumentState } from "@orderpilot/shared";
+import { asidesIn } from "./asides.js";
+import {
+  asksAbout,
+  asksByNumber,
+  asksForAField,
+  asksForPapers,
+  asksForThem,
+  asksOfOne,
+  asksOfTheOrder,
+  asksToOpen,
+  asksWhatItSays,
+  isAboutTheApp,
+  isAboutTheWork,
+  meansTheNewest,
+  saysJustUploaded,
+  startsUnknown,
+  withoutWhose,
+} from "./asking.js";
+import type { PrintedDays } from "./dates.js";
+import type { KindAt } from "./kinds.js";
+import { passWhatLeads } from "./left-over.js";
+import {
+  guessedIn,
+  LEAST_SURE,
+  namesIn,
+  theirsAt,
+  type NameAt,
+} from "./names.js";
+import type { Read } from "./reading.js";
+import { passRelations } from "./relations.js";
+import { isTurnedRound, stateIn } from "./states.js";
+import { timeIn, type TimeAsked } from "./times.js";
+import { orderOf } from "./wishes.js";
+import { isOpenAt, leaveOut, lowAt, pass } from "./words.js";
+
+// What a sentence says of the papers that it names, as the offline mock reads
+// it, and whether it asks for them or only speaks of them.
+
+/** What is known of a sentence that is read together with the one before it. */
+export interface Before {
+  /** It asks, whatever it begins with. */
+  readonly isAsked: boolean;
+  /** So many words at its beginning only tell something: "Quillon is on the phone." */
+  readonly story: number;
+}
+export const ALONE: Before = { isAsked: false, story: 0 };
+
+/** What a sentence says of the papers that it names. */
+export interface Meaning extends Read {
+  /** As it was typed, without the reason behind it. */
+  readonly said: string;
+  readonly names: readonly NameAt[];
+  readonly days: PrintedDays | null;
+  readonly time: TimeAsked["time"];
+  readonly states: readonly DocumentState[];
+  /** By a state or a date: "the confirmed PO" is one, and "the PO is confirmed" is none. */
+  readonly isChosen: boolean;
+  /** It is asked how the order of a PO stands, and no paper tells that. */
+  readonly orderFirst: boolean;
+  readonly isRequest: boolean;
+  /** Something is asked of one paper of their own, whichever it is: "the total on my last invoice". */
+  readonly ofOne: boolean;
+  readonly isNewest: boolean;
+  /** What stands on a paper is asked. */
+  readonly reads: boolean;
+  /** It is asked how it stands with one: "Has PO 4500123 been confirmed?" */
+  readonly stands: boolean;
+  readonly opens: boolean;
+  /** It is said what they are for: "for the meeting". */
+  readonly hasPurpose: boolean;
+  /** A word is left that no rule knows. */
+  readonly isUnknown: boolean;
+  /** "Their invoices", and nobody is named. */
+  readonly isOfSomebody: boolean;
+}
+
+/** "Anything from Quillon" is papers, and "anything" is not. */
+export const areVague = (kinds: readonly KindAt[]): boolean =>
+  kinds.every(({ vague }) => vague === true);
+
+/**
+ * What is meant, or null when it is not for these rules: a question about the
+ * app or an order, one that says "not", and a verb that none of them knows. Each
+ * step marks the words that it understood, and the next one reads the rest.
+ */
+export function meaningOf(
+  read: Read,
+  today: string | null,
+  { isAsked, story }: Before,
+): Meaning | null {
+  const { sentence, times, page, numbers, kinds, only } = read;
+  const { words } = sentence;
+  const said = words.map(({ typed }) => typed).join(" ");
+  if (isAboutTheApp(said, sentence)) return null;
+  const asked = withoutWhose(sentence, kinds);
+  const order = orderOf(numbers);
+  const orderFirst =
+    order !== undefined && asksOfTheOrder(said, sentence, kinds);
+  // What an order's own tool tells is asked of the order: "the total on the invoice of SO-0051".
+  const isOfTheOrder =
+    order?.by === "order" &&
+    (areVague(kinds) || orderFirst || asksForAField(asked));
+  if (isOfTheOrder) return null;
+
+  const when = new Set(
+    times.flatMap(({ at, next }) => [...words.keys()].slice(at, next)),
+  );
+  const asides = asidesIn(sentence, when);
+  const { days, time } = timeIn(sentence, times, kinds, asides, today);
+  const written = namesIn(sentence, kinds, numbers);
+  const starts = [...kinds, ...numbers, ...written].map(({ at }) => at);
+  const standing = stateIn(
+    sentence,
+    starts.filter((at) => only === undefined || at > only.at),
+    !kinds.some(({ many }) => many),
+  );
+  const isDenied = isTurnedRound(sentence) || lowAt(sentence, 0) === "why";
+  if (isDenied && !orderFirst) return null;
+
+  passRelations(sentence, { kinds, numbers, names: written, times: when });
+  // As a word of a paper "open" says how it stands: "my open POs".
+  const opens = asksToOpen(said);
+  if (opens) {
+    pass(
+      sentence,
+      words.findIndex(({ low }) => /^(?:open|go|take)$/.test(low)),
+    );
+  }
+  const names =
+    written.length + numbers.length === 0
+      ? guessedIn(sentence, kinds)
+      : written;
+  // "Their invoices", and nobody is named before them, nor another paper.
+  const [firstKind] = kinds;
+  const theirs =
+    firstKind === undefined || names.length + numbers.length > 0
+      ? -1
+      : theirsAt(sentence, firstKind);
+  if (theirs !== -1) leaveOut(sentence, [{ at: theirs, next: theirs + 1 }]);
+  pass(sentence, 0, story);
+  if (startsUnknown(sentence)) return null;
+  const isUnknown = [...words.keys()].some(
+    (at) => isOpenAt(sentence, at) && !sentence.left.has(at),
+  );
+  const isRequest =
+    isAsked ||
+    asksForThem(sentence, kinds) ||
+    (names.length > 0 && asksAbout(sentence));
+  passWhatLeads(sentence, Math.min(...starts));
+
+  const ofOne = asksOfOne(sentence, kinds, {
+    text: asked,
+    isRequest,
+    isDated: days !== null,
+  });
+  // "What needs checking on my last upload?" does not choose the paper by it.
+  const isOfIt =
+    ofOne && standing.states.includes("needs_review") && !standing.chooses;
+  const states = isOfIt ? [] : standing.states;
+  const isAnyOne =
+    names.length + numbers.length + states.length === 0 && days === null;
+  const isNewest =
+    meansTheNewest(sentence, kinds) ||
+    (saysJustUploaded(said) && isAnyOne && kinds.some(({ many }) => !many));
+  return {
+    ...read,
+    said,
+    names,
+    days,
+    time,
+    states,
+    isChosen: standing.chooses || days !== null,
+    orderFirst,
+    isRequest,
+    ofOne,
+    isNewest,
+    reads: page !== undefined || asksWhatItSays(asked),
+    stands: standing.stands,
+    opens,
+    hasPurpose: asides.size > 0,
+    isUnknown,
+    isOfSomebody: theirs !== -1,
+  };
+}
+
+/** Whether the papers are asked for, and not only spoken of. */
+export function areAskedFor(meant: Meaning): boolean {
+  const { sentence, said, numbers, kinds, names, days, states } = meant;
+  const isNamed = names.length > 0;
+  // "Do we need an invoice for India?" names no paper, and "do I need to check the PO from Quillon?" does.
+  const isOneMeant =
+    meant.ofOne ||
+    meant.isNewest ||
+    saysJustUploaded(said) ||
+    numbers.length > 0 ||
+    names.some(({ rank }) => rank < LEAST_SURE);
+  if (isAboutTheWork(sentence, said, isOneMeant)) return false;
+  if (numbers.length > 0) {
+    return kinds.length > 0 || asksByNumber(sentence, numbers, meant.isUnknown);
+  }
+  if (areVague(kinds) && !isNamed && states.length === 0) return false;
+  const isNarrowed = states.length > 0 || days !== null;
+  if (meant.isOfSomebody && !isNarrowed) return false;
+  // With nothing that tells which papers are meant, every word has to be known.
+  const isClear = isNamed || isNarrowed || !meant.isUnknown;
+  return (
+    meant.ofOne ||
+    (isClear &&
+      asksForPapers(sentence, kinds, {
+        isRequest: meant.isRequest,
+        isNamed,
+        isNarrowed,
+        isChosen: meant.isChosen,
+        hasTime: meant.time !== "none",
+        hasPurpose: meant.hasPurpose,
+        saysMore: meant.isUnknown,
+      }))
+  );
+}

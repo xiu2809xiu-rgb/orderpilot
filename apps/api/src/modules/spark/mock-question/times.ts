@@ -5,6 +5,7 @@ import {
   isOpenAt,
   leaveOut,
   lowAt,
+  PARTIES,
   SENDS,
   setOf,
   type Sentence,
@@ -71,9 +72,11 @@ function meantBy(
     if (saysArrival(sentence, at)) return "arrival";
     if (kinds.some((kind) => kind.at === at)) return "printed";
     if (SENDS.has(low)) return isJustNow ? "arrival" : "printed";
-    const isName =
-      sentence.words[at]?.capital === true || isBehindFrom(sentence, at);
-    if (HAPPENS.test(low) || (isOpenAt(sentence, at) && !isName)) {
+    const isWhose =
+      PARTIES.has(low) ||
+      sentence.words[at]?.capital === true ||
+      isBehindFrom(sentence, at);
+    if (HAPPENS.test(low) || (isOpenAt(sentence, at) && !isWhose)) {
       return "other";
     }
   }

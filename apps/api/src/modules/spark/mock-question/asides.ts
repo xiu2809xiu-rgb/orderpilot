@@ -43,7 +43,12 @@ function saysWhy(sentence: Sentence, at: number): boolean {
           .some((word) => IS_A_CLAUSE.has(word.low))
       );
     case "if":
-      return true;
+      // "Only if they are signed" and "if it is stamped" say which ones are meant.
+      return !(
+        lowAt(sentence, at - 1) === "only" ||
+        (/^(?:it|they|these|those|this)$/.test(next) &&
+          /^(?:is|are|was|were|has|have)$/.test(lowAt(sentence, at + 2)))
+      );
     case "when":
     case "while":
     case "once":
@@ -180,6 +185,8 @@ const isClock = (low: string): boolean =>
   CLOCK.has(low) ||
   /^\d{1,2}(?:[:.]\d{2})?(?:am|pm)$|^\d{1,2}:\d{2}$/.test(low);
 const SOONEST = setOf("by before until till at around after during");
+/** "Looking for the contract" says what is wanted, and not what for. */
+const TAKES_FOR = setOf("look looking search searching ask asked asking");
 
 /** The place after the words that "for the meeting tomorrow" goes on with, or `at` when it is no such thing. */
 function endOfAside(
@@ -189,7 +196,7 @@ function endOfAside(
 ): number {
   const { words, used } = sentence;
   const low = (place: number) => lowAt(sentence, place);
-  const isFor = low(at) === "for";
+  const isFor = low(at) === "for" && !TAKES_FOR.has(low(at - 1));
   if (!isFor && !SOONEST.has(low(at))) return at;
   let start = at + 1;
   while (DETERMINERS.has(low(start))) start += 1;

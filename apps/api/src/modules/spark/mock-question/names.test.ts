@@ -156,11 +156,53 @@ describe("the company", () => {
     ]);
   });
 
-  it("stands after 'to' only behind a word of sending, or the kind itself", () => {
+  it("stands behind what it is, when that begins a part of the sentence", () => {
+    expectSearches([
+      ["invoice, customer Quillon", { search: "Quillon", type: INVOICE }],
+      [
+        "my packing lists, vendor is Halvorn",
+        { search: "Halvorn", type: LIST },
+      ],
+      // Here it is only the one who asks.
+      [
+        "our customer Quillon wants the invoice from Barrow",
+        { search: "Barrow", type: INVOICE },
+      ],
+    ]);
+  });
+
+  it("owns the paper that it asks for again", () => {
+    expectSearches([
+      [
+        "Quillon wants their invoice again",
+        { search: "Quillon", type: INVOICE },
+      ],
+      [
+        "Barrow & Sons is asking about its last packing lists",
+        { search: "Barrow & Sons", type: LIST },
+      ],
+    ]);
+    expectNone(["Priya wants an invoice"]);
+  });
+
+  it("may hold a word that says something else where it stands alone", () => {
+    expectSearches([
+      [
+        "invoices from Lumetta Digital",
+        { search: "Lumetta Digital", type: INVOICE },
+      ],
+      ["anything from lumetta digital?", { search: "lumetta digital" }],
+      ["digital invoices from Quillon", { search: "Quillon", type: INVOICE }],
+    ]);
+    expectLeftOut([["digital invoices from Quillon", "digital"]]);
+  });
+
+  it("stands after 'to' only behind a word of sending or relating, or the kind itself", () => {
     const ofQuillon = { search: "Quillon", type: INVOICE } as const;
     expectSearches([
       ["Which invoices were sent to Quillon?", ofQuillon],
       ["the invoice we issued to Quillon", ofQuillon],
+      ["the invoices that relate to Quillon", ofQuillon],
       ["invoices to Quillon", ofQuillon],
     ]);
     expectNone([

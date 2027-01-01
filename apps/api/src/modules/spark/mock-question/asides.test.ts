@@ -48,6 +48,8 @@ describe("what somebody says around a wish", () => {
         "in case they call",
         "when you can",
         "if you have it",
+        "if possible",
+        "if it is there",
         "as a PDF",
         "to send to the customer",
         "to compare the quantities",
@@ -70,6 +72,8 @@ describe("what somebody says around a wish", () => {
       ["the invoice from Quillon that still needs a stamp", "stamp"],
       ["the invoice from Quillon waiting for the bank", "waiting for the bank"],
       ["the invoice from Quillon for 24-inch monitors", "24-inch monitors"],
+      ["invoices from Quillon, only if they are signed", "signed"],
+      ["the invoice from Quillon if it is stamped", "stamped"],
     ]);
     expectSearches([
       [

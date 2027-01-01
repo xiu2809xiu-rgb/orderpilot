@@ -19,7 +19,7 @@ const TROUBLE =
   /\b(?:wrong|mistake|delete|remove|undo|replace|refused|rejected|stuck|fail(?:s|ed|ing)?|errors?|too (?:big|large|long)|not (?:accepted|allowed|read|working))\b/i;
 /** Which of them failed can be looked up, and why one did cannot. */
 const WHICH_FAILED =
-  /^\s*(?:which|what|show|list|find|are there|do i have|how many)\b.*\bfail(?:ed|s)?\b|s\s+(?:that|which)\s+(?:have\s+)?failed\b/i;
+  /^\s*(?:which|what|show|list|find|are there|(?:do|did|have|has) (?:i|we|any)|how many)\b.*\bfail(?:ed|s)?\b|s\s+(?:that|which)\s+(?:have\s+)?failed\b/i;
 export const isInTrouble = (question: string): boolean =>
   TROUBLE.test(question) && !WHICH_FAILED.test(question);
 
@@ -122,7 +122,7 @@ export const withoutWhose = (
     .join(" ");
 
 const POLITE = setOf(
-  "please pls kindly just also actually maybe yes no hi hey hello spark ok okay so and but now then can could may might would will you can't cant cannot couldn't",
+  "please pls kindly just also actually maybe yes no hi hey hello spark ok okay so and but now then can could may might would will you can't cant cannot couldn't urgent urgently asap first",
 );
 const ASKS_FOR = setOf(
   "find show search look list get got give fetch locate see any which what whats where wheres have has is are was were need want pull bring display check tell open read did do does go take send checking",
@@ -135,7 +135,7 @@ const MUST = setOf("should must was were");
 /** Whose wish it is may come first: "My boss wants the invoices from Quillon". */
 const IS_WANTED = setOf("needs wants asks asked asking looking");
 const BEFORE_A_KIND = setOf(
-  "a an the my our own all any some every each both already still this that these those latest last newest most recent uploaded confirmed unconfirmed new customer vendor supplier from two three four five six ten few couple of and or &",
+  "a an the my our own all any some every each both already still this that these those latest last newest most recent uploaded confirmed unconfirmed new customer vendor supplier from two three four five six ten few couple of and or & actual relevant respective particular specific specifically list copy copies",
 );
 
 /** The place of the first word that says something: "pls" may be packing lists, and "May" a month. */
@@ -196,8 +196,13 @@ export function asksForThem(
   if (first === "how") return next[0]?.low === "many";
   // "Help me find the PO", and not "help me upload it"
   if (first === "help") return next.some(({ low }) => SHOWS.has(low));
-  // "There should be one"
+  // "There should be one", and "there is one that I cannot find"
   if (first === "there" && MUST.has(next[0]?.low ?? "")) return true;
+  const isMissed = words.some(
+    ({ low }, at) =>
+      low === "find" && /^(?:cannot|can't)$/.test(lowAt(sentence, at - 1)),
+  );
+  if (isMissed) return true;
   if (ASKS_FOR.has(first) || first.endsWith("n't")) return true;
   if (isSentToMe(sentence, start)) return true;
   const isWish = words

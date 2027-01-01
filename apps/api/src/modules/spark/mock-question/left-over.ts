@@ -1,15 +1,10 @@
 import {
   DETERMINERS,
   isOpenAt,
-  isSentToMe,
   isSmall,
   lowAt,
-  PARTIES,
   pass,
-  SENDS,
   setOf,
-  SUBJECTS,
-  type Place,
   type Sentence,
 } from "./words.js";
 
@@ -19,95 +14,37 @@ import {
 // such words. What only says who asks, and how, is none of it.
 
 const ASKS = setOf(
-  "find show search look list get got give fetch locate see any which what what's whats where where's wheres have has is are was were need want pull bring display check tell open read did do does go take send me us there about",
+  "find show search searching look looking list get got give fetch locate see any which what what's whats who where where's wheres have has is are was were need needs want wants asked asking pull bring display check tell open read did do does go take send me us there about",
 );
+const WHICH = setOf("which what whose");
 
-/** Passes over what stands before the wish: "My colleague would like to see the", "I want to compare the". */
+/**
+ * Passes over who asks, and how: "My colleague would like to see the", "I want to
+ * compare the", "we lost the". What comes after that is asked for, also when it
+ * is no paper of the lists: "the contract and the invoice from Quillon".
+ */
 export function passWhatLeads(sentence: Sentence, first: number): void {
+  const { words, used } = sentence;
   let end = 0;
+  let hasAsked = false;
   for (let at = 0; at < first; at += 1) {
-    const low = lowAt(sentence, at);
-    const isLead =
-      ASKS.has(low) ||
-      DETERMINERS.has(low) ||
-      (lowAt(sentence, at - 1) === "to" && !sentence.used.has(at));
-    if (isLead) end = at + 1;
+    const isAsking =
+      ASKS.has(lowAt(sentence, at)) ||
+      (lowAt(sentence, at - 1) === "to" && !used.has(at));
+    hasAsked = isAsking || (hasAsked && words[at - 1]?.ends !== true);
+    const isVerb =
+      (!hasAsked || /^ha(?:ve|s|d)$/.test(lowAt(sentence, at - 1))) &&
+      isOpenAt(sentence, at) &&
+      words[at]?.ends !== true &&
+      DETERMINERS.has(lowAt(sentence, at + 1));
+    if (isAsking || isVerb) end = at + 1;
   }
-  pass(sentence, 0, end);
-}
-
-/** They only join a paper to what names it: "against PO 4500123", "which mention HX-MK-750B". */
-const RELATES = setOf(
-  "against under regarding concerning belong belongs belonging related relating mention mentions mentioning contain contains containing include includes including cover covers covering",
-);
-
-/** What a sentence names, and where. */
-export interface NamedPlaces {
-  readonly kinds: readonly Place[];
-  readonly numbers: readonly Place[];
-  readonly names: readonly Place[];
-  readonly times: ReadonlySet<number>;
-}
-
-/** Passes over the words that say no more than what is named beside them. */
-export function passRelations(
-  sentence: Sentence,
-  { kinds, numbers, names, times }: NamedPlaces,
-): void {
-  /** What is named next, past small words: "related to PO 4500123". */
-  const leadsTo = (at: number, places: readonly Place[]): boolean => {
-    let place = at + 1;
-    while (
-      isSmall(lowAt(sentence, place)) ||
-      /^orders?$/.test(lowAt(sentence, place)) ||
-      RELATES.has(lowAt(sentence, place)) ||
-      PARTIES.has(lowAt(sentence, place))
-    ) {
-      place += 1;
-    }
-    return places.some((one) => one.at === place);
-  };
-  const isBehind = (at: number): boolean =>
-    names.some(({ next }) => next === at);
-  const isNamed = numbers.length + names.length > 0;
-  const asksWho = sentence.words.some(
-    ({ low }) => low === "who" || PARTIES.has(low),
-  );
-  for (const [at, { low }] of sentence.words.entries()) {
-    if (sentence.used.has(at)) continue;
-    if (PARTIES.has(low)) {
-      if (isNamed) pass(sentence, at);
-      // "Vendor invoices": the app has invoices, and no search tells whose kind they are.
-      else if (kinds.some((kind) => kind.at === at + 1)) sentence.left.add(at);
-      continue;
-    }
-    // "For order SO-0051" and "the Quillon order"
-    const isOrder =
-      /^orders?$/.test(low) &&
-      (leadsTo(at, [...numbers, ...names]) || isBehind(at));
-    const isRelation = (isNamed && RELATES.has(low)) || isOrder;
-    const next = lowAt(sentence, at + 1);
-    const before = lowAt(sentence, at - 1);
-    const isSent =
-      isSentToMe(sentence, at) ||
-      (SENDS.has(low) &&
-        (/^(?:me|us|you|it|them)$/.test(next) ||
-          before === "who" ||
-          (isNamed && (PARTIES.has(before) || SUBJECTS.has(before))) ||
-          times.has(at + 1) ||
-          isBehind(at) ||
-          leadsTo(at, names) ||
-          (asksWho && leadsTo(at, [...numbers, ...kinds]))));
-    // "My last 3 invoices", "the last few POs"
-    const isCount =
-      /^(?:\d{1,3}|few|couple|several)$/.test(low) &&
-      kinds.some((one) => one.at === at + (next === "of" ? 2 : 1));
-    // "My most recent file", and not "who sent the most invoices"
-    const isMost = low === "most" && /^(?:recent|of)$/.test(next);
-    // "Did I not upload one before?"
-    const isEarlier = low === "before" && next === "";
-    if (isEarlier || isRelation || isSent || isCount || isMost)
-      pass(sentence, at);
+  let isWhich = false;
+  for (let at = 0; at < end; at += 1) {
+    // "Which contract is in the PO 4500123?"
+    isWhich =
+      isOpenAt(sentence, at) && (isWhich || WHICH.has(lowAt(sentence, at - 1)));
+    if (!isWhich) pass(sentence, at);
   }
 }
 

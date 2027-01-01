@@ -18,15 +18,26 @@ export interface Word {
 
 /** They go on with the sentence before them: "Show me the POs. Only those from Quillon." */
 const GOES_ON = /[.!?]\s+(?=(?:but|except|not|only|without)\b)/giu;
+/** And so does what says which ones are meant: "I want the overdue ones.", "They must be signed." */
+const WHICH_ONES =
+  /[.!?,]\s+(?:(?:i|we)\s+(?:(?:only|just)\s+)?(?:want|need|mean|meant)\s+)?(?=(?:just\s+)?(?:(?!(?:no|any|some|every|each|which|what|this|that|another)\s)(?:the\s+)?(?:[\p{L}-]+\s+){0,2}ones?|those(?!\s+(?:are|were|have)\b)|(?:it|they)\s+(?:must|should|(?:has|have|needs?)\s+to))\b)/giu;
 /** "PO No. 4500123", "P.O. 4500123" and "Quillon Pte. Ltd." have dots that end no sentence. */
 const BETWEEN_SENTENCES =
   /(?<=[!?])\s+|(?<=\.)(?<!(?<!\p{L})(?:\p{L}|no|nr|num|ref|inv|approx|pte|pvt|ltd|co|corp|inc|llc|sdn|bhd|mr|mrs|ms|dr|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.)\s+(?![\d#])|\n+/iu;
 const ONCE_MORE = /\b(?:(?:once|one) more(?: time)?|any ?more)\b/giu;
+/** "If not, the invoice" asks for that one as well. */
+const IF_NOT = /[.!?,]?\s+if (?:not|there is none),?\s+/giu;
+/** "The invoice along with its packing list" wants both, and "that came along with PO 4500123" joins one to the other. */
+const AS_WELL =
+  /(?<!\b(?:comes?|came|coming|go|goes|went|sent|arrived|received) )\b(?:(?:along|together) with|as well as)\b/giu;
 
 export const sentencesOf = (question: string): readonly string[] =>
   question
     .replace(GOES_ON, ", ")
+    .replace(WHICH_ONES, ", ")
     .replace(ONCE_MORE, "again")
+    .replace(IF_NOT, ", and ")
+    .replace(AS_WELL, "and")
     .split(BETWEEN_SENTENCES)
     .filter((sentence) => sentence !== "");
 
@@ -140,10 +151,21 @@ export const PARTIES = setOf(
 );
 /** How a paper comes to somebody. */
 export const SENDS = setOf("send sends sent emailed mailed forwarded shared");
-/** "Email me the invoice" asks to see it, and tells nobody to send anything. */
-export const isSentToMe = (sentence: Sentence, at: number): boolean =>
-  /^(?:send|e?-?mail|forward|print)$/.test(lowAt(sentence, at)) &&
-  /^(?:me|us)$/.test(lowAt(sentence, at + 1));
+/** "Email me the invoice" and "kindly share the invoice" ask to see it, and tell nobody to send anything. */
+export function isSentToMe(sentence: Sentence, at: number): boolean {
+  const isToMe = (place: number): boolean =>
+    /^(?:me|us)$/.test(lowAt(sentence, place));
+  if (lowAt(sentence, at) === "share") {
+    const others = sentence.words.findIndex(
+      ({ low }, place) => place > at && low === "with" && !isToMe(place + 1),
+    );
+    return others === -1;
+  }
+  return (
+    /^(?:send|e?-?mail|forward|print)$/.test(lowAt(sentence, at)) &&
+    isToMe(at + 1)
+  );
+}
 
 /**
  * The small words of a question. They name nothing and they narrow nothing, so
@@ -151,7 +173,7 @@ export const isSentToMe = (sentence: Sentence, at: number): boolean =>
  * what is asked. Nor is any word that says more of a paper than that it is there.
  */
 const SMALL = setOf(
-  "a an the this that these those all any some every each both either my our mine ours own your his her their i'd i'm i've i'll we'd we're we've we'll i we you me us it it's its they them he she one ones is are was were be been being am do does did have has had having can could may might will would shall should must in on at of for from by with to into onto about as and or plus via per yes what what's which who who's whom whose where where's when why how many much two three four five there there's here now still so far already yet ever also too only just even well please pls plz kindly thanks thank thx cheers hi hey hello dear spark ok okay then than find finding show showing search searching look looking looks list listing get getting got give giving fetch locate see seeing view need needs needed want wants wanted like pull bring display tell know known wonder wondering say says saying read summarise summarize summary stand stands think believe remember hope help let lets let's sure maybe perhaps actually really exactly exact right quick quickly urgently asap soon possible possibly immediately again back copy copies uploaded upload added stored put came come comes coming arrive arrives arrived receive receives received receiving issued made raised written drawn system orderpilot latest last newest recent recently new number numbers nr part parts called named dated date exist exists existing available around up tab together else instead cannot can't couldn't don't didn't haven't anywhere somewhere inside previously somebody someone anybody anyone everybody everyone & -",
+  "a an the this that these those all any some every each both either my our mine ours own your his her their i'd i'm i've i'll we'd we're we've we'll i we you me us it it's its they them he she one ones is are was were be been being am do does did have has had having can could may might will would shall should must in on at of for from by with to into onto about as and or plus via per yes what what's which who who's whom whose where where's when why how if whether many much two three four five there there's here now still so far already yet ever also too only just even well please pls plz kindly thanks thank thx cheers hi hey hello dear spark ok okay then than find finding show showing search searching look looking looks list listing get getting got give giving fetch locate see seeing view need needs needed want wants wanted like pull bring display tell know known wonder wondering say says saying read summarise summarize summary stand stands think believe remember hope help let lets let's sure maybe perhaps actually really exactly exact right quick quickly urgently asap soon possible possibly immediately again back copy copies uploaded upload added stored put came come comes coming arrive arrives arrived receive receives received receiving issued made raised written drawn system orderpilot latest last newest recent recently new number numbers nr part parts called named dated date exist exists existing available around up tab together actual relevant respective particular specific specifically else instead cannot can't couldn't don't didn't haven't anywhere somewhere everywhere sometime inside previously somebody someone anybody anyone everybody everyone & -",
 );
 export const isSmall = (low: string): boolean => SMALL.has(low);
 
@@ -166,11 +188,12 @@ export const isOpenAt = (
   );
 };
 
-/** Whether an open word stands where people write a company in small letters: "invoices from quillon trading". */
+/** Whether an open word says whose a paper is: "invoices from quillon trading", "from our overseas customers". */
 export function isBehindFrom(sentence: Sentence, at: number): boolean {
   let start = at;
   const isOneMore = (place: number): boolean =>
     isOpenAt(sentence, place) && sentence.words[place]?.capital !== true;
   while (isOneMore(start - 1)) start -= 1;
+  while (DETERMINERS.has(lowAt(sentence, start - 1))) start -= 1;
   return /^(?:from|of|for|by)$/.test(lowAt(sentence, start - 1));
 }

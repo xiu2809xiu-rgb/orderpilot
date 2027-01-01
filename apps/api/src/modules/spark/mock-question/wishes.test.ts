@@ -62,6 +62,16 @@ describe("two things in one sentence", () => {
         { search: "hamriva", type: PO },
         { search: "petalon", type: INVOICE },
       ],
+      [
+        "the invoice along with its packing list for PO 4500123",
+        { search: "PO 4500123", type: INVOICE },
+        { search: "PO 4500123", type: LIST },
+      ],
+      [
+        "the PO from Quillon as well as the packing list",
+        { search: "Quillon", type: PO },
+        { search: "Quillon", type: LIST },
+      ],
     ]);
   });
 
@@ -97,6 +107,10 @@ describe("two things in one sentence", () => {
 
   it("are one search where both belong to one paper", () => {
     expectSearches([
+      [
+        "the packing list that came together with PO 4500123",
+        { search: "PO 4500123", type: LIST },
+      ],
       [
         "the invoice for PO 4500123 with HX-MK-750B",
         { search: "PO 4500123 HX-MK-750B", type: INVOICE },

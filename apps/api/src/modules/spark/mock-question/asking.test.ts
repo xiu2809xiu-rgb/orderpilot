@@ -29,8 +29,13 @@ describe("the ways to ask", () => {
       "Do you still have the packing lists from Quillon?",
       "how many packing lists from Quillon do I have",
       "there should be packing lists from Quillon",
+      "URGENT need the packing lists from Quillon",
+      "kindly share the packing lists from Quillon",
+      "There are packing lists from Quillon that I cannot find",
       "packing lists from Quillon",
       "all the latest packing lists from Quillon",
+      "a list of the packing lists from Quillon",
+      "the relevant packing lists from Quillon",
       "I uploaded the packing lists from Quillon, show them to me",
     ]) {
       expectSearches([[question, { search: "Quillon", type: LIST }]]);
@@ -46,6 +51,8 @@ describe("the ways to ask", () => {
       "The customer sent the invoice twice",
       "The PO is already confirmed",
       "PO already confirmed",
+      "The list of documents is empty",
+      "Share the packing lists from Quillon with Barrow",
       "I have sent our purchase order to the supplier",
     ]);
   });

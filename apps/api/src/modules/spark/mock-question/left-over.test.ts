@@ -41,6 +41,77 @@ describe("what no search can follow", () => {
     ]);
   });
 
+  it("is as well what stands before the papers, when it is asked for too", () => {
+    expectLeftOut([
+      ["Show me the contract and the invoices from Quillon", "contract"],
+      ["Give me the contract, the PO and the invoice 88020", "contract"],
+      ["the contract and the packing list for PO 4500123", "contract"],
+      ["Show me the warranty for the invoice 88020", "warranty"],
+      ["I'm looking for the contract of the packing list PK-5512", "contract"],
+      ["Is there a signed copy of the invoice 88020?", "signed"],
+      ["Which contract belongs to the invoice 88020?", "contract"],
+      ["Any news on the PO from Quillon?", "news"],
+    ]);
+    // These say who asks, how, and what happened.
+    expectLeftOut([
+      ["Priya is asking for the invoices from Quillon"],
+      ["My colleague from the head office needs the invoices from Quillon"],
+      ["Could you check if the PO from Quillon is there?"],
+      ["I want to compare the invoices from Quillon"],
+      ["We lost the invoice 88020, can you find it?"],
+      ["I have misplaced the packing list for PO 4500123"],
+    ]);
+  });
+
+  it("is whose papers are meant, when nobody was named", () => {
+    expectLeftOut([
+      ["Show me their invoices from December", "their"],
+      ["Show me their invoices for PO 4500123"],
+      // Here the papers before it are meant.
+      ["Show me the confirmed POs and their invoices"],
+    ]);
+    // A list of everybody's would be a wrong one.
+    expectNone([
+      "Show me their invoices",
+      "selvaran and hamriva both emailed me, need their invocies. thanks",
+    ]);
+  });
+
+  it("is what is said of the newest paper, which is read as it is found", () => {
+    expectLeftOut([
+      ["the last invoice from Quillon that is signed", "signed"],
+      // What is asked of the paper is no condition.
+      ["What is the total on the last invoice from Quillon?"],
+    ]);
+  });
+
+  it("is what the next sentence says of the ones that are meant", () => {
+    expectLeftOut([
+      [
+        "Show me the POs from Quillon. I only want the overdue ones.",
+        "overdue",
+      ],
+      ["Show me the POs from Quillon. The ones that are signed.", "signed"],
+      ["Show me the POs from Quillon. Signed ones only.", "Signed"],
+      ["Show me the POs from Quillon. They have to be signed.", "signed"],
+    ]);
+    expectSearches([
+      [
+        "Show me the POs from Quillon. I need the confirmed ones.",
+        { search: "Quillon", type: "CUSTOMER_PO", state: "confirmed" },
+      ],
+      [
+        "Show me the POs from Quillon. Those of December, please.",
+        {
+          search: "Quillon",
+          type: "CUSTOMER_PO",
+          documentDateFrom: "2026-12-01",
+          documentDateTo: "2026-12-31",
+        },
+      ],
+    ]);
+  });
+
   it("is a party that only says whose kind of paper it is", () => {
     expectSearches([["vendor invoices", { type: "SALES_INVOICE" }]]);
     expectLeftOut([["vendor invoices", "vendor"]]);

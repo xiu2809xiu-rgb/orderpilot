@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { askedIn, wantedIn } from "../testing/spark-asked.contract.js";
+import {
+  askedIn,
+  expectLeftOut,
+  expectSearches,
+  wantedIn,
+} from "../testing/spark-asked.contract.js";
 
 // Each reader has its own tests beside it. These hold what becomes of a search.
 
 const INVOICE = "SALES_INVOICE";
 const LIST = "PACKING_LIST";
+const DECEMBER = {
+  documentDateFrom: "2026-12-01",
+  documentDateTo: "2026-12-31",
+} as const;
 
 describe("what becomes of what is found", () => {
   it("is a list, when papers are asked for", () => {
@@ -104,5 +113,89 @@ describe("what becomes of what is found", () => {
       page: 2,
     });
     expect(askedIn("Show me PK-5512")).not.toHaveProperty("page");
+  });
+});
+
+describe("what is said in more than one step", () => {
+  const ofQuillon = { search: "Quillon", type: INVOICE } as const;
+
+  it("is one wish, when the next sentence says more of the same papers", () => {
+    expectSearches([
+      [
+        "Looking for a packing list. Should be from Barrow & Sons, sometime in December.",
+        { search: "Barrow & Sons", type: LIST, ...DECEMBER },
+      ],
+      [
+        "Hey. There is one doc I cannot find anywhere. Its a bill of lading for Zintara Infosys, dated 18 Nov.",
+        {
+          search: "Zintara Infosys",
+          type: "BILL_OF_LADING",
+          documentDateFrom: "2026-11-18",
+          documentDateTo: "2026-11-18",
+        },
+      ],
+      [
+        "Show me the invoices from Quillon. December only, please.",
+        { ...ofQuillon, ...DECEMBER },
+      ],
+      [
+        "Show me the invoices from Quillon. And from Barrow.",
+        ofQuillon,
+        { search: "Barrow", type: INVOICE },
+      ],
+      [
+        "I need the packing list. It is for PK-5512.",
+        { search: "PK-5512", type: LIST },
+      ],
+      ["Quillon called. Can you find their invoice?", ofQuillon],
+      // What the first one tells is a story, and nothing that was asked.
+      ["Quillon is on the phone. Show me their invoices.", ofQuillon],
+      ["Find the invoice. Customer: Quillon", ofQuillon],
+      [
+        "First the invoice 88020. Then the packing list PK-5512.",
+        { search: "88020", type: INVOICE },
+        { search: "PK-5512", type: LIST },
+      ],
+      [
+        "Is there a packing list for PO 4500123? If not, the invoice.",
+        { search: "PO 4500123", type: LIST },
+        { search: "PO 4500123", type: INVOICE },
+      ],
+    ]);
+    expectLeftOut([
+      ["Quillon is on the phone. Show me their invoices."],
+      ["Looking for a signed packing list. It is from Quillon.", "signed"],
+    ]);
+  });
+
+  it("stays as it was, when the next one says nothing that can be searched by", () => {
+    for (const talk of [
+      "It is urgent.",
+      "The customer is waiting.",
+      "We met them in November.",
+      "Barrow is not my customer.",
+      "No one knows where they are.",
+      "Thanks a lot!",
+    ]) {
+      const question = `Show me the invoices from Quillon. ${talk}`;
+      expectSearches([[question, ofQuillon]]);
+      expectLeftOut([[question]]);
+    }
+  });
+
+  it("keeps the company, the numbers and the dates that stand before 'but only'", () => {
+    expectSearches([
+      ["papers for Quillon, but only the invoices", ofQuillon],
+      [
+        "papers for 4500123 and 4500871, but just the packing lists",
+        { search: "4500123", type: LIST },
+        { search: "4500871", type: LIST },
+      ],
+      [
+        "the documents of December, but only the confirmed invoices",
+        { type: INVOICE, state: "confirmed", ...DECEMBER },
+      ],
+      ["my documents, but only the invoices", { type: INVOICE }],
+    ]);
   });
 });

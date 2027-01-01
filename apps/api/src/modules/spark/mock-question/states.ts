@@ -193,7 +193,7 @@ function onlyAsks(sentence: Sentence, at: number): boolean {
   const [low, next] = [lowAt(sentence, at), lowAt(sentence, at + 1)];
   switch (low) {
     case "but":
-      return at === 0 || next === "only";
+      return at === 0;
     case "instead":
       return next !== "of";
     case "no":
