@@ -2,6 +2,10 @@
    and on a phone one row of pills that scrolls inside its own box. The
    current link is marked as the side panel marks its current entry. */
 .sx-nav {
+  /* Holds the hidden word of a count inside the box: without it that word
+     stood where its pill is, far past the screen, and the page scrolled there
+     (#376). */
+  position: relative;
   display: flex;
   gap: 0.5rem;
   overflow-x: auto;
