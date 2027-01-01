@@ -108,6 +108,37 @@ export const packingListSheet = (name = "packing list.csv"): FileToSend =>
     ["Total quantity", "17"],
   ]);
 
+/** A day in Singapore, as a PO prints it, so many days from today. */
+const dayFromToday = (days: number): string =>
+  new Date(Date.now() + days * 86_400_000).toLocaleDateString("en-CA", {
+    timeZone: "Asia/Singapore",
+  });
+
+/**
+ * A customer's PO in a spreadsheet, for one item of the demo. Its number and
+ * its required date stand under words that could mean something else, so the
+ * reader is unsure of these two and a person has to look.
+ */
+export function customerPoSheet(
+  poNumber: string,
+  quantity: number,
+): FileToSend {
+  const amount = (quantity * 857.49).toFixed(2);
+  return sheetOf(`${poNumber}.csv`, [
+    ["PURCHASE ORDER"],
+    ["Customer", "Quillon Harbour Traders"],
+    ["Customer no", "C-0001"],
+    ["Order no", poNumber],
+    ["PO date", dayFromToday(0)],
+    ["Ship by", dayFromToday(30)],
+    ["Currency", "USD"],
+    ["Synthetic demo data"],
+    ["Part number", "Description", "Qty", "Unit price", "Amount"],
+    ["210-ZZ0001", "Dell Notebook 14-inch", String(quantity), "857.49", amount],
+    ["Total", "", "", "", amount],
+  ]);
+}
+
 /** A file whose type a person confirms as it was read. Its fields wait for a decision. */
 async function storeTyped(page: Page, file: FileToSend): Promise<string> {
   await page.goto("/upload");

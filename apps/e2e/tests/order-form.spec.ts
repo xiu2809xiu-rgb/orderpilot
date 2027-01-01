@@ -849,7 +849,12 @@ test.describe("PO versions", () => {
       await expect(
         page.getByRole("textbox", { name: /Prepayment/ }),
       ).toHaveValue("30.00");
-      await expect(header.getByText("Same")).toHaveCount(4);
+      await expect(header.locator("dt")).toHaveText(["Total"]);
+      await expect(
+        panel.getByText(
+          "Same as before: Order date, Shipment date, Prepayment, Currency",
+        ),
+      ).toBeVisible();
     });
 
     await test.step("Confirm ends on the Versions tab with a toast, and focus on its heading", async () => {
@@ -953,9 +958,7 @@ test.describe("PO versions", () => {
     test.setTimeout(180_000);
     const po = freshPo();
     const orderNo = await submittedOrderFor(po);
-    // An order that has never been revised, for the sentence about how to add a
-    // revised PO: it is drawn only at PO version 1, and only for a role that
-    // may edit.
+    // An order that has never been revised: its tab says so to everybody.
     const single = await submittedOrderFor(freshPo());
     const revised = {
       customerNo: "C-0001",
@@ -978,20 +981,21 @@ test.describe("PO versions", () => {
       versionsTab(page).getByText("Prices are not compared for your role."),
     ).toBeVisible();
     await expect(page.getByText(/USD\s?[\d,]+\.\d{2}/)).toHaveCount(0);
-    // The way to add a revised PO starts at New order: the Orders list has no
-    // link to it for Warehouse, and an order's page never had one.
+    // A revised PO is entered from this tab, and in New order when it comes as
+    // a repeated PO number. Warehouse has no way to either.
+    const enter = { name: "Enter a revised PO" };
+    await expect(page.getByRole("link", enter)).toHaveCount(0);
     await page.goto("/orders");
     await expect(
       page.getByRole("heading", { level: 1, name: "Orders" }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: "New order" })).toHaveCount(0);
-    const howTo = /To add a revised PO, enter it in New order/;
     await page.goto(`/orders/${single}?tab=versions`);
     await expect(
       versionsTab(page).getByText("Only PO version 1 exists."),
     ).toBeVisible();
-    await expect(versionsTab(page).getByText(howTo)).toHaveCount(0);
-    // The same page for Support says how, and its Orders list has the link.
+    await expect(page.getByRole("link", enter)).toHaveCount(0);
+    // The same page leads Support to it, and their Orders list has New order.
     const context = await browser.newContext({ reducedMotion: "reduce" });
     try {
       const support = await context.newPage();
@@ -1000,7 +1004,9 @@ test.describe("PO versions", () => {
       await expect(
         versionsTab(support).getByText("Only PO version 1 exists."),
       ).toBeVisible();
-      await expect(versionsTab(support).getByText(howTo)).toBeVisible();
+      await expect(
+        versionsTab(support).getByRole("link", enter),
+      ).toHaveAttribute("href", `/orders/${single}/revised-po`);
       await support.goto("/orders");
       await expect(
         support.getByRole("link", { name: "New order" }),

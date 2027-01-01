@@ -148,8 +148,22 @@ export async function holdShortOrder(): Promise<SalesOrderDetail> {
     ...newPo(),
     lines: [...lineOf("60000", "1.00"), ...lineOf("39999", "1.00")],
   });
-  return write("SUPPORT", "GET", `/orders/${orderNo}`);
+  return orderNow(orderNo);
 }
+
+/**
+ * Such an order once Support has asked its customer for a revised PO: nobody
+ * has a task on it until that PO comes.
+ */
+export async function orderThatWaitsForPo(): Promise<SalesOrderDetail> {
+  const order = await holdShortOrder();
+  await finishTask("SUPPORT", "REQUEST_PO_REVISION", order.orderNo);
+  return order;
+}
+
+/** What the server holds of an order now. */
+export const orderNow = (orderNo: string): Promise<SalesOrderDetail> =>
+  write("SUPPORT", "GET", `/orders/${orderNo}`);
 
 /** A new order that the stock covers, so Support has its proforma invoice to send. */
 export const coverNewOrder = (): Promise<string> => submitAndCheckStock(true);

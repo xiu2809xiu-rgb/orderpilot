@@ -23,6 +23,8 @@ export {
   coverNewOrder,
   holdNewOrderForStock,
   holdShortOrder,
+  orderNow,
+  orderThatWaitsForPo,
   packOrder,
   revisePo,
   sendPiOfNewOrder,
@@ -77,6 +79,7 @@ export { SMOKE_PAGES, type SmokePage } from "./roles.js";
 export { signInAs, type SignInOptions } from "./session.js";
 export { cameAgain, cardsMoved, wordsMoved } from "./sights.js";
 export {
+  customerPoSheet,
   demoPaper,
   packingListSheet,
   storeDemoInvoice,

@@ -18,6 +18,7 @@ import {
   storeOrder,
   storeOrderToStart,
   storePackingList,
+  submitNewOrder,
   tellTheReading,
   test,
   untilQuiet,
@@ -57,11 +58,13 @@ const SENT: Readonly<Record<string, (page: Page) => Promise<string>>> = {
 };
 
 const A_DRAFT = "a stored draft";
+const A_REVISED_PO = "the revised PO of an order";
 
 /** What only a running stack can name. */
 const FOUND: typeof SENT = {
   ...SENT,
   [A_DRAFT]: async () => `/orders/${(await storeNewDraft()).orderNo}`,
+  [A_REVISED_PO]: async () => `/orders/${await submitNewOrder()}/revised-po`,
   "an item": async (page) => {
     const answer = await page.request.get(
       "/api/v1/master-data/items?pageSize=1",
@@ -87,6 +90,7 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SUPPORT", "/orders/new"],
   ["SUPPORT", "an order from a purchase order"],
   ["SUPPORT", A_DRAFT],
+  ["SUPPORT", A_REVISED_PO],
   ["SUPPORT", "/documents"],
   ["SUPPORT", "a purchase order that was read"],
   ["SUPPORT", "a packing list in a spreadsheet"],
