@@ -1,4 +1,5 @@
-import { redirect, type Params, type RouteObject } from "react-router";
+import type { Params, RouteObject } from "react-router";
+import { leadOn } from "./leadOn";
 import type { RecordHandle } from "./records";
 
 /**
@@ -14,6 +15,6 @@ export function movedRoute(
     path,
     handle: { movedTo } satisfies RecordHandle,
     loader: ({ params, request }) =>
-      redirect(`${movedTo(params)}${new URL(request.url).search}`),
+      leadOn(request, `${movedTo(params)}${new URL(request.url).search}`),
   };
 }

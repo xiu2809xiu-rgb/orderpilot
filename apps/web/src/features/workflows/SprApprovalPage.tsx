@@ -38,7 +38,11 @@ export default function SprApprovalPage() {
 
   const back = <BackToList to="/sprs" label={t("spr.back")} />;
 
-  if (query.error instanceof ApiError && query.error.status === 404) {
+  // No SPR has this number, or it is not written like one.
+  if (
+    query.error instanceof ApiError &&
+    [400, 404].includes(query.error.status)
+  ) {
     return (
       <div className="dx-sheet dx-page">
         {back}
