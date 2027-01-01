@@ -35,6 +35,17 @@ describe("the default matrix", () => {
     }
   });
 
+  it("lets the Product Manager alone raise an SPR, and never decide one (#155)", () => {
+    const raisers = ROLES.filter((role) =>
+      DEFAULT_ROLE_PERMISSIONS[role].includes("spr.raise"),
+    );
+    expect(raisers).toEqual(["PRODUCT_MANAGER"]);
+    expect(NEVER_FOR_SYSTEM_ADMIN).toContain("spr.raise");
+    expect(DEFAULT_ROLE_PERMISSIONS.PRODUCT_MANAGER).not.toContain(
+      "approvals.decide",
+    );
+  });
+
   it("lets Support alone route an SPR, read it to do so, and never decide one (#252)", () => {
     const routers = ROLES.filter((role) =>
       (DEFAULT_ROLE_PERMISSIONS[role] as readonly string[]).includes(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  monthsOfCoverIn,
   monthsOfCoverOf,
   runRateOf,
   stockCoverSchema,
@@ -39,6 +40,22 @@ describe("the months that stock lasts", () => {
   it.each(["0", "-3"])("has no answer when %s was sold", (sold3m) => {
     expect(() => monthsOfCoverOf("12", sold3m)).toThrow(RangeError);
   });
+
+  it.each([
+    ["lasts", "12", "30", "1.2"],
+    ["out", "0", "30", "0.0"],
+    // More was sold than there was, and nothing at all sold: none is left either way.
+    ["out", "-5", "30", "0.0"],
+    ["out", "0", "0", "0.0"],
+    ["unsold", "12", "0", null],
+    ["new", "12", "30", null],
+    ["unread", "12", null, null],
+  ] as const)(
+    "says for an item that is '%s', with %s on hand and %s sold: %s",
+    (state, onHand, sold3m, expected) => {
+      expect(monthsOfCoverIn(state, onHand, sold3m)).toBe(expected);
+    },
+  );
 });
 
 describe("the contract", () => {

@@ -177,12 +177,14 @@ export const itemSprSchema = z.object({
   navisionNo: z.string().nullable(),
   /** The state of that purchase order: a received one is no longer open. */
   purchaseOrderStatus: purchaseOrderState.nullable(),
-  orderNo: z.string().min(1),
+  /** The order that it covers. Null for one raised from stock, which covers none. */
+  orderNo: z.string().min(1).nullable(),
   /** Where it stands, in the words of the SPR list. */
   state: sprStateSchema,
   quantity: decimalStringSchema,
-  needBy: z.string().min(1),
-  /** Who asked for it. Null while it is only suggested. */
+  /** Null while a draft has no day yet. */
+  needBy: z.string().min(1).nullable(),
+  /** Who asked for it. Null while it is a draft or only suggested. */
   requestedBy: z.string().min(1).nullable(),
 });
 

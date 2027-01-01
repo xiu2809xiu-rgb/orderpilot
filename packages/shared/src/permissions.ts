@@ -48,6 +48,10 @@ export const PERMISSIONS = [
   // Area 4 (F-8): who sees the masking sample's customer note. The sample rule
   // reads its roles from the matrix, so this row shows or hides the note.
   "masking.customerNote",
+  // P-60 (#155): starting, changing and voiding the draft of an SPR. The
+  // Product manager's alone, and the system admin never holds it. It decides
+  // nothing: an approver does, and never an SPR of their own (ADR 0044).
+  "spr.raise",
   // Area 4 (#252): the coordinator routes each SPR to the approver group and
   // hands it back. Support holds it, and never decides an SPR (ADR 0056).
   "spr.route",
@@ -100,6 +104,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "insights.read",
     "workflows.read",
     "spr.read",
+    "spr.raise",
     "tasks.complete",
     "masking.customerNote",
     "spark.use",

@@ -1,6 +1,7 @@
 // The contract of the SPR list (ADR 0135): every stock purchase requisition,
 // where it stands, who holds it and since when. The page of one SPR and what
-// is decided there have their contract in area 2's `workflows/spr.ts`.
+// is decided there have their contract in area 2's `workflows/spr.ts`, and a
+// draft has its own in `spr-drafts.ts`.
 
 import { z } from "zod";
 import { mixedPageEnvelope, pageQuerySchema } from "./envelope.js";
@@ -10,16 +11,19 @@ import { orderSourceSchema } from "./order-source.js";
 import { roleSchema } from "./roles.js";
 
 /**
- * Where an SPR stands, in the order it goes its way. A rejected one is not at
- * its end: it is back with whoever corrects it and raises it again. An ordered
- * one has its vendor PO placed.
+ * Where an SPR stands, in the order it goes its way. A draft is one that a
+ * person is still writing, and a void one was given up before anybody was
+ * asked. A rejected one is not at its end: it is back with whoever corrects it
+ * and raises it again. An ordered one has its vendor PO placed.
  */
 export const SPR_STATES = [
+  "draft",
   "suggested",
   "with-approvers",
   "rejected",
   "approved",
   "ordered",
+  "void",
 ] as const;
 export const sprStateSchema = z.enum(SPR_STATES);
 export type SprState = z.infer<typeof sprStateSchema>;
@@ -75,10 +79,11 @@ export const sprRowSchema = z.object({
   /** The quantity times the unit cost. Masked with the item's cost, which it gives away. */
   amount: maskedFieldSchema,
   currencyCode: z.string().length(3),
-  /** Who asked for it, and when. Null while it is only suggested. */
+  /** Who asked for it, and when. Null while it is a draft or only suggested. */
   requestedBy: z.string().min(1).nullable(),
   requestedAt: z.iso.datetime().nullable(),
-  needBy: z.iso.date(),
+  /** Null while a draft has no day yet. */
+  needBy: z.iso.date().nullable(),
   /** Business Central's number of the purchase order it became. Null until there is one, also after the vendor PO was marked as placed. */
   purchaseOrderNo: z.string().min(1).nullable(),
 });

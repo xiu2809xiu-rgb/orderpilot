@@ -79,3 +79,15 @@ export function monthsOfCoverOf(onHand: string, sold3m: string): string {
     throw new RangeError("Nothing was sold, so there is no pace");
   return toOneDecimal(Number(onHand) * RUN_RATE_MONTHS, sold);
 }
+
+/** The months of cover that go with a state: none is left, so many, or null when nobody can say. */
+export function monthsOfCoverIn(
+  state: StockCoverState,
+  onHand: string,
+  sold3m: string | null,
+): string | null {
+  if (state === "out") return "0.0";
+  return state === "lasts" && sold3m !== null
+    ? monthsOfCoverOf(onHand, sold3m)
+    : null;
+}

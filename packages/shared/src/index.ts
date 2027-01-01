@@ -43,6 +43,7 @@ export * from "./profile-pictures.js";
 export * from "./record-number.js";
 export * from "./roles.js";
 export * from "./spark.js";
+export * from "./spr-drafts.js";
 export * from "./sprs.js";
 export * from "./stock-cover.js";
 export * from "./two-step-routes.js";
