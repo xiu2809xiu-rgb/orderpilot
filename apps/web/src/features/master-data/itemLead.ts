@@ -44,14 +44,14 @@ export function itemLead(item: LeadItem, t: TFunction): RecordLead {
     ? t("item.lead.stockAndOrder", said)
     : t("item.lead.stock", said);
   switch (state) {
-    case "lasts": {
-      const note = [t("item.lead.lastsNote", said)];
-      if (ordered) {
-        const count = Number(item.qtyOnPurchOrder);
-        note.push(t("item.lead.notCounted", { ...said, count }));
-      }
-      return { sentence: howLong(item, t), tone: "calm", note: note.join(" ") };
-    }
+    case "lasts":
+      return {
+        sentence: howLong(item, t),
+        tone: "calm",
+        note: ordered
+          ? t("item.lead.lastsNoteOrdered", said)
+          : t("item.lead.lastsNote", said),
+      };
     case "out":
       return {
         sentence: t("item.lead.out"),

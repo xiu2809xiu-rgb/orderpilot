@@ -143,17 +143,16 @@ describe("what an item's page says first", () => {
     });
   });
 
-  it.each([
-    ["1", "The 1 on order is not counted."],
-    ["1400", "The 1,400 on order are not counted."],
-  ])(
-    "says of %s on order that they are not in the figure",
-    (onOrder, expected) => {
-      expect(lead({}, { qtyOnPurchOrder: onOrder }).note).toBe(
+  it("says that goods on order are not in the figure, be there more of them than on hand or not", () => {
+    for (const [qtyOnPurchOrder, expected] of [
+      ["1", "1 on order, not counted."],
+      ["1400", "1,400 on order, not counted."],
+    ] as const) {
+      expect(lead({}, { qtyOnPurchOrder }).note).toBe(
         `120 on hand, 300 sold in the last three full months. ${expected}`,
       );
-    },
-  );
+    }
+  });
 
   it("gives the day alone when the stock is gone before the figure can say", () => {
     expect(

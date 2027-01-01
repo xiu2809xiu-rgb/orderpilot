@@ -138,7 +138,7 @@ describe("an item", () => {
     ).toHaveAttribute("data-tone", "calm");
     expect(
       screen.getByText(
-        "70 on hand, 300 sold in the last three full months. The 6 on order are not counted.",
+        "70 on hand, 300 sold in the last three full months. 6 on order, not counted.",
       ),
     ).toBeVisible();
     expect(screen.getByText("Short: 46 available")).toHaveAttribute(

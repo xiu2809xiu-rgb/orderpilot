@@ -145,13 +145,13 @@ describe("the connectors page", () => {
     const table = screen.getByRole("table", {
       name: "Which records are read through this connector",
     });
-    expect(within(table).getAllByRole("row")).toHaveLength(1 + 9);
+    expect(within(table).getAllByRole("row")).toHaveLength(1 + 10);
     expect(
       within(table).getAllByText("Read through this connector"),
     ).toHaveLength(5);
     expect(
       within(table).getAllByText("OrderPilot's own synthetic data"),
-    ).toHaveLength(4);
+    ).toHaveLength(5);
     expect(screen.getByText("Business Central")).toBeInTheDocument();
     expect(await axeViolations(view.container)).toEqual([]);
   });
