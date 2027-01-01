@@ -6,7 +6,12 @@ import {
   foundSentencesOf,
   leftOutSentencesOf,
 } from "./spark-mock-found.js";
-import { findOf, PAPER_ID, paperWith } from "./testing/spark-paper.contract.js";
+import {
+  findOf,
+  IN_THE_DEMO,
+  PAPER_ID,
+  paperWith,
+} from "./testing/spark-paper.contract.js";
 import {
   foundOutputOf,
   MAY_NOT_SEARCH_UPLOADS,
@@ -28,7 +33,7 @@ const said = (
   over: Partial<PapersAsked> = {},
 ): string =>
   foundSentencesOf(
-    foundOutputOf(answer, filters).result,
+    foundOutputOf(answer, filters, IN_THE_DEMO).result,
     askedFor(filters, over),
   ).join(" ");
 
@@ -322,7 +327,10 @@ describe("what the mock says that it left out", () => {
 
 describe("what comes after a search", () => {
   const next = (answer: Answer, over: Partial<PapersAsked>) =>
-    callAfterFound(foundOutputOf(answer, {}).result, askedFor({}, over));
+    callAfterFound(
+      foundOutputOf(answer, {}, IN_THE_DEMO).result,
+      askedFor({}, over),
+    );
 
   it("is nothing when the list is the answer, or when nothing fits exactly", () => {
     expect(next(two, { then: "list" })).toBeNull();

@@ -27,6 +27,7 @@ const paper = (n: number, close = false): FoundSource => ({
 
 const PO: DocumentSearch = { search: "PO 4500123" };
 const LISTS: DocumentSearch = { type: "PACKING_LIST" };
+const LISTS_OF_THE_PO: DocumentSearch = { ...PO, ...LISTS };
 const NEWEST: DocumentSearch = {};
 
 const finding = (
@@ -63,6 +64,13 @@ const listedIn = (run: SparkRun): number[] =>
   run.sources.flatMap(({ id, found }) =>
     found === undefined ? [] : [Number(id.slice(-12))],
   );
+/** Each paper with whether it only comes close, and with what the app writes above its list. */
+const withSearch = (run: SparkRun) =>
+  run.sources.map(({ id, found }) => [
+    Number(id.slice(-12)),
+    found?.close,
+    found?.searchedBy,
+  ]);
 
 describe("the papers that the app lists under an answer", () => {
   it("are those of a search, in the order of the Documents page", () => {
@@ -71,17 +79,48 @@ describe("the papers that the app lists under an answer", () => {
     ).toEqual([3, 1, 2]);
   });
 
-  it("stand there once each after two searches, and one that matches is not called close", () => {
+  it("stand search by search after two, each with what it was searched by", () => {
     const run = runOf(
-      finding(LISTS, [paper(4, true), paper(1, true)]),
-      finding(PO, [paper(1), paper(2)]),
+      finding(PO, [paper(3), paper(1)]),
+      finding(LISTS, [paper(2)]),
     );
-    expect(listedIn(run)).toEqual([1, 2, 4]);
-    expect(run.sources.map(({ found }) => found?.close)).toEqual([
-      false,
-      false,
-      true,
+    expect(withSearch(run)).toEqual([
+      [3, false, PO],
+      [1, false, PO],
+      [2, false, LISTS],
     ]);
+  });
+
+  it("only come close to the search that said so, whatever a wider one finds after it", () => {
+    const run = runOf(
+      finding(LISTS_OF_THE_PO, [paper(4, true), paper(1, true)]),
+      finding(LISTS, [paper(1), paper(2)]),
+    );
+    expect(withSearch(run)).toEqual([
+      [4, true, LISTS_OF_THE_PO],
+      [1, true, LISTS_OF_THE_PO],
+      [1, false, LISTS],
+      [2, false, LISTS],
+    ]);
+  });
+
+  it("say what they were searched by when the other search found nothing, too", () => {
+    expect(
+      withSearch(
+        runOf(finding(LISTS_OF_THE_PO, []), finding(LISTS, [paper(1)])),
+      ),
+    ).toEqual([[1, false, LISTS]]);
+    // The newest uploads are not what the empty search asked for either.
+    expect(
+      withSearch(runOf(finding(PO, []), finding(NEWEST, [paper(1)]))),
+    ).toEqual([[1, false, NEWEST]]);
+  });
+
+  it("say nothing of it after one search, nor when it was made again in other capitals", () => {
+    const once = finding(PO, [paper(1)]);
+    expect(runOf(once).sources).toEqual([paper(1)]);
+    const again = finding({ search: "po 4500123" }, [paper(1)]);
+    expect(runOf(once, once, again).sources).toEqual([paper(1)]);
   });
 
   it("stay when one of them was read, and what was read stands first", () => {
@@ -208,17 +247,18 @@ describe("the button to all that was found", () => {
     expect(run.hasRoomFor("document", idOf(9))).toBe(false);
     expect(run.addPlace({ place: "home" })).toBe("full");
     expect(run.opens).toHaveLength(3);
+  });
 
-    // Three were promised before the search: they stay, and it goes.
-    const late = new SparkRun();
+  it("is not pushed out by three places that were offered before the search", () => {
+    const run = new SparkRun();
     for (const place of ["orders", "items", "home"] as const) {
-      expect(late.addPlace({ place })).toBe("kept");
+      expect(run.addPlace({ place })).toBe("kept");
     }
-    late.addFinding(finding(PO, [paper(1), paper(2)]));
-    expect(late.opens.map(({ place }) => place)).toEqual([
-      "orders",
-      "items",
-      "home",
+    run.addFinding(finding(PO, [paper(1), paper(2)]));
+    expect(run.opens).toEqual([
+      { place: "documents", find: { filters: PO, matched: 2 } },
+      { place: "orders" },
+      { place: "items" },
     ]);
   });
 });
@@ -245,7 +285,8 @@ describe("the button when nothing was found", () => {
     );
   });
 
-  it("is not there when no search was made", () => {
+  it("is not there when no search was made, nor for somebody who has no such page", () => {
     expect(new SparkRun().opens).toEqual([]);
+    expect(runOf(finding(PO, [], { ifNothing: null })).opens).toEqual([]);
   });
 });

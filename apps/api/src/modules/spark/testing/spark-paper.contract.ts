@@ -5,6 +5,9 @@ import type {
 
 export const PAPER_ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
 
+/** Somebody who came in through the demo, which is who has the upload page. */
+export const IN_THE_DEMO = { demo: true } as const;
+
 /** An upload as a search finds it: a packing list that the AI read and nobody has confirmed. */
 export const paperWith = (over: Partial<SparkPaper> = {}): SparkPaper => ({
   id: PAPER_ID,

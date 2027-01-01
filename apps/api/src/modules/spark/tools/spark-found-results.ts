@@ -1,5 +1,6 @@
 import {
   classifiedDocumentTypeSchema,
+  DOCUMENT_SEARCH_MIN,
   documentStateSchema,
   singaporeDate,
   type DocumentSearch,
@@ -9,6 +10,7 @@ import type {
   SparkDocumentFind,
   SparkPaper,
 } from "../../documents/document-spark-read.service.js";
+import type { DocumentActor } from "../../documents/document-types.js";
 import type { FoundSource, SparkFinding } from "../spark-findings.js";
 import { cut } from "./spark-tool-results.js";
 
@@ -46,7 +48,7 @@ export const foundResultSchema = z.union([
     found: z.literal(true),
     /** How many match in all, which can be more than are given. */
     matched: z.int(),
-    /** True when nothing matches exactly, and these only come close. */
+    /** True when no upload fits all that was searched for, and these only come close. */
     close: z.boolean(),
     documents: z.array(paperSchema),
   }),
@@ -95,13 +97,28 @@ const paperOf = (paper: SparkPaper): z.infer<typeof paperSchema> => ({
   readByAi: paper.readByAi,
 });
 
+const bare = (text: string): string =>
+  text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** Whether a word of the search stands in a number, whatever its marks: "c0036" in C-0036. */
+const isSearchedFor = (no: string | null, search = ""): no is string =>
+  no !== null &&
+  search
+    .split(/\s+/)
+    .map(bare)
+    .some(
+      (word) => word.length >= DOCUMENT_SEARCH_MIN && bare(no).includes(word),
+    );
+
 const sourceOf = (
   paper: SparkPaper,
   search: string | undefined,
   close: boolean,
 ): FoundSource => {
+  const filed = paperOf(paper);
   const { id, name, type, documentNo, poNo, company, foundParts, readByAi } =
-    paperOf(paper);
+    filed;
+  const { customerNo, orderNo } = filed;
   return {
     kind: "document",
     id,
@@ -114,16 +131,23 @@ const sourceOf = (
       company,
       foundParts,
       ...(search === undefined ? {} : { search }),
+      ...(isSearchedFor(customerNo, search) ? { customerNo } : {}),
+      ...(isSearchedFor(orderNo, search) ? { orderNo } : {}),
       close,
       readByAi,
     },
   };
 };
 
-/** One search: what the model reads of it, and what the run keeps. A refusal leaves nothing to keep. */
+/**
+ * One search: what the model reads of it, and what the run keeps. A refusal
+ * leaves nothing to keep. The upload page is a part of the demo, so somebody
+ * with no upload is led there only from a demo sign-in.
+ */
 export function foundOutputOf(
   answer: SparkDocumentFind,
   asked: DocumentSearch,
+  { demo }: Pick<DocumentActor, "demo">,
 ): { readonly result: FoundResult; readonly finding: SparkFinding | null } {
   switch (answer.kind) {
     case "refused":
@@ -137,6 +161,7 @@ export function foundOutputOf(
       };
     case "nothing": {
       const none = answer.documents === 0;
+      const toUpload = demo ? "upload" : null;
       return {
         result: {
           found: false,
@@ -149,7 +174,7 @@ export function foundOutputOf(
           asked,
           papers: [],
           matched: 0,
-          ifNothing: none ? "upload" : "documents",
+          ifNothing: none ? toUpload : "documents",
         },
       };
     }

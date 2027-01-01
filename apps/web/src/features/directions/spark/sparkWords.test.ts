@@ -151,4 +151,19 @@ describe("what is said aloud of the papers under an answer", () => {
       "Spark answered: Here they are. 1 document is listed under the answer. 2 documents that only come close are listed under the answer.",
     );
   });
+
+  it("counts a paper of two lists once, and as one that fits when it fits one of the searches", () => {
+    const narrow = { searchedBy: { search: "PO 4500124" }, close: true };
+    const wide = { searchedBy: { type: "PACKING_LIST" } } as const;
+    expect(
+      saidOf(
+        foundPaper("a", narrow),
+        foundPaper("b", narrow),
+        foundPaper("a", wide),
+        foundPaper("a", { searchedBy: {} }),
+      ),
+    ).toBe(
+      "Spark answered: Here they are. 1 document is listed under the answer. 1 document that only comes close is listed under the answer.",
+    );
+  });
 });

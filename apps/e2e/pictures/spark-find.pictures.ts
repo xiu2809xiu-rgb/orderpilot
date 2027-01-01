@@ -11,9 +11,9 @@ import { test } from "../src/picture.js";
 
 // What Spark finds among a person's own uploads (#235): five of nine papers
 // and the button to all of them, one by its number, several that only come
-// close to a mistyped part number, one that was found and read, and nothing
-// that matches. Then the papers of an order, which are no uploads, and what
-// somebody without an upload is told.
+// close to a mistyped part number, the two lists of two numbers, one paper that
+// was found and read, and nothing that matches. Then the papers of an order,
+// which are no uploads, and what somebody without an upload is told.
 
 /** Nine papers of a new sign-in: read, waiting for their type, and one that is a picture. */
 async function fillUploads(page: Page): Promise<void> {
@@ -93,6 +93,14 @@ for (const { size, use } of [
         /^These only come close\.$/,
       );
       await picture(`spark-found-close-${size}`);
+
+      // Two digits of the second number have changed places.
+      await ask(
+        page,
+        "The packing lists for PO-AE-4275 and PO-BD-4830",
+        /^This one only comes close\.$/,
+      );
+      await picture(`spark-found-two-${size}`);
 
       await ask(
         page,

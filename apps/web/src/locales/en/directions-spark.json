@@ -227,6 +227,12 @@
   },
   "found": {
     "label": "Documents found",
+    "newest": "Newest uploads",
+    "since": "{{day}} or later",
+    "upTo": "{{day}} or earlier",
+    "between": "{{from}} to {{to}}",
+    "customer": "Customer {{no}}",
+    "order": "Order {{no}}",
     "close_one": "This one only comes close.",
     "close_other": "These only come close.",
     "announce_one": "{{count}} document is listed under the answer.",

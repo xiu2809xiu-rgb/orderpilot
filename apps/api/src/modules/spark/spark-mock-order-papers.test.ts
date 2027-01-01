@@ -241,8 +241,25 @@ describe("the papers of two orders", () => {
       documentsOf("SO-0041"),
     ]);
     expect(text).toBe(
-      "Order SO-0041 has the PO number BD-4380, and any papers it has are on its Documents tab. I found no packing list for PO-BD-4380 among your uploads. I found this packing list for PO-LK-1111.",
+      "Order SO-0041 has PO-BD-4380, and any papers it has are on its Documents tab. I found no packing list for PO-BD-4380 among your uploads. I found this packing list for PO-LK-1111.",
     );
+  });
+
+  it("are told apart by the numbers as they were typed, also where no order has one", () => {
+    const uploads = ({ search: words }: { search?: string | undefined }) =>
+      findOf([paperWith()], { close: words !== "PO 4501" });
+    expect(
+      askMock("Find PO 4501 and po-bd-4889", { uploads, orders: [] }).text,
+    ).toBe(
+      "I found this document for PO 4501. I found no document for po-bd-4889. No order has po-bd-4889 either.",
+    );
+    // A search by more than the number still names the number alone.
+    expect(
+      askMock("The Quillon invoices for PO 4501 and PO 4502", {
+        uploads: nothingIn(3),
+        orders: [],
+      }).text,
+    ).toContain("No order has the PO number 4501.");
   });
 });
 

@@ -16,7 +16,11 @@ import {
   SPARK_CANNOT_OPEN_WITH_UPLOADS,
 } from "./spark-mock-open.js";
 import { sparkMockScript } from "./spark.mock-script.js";
-import { findOf, paperWith } from "./testing/spark-paper.contract.js";
+import {
+  findOf,
+  IN_THE_DEMO,
+  paperWith,
+} from "./testing/spark-paper.contract.js";
 import { foundOutputOf } from "./tools/spark-found-results.js";
 
 const fence = new DataFence("abc12345def67890");
@@ -46,7 +50,7 @@ function resultOf(
 
 /** What find_documents answers, made by its own code. */
 const found = (answer: Parameters<typeof foundOutputOf>[0]) =>
-  resultOf("find_documents", foundOutputOf(answer, {}).result);
+  resultOf("find_documents", foundOutputOf(answer, {}, IN_THE_DEMO).result);
 
 /** What the mock hands a script: history first, then the question, then any tool results. */
 function contextOf(

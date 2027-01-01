@@ -189,10 +189,13 @@ export class PaperLooks {
     return result === undefined ? undefined : unfenced(result.output);
   }
 
+  /** One of several numbers is named as it was typed. */
   private get thatPo(): string {
-    return this.context.isOnly
-      ? "that PO number"
-      : `the PO number ${this.asked.order?.no ?? ""}`;
+    if (this.context.isOnly) return "that PO number";
+    const { filters, order } = this.asked;
+    const { search = "" } = filters;
+    const no = order?.no ?? "";
+    return bare(search) === bare(no) ? search : `the PO number ${no}`;
   }
 
   private get noSuchPo(): string {

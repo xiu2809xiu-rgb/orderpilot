@@ -23,13 +23,20 @@ const ROW =
  * where it has not, as a chip is. A page that Spark read is shown under it.
  */
 export function SparkPaperRow({ paper }: { paper: FoundPaper }) {
-  const { t } = useTranslation("documents");
+  const { t } = useTranslation(["documents", "directions-spark"]);
   const opens = useUploadEntry();
   const { id, found, pages } = paper;
-  const about = [documentType(t, found), found.company]
+  const { company, search = "", customerNo, orderNo } = found;
+  const about = [documentType(t, found), company].filter(Boolean).join(", ");
+  // The Documents page has a column for each of the two numbers. Here the
+  // server names one only when the search found the paper by it.
+  const why = [
+    foundBy(t, found, search),
+    customerNo && t("directions-spark:found.customer", { no: customerNo }),
+    orderNo && t("directions-spark:found.order", { no: orderNo }),
+  ]
     .filter(Boolean)
     .join(", ");
-  const why = foundBy(t, found, found.search ?? "");
   const addressAt = (page: number | undefined) =>
     opens ? documentAddress(id, page) : null;
   const to = addressAt(pages[0]);
@@ -42,7 +49,7 @@ export function SparkPaperRow({ paper }: { paper: FoundPaper }) {
           {about}
         </span>
       )}{" "}
-      {why === null ? null : (
+      {why === "" ? null : (
         <span className="fs-12 col-span-2 font-normal">{why}</span>
       )}{" "}
       {found.readByAi ? (

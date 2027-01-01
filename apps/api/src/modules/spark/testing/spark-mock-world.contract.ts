@@ -11,6 +11,7 @@ import {
   type OpenRefusal,
 } from "../tools/spark-open-results.js";
 import { ordersOutputOf } from "../tools/spark-tool-results.js";
+import { IN_THE_DEMO } from "./spark-paper.contract.js";
 
 // The offline mock with everything around it that a test decides: what the
 // tools are, what each of them has to answer with, and which day it is.
@@ -63,6 +64,7 @@ function answerOf({ name, input }: MockToolCallScript, world: World): unknown {
       return foundOutputOf(
         typeof uploads === "function" ? uploads(asked) : uploads,
         asked,
+        IN_THE_DEMO,
       ).result;
     case "find_orders": {
       if (orders === undefined) break;

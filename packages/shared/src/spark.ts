@@ -79,6 +79,15 @@ export const sparkFoundSchema = z.object({
     .max(DOCUMENT_FOUND_PARTS_MAX),
   /** The words it was found by, so that the list can say why it is there. */
   search: z.string().max(100).optional(),
+  /** The number of its customer and of its order, each only where it was found by it. The list shows neither otherwise. */
+  customerNo: z.string().min(1).max(DOCUMENT_FILTER_MAX).optional(),
+  orderNo: z.string().min(1).max(DOCUMENT_FILTER_MAX).optional(),
+  /**
+   * The whole search that found it, only where the answer made more than one.
+   * The app writes it above the list, so that no second, wider search can pass
+   * for the first.
+   */
+  searchedBy: documentSearchSchema.optional(),
   /** True when nothing holds what was asked for, and this only comes close. */
   close: z.boolean(),
   /** Whether the AI alone stands behind what is filed about it. */

@@ -153,6 +153,25 @@ describe("the papers under an answer", () => {
     expect(drawn).toEqual(said);
   });
 
+  it("say the customer's or the order's number when the search found them by it", () => {
+    const [customerNo, orderNo] = ["C-0036", "SO-20261202-0001"];
+    listing(
+      foundPaper("a", { search: customerNo, customerNo }),
+      foundPaper("b", { search: orderNo, orderNo }),
+      foundPaper("c", {
+        search: "C-0036 mk750",
+        customerNo,
+        foundParts: ["HX-MK-750B"],
+      }),
+    );
+    const row = "PK-5512 Packing list for PO 4500123, Quillon Trading Pte Ltd";
+    expect(textsIn(FOUND)).toEqual([
+      `${row} Customer C-0036`,
+      `${row} Order SO-20261202-0001`,
+      `${row} Part HX-MK-750B, Customer C-0036`,
+    ]);
+  });
+
   it("stand between the answer and the button to all of them, and the rest comes last", () => {
     const { container } = answerWith({
       text: "I found these documents for Quillon.",
@@ -234,28 +253,64 @@ describe("a paper that only comes close", () => {
     listing(near("a"));
     expect(rowsIn("This one only comes close.")).toHaveLength(1);
   });
+});
 
-  it("stands under the ones that match, and never among them", () => {
-    listing(
-      near("a"),
-      foundPaper("b", { documentNo: "PK-1" }),
-      near("c"),
-      foundPaper("d", { documentNo: "PK-2" }),
-    );
-    const numbers = (list: string) =>
-      rowsIn(list).map((row) => within(row).getByRole("link").textContent);
-    expect(numbers(FOUND)).toEqual([
-      expect.stringMatching(/^PK-1 /),
-      expect.stringMatching(/^PK-2 /),
-    ]);
-    expect(rowsIn(CLOSE)).toHaveLength(2);
-    const [exact, close] = [FOUND, CLOSE].map((name) =>
-      screen.getByRole("list", { name }),
-    );
+describe("the papers of several searches", () => {
+  const LISTS = { type: "PACKING_LIST" } as const;
+  const NARROW = { ...LISTS, search: "PO 4500124" };
+  const both = [
+    foundPaper("a", { close: true, searchedBy: NARROW }),
+    foundPaper("a", { searchedBy: LISTS }),
+    foundPaper("b", { documentNo: "PK-5513", searchedBy: LISTS }),
+  ];
+
+  it("stand in a list for each, under what it was searched by, whatever the answer claims", () => {
+    answerWith({
+      text: "I found the packing lists for PO 4500124: these three.",
+      sources: both,
+    });
+    expect(screen.queryByRole("list", { name: FOUND })).toBeNull();
+    expect(screen.getAllByRole("list")).toHaveLength(2);
+    const narrow = screen.getByText("Packing list, PO 4500124");
+    const wide = screen.getByText("Packing list");
+    expect(narrow).toBeVisible();
+    expect(wide).toBeVisible();
     expect(
-      must(exact).compareDocumentPosition(must(close)) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      narrow.compareDocumentPosition(wide) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    const row = "Packing list for PO 4500123, Quillon Trading Pte Ltd";
+    expect(
+      textsIn("Packing list, PO 4500124 This one only comes close."),
+    ).toEqual([`PK-5512 ${row}`]);
+    expect(textsIn("Packing list")).toEqual([
+      `PK-5512 ${row}`,
+      `PK-5513 ${row}`,
+    ]);
+  });
+
+  it("say what the one list was searched by, when the other search found nothing", () => {
+    listing(foundPaper("a", { searchedBy: {} }));
+    expect(rowsIn("Newest uploads")).toHaveLength(1);
+    expect(screen.getByText("Newest uploads")).toBeVisible();
+  });
+
+  it("show a page that was read once, where its paper is named first", () => {
+    listing(
+      { kind: "document", id: "a", label: "Document a.pdf, page 1", page: 1 },
+      ...both,
+    );
+    const shown = screen.getAllByRole("button", { name: "Show page 1" });
+    expect(shown).toHaveLength(1);
+    expect(
+      screen.getByRole("list", {
+        name: "Packing list, PO 4500124 This one only comes close.",
+      }),
+    ).toContainElement(must(shown[0]));
+  });
+
+  it("pass axe", async () => {
+    const { container } = listing(...both);
+    expect(await axeViolations(container)).toEqual([]);
   });
 });
 

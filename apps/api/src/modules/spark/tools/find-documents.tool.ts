@@ -71,13 +71,14 @@ export function findDocumentsTool(
 ) {
   return defineReadOnlyTool({
     name: FIND_DOCUMENTS,
-    description: `Finds the person's own uploads by what is filed about them: company, PO number, part numbers, order, kind, state and printed date. With nothing given it lists the newest. It returns the first ${String(SPARK_FOUND_MAX)} and how many match. close means that nothing matches exactly and that these only come close. The app lists them under your answer with their number, kind and company, and says how many there are. It does not search the words on their pages: get_document reads one, by its id. It never shows another person's upload, nor one that was not stated to be synthetic demo data.`,
+    description: `Finds the person's own uploads by what is filed about them: company, PO number, part numbers, order, kind, state and printed date. With nothing given it lists the newest. It returns the first ${String(SPARK_FOUND_MAX)} and how many match. close means that no upload fits all that you searched for, and that these only come close. The app lists them under your answer with their number, kind and company, says how many there are, and after more than one search also what each was for. It does not search the words on their pages: get_document reads one, by its id. It never shows another person's upload, nor one that was not stated to be synthetic demo data.`,
     permission: "documents.read",
     inputSchema,
     async execute(input, context) {
       const { result, finding } = foundOutputOf(
         await documents.find(actor, input, context.traceId),
         input,
+        actor,
       );
       if (finding !== null) run.addFinding(finding);
       return result;

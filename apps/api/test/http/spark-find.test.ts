@@ -343,7 +343,7 @@ describe("asked for papers, the Mock AI", () => {
     ]);
   });
 
-  it("makes one search for each of two papers, and lists what both of them found", async () => {
+  it("makes one search for each of two papers, and says for each list which one it is", async () => {
     const answer = await ask(
       me,
       "The packing lists for PO 4500123 and PO 7700412",
@@ -355,8 +355,33 @@ describe("asked for papers, the Mock AI", () => {
       { tool: "find_documents", status: "ran" },
       { tool: "find_documents", status: "ran" },
     ]);
-    expect(namesUnder(answer)).toEqual(["scan-0032.pdf", "barrow.pdf"]);
+    const type = "PACKING_LIST";
+    expect(
+      papersUnder(answer).map(({ name, searchedBy }) => [name, searchedBy]),
+    ).toEqual([
+      ["scan-0032.pdf", { search: "PO 4500123", type }],
+      ["barrow.pdf", { search: "PO 7700412", type }],
+    ]);
   });
+
+  it.each([
+    ["Which papers are for C-0036?", "C-0036", { customerNo: "C-0036" }],
+    ["Find scan_0031", "scan_0031", {}],
+  ])(
+    "says of %j which number the paper was found by, and names no other",
+    async (question, search, by) => {
+      const answer = await ask(me, question);
+      expect(answer.text).toBe(`I found this document for ${search}.`);
+      const [paper] = papersUnder(answer);
+      const { customerNo, orderNo } = paper ?? {};
+      expect({ name: paper?.name, customerNo, orderNo }).toEqual({
+        name: "scan_0031.pdf",
+        customerNo: undefined,
+        orderNo: undefined,
+        ...by,
+      });
+    },
+  );
 
   it("names what it left out of a search, and lists the rest", async () => {
     const answer = await ask(me, "Which invoices from Quillon are overdue?");
@@ -642,23 +667,57 @@ describe("a model that is not to be believed", () => {
     expect(answer.opens).toEqual([{ place: "documents" }]);
   });
 
-  it("lists what matches before what only comes close, and opens the page alone after two searches", async () => {
-    const answer = await askWith([
-      { search: "HX-MK-705B" },
-      { search: "Barrow" },
+  /** Each paper with whether it only comes close, and with what stands above its list. */
+  const withSearch = (answer: Answer) =>
+    papersUnder(answer).map(({ name, close, searchedBy }) => [
+      name,
+      close,
+      searchedBy,
     ]);
-    expect(papersUnder(answer).map(({ name, close }) => [name, close])).toEqual(
-      [
-        ["barrow.pdf", false],
-        ...papersUnder(answer)
-          .slice(1)
-          .map(({ name }) => [name, true]),
-      ],
-    );
-    expect(namesUnder(answer).slice(1).sort()).toEqual(
-      [...WITH_THE_PART].sort(),
+
+  it("has a list for each search, in their order, and opens the page alone after two", async () => {
+    const part = { search: "HX-MK-705B" };
+    const company = { search: "Barrow" };
+    const answer = await askWith([part, company]);
+    const rows = withSearch(answer);
+    expect(rows.at(-1)).toEqual(["barrow.pdf", false, company]);
+    expect(rows.slice(0, -1).sort()).toEqual(
+      [...WITH_THE_PART].sort().map((name) => [name, true, part]),
     );
     expect(answer.opens).toEqual([{ place: "documents" }]);
+  });
+
+  it("cannot pass a wider search off as the one that was asked for", async () => {
+    const claim = "These are your packing lists for PO 9999999.";
+    const wide = { type: "PACKING_LIST" };
+    const answer = await askWith(
+      [{ search: "PO 9999999", ...wide }, wide],
+      claim,
+    );
+    expect(answer.text).toBe(claim);
+    expect(withSearch(answer)).toEqual([
+      ["scan-0032.pdf", false, wide],
+      ["barrow.pdf", false, wide],
+    ]);
+    expect(answer.opens).toEqual([
+      { place: "documents", find: { filters: wide, matched: 2 } },
+    ]);
+  });
+
+  it("cannot make a paper that came close look exact by searching again with less", async () => {
+    const wide = { type: "PACKING_LIST" };
+    const narrow = { search: "HX-MK-705B", ...wide };
+    const answer = await askWith([narrow, wide]);
+    expect(withSearch(answer)).toEqual([
+      ["scan-0032.pdf", true, narrow],
+      ["scan-0032.pdf", false, wide],
+      ["barrow.pdf", false, wide],
+    ]);
+  });
+
+  it("says nothing of a search that was made again in other capitals", async () => {
+    const answer = await askWith([{ search: "Barrow" }, { search: "barrow" }]);
+    expect(withSearch(answer)).toEqual([["barrow.pdf", false, undefined]]);
   });
 
   it.each([

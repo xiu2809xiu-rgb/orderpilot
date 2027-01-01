@@ -45,14 +45,21 @@ describe("what the model is told about formatting", () => {
     expect(SPARK_INSTRUCTIONS).toContain("Never advise for or against it.");
   });
 
-  it("leaves the list, the count and the word for a near match to the app", () => {
+  it("leaves the list and the count to the app, and asks for one search for each thing", () => {
     expect(SPARK_INSTRUCTIONS).toContain(
-      "call find_documents with what the person named",
+      "call find_documents with what the person named, once for each number or company",
     );
     expect(SPARK_INSTRUCTIONS).toContain("never list or count them");
+  });
+
+  it("claims no more than a search can know: what was searched for, and what was left out", () => {
     expect(SPARK_INSTRUCTIONS).toContain(
-      "When the result says close, nothing matches exactly: say that first.",
+      "When a result says close, say first what you searched for and that no upload fits all of it, and never that the number does not exist",
     );
+    expect(SPARK_INSTRUCTIONS).toContain(
+      "When no search can follow a condition, such as overdue or unpaid, say that you left it out.",
+    );
+    expect(SPARK_INSTRUCTIONS).not.toContain("nothing matches exactly");
   });
 
   it("knows what Spark answers about, and sends a paper of an order to that order's page", () => {
@@ -66,7 +73,7 @@ describe("what the model is told about formatting", () => {
   });
 
   it("has the version the cost report is keyed by moved on", () => {
-    expect(SPARK_PROMPT_VERSION).toBe("spark-2027-01-v8");
+    expect(SPARK_PROMPT_VERSION).toBe("spark-2027-01-v9");
   });
 });
 

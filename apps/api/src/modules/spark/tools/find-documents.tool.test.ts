@@ -10,6 +10,7 @@ import type { DocumentActor } from "../../documents/document-types.js";
 import { SparkRun } from "../spark-run.js";
 import {
   findOf,
+  IN_THE_DEMO,
   PAPER_ID,
   paperWith,
 } from "../testing/spark-paper.contract.js";
@@ -42,13 +43,13 @@ const paper = paperWith({
   uploadedAt: new Date("2027-01-01T16:30:00Z"),
 });
 
-function toolWith(answer: SparkDocumentFind) {
+function toolWith(answer: SparkDocumentFind, asking = actor) {
   const find = vi.fn(() => Promise.resolve(answer));
   const run = new SparkRun();
   const tool = findDocumentsTool(
     { find } as unknown as DocumentSparkReadService,
     run,
-    actor,
+    asking,
   );
   const ask = (input: Record<string, unknown>) =>
     tool.execute(tool.inputSchema.parse(input), context);
@@ -193,6 +194,34 @@ describe("what find_documents answers", () => {
     ]);
   });
 
+  const C36 = { customerNo: "C-0036" };
+  const SO1 = { orderNo: "SO-20261202-0001" };
+  it.each([
+    ["Quillon", {}],
+    ["C-0036", C36],
+    ["c0036 invoice", C36],
+    ["SO-20261202-0001", SO1],
+    ["so 20261202", SO1],
+    ["C-0036 SO-20261202-0001", { ...C36, ...SO1 }],
+    ["C-0037", {}],
+    [undefined, {}],
+  ])(
+    "hands the app the customer's and the order's number only for a search by it: %j",
+    (search, shown) => {
+      const { finding } = foundOutputOf(
+        findOf([paperWith({ ...C36, ...SO1 })]),
+        search === undefined ? {} : { search },
+        IN_THE_DEMO,
+      );
+      const { customerNo, orderNo } = finding?.papers[0]?.found ?? {};
+      expect({ customerNo, orderNo }).toEqual({
+        customerNo: undefined,
+        orderNo: undefined,
+        ...shown,
+      });
+    },
+  );
+
   it("says how much there was to look through when nothing matches, and leads to it", async () => {
     const t = toolWith({
       kind: "nothing",
@@ -211,18 +240,22 @@ describe("what find_documents answers", () => {
     expect(t.run.opens).toEqual([{ place: "documents" }]);
   });
 
-  it("says that there is no upload at all, and leads to the upload page", async () => {
-    const t = toolWith({
-      kind: "nothing",
-      documents: 0,
-      reading: 0,
-      typeOpen: 0,
-    });
-    expect(await t.ask({})).toMatchObject({
-      found: false,
-      message: NO_UPLOAD_AT_ALL,
-    });
-    expect(t.run.opens).toEqual([{ place: "upload" }]);
+  it("says that there is no upload at all, and leads to the upload page where there is one", async () => {
+    for (const [demo, opens] of [
+      [true, [{ place: "upload" }]],
+      // The page is a part of the demo. Any other sign-in has none.
+      [false, []],
+    ] as const) {
+      const t = toolWith(
+        { kind: "nothing", documents: 0, reading: 0, typeOpen: 0 },
+        { ...actor, demo },
+      );
+      expect(await t.ask({})).toMatchObject({
+        found: false,
+        message: NO_UPLOAD_AT_ALL,
+      });
+      expect(t.run.opens).toEqual(opens);
+    }
   });
 
   it("says why it was refused, and offers nothing", async () => {
@@ -242,8 +275,9 @@ describe("the size of a result", () => {
   // the gate lets through costs more.
   const long = '"\\'.repeat(200);
   const worst = findOf(
-    Array.from({ length: SPARK_FOUND_MAX }, () =>
+    Array.from({ length: SPARK_FOUND_MAX }, (_, at) =>
       paperWith({
+        id: `${PAPER_ID.slice(0, -1)}${String(at)}`,
         name: long,
         type: "PROFORMA_INVOICE",
         documentNo: long,
@@ -261,16 +295,18 @@ describe("the size of a result", () => {
   );
 
   it("keeps the longest papers there can be under the limit, whole and readable", () => {
-    const { result, finding } = foundOutputOf(worst, {
-      search: "x".repeat(100),
-    });
+    const { result, finding } = foundOutputOf(
+      worst,
+      { search: "x".repeat(100) },
+      IN_THE_DEMO,
+    );
     const json = JSON.stringify(result);
     expect(json.length).toBeLessThanOrEqual(MAX_RESULT_CHARACTERS);
     expect(foundResultSchema.parse(JSON.parse(json))).toEqual(result);
     // What the app stores fits its contract too, or the papers would be gone.
     const run = new SparkRun();
     if (finding !== null) run.addFinding(finding);
-    expect(run.sources).toHaveLength(1);
+    expect(run.sources).toHaveLength(SPARK_FOUND_MAX);
   });
 
   it("cuts a name at 120 characters and a number at 40, and marks the cut", () => {
@@ -281,6 +317,7 @@ describe("the size of a result", () => {
         paperWith(whole),
       ]),
       {},
+      IN_THE_DEMO,
     );
     expect(result).toMatchObject({
       documents: [
@@ -291,7 +328,11 @@ describe("the size of a result", () => {
   });
 
   it("calls a file with no name an upload", () => {
-    const { finding } = foundOutputOf(findOf([paperWith({ name: "" })]), {});
+    const { finding } = foundOutputOf(
+      findOf([paperWith({ name: "" })]),
+      {},
+      IN_THE_DEMO,
+    );
     expect(finding?.papers[0]).toMatchObject({
       label: "Document upload",
       found: { name: "upload" },

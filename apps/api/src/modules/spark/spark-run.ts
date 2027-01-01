@@ -154,9 +154,10 @@ export class SparkRun {
   }
 
   /**
-   * What was offered, and the way to all that a search found. That one opens the
-   * Documents page too, so a plain button for it goes. When nothing was found,
-   * the way on gives way to anything that was offered.
+   * The way to all that a search found, and what was offered. The first opens the
+   * Documents page too, so a plain button for it goes, and of three places that
+   * were offered before the search the last. When nothing was found, the way on
+   * gives way to anything that was offered.
    */
   get opens(): readonly SparkPlace[] {
     const toAll = wayToAll(this.findings, this.takenUp());
@@ -166,9 +167,9 @@ export class SparkRun {
         : this.placeList.filter(({ place }) => place !== "documents");
     const found =
       toAll ?? (offers.length === 0 ? wayOnFromNothing(this.findings) : null);
-    return found === null || offers.length >= SPARK_MAX_OPENS
+    return found === null
       ? offers
-      : [found, ...offers];
+      : [found, ...offers].slice(0, SPARK_MAX_OPENS);
   }
 
   get steps(): readonly SparkStep[] {

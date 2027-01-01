@@ -134,6 +134,37 @@ test("Support finds a paper by its number and by a mistyped part, and a row open
   });
 });
 
+test("two numbers are two searches, and the app says above each list which one it was for", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await withTwoPapers(page);
+  const answer = await ask(page, "Find PO-4501 and PO-BD-4889");
+  const words = (text: string) => answer.getByText(text, { exact: true });
+  await expect(
+    words(
+      "I found this document for PO-4501. I found no document for PO-BD-4889. No order has PO-BD-4889 either.",
+    ),
+  ).toBeVisible();
+
+  const listOf = (name: string) =>
+    answer.getByRole("list", { name, exact: true });
+  const close = listOf("PO-BD-4889 This one only comes close.");
+  await expect(listOf("PO-4501").getByRole("listitem")).toHaveText([
+    /^PL-[0-9a-f]{8}\s+Packing list for PO-4501\b/,
+  ]);
+  // One pair of digits changed places. The PO it comes close to is there.
+  await expect(close.getByRole("listitem")).toHaveText([
+    "PO-BD-4898 Customer PO, Meghora Distribution Ltd Read by AI",
+  ]);
+  for (const above of ["PO-4501", "PO-BD-4889", "This one only comes close."]) {
+    await expect(words(above)).toBeVisible();
+  }
+  await expect(listOf("Documents found")).toHaveCount(0);
+  await untilQuiet(page);
+  await expectNoAxeFaults(page, "[data-spark-panel]", close);
+});
+
 test("the button opens the same papers in the same order, and a row still leads somewhere when its paper has changed or is gone", async ({
   page,
 }) => {

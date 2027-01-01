@@ -35,7 +35,7 @@ export function SparkAnswerBody({ answer, fresh }: SparkAnswerBodyProps) {
   const writing = !revealed;
   const blocks = useMemo(() => parseSparkText(answer.text), [answer.text]);
   const table = useMemo(() => linkTableOf(answer.sources), [answer.sources]);
-  const { papers, others } = useMemo(
+  const { lists, others } = useMemo(
     () => foundPapersOf(answer.sources),
     [answer.sources],
   );
@@ -76,7 +76,9 @@ export function SparkAnswerBody({ answer, fresh }: SparkAnswerBodyProps) {
       ) : null}
       {revealed ? (
         <>
-          {papers.length > 0 ? <SparkPaperList papers={papers} /> : null}
+          {lists.map((list) => (
+            <SparkPaperList key={list.key} list={list} />
+          ))}
           {offers.length > 0 ? <SparkOpens offers={offers} /> : null}
           {others.length > 0 ? <SparkSources sources={others} /> : null}
           {answer.sources.length === 0 && offers.length === 0 ? (

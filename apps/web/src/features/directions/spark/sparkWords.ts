@@ -116,11 +116,19 @@ export function problemWords(t: Translate, problem: Problem): string {
   return t(`problem.${problem.kind}`);
 }
 
-/** What is said about the papers under an answer: how many are listed, and which of them only come close. */
+/**
+ * What is said about the papers under an answer: how many are listed, and how
+ * many of them only come close. A paper of two lists is one paper, and one that
+ * fits a search is not said to only come close.
+ */
 function paperWords(t: Translate, sources: readonly SparkSource[]): string[] {
-  const { papers } = foundPapersOf(sources);
-  const near = papers.filter(({ found }) => found.close).length;
-  const exact = papers.length - near;
+  const idsOf = (close: boolean) =>
+    foundPapersOf(sources)
+      .lists.filter((list) => list.close === close)
+      .flatMap(({ papers }) => papers.map(({ id }) => id));
+  const fits = new Set(idsOf(false));
+  const exact = fits.size;
+  const near = new Set(idsOf(true).filter((id) => !fits.has(id))).size;
   return [
     ...(exact > 0 ? [t("found.announce", { count: exact })] : []),
     ...(near > 0 ? [t("found.announceClose", { count: near })] : []),

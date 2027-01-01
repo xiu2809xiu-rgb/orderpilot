@@ -136,6 +136,29 @@ describe("a paper that a search found, as a source of an answer", () => {
     expect(sparkSourceSchema.parse(document)).toEqual(document);
   });
 
+  it("holds the number it was found by, and the whole search when there were several", () => {
+    const more = {
+      ...found,
+      customerNo: "C-0036",
+      orderNo: "SO-20261202-0001",
+      searchedBy: {
+        search: "PK-5512",
+        type: "PACKING_LIST",
+        state: "needs_review",
+        documentDateFrom: "2026-12-01",
+        documentDateTo: "2026-12-31",
+      },
+    };
+    expect(sparkSourceSchema.parse({ ...document, found: more }).found).toEqual(
+      more,
+    );
+    // No filter at all is a search as well: the newest uploads.
+    const newest = { ...found, searchedBy: {} };
+    expect(
+      sparkSourceSchema.parse({ ...document, found: newest }).found,
+    ).toEqual(newest);
+  });
+
   it("is a document and nothing else", () => {
     const order = { kind: "order", id: "SO-0001", label: "Order SO-0001" };
     expect(sparkSourceSchema.safeParse(order).success).toBe(true);
@@ -174,6 +197,12 @@ describe("a paper that a search found, as a source of an answer", () => {
       { foundParts: [""] },
       { search: "s".repeat(101) },
       { company: "c".repeat(DOCUMENT_FILTER_MAX + 1) },
+      { customerNo: "" },
+      { customerNo: "c".repeat(DOCUMENT_FILTER_MAX + 1) },
+      { orderNo: "" },
+      { orderNo: "c".repeat(DOCUMENT_FILTER_MAX + 1) },
+      { searchedBy: { search: "s".repeat(101) } },
+      { searchedBy: { type: "RECEIPT" } },
     ]) {
       expect(filed(over), Object.keys(over).join()).toBe(false);
     }
