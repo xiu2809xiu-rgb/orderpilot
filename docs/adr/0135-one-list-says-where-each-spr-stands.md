@@ -30,6 +30,7 @@
 ## Consequences
 
 - **A database can hold the old numbers for some hours.** A release does not fill the database again, so until the reset in the night the samples' records and tasks carry the numbers of the version before. A stored record of a sample is found by its order, so the list, the approver's tasks and a decision go on working. A test puts the old numbers back and walks all of it.
+- **Since when, for a sample, is the day its order last moved,** or the day it was asked for when that is later. Area 2 says of an order only when it came to where it is now, so a hold on the order, and the end of the hold, each move that day. A stored SPR will have its own days.
 - **Until a stored SPR can be submitted the approver's number is 0,** so the menu draws none. The page then says 0 and names the samples that wait beside it.
 - **Area 2 seeds two SPRs of the new kind on its branch.** They have a record in area 2 and no row in area 1, so this list cannot show them yet. When the table of the drafts is there, a small seed of area 1 writes their two rows, with numbers from 9001, so that they count as samples.
 - **Measured** over HTTP on a GitHub runner, with the samples alone and with 2,000 stored orders beside them:
