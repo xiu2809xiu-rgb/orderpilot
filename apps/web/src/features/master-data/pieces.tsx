@@ -1,7 +1,11 @@
 import { CircleAlert, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { ItemAvailability, MaskedField } from "@orderpilot/shared";
+import type {
+  ItemAvailability,
+  ItemDetail,
+  MaskedField,
+} from "@orderpilot/shared";
 import {
   MaskedValue,
   StatusChip,
@@ -47,6 +51,22 @@ export function AvailabilityBadge({
   return (
     <StatusChip family={AVAILABILITY_FAMILY[availability]}>
       {t(`availability.${availability}`)}
+    </StatusChip>
+  );
+}
+
+/** The same mark beside an item's name, with how much of it is available. */
+export function AvailableNow({
+  item,
+}: {
+  item: Pick<ItemDetail, "availability" | "availableStock">;
+}) {
+  const { t } = useTranslation("master-data");
+  return (
+    <StatusChip family={AVAILABILITY_FAMILY[item.availability]}>
+      {t(`item.availableNow.${item.availability}`, {
+        available: formatQuantity(item.availableStock),
+      })}
     </StatusChip>
   );
 }

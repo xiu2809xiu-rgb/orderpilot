@@ -4,10 +4,10 @@ import i18n from "@/i18n";
 import { customerLead } from "./customerLead";
 import { itemLead } from "./itemLead";
 import {
+  coverOf,
   customerOrder,
   load,
   purchaseOrder,
-  shortItem,
 } from "./masterDataTestKit";
 import { units } from "./units";
 import { vendorLead } from "./vendorLead";
@@ -120,66 +120,106 @@ describe("what a vendor's page says first", () => {
 });
 
 describe("what an item's page says first", () => {
-  const [waiting, fine] = shortItem.data
-    .orderLines as unknown as ItemDetail["orderLines"];
-  if (!waiting || !fine) throw new Error("the kit has two lines");
-  const lead = (patch: Partial<ItemDetail>) =>
+  const lead = (
+    cover: Partial<ItemDetail["cover"]> = {},
+    stock: Partial<Pick<ItemDetail, "inventory" | "qtyOnPurchOrder">> = {},
+  ) =>
     itemLead(
       {
-        availability: "ok",
-        availableStock: "46",
-        orderLines: [fine],
-        ...patch,
+        inventory: "120",
+        qtyOnPurchOrder: "0",
+        ...stock,
+        cover: coverOf(cover),
       },
       words(),
     );
+  const NO_FIGURE = { monthsOfCover: null, runsOutOn: null };
 
-  it("says how much one order is short by, and which one", () => {
-    expect(
-      lead({ availability: "short", orderLines: [waiting, fine] }),
-    ).toEqual({
-      sentence: "Short by 100",
-      tone: "late",
-      note: "SO-0012 needs 146, with 46 available.",
-    });
-  });
-
-  it("counts the orders and adds up nothing when several are short", () => {
-    const second = { ...waiting, orderNo: "SO-0019" };
-    expect(lead({ orderLines: [waiting, second] })).toEqual({
-      sentence: "2 orders are short",
-      tone: "late",
-      note: "SO-0012 needs 146, with 46 available.",
-    });
-  });
-
-  it("is calm about an order that an approved SPR covers", () => {
-    const { shortfall } = waiting;
-    if (!shortfall) throw new Error("the kit's first line is short");
-    const covered = {
-      ...waiting,
-      shortfall: { ...shortfall, state: "covered" as const },
-    };
-    expect(lead({ orderLines: [covered] })).toEqual({
-      sentence: "46 available",
+  it("says how long the stock lasts and until which day, and what that stands on", () => {
+    expect(lead()).toEqual({
+      sentence: "Stock lasts 1.2 months, until 8 Dec 2026",
       tone: "calm",
-      note: null,
+      note: "120 on hand, 300 sold in the last three full months.",
     });
   });
 
-  it("still says short when the source names no order for it", () => {
-    expect(lead({ availability: "short", availableStock: "-12" })).toEqual({
-      sentence: "Short: -12 available",
-      tone: "late",
-      note: null,
-    });
+  it.each([
+    ["1", "The 1 on order is not counted."],
+    ["1400", "The 1,400 on order are not counted."],
+  ])(
+    "says of %s on order that they are not in the figure",
+    (onOrder, expected) => {
+      expect(lead({}, { qtyOnPurchOrder: onOrder }).note).toBe(
+        `120 on hand, 300 sold in the last three full months. ${expected}`,
+      );
+    },
+  );
+
+  it("gives the day alone when the stock is gone before the figure can say", () => {
+    expect(
+      lead({ monthsOfCover: "0.0", runsOutOn: "2026-11-03" }).sentence,
+    ).toBe("Stock lasts until 3 Nov 2026");
   });
 
-  it("says low, and what counts as low", () => {
-    expect(lead({ availability: "low", availableStock: "14" })).toEqual({
-      sentence: "Low: 14 available",
+  it("does not count on for more than ten years", () => {
+    expect(lead({ monthsOfCover: "135.0", runsOutOn: null }).sentence).toBe(
+      "Stock lasts more than ten years",
+    );
+  });
+
+  it("says that none is left, as a warning, and what is on its way", () => {
+    const out = {
+      state: "out",
+      monthsOfCover: "0.0",
+      runsOutOn: null,
+    } as const;
+    expect(lead(out, { inventory: "0", qtyOnPurchOrder: "247" })).toEqual({
+      sentence: "No stock left",
       tone: "low",
-      note: "Under 25 counts as low.",
+      note: "300 sold in the last three full months, 247 on order.",
+    });
+    expect(lead(out, { inventory: "0" }).note).toBe(
+      "300 sold in the last three full months.",
+    );
+  });
+
+  it("says that nothing was sold, and that nobody can say how long it lasts", () => {
+    const unsold = { ...NO_FIGURE, state: "unsold", sold3m: "0.00" } as const;
+    expect(lead(unsold, { qtyOnPurchOrder: "364" })).toEqual({
+      sentence: "Nothing sold in the last three full months",
+      tone: "calm",
+      note: "120 on hand and 364 on order. Without sales, how long it lasts is not known.",
+    });
+    expect(lead(unsold).note).toBe(
+      "120 on hand. Without sales, how long it lasts is not known.",
+    );
+  });
+
+  it("says that an item is too new, how many it sold and since which month", () => {
+    expect(
+      lead({
+        ...NO_FIGURE,
+        state: "new",
+        sold3m: "38.00",
+        firstSoldIn: "2026-09",
+      }),
+    ).toEqual({
+      sentence: "Too new to say how long stock lasts",
+      tone: "calm",
+      note: "120 on hand, 38 sold in the last three full months, the first in September 2026.",
+    });
+  });
+
+  it("says that the sales could not be read, and gives no figure of them", () => {
+    expect(
+      lead(
+        { ...NO_FIGURE, state: "unread", sold3m: null, runRate3m: null },
+        { qtyOnPurchOrder: "15" },
+      ),
+    ).toEqual({
+      sentence: "Not known how long stock lasts",
+      tone: "calm",
+      note: "120 on hand and 15 on order. What it sold could not be read.",
     });
   });
 });

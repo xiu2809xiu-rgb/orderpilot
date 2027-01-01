@@ -44,6 +44,19 @@ export const hidden = (
   reason,
 });
 
+/** An item of which 120 are on hand and 300 were sold in the last three full months. */
+export const coverOf = (
+  patch: Partial<ItemDetail["cover"]> = {},
+): ItemDetail["cover"] => ({
+  state: "lasts",
+  monthsOfCover: "1.2",
+  sold3m: "300.00",
+  runRate3m: "100.0",
+  runsOutOn: "2026-12-08",
+  firstSoldIn: null,
+  ...patch,
+});
+
 export const row = (no: string, availability: "short" | "low" | "ok") => ({
   no,
   description: `Synthetic switch ${no}`,
@@ -56,6 +69,7 @@ export const row = (no: string, availability: "short" | "low" | "ok") => ({
   qtyOnPurchOrder: "6",
   availableStock: "46",
   availability,
+  cover: { state: "lasts" as const, monthsOfCover: "1.2" },
   unitPrice: shown("item.unitPrice", "250.00"),
   vendorNo: "V-0001",
   vendorName: "Synthetic Vendor One",
@@ -91,6 +105,7 @@ export const shortItem = {
     ...row("I-0004", "short"),
     inventory: "70",
     qtyOnSalesOrder: "30",
+    cover: coverOf({ monthsOfCover: "0.7", runsOutOn: "2026-11-23" }),
     vendorItemNo: "VN-77",
     unitCost: hidden("item.unitCost", "price"),
     orderLines: [

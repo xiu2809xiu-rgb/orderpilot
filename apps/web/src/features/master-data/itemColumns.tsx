@@ -21,6 +21,7 @@ export const ITEM_SORTABLE = [
   "qtyOnSalesOrder",
   "qtyOnPurchOrder",
   "availableStock",
+  "monthsOfCover",
   "unitPrice",
 ] as const;
 
@@ -96,7 +97,22 @@ export function itemColumns(
       kind: "number",
       sortable: true,
     },
-    quantity("inventory", t("items.columns.inventory")),
+    {
+      id: "monthsOfCover",
+      header: t("items.columns.monthsOfCover"),
+      cell: ({ cover }) =>
+        cover.monthsOfCover ?? (
+          <span className="text-muted-foreground">
+            {t(`items.noFigure.${cover.state}`)}
+          </span>
+        ),
+      exportValue: ({ cover }) =>
+        cover.monthsOfCover === null
+          ? t(`items.noFigure.${cover.state}`)
+          : Number(cover.monthsOfCover),
+      kind: "number",
+      sortable: true,
+    },
     {
       id: "partNumber",
       header: t("items.columns.partNumber"),
@@ -154,6 +170,10 @@ export function itemColumns(
       defaultHidden: true,
     },
     // Shown on request: Available already nets them.
+    {
+      ...quantity("inventory", t("items.columns.inventory")),
+      defaultHidden: true,
+    },
     {
       ...quantity("qtyOnSalesOrder", t("items.columns.qtyOnSalesOrder")),
       defaultHidden: true,

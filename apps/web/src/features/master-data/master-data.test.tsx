@@ -14,6 +14,7 @@ import { errorBody } from "@/test/fixtures";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
 import {
+  coverOf,
   customerRecord,
   filters,
   hidden,
@@ -121,7 +122,7 @@ describe("the items list", () => {
 });
 
 describe("an item", () => {
-  it("leads with what the item is short by, and lists the orders that need it", async () => {
+  it("leads with how long the stock lasts, says by its name that it is short, and lists the orders that need it", async () => {
     await load();
     server.use(getMasterDataItemMockHandler(shortItem));
     const view = renderAt("/master-data/items/I-0004");
@@ -130,11 +131,20 @@ describe("an item", () => {
     ).toBeVisible();
     expect(screen.getByText("Part number PN-I-0004")).toBeVisible();
     expect(
-      screen.getByRole("heading", { level: 2, name: "Short by 100" }),
-    ).toHaveAttribute("data-tone", "late");
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Stock lasts 0.7 months, until 23 Nov 2026",
+      }),
+    ).toHaveAttribute("data-tone", "calm");
     expect(
-      screen.getByText("SO-0012 needs 146, with 46 available."),
+      screen.getByText(
+        "70 on hand, 300 sold in the last three full months. The 6 on order are not counted.",
+      ),
     ).toBeVisible();
+    expect(screen.getByText("Short: 46 available")).toHaveAttribute(
+      "data-family",
+      "blocked",
+    );
     const list = screen.getByRole("table", {
       name: "Open orders that need this item",
     });
@@ -213,11 +223,56 @@ describe("an item", () => {
       ),
     );
     renderAt("/master-data/items/I-0004");
-    expect(
-      await screen.findByRole("heading", { level: 2, name: "46 available" }),
-    ).toHaveAttribute("data-tone", "calm");
+    expect(await screen.findByText("46 available")).toHaveAttribute(
+      "data-family",
+      "ready",
+    );
     expect(screen.queryByText(/wait on an SPR/)).toBeNull();
     expect(screen.queryByText(/no approved SPR covers the rest/)).toBeNull();
+    expect(screen.queryByText(/Available is under/)).toBeNull();
+  });
+
+  it("gives the rule for an item that is low", async () => {
+    await load();
+    server.use(
+      getMasterDataItemMockHandler(
+        itemRecord({ availability: "low", availableStock: "14" }),
+      ),
+    );
+    renderAt("/master-data/items/I-0004");
+    expect(await screen.findByText("Low: 14 available")).toHaveAttribute(
+      "data-family",
+      "waiting",
+    );
+    expect(
+      screen.getByText(
+        "Low: Available is under 25, and no open order is short.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says in amber that none is left, and in ink why nobody can say how long it lasts", async () => {
+    await load();
+    for (const [cover, sentence, tone] of [
+      [
+        coverOf({ state: "out", monthsOfCover: "0.0", runsOutOn: null }),
+        "No stock left",
+        "low",
+      ],
+      [
+        coverOf({ state: "unread", monthsOfCover: null, sold3m: null }),
+        "Not known how long stock lasts",
+        "calm",
+      ],
+    ] as const) {
+      server.use(getMasterDataItemMockHandler(itemRecord({ cover })));
+      const view = renderAt("/master-data/items/I-0004");
+      expect(
+        await screen.findByRole("heading", { level: 2, name: sentence }),
+      ).toHaveAttribute("data-tone", tone);
+      expect(await axeViolations(view.container)).toEqual([]);
+      view.unmount();
+    }
   });
 
   it("calls a line covered by its approved SPR's purchase order, until that has come", async () => {
@@ -261,12 +316,7 @@ describe("an item", () => {
       });
     server.use(getMasterDataItemMockHandler(covered("received")));
     const first = renderAt("/master-data/items/I-0004");
-    expect(
-      await screen.findByRole("heading", {
-        level: 2,
-        name: "Low: 0 available",
-      }),
-    ).toHaveAttribute("data-tone", "low");
+    expect(await screen.findByText("Low: 0 available")).toBeVisible();
     // Nothing covers it any more: the line says what the order says elsewhere.
     expect(screen.getByText("Waiting for SPR")).toHaveAttribute("data-tone");
     expect(screen.getByText("PO-0033")).not.toBeVisible();

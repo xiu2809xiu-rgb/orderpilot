@@ -65,6 +65,7 @@
       "qtyOnPurchOrder": "On purchase orders",
       "availableStock": "Available",
       "availability": "Availability",
+      "monthsOfCover": "Months of stock",
       "unitPrice": "Price",
       "vendor": "Vendor"
     },
@@ -76,7 +77,20 @@
       "vendor": "Vendor",
       "allVendors": "All vendors",
       "availability": "Availability",
-      "allAvailability": "Any availability"
+      "allAvailability": "Any availability",
+      "cover": "Months of stock",
+      "allCover": "Any months of stock"
+    },
+    "cover": {
+      "under-1": "Less than 1 month",
+      "1-to-3": "1 to 3 months",
+      "over-3": "More than 3 months",
+      "unknown": "Not known"
+    },
+    "noFigure": {
+      "unsold": "No sales",
+      "new": "New",
+      "unread": "Not known"
     }
   },
   "item": {
@@ -85,15 +99,29 @@
     "partLine": "Part number {{partNumber}}",
     "notFoundTitle": "No such item",
     "notFoundDescription": "Business Central has no item numbered {{no}}.",
-    "lead": {
-      "short": "Short by {{shortBy}}",
-      "shortOrders_one": "{{count}} order is short",
-      "shortOrders_other": "{{count}} orders are short",
-      "shortNote": "{{no}} needs {{ordered}}, with {{available}} available.",
-      "shortNow": "Short: {{available}} available",
+    "availableNow": {
+      "short": "Short: {{available}} available",
       "low": "Low: {{available}} available",
-      "lowNote": "Under {{threshold}} counts as low.",
       "ok": "{{available}} available"
+    },
+    "lead": {
+      "lasts": "Stock lasts {{months}} months, until {{date}}",
+      "lastsUntil": "Stock lasts until {{date}}",
+      "lastsYears": "Stock lasts more than ten years",
+      "lastsNote": "{{onHand}} on hand, {{sold}} sold in the last three full months.",
+      "notCounted_one": "The {{onOrder}} on order is not counted.",
+      "notCounted_other": "The {{onOrder}} on order are not counted.",
+      "stock": "{{onHand}} on hand",
+      "stockAndOrder": "{{onHand}} on hand and {{onOrder}} on order",
+      "out": "No stock left",
+      "outNote": "{{sold}} sold in the last three full months.",
+      "outNoteOrdered": "{{sold}} sold in the last three full months, {{onOrder}} on order.",
+      "unsold": "Nothing sold in the last three full months",
+      "unsoldNote": "{{stock}}. Without sales, how long it lasts is not known.",
+      "new": "Too new to say how long stock lasts",
+      "newNote": "{{stock}}, {{sold}} sold in the last three full months, the first in {{month}}.",
+      "unread": "Not known how long stock lasts",
+      "unreadNote": "{{stock}}. What it sold could not be read."
     },
     "delivery": {
       "label": "Next delivery",

@@ -26,6 +26,7 @@ const APP_KINDS = [
   "purchaseOrders",
   "sprs",
   "lastAgreedPrices",
+  "itemSales",
 ] as const;
 
 function connector(over: Partial<ConnectorSummary> = {}): ConnectorSummary {

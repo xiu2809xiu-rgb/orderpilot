@@ -48,7 +48,8 @@
       "salesOrders": "Sales orders",
       "purchaseOrders": "Purchase orders",
       "sprs": "SPRs",
-      "lastAgreedPrices": "Last agreed prices"
+      "lastAgreedPrices": "Last agreed prices",
+      "itemSales": "Units sold each month"
     },
     "owners": {
       "connector": "Read through this connector",

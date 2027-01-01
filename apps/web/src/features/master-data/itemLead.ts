@@ -1,55 +1,86 @@
 import type { TFunction } from "i18next";
-import { LOW_STOCK_THRESHOLD, type ItemDetail } from "@orderpilot/shared";
-import { formatQuantity } from "@/lib/format";
+import type { ItemDetail } from "@orderpilot/shared";
+import { formatDay, formatQuantity } from "@/lib/format";
 import type { RecordLead } from "./recordLead";
 
+const MONTH = new Intl.DateTimeFormat("en-SG", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** "November 2026" from "2026-11". The API names the month of every new item. */
+const inWords = (month: string | null): string =>
+  month === null ? "" : MONTH.format(new Date(`${month}-01`));
+
+type LeadItem = Pick<ItemDetail, "cover" | "inventory" | "qtyOnPurchOrder">;
+
+/** "Stock lasts 1.2 months, until 6 Feb 2027". */
+function howLong({ cover }: LeadItem, t: TFunction): string {
+  const { monthsOfCover, runsOutOn } = cover;
+  // The API gives no day that is further off than that.
+  if (runsOutOn === null) return t("item.lead.lastsYears");
+  const date = formatDay(runsOutOn);
+  return Number(monthsOfCover) > 0
+    ? t("item.lead.lasts", { months: monthsOfCover, date })
+    : t("item.lead.lastsUntil", { date });
+}
+
 /**
- * What matters first about an item: which order it is short for, or how much of
- * it is available. When several orders wait for it, their figures are not added
- * up, because each is worked out against the same stock.
+ * What matters first about an item: how long its stock lasts, or why nobody can
+ * say (ADR 0138). The line under it is what that stands on. Goods on order are
+ * not in the figure, so the line says so, whether there are few or more of them
+ * than on hand.
  */
-export function itemLead(
-  item: Pick<ItemDetail, "orderLines" | "availability" | "availableStock">,
-  t: TFunction,
-): RecordLead {
-  const waiting = item.orderLines.flatMap(({ orderNo, shortfall }) =>
-    shortfall?.state === "waiting" ? [{ orderNo, shortfall }] : [],
-  );
-  const [first] = waiting;
-  if (first) {
-    const { ordered, availableStock, shortBy } = first.shortfall;
-    return {
-      sentence:
-        waiting.length === 1
-          ? t("item.lead.short", { shortBy: formatQuantity(shortBy) })
-          : t("item.lead.shortOrders", { count: waiting.length }),
-      tone: "late",
-      note: t("item.lead.shortNote", {
-        no: first.orderNo,
-        ordered: formatQuantity(ordered),
-        available: formatQuantity(availableStock),
-      }),
-    };
-  }
-  const available = formatQuantity(item.availableStock);
-  if (item.availability === "short") {
-    // The source calls it short and names no order that waits for it.
-    return {
-      sentence: t("item.lead.shortNow", { available }),
-      tone: "late",
-      note: null,
-    };
-  }
-  if (item.availability === "low") {
-    return {
-      sentence: t("item.lead.low", { available }),
-      tone: "low",
-      note: t("item.lead.lowNote", { threshold: LOW_STOCK_THRESHOLD }),
-    };
-  }
-  return {
-    sentence: t("item.lead.ok", { available }),
-    tone: "calm",
-    note: null,
+export function itemLead(item: LeadItem, t: TFunction): RecordLead {
+  const { state, sold3m, firstSoldIn } = item.cover;
+  const ordered = Number(item.qtyOnPurchOrder) > 0;
+  const said = {
+    onHand: formatQuantity(item.inventory),
+    onOrder: formatQuantity(item.qtyOnPurchOrder),
+    sold: formatQuantity(sold3m ?? "0"),
   };
+  const stock = ordered
+    ? t("item.lead.stockAndOrder", said)
+    : t("item.lead.stock", said);
+  switch (state) {
+    case "lasts": {
+      const note = [t("item.lead.lastsNote", said)];
+      if (ordered) {
+        const count = Number(item.qtyOnPurchOrder);
+        note.push(t("item.lead.notCounted", { ...said, count }));
+      }
+      return { sentence: howLong(item, t), tone: "calm", note: note.join(" ") };
+    }
+    case "out":
+      return {
+        sentence: t("item.lead.out"),
+        tone: "low",
+        note: ordered
+          ? t("item.lead.outNoteOrdered", said)
+          : t("item.lead.outNote", said),
+      };
+    case "unsold":
+      return {
+        sentence: t("item.lead.unsold"),
+        tone: "calm",
+        note: t("item.lead.unsoldNote", { stock }),
+      };
+    case "new":
+      return {
+        sentence: t("item.lead.new"),
+        tone: "calm",
+        note: t("item.lead.newNote", {
+          ...said,
+          stock,
+          month: inWords(firstSoldIn),
+        }),
+      };
+    case "unread":
+      return {
+        sentence: t("item.lead.unread"),
+        tone: "calm",
+        note: t("item.lead.unreadNote", { stock }),
+      };
+  }
 }
