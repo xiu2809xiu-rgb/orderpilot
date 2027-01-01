@@ -152,3 +152,27 @@ Each pull request brings its docs: an ADR for the second flow, the area 2 guide,
 - **#784** changes the same task repository, and **#372** adds the email port to the sweep. Both should merge first. If one has not, its branch is merged in and the pull request says so.
 - **Richie** agreed the port and the shared contract on 31 Dec (see Richie's answers).
 - **Angelyn** only to know: `spr.route` and its duty rule are used as they are. Nothing in area 4 changes.
+
+## As built: the first pull request
+
+Steps 1 to 6 are in, each with its tests written first. [ADR 0136](../../adr/0136-an-spr-has-a-flow-and-a-record-of-its-own.md) has the decisions, and the [area 2 guide](../../team/area-2-order-workflows-and-approvals.md#an-sprs-own-flow-251-point-1) says how to use it. What differs from the plan, or was settled while building:
+
+- **The tasks each move opens came with step 5, not step 4.** Both new kinds of task are step 5's, and #784 changes the same repository. So step 4's commands moved the SPR and opened nothing yet.
+- **The port writes no audit row for a refusal.** It would roll back with the caller's transaction. P-60 writes it after the rollback, as an order's submit does. Richie was told.
+- **A submission that skips a number is refused,** because the one before it is missing. Nobody had said what should happen.
+- **A repeat is known by its number alone.** What it says is not compared: a retry reads the stock again, so its figures can differ.
+- **The three new routes take no `Idempotency-Key`.** A repeat answers 409.
+- **Whoever raised an SPR may route it,** if they hold `spr.route`. Routing decides nothing, and area 4's rules do not keep those two apart.
+- **The machine lost its column for a role.** Richie was told that submitting becomes `POLICY`, as the vendor PO is. Once it did, every row said the same. What the machine allows is as agreed.
+- **An unknown number answers 404 on a withdrawal,** for everybody with the route's permission. Before, another role got a 403.
+- **None of these tasks can be marked as done by its id.** That would close the task and leave the SPR where it is.
+- **The bell and the Reminders page changed already.** A reminder of such an SPR names no order, so `orderNo` may be null and the SPR is in `ref`. That touches `Notifications.tsx` and the words on Home, which are area 1's.
+- **The samples do not leave with P-90.** Richie wrote on 1 Jan that moving them off the order's SPR path is an issue of its own, after the SPR form (#156). Where this plan says P-90, read that.
+
+**Found, and left alone.** An order's own tasks use one row for each kind, so nobody is reminded again in a second round of an order's SPR. These SPRs do not have that fault. It needs an issue of its own.
+
+**Tests.** Between 11 and 24 rules were broken on purpose at each of steps 2 to 6, 91 in all, and a test catches every one. Two things came out of doing it. In step 4 most breaks were never applied at first, because Vitest had kept its old copies of the files on disk. In step 5 one test read the first round's reminders as the second's. Step 6 ran the API's whole unit project (6,668 passed), the shared package (497 passed) and 61 database test files (784 passed; one of area 1's timed out with five groups running at once, and passed each time after). The web project ran whole at step 5 (7,354 passed), and nothing in it has changed since. Docker and the end-to-end tests have not run on this branch: that is for CI on the pull request.
+
+**For Richie to review,** in area 1's folders: `Notifications.tsx`, `directions-home.json`, the setting in `app-config.ts`, `env.schema.ts` and `.env.example`, and the shared contract's nullable fields. The compose files pass `SPR_TARGET_COVER_MONTHS` to no container yet.
+
+**What is merged in.** #372 and #784, because step 5 builds on both. Until they are on `main`, the pull request shows their changes too.

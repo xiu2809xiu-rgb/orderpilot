@@ -290,6 +290,19 @@ The first screen (the sign-in page or a role's home page) waits for the entry ch
 | Idempotency key        | `workflows/command-replay.service.ts`                           | A command sent twice with one key runs once, and the repeat gets the first answer instead of an error                                  | C-2   |
 | Adapter over a port    | `workflow-order-status-reader.ts`, `workflow-check-reporter.ts` | Area 3's ports are answered from the machine, and area 3 stays free of any status logic                                                | C-2   |
 
+## An SPR's own flow (#251, point 1)
+
+The decisions are in [ADR 0136](../adr/0136-an-spr-has-a-flow-and-a-record-of-its-own.md). The code is under `apps/api/src/modules/workflows/`.
+
+| Pattern                         | Where                                               | Why                                                                                                                                                                                 |
+| ------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A second machine, as data       | `domain/spr-state-machine.ts`                       | An SPR's moves are one table beside the order's. It names no role, so who may act is a permission and the policy's to say, and the table says only what can follow what             |
+| Port declared by its provider   | `domain/spr-handoff.ts`, `workflow-spr-handoff.ts`  | The form's module imports area 2's and never the other way round, so the one who is called declares the call. The order's handoff is declared by its caller for the opposite reason |
+| Contract test with its own test | `domain/spr-handoff.contract.ts` and its `.test.ts` | Any implementation runs the same checks, a double included, and each check is shown to fail a class that breaks its rule                                                            |
+| A rule for every status         | `domain/spr-task.ts`, `domain/spr-flow.ts`          | Each status names its task and its stage in a table, so a new one does not compile before somebody has decided both                                                                 |
+| One step, one row               | `spr-task.service.ts`                               | Each step taken opens a task row of its own, because a reminder is sent once for a row. Only an undo gives a row back                                                               |
+| Reader without the record       | `workflow-spr-status-reader.ts`                     | Who holds an SPR is answered from the workflow alone, so no cost is read and nothing has to be masked                                                                               |
+
 ## Orders: one directory over two sources (P-36)
 
 | Pattern                 | Where                                                                               | Why                                                                                                                                                 | Story |

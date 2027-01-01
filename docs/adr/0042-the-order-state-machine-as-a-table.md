@@ -53,3 +53,11 @@ Order status lives only in area 2. C-1 left a list of steps with no transitions,
 **Why.** A lost answer used to turn a success into an error: the retry was refused, because the SPR already had a decision. `WorkflowEvent.idempotencyKey` was meant for this, but passing an SPR on writes no event, and an event cannot rebuild the exact answer. Claiming first means a copy sent at the same moment runs only if the first failed and gave its claim back. Without the claim, both copies ran, and the loser failed on the order's lock and wrote a refusal to the audit trail while its caller was told it succeeded. Writing the answer in the command's transaction means a refused or failed command is never remembered. The claim cannot be a database lock held around the whole command, because the decision path writes its refusals outside any transaction. A reused key is a 409 rather than the 422 the IETF draft suggests, so area 1's shared error codes do not change.
 
 **Consequences.** Keys never expire yet, and the kept answer includes the comment. The header is optional, so a client that sends none sees the old behaviour. The web client can send one only once area 1's generated client passes the header on.
+
+## Amendment, 1 Jan 2027: an SPR raised from stock has a machine of its own
+
+**Decision.** `AwaitingSpr` and `SprApproved`, and the events that lead to them, are for the seeded samples only. An SPR raised from stock runs on `domain/spr-state-machine.ts` ([ADR 0136](0136-an-spr-has-a-flow-and-a-record-of-its-own.md)).
+
+**Why.** No order waits for such an SPR (ADR 0049), so its status is not an order's.
+
+**Consequences.** The states leave this table once the samples no longer use them, which is an issue of its own after the SPR form (P-61). In the new machine no move is checked by role, unlike decision 8 here: each asks for a permission, and the coordinator's and the approvers' moves ask area 4's policy.
