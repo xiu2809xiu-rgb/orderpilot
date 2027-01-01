@@ -177,6 +177,8 @@ describe("what an item's page says first", () => {
     ["90", "60", "60", true, true],
     // The source's figure counts too when the page lists fewer.
     ["120", "0", "0", false, true],
+    ["60", "0", "60", false, true],
+    ["60", "0", "59", false, false],
   ])(
     "with 120 on hand, %s on sales orders, %s on the page and %s that wait (counted: %s), says that open orders need all: %s",
     (qtyOnSalesOrder, listed, heldOut, heldOutCounted, needed) => {
