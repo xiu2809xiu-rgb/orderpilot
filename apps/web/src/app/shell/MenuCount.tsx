@@ -1,19 +1,15 @@
 import { useTranslation } from "react-i18next";
 import type { MenuCount as MenuCountSpec } from "@/features/define";
 import { useListCount } from "@/lib/useListCount";
-import { hasPermission, useSessionStore } from "@/stores/session";
 
 /**
- * How many items wait behind a menu entry: the total of the list it names. A
- * role that may not read the list makes no request, and zero, loading and a
- * failed count all give 0: the page itself explains an error.
+ * How many items wait behind a menu entry: the total of the list it names. An
+ * entry without a count makes no request (`menuFor` gives a count only to those
+ * it is for), and zero, loading and a failed count all give 0: the page itself
+ * explains an error.
  */
 export function useWaiting(count: MenuCountSpec | undefined): number {
-  const session = useSessionStore((state) => state.session);
-  const total = useListCount(
-    count?.api ?? "",
-    count !== undefined && hasPermission(session, count.permission),
-  );
+  const total = useListCount(count?.api ?? "", count !== undefined);
   return total.data ?? 0;
 }
 

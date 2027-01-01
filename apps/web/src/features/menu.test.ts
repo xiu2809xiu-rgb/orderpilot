@@ -1,8 +1,11 @@
 import { ROLES, type Role } from "@orderpilot/shared";
+import { Inbox } from "lucide-react";
+import { lazy } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { sessionFor } from "@/test/fixtures";
-import { MODULES } from "./define";
+import { must } from "@/test/must";
+import { defineFeature, MODULES, type MenuCount } from "./define";
 import {
   featuresFor,
   groupedMenu,
@@ -25,11 +28,11 @@ beforeAll(async () => {
 const MASTER_DATA = ["Customers", "Vendors", "Items"];
 const INBOX = ["Home", "My tasks"];
 
-// What the default matrix gives each role. Purchasing, Warehouse and Finance
-// are empty on purpose: no screen exists in them yet, and an empty
-// module is not shown. Warehouse and Approver have short menus for that reason,
-// not by mistake. Orders is the one Sales screen, and every role that may read
-// orders gets it.
+// What the default matrix gives each role. Warehouse and Finance are empty on
+// purpose: no screen exists in them yet, and an empty module is not shown.
+// Warehouse has a short menu for that reason, not by mistake. Orders is the one
+// Sales screen, and every role that may read orders gets it. The SPRs are the
+// one Purchasing screen, for the five roles that may read an SPR.
 const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   SYSTEM_ADMIN: {
     home: ["Home"],
@@ -38,6 +41,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   PRODUCT_MANAGER: {
     home: INBOX,
     sales: ["Orders"],
+    purchasing: ["SPRs"],
     masterData: MASTER_DATA,
     reports: ["KPIs"],
   },
@@ -46,6 +50,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   APPROVER: {
     home: INBOX,
     sales: ["Orders"],
+    purchasing: ["SPRs"],
     masterData: MASTER_DATA,
     reports: ["Exceptions", "KPIs"],
     system: ["Monitoring"],
@@ -53,6 +58,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   SUPPORT: {
     home: INBOX,
     sales: ["Orders"],
+    purchasing: ["SPRs"],
     documents: ["Documents"],
     masterData: MASTER_DATA,
     reports: ["Exceptions"],
@@ -78,6 +84,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   MANAGEMENT: {
     home: ["Home"],
     sales: ["Orders"],
+    purchasing: ["SPRs"],
     masterData: MASTER_DATA,
     reports: ["Exceptions", "KPIs"],
     system: ["Monitoring"],
@@ -85,6 +92,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   AUDITOR: {
     home: ["Home"],
     sales: ["Orders"],
+    purchasing: ["SPRs"],
     masterData: MASTER_DATA,
     reports: ["Exceptions", "KPIs"],
     system: ["Roles", "Audit log", "Monitoring"],
@@ -154,6 +162,20 @@ describe("menus by role", () => {
     ]);
   });
 
+  it("shows whoever may read an SPR all of them, and the approver those that wait", () => {
+    const entries = ROLES.flatMap((role) => {
+      const entry = menuFor(sessionFor(role)).find((e) => e.id === "sprs.sprs");
+      return entry ? [[role, entry.to, entry.count !== undefined]] : [];
+    });
+    expect(entries).toEqual([
+      ["PRODUCT_MANAGER", "/sprs", false],
+      ["APPROVER", "/sprs?state=with-approvers", true],
+      ["SUPPORT", "/sprs", false],
+      ["MANAGEMENT", "/sprs", false],
+      ["AUDITOR", "/sprs", false],
+    ]);
+  });
+
   it("needs the entry's own permission as well as the feature's", () => {
     const session = sessionFor("SYSTEM_ADMIN");
     const withoutUsers = {
@@ -163,6 +185,57 @@ describe("menus by role", () => {
     const labels = menuFor(withoutUsers).map((e) => en(e.label));
     expect(labels).toContain("Roles");
     expect(labels).not.toContain("Users");
+  });
+});
+
+describe("the count of an entry", () => {
+  /** A list that every role with orders may read, whose rows wait for somebody. */
+  const entryOf = (role: Role, count: MenuCount) => {
+    const feature = defineFeature({
+      id: "a-list",
+      namespace: "common",
+      path: "a-list",
+      permission: "orders.read",
+      menu: [
+        {
+          id: "a-list.a-list",
+          module: "sales",
+          label: "common:nav.home",
+          to: "/a-list",
+          icon: Inbox,
+          count,
+        },
+      ],
+      Page: lazy(() => Promise.resolve({ default: () => null })),
+    });
+    return must(menuFor(sessionFor(role), [feature]).at(-1));
+  };
+  const waiting = { api: "/a-list?state=waiting", to: "/a-list?state=waiting" };
+
+  it("is everybody's who sees the entry, unless it asks for more", () => {
+    const { count, to } = entryOf("WAREHOUSE", { api: "/a-list" });
+    expect(count).toEqual({ api: "/a-list" });
+    expect(to).toBe("/a-list");
+  });
+
+  it("needs every permission it names, not one of them", () => {
+    const deciders = {
+      ...waiting,
+      permissions: ["approvals.decide", "tasks.complete"],
+    } as const;
+    // Management may decide and has no inbox. Support has an inbox and may not decide.
+    const counted = ROLES.filter(
+      (role) =>
+        sessionFor(role).permissions.includes("orders.read") &&
+        entryOf(role, deciders).count !== undefined,
+    );
+    expect(counted).toEqual(["APPROVER"]);
+  });
+
+  it("leads to the rows it counts, and leaves everybody else the whole list", () => {
+    const count = { ...waiting, permissions: ["approvals.decide"] } as const;
+    expect(entryOf("APPROVER", count).to).toBe("/a-list?state=waiting");
+    expect(entryOf("SUPPORT", count).to).toBe("/a-list");
   });
 });
 
@@ -181,17 +254,19 @@ describe("menu entries", () => {
     const counted = entries.filter((e) => e.count).map((e) => e.id);
     expect(counted.sort()).toEqual([
       "exceptions.exceptions",
+      "sprs.sprs",
       "workflows.myTasks",
     ]);
   });
 
   it("count the list they open, with its filters and without the samples", () => {
     const counted = entries.flatMap((entry) =>
-      entry.count ? [[entry.to, entry.count.api]] : [],
+      entry.count ? [[entry.count.to ?? entry.to, entry.count.api]] : [],
     );
     expect(Object.fromEntries(counted)).toEqual({
       "/workflows": "/workflows/tasks?source=stored",
       "/exceptions?state=OPEN": "/exceptions?state=OPEN&source=stored",
+      "/sprs?state=with-approvers": "/sprs?state=with-approvers&source=stored",
     });
   });
 

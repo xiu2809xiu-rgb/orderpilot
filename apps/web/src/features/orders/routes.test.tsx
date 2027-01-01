@@ -1,5 +1,9 @@
-import { matchRoutes, type RouteObject } from "react-router";
-import { describe, expect, it } from "vitest";
+import {
+  createBrowserRouter,
+  matchRoutes,
+  type RouteObject,
+} from "react-router";
+import { describe, expect, it, vi } from "vitest";
 import { recordFromMatches } from "@/lib/resolveRecord";
 import { canonicalOrderAddress, orderRoutes } from "./routes";
 
@@ -77,6 +81,25 @@ describe("canonicalOrderAddress", () => {
     );
     if (!(answer instanceof Response)) throw new Error("no redirect");
     expect(answer.headers.get("Location")).toBe("/orders/SO-0082/revised-po");
+  });
+
+  it("leaves the page before one step back when the browser opened the lower-case number", async () => {
+    window.history.pushState(null, "", "/orders");
+    window.history.pushState(null, "", "/orders/so-0082?tab=documents");
+    const steps = window.history.length;
+    const router = createBrowserRouter([
+      { path: "/orders", children: orderRoutes },
+    ]);
+    try {
+      await vi.waitFor(() => {
+        expect(router.state.location.pathname).toBe("/orders/SO-0082");
+      });
+      expect(window.location.search).toBe("?tab=documents");
+      expect(window.history.length).toBe(steps);
+    } finally {
+      router.dispose();
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("lets a number that is already right through", () => {

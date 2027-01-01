@@ -34,9 +34,9 @@
 /* The panel's rows use the panel's height. Each group is a flex column that
    grows by its number of rows (--rows, set by SidePanel), so the free height is
    shared per row and every row, in every group, ends up the same height, between
-   a floor and a ceiling of 4.5 rem (72 px). The floor is 2.5 rem (40 px) for a
-   mouse, so the ten rows of the Auditor fit a laptop window without scrolling,
-   and 3 rem (48 px) for a finger. What the ceiling leaves goes to the gaps
+   a floor and a ceiling of 4.5 rem (72 px). The floor is 2.25 rem (36 px) for a
+   mouse, so the eleven rows of the Auditor fit a laptop window without
+   scrolling, and 3 rem (48 px) for a finger. What the ceiling leaves goes to the gaps
    between groups, up to 3.5 rem each, and then stays empty below the last group.
    A group's grow is 100 a row against 1 for a spacer, so the rows come first;
    the grows are large because a flex line whose grows add up to less than 1 is
@@ -45,7 +45,7 @@
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  --panel-row-min: 2.5rem;
+  --panel-row-min: 2.25rem;
   --panel-row-max: 4.5rem;
   --panel-title-h: 1.625rem;
   --panel-row-gap: 0.25rem;

@@ -1,12 +1,12 @@
 import { Suspense, lazy } from "react";
 import type { ComponentType, LazyExoticComponent } from "react";
-import { redirect } from "react-router";
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
 import { Splash } from "@/app/Splash";
 import {
   canonicalOrderNo,
   isOrderNo,
 } from "@/features/directions/screens/order/orderNumber";
+import { leadOn } from "@/lib/leadOn";
 import type { RecordHandle } from "@/lib/records";
 
 const NewOrderPage = lazy(() => import("./NewOrderPage"));
@@ -35,7 +35,7 @@ const inCapitals =
     if (canonical === typed || !isOrderNo(canonical)) return null;
     // The router hands a loader the address without its hash, so only the query is kept.
     const { search } = new URL(request.url);
-    return redirect(`/orders/${canonical}${below}${search}`);
+    return leadOn(request, `/orders/${canonical}${below}${search}`);
   };
 
 export const canonicalOrderAddress = inCapitals();

@@ -1,13 +1,13 @@
 /** The shapes a page can take while its code loads. */
 export type RouteKind = "home" | "list" | "record" | "form" | "settings";
 
-// A record opens from a list: /orders/<no>, /master-data/<section>/<no>, and the
-// workflow steps and SPR pages. A route table cannot be read without loading
-// the pages, so the shapes are listed here, next to the guess they make.
+// A record opens from a list: /orders/<no>, /sprs/<no>, /master-data/<section>/<no>,
+// and the steps of an order. A route table cannot be read without loading the
+// pages, so the shapes are listed here, next to the guess they make.
 const RECORD_PATHS: readonly RegExp[] = [
-  /^\/orders\/[^/]+$/,
+  /^\/(orders|sprs)\/[^/]+$/,
   /^\/master-data\/[^/]+\/[^/]+$/,
-  /^\/workflows\/(orders|sprs)\/[^/]+$/,
+  /^\/workflows\/orders\/[^/]+$/,
 ];
 
 /**

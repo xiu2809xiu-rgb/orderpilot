@@ -43,8 +43,13 @@ export type {
   TableSort,
   ToggleFilter,
 } from "./data-table/types";
+export { BackToList } from "./BackToList";
 export { DemoBadge, type DemoBadgeKind } from "./DemoBadge";
+export { MaskedColumnHeader } from "./MaskedColumnHeader";
+export { MaskedMoney } from "./MaskedMoney";
 export { MaskedValue, type MaskReason } from "./MaskedValue";
+export { QuietDash } from "./QuietDash";
+export { amountOf, maskedColumnReason } from "./maskedAmounts";
 export { OperationLog, type OperationLogRow } from "./OperationLog";
 export { Money } from "./Money";
 export { PageHeader } from "./PageHeader";
@@ -70,6 +75,7 @@ export { PlannedPage } from "./PlannedPage";
 export { formatRelative, RelativeTime } from "./RelativeTime";
 export { ScrollRegion } from "./ScrollRegion";
 export { SectionCard } from "./SectionCard";
+export { SprStateChip } from "./SprStateChip";
 export { StatePanel } from "./StatePanel";
 export {
   EmptyState,

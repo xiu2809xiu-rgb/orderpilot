@@ -68,6 +68,7 @@
 /apps/api/src/queue/                                              @xiu2809xiu-rgb @angelynnmr
 /apps/api/src/modules/master-data/                                @xiu2809xiu-rgb @angelynnmr
 /apps/api/src/modules/orders/                                     @xiu2809xiu-rgb @angelynnmr
+/apps/api/src/modules/sprs/                                       @xiu2809xiu-rgb @angelynnmr
 /apps/api/src/modules/ai/                                         @xiu2809xiu-rgb @angelynnmr
 /apps/api/src/modules/mail/                                       @xiu2809xiu-rgb @angelynnmr
 /apps/api/prisma/schema/orders.prisma                             @xiu2809xiu-rgb @angelynnmr
@@ -75,12 +76,14 @@
 /apps/api/prisma/schema/platform.prisma                           @xiu2809xiu-rgb @angelynnmr
 /apps/api/test/http/master-data.test.ts                           @xiu2809xiu-rgb @angelynnmr
 /apps/api/test/http/orders.test.ts                                @xiu2809xiu-rgb @angelynnmr
+/apps/api/test/http/sprs*.test.ts                                 @xiu2809xiu-rgb @angelynnmr
 /apps/api/test/http/ai.test.ts                                    @xiu2809xiu-rgb @angelynnmr
 /apps/api/test/database/ai-gateway.test.ts                        @xiu2809xiu-rgb @angelynnmr
 /apps/api/test/database/ai-injection.test.ts                      @xiu2809xiu-rgb @angelynnmr
 /apps/api/test/database/sales-order.test.ts                       @xiu2809xiu-rgb @angelynnmr
 /apps/web/src/features/documents/                                 @xiu2809xiu-rgb @angelynnmr
 /apps/web/src/features/orders/                                    @xiu2809xiu-rgb @angelynnmr
+/apps/web/src/features/sprs/                                      @xiu2809xiu-rgb @angelynnmr
 /apps/web/src/features/master-data/                               @xiu2809xiu-rgb @angelynnmr
 /apps/web/src/features/connectors/                                @xiu2809xiu-rgb @angelynnmr
 /apps/web/src/features/mapping/                                   @xiu2809xiu-rgb @angelynnmr

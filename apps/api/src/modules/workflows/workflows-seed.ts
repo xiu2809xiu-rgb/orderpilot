@@ -174,6 +174,8 @@ export async function seedWorkflows(client: DbClient): Promise<string> {
     { type: RecordType; day: string; value: number }
   >();
   for (const { type, date, sequence } of records) {
+    // A sample SPR has a range of its own, which the counter must stay out of (ADR 0135).
+    if (type === "SPR") continue;
     const key = `${type}-${date}`;
     const seen = highest.get(key);
     if (!seen || seen.value < sequence)

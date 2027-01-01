@@ -6,11 +6,13 @@
  * OpenAPI spec version: 0.0.0
  */
 
-export type MasterDataItem200DataSprsItemStatus = typeof MasterDataItem200DataSprsItemStatus[keyof typeof MasterDataItem200DataSprsItemStatus];
+export type SprsList200DataItemState = typeof SprsList200DataItemState[keyof typeof SprsList200DataItemState];
 
 
-export const MasterDataItem200DataSprsItemStatus = {
+export const SprsList200DataItemState = {
   suggested: 'suggested',
-  submitted: 'submitted',
+  'with-approvers': 'with-approvers',
+  rejected: 'rejected',
   approved: 'approved',
+  ordered: 'ordered',
 } as const;

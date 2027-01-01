@@ -34,13 +34,13 @@ Conventions for every area:
 
 ### Area 1: Document AI and integration (Richie)
 
-| Kind                  | Paths                                                                                                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API modules           | `documents`, `orders`, `master-data`, `connectors`, `mapping`, `ai`, and the platform modules: `auth`, `users`, `health`, `storage`, `queue`, `events`, `templates` |
-| Prisma schema         | `documents.prisma`, `orders.prisma`, `master-data.prisma`, `connectors.prisma`, `ai.prisma`, `platform.prisma`                                                      |
-| Web features          | `documents`, `orders`, `master-data`, `connectors`, `mapping`, `constellation`                                                                                      |
-| Services and packages | `services/mock-business-central/`, `packages/synthetic-data/`, `packages/synthetic-documents/`                                                                      |
-| Other                 | `assets-src/3d/`, `apps/web/public/demo-documents/`                                                                                                                 |
+| Kind                  | Paths                                                                                                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API modules           | `documents`, `orders`, `sprs`, `master-data`, `connectors`, `mapping`, `ai`, and the platform modules: `auth`, `users`, `health`, `storage`, `queue`, `events`, `templates` |
+| Prisma schema         | `documents.prisma`, `orders.prisma`, `master-data.prisma`, `connectors.prisma`, `ai.prisma`, `platform.prisma`                                                              |
+| Web features          | `documents`, `orders`, `sprs`: the list of SPRs, `master-data`, `connectors`, `mapping`, `constellation`                                                                    |
+| Services and packages | `services/mock-business-central/`, `packages/synthetic-data/`, `packages/synthetic-documents/`                                                                              |
+| Other                 | `assets-src/3d/`, `apps/web/public/demo-documents/`                                                                                                                         |
 
 ### Area 2: Order workflows and approvals (Azri)
 

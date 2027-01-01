@@ -10,6 +10,7 @@ import { SampleOrderSource } from "../orders/directory/sample-order-source.js";
 import type { OrderDirectory } from "../orders/domain/order-directory.js";
 import type { OrderFacts } from "../orders/domain/order-facts.js";
 import { facts } from "../orders/domain/test-facts.js";
+import { toldSprDirectory } from "../sprs/testing/told-spr-directory.contract.js";
 import {
   toldStatusReader,
   type At,
@@ -60,6 +61,7 @@ function over(
       directory,
       new FakeClock(Date.parse(`${dataset.asOf}T04:00:00.000Z`)),
       reader,
+      toldSprDirectory(() => dataset).directory,
     ),
     asked,
   };
