@@ -161,6 +161,7 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
   // A photo that nobody has read yet files no number: its name is all there is.
   it.each([
     ["a PO number", "PO 4500123.png", "PO 4500723"],
+    ["a PO number in one word", "PO 4500123.png", "PO-4500723"],
     ["a part number", "HX-MK-750B.png", "HX-MK-705B"],
   ])(
     "finds what comes close to %s that only the name of a file holds",

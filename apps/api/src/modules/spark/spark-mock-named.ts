@@ -14,6 +14,7 @@ import {
 const PO_NUMBER = /^p[./]?o[./]?(?!\p{L}).*\d/iu;
 const SAYS_NUMBER = setOf("no number num nr ref reference");
 const HAS_DIGIT = /\d/;
+const HAS_LETTER = /\p{L}/u;
 
 /** Letters and digits with the marks that stand in numbers. */
 const NUMBER = /^(?=.*\d)[\p{L}\p{N}][\p{L}\p{N}/_.#&()-]{2,}$/u;
@@ -153,7 +154,7 @@ export function numbersIn(sentence: Sentence): Numbers {
   let fileAt: number | null = null;
   let order: OrderNamed | null = null;
   let last = -2;
-  for (let at = 0; at < words.length; at += 1) {
+  for (const at of words.keys()) {
     if (used.has(at)) continue;
     const po = poNumberAt(sentence, at);
     const alone = numberAt(words, at);
@@ -178,7 +179,6 @@ export function numbersIn(sentence: Sentence): Numbers {
     }
     for (let place = at; place < found.next; place += 1) used.add(place);
     last = found.next;
-    at = found.next - 1;
   }
   return { texts, poAt, fileAt, order };
 }
@@ -201,21 +201,20 @@ const NAME_WORDS_MAX = 6;
 
 const isNameWord = (sentence: Sentence, at: number): boolean => {
   const word = sentence.words[at];
-  if (word === undefined || sentence.used.has(at)) return false;
   return (
-    /^[\p{L}\p{N}][\p{L}\p{N}&'\u2019./-]*$/u.test(word.typed) &&
+    word !== undefined &&
+    !sentence.used.has(at) &&
     !isKnown(word.low) &&
     !NOT_A_NAME.has(word.low) &&
     !HOW_MANY.test(word.low)
   );
 };
 
-const isCapitalisedAt = ({ words }: Sentence, at: number): boolean => {
-  const word = words[at];
-  return word !== undefined && isCapitalised(word);
+/** A word of a name that is written with a capital. */
+const isWrittenAt = (sentence: Sentence, at: number): boolean => {
+  const word = sentence.words[at];
+  return word !== undefined && isCapitalised(word) && isNameWord(sentence, at);
 };
-const isWrittenAt = (sentence: Sentence, at: number): boolean =>
-  isNameWord(sentence, at) && isCapitalisedAt(sentence, at);
 
 function nameOf(sentence: Sentence, from: number, to: number): string {
   const own = sentence.words.slice(from, to);
@@ -247,7 +246,7 @@ function endOfName(
   return end;
 }
 
-/** "from Quillon Trading", "by our vendor, Halvorn". */
+/** "from Quillon Trading", "by our vendor, Halvorn", and not "for 1500 units". */
 function nameAfter(sentence: Sentence): string | null {
   const { words } = sentence;
   for (const [at, { low }] of words.entries()) {
@@ -255,7 +254,11 @@ function nameAfter(sentence: Sentence): string | null {
     if (!written && !BEFORE_A_NAME.has(low)) continue;
     let start = at + 1;
     while (PARTY.has(words[start]?.low ?? "")) start += 1;
-    if (written && !isCapitalisedAt(sentence, start)) continue;
+    const first = words[start];
+    const begins =
+      first !== undefined &&
+      (written ? isCapitalised(first) : HAS_LETTER.test(first.typed));
+    if (!begins) continue;
     const end = endOfName(sentence, start, isNameWord);
     if (end > start) return nameOf(sentence, start, end);
   }

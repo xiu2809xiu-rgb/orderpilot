@@ -746,6 +746,7 @@ describe("asked to open a place", () => {
         "Open the purchase orders from Halvorn",
         { search: "Halvorn", type: "CUSTOMER_PO" },
       ],
+      ["Open the upload from Quillon", { search: "Quillon" }],
       ["Open PK-5512", { search: "PK-5512" }],
     ] as const) {
       expect(reply(question, withUploads), question).toEqual({

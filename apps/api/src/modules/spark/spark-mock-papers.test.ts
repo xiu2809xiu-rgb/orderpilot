@@ -103,8 +103,13 @@ describe("a number that a question names", () => {
       ["the documents for order SO-0051", { search: "SO-0051" }],
       ["Find scan_0032.pdf", { search: "scan_0032.pdf" }],
     ]);
-    // Letters alone are no part that a search can tell from a word.
-    expect(asked("Which invoices have part HX?")).toBeNull();
+    // Letters alone are no part that a search can tell from a word, and a date beside them is none of it.
+    for (const question of [
+      "Which invoices have part HX?",
+      "Find the invoices for part HX December 2026",
+    ]) {
+      expect(asked(question), question).toBeNull();
+    }
   });
 
   it("asks for a paper without its kind only when nothing more is said of it", () => {
@@ -123,6 +128,7 @@ describe("a number that a question names", () => {
       "What is the stock of HX-MK-750B?",
       "How many HX-MK-750B do we have?",
       "Do we have HX-MK-750B?",
+      "Is PK-5512 from Quillon overdue?",
     ]) {
       expect(asked(question), question).toBeNull();
     }
@@ -135,12 +141,22 @@ describe("a number that a question names", () => {
         "Which invoices from Quillon are over 5000 USD?",
         { search: "Quillon", type: "SALES_INVOICE" },
       ],
-      [
-        "Invoices from Quillon with 500 pcs",
-        { search: "Quillon", type: "SALES_INVOICE" },
-      ],
       ["What is on page 2 of PK-5512?", { search: "PK-5512" }],
     ]);
+    for (const question of [
+      "Which invoices from Quillon are over 5000?",
+      "Invoices from Quillon, 5000 dollars",
+      "Invoices from Quillon with a 24-inch monitor",
+      "Show me the 120 invoices from Quillon",
+      "Invoices of 5000 USD from Quillon",
+      "Find the invoice for 1500 units from Quillon",
+    ]) {
+      expect(filtersOf(question), question).toEqual({
+        search: "Quillon",
+        type: "SALES_INVOICE",
+      });
+    }
+    expect(asked("Find invoice 2025")).toBeNull();
   });
 
   it("is the first of two that are joined, because every word of a search has to fit one paper", () => {
@@ -152,6 +168,10 @@ describe("a number that a question names", () => {
       [
         "the invoice for PO 4500123 with HX-MK-750B",
         { search: "PO 4500123 HX-MK-750B", type: "SALES_INVOICE" },
+      ],
+      [
+        "PO 4500123 and its packing list PK-5512",
+        { search: "PO 4500123 PK-5512", type: "PACKING_LIST" },
       ],
     ]);
   });
@@ -266,6 +286,10 @@ describe("the company", () => {
       ["any documents from quillon", { search: "quillon" }],
       ["documents from our vendor Halvorn", { search: "Halvorn" }],
       [
+        "documents from accounts@halvorn.example",
+        { search: "accounts@halvorn.example" },
+      ],
+      [
         "documents from Halvorn waiting for review",
         { search: "Halvorn", state: "needs_review" },
       ],
@@ -326,6 +350,14 @@ describe("the company", () => {
     expectFilters([
       ["Quillon's packing list", { search: "Quillon", type: "PACKING_LIST" }],
       [
+        "Quillon Trading's packing lists",
+        { search: "Quillon Trading", type: "PACKING_LIST" },
+      ],
+      [
+        "Send me Quillon's packing list",
+        { search: "Quillon", type: "PACKING_LIST" },
+      ],
+      [
         "Show me Halvorn invoices",
         { search: "Halvorn", type: "SALES_INVOICE" },
       ],
@@ -356,6 +388,7 @@ describe("the company", () => {
     expect(
       filtersOf("Show me my invoices and Quillon's packing lists")?.search,
     ).toBe("Quillon");
+    expect(asked("Find Quillon and invoices")).toBeNull();
   });
 
   it("stands behind the kind with a capital, when it is said to have sent it, or alone", () => {
@@ -391,6 +424,7 @@ describe("the company", () => {
       "which matching documents are there",
       "differences between documents",
       "Will this app save invoices?",
+      "Which shipments are missing their AWB?",
     ]) {
       expect(asked(question), question).toBeNull();
     }
@@ -618,6 +652,7 @@ describe("what becomes of what is found", () => {
       // Here "last" belongs to the month, and there to the POs.
       "Find last December's invoice from Quillon",
       "Find the last POs and the invoice",
+      "What is the latest news on the invoice from Quillon?",
     ]) {
       expect(thenOf(question), question).toBe("list");
     }
@@ -894,6 +929,7 @@ describe("the order that a question names", () => {
       "SO-0051's packing list",
       "the customer PO of SO-0051",
       "the packing list for PO-BD-4380 of SO-0051",
+      "the packing list of SO-0051, like the one of SO-0052",
     ]) {
       expect(orderIn(question), question).toEqual({
         by: "order",
