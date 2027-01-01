@@ -64,6 +64,17 @@ describe("a row of the SPR list", () => {
     });
   });
 
+  it("writes the amount to the cent, also of a part of a unit", () => {
+    // 2.5 times 12.34 is 30.85, and a third of a metre of it is 4.1092.
+    for (const [quantity, amount] of [
+      ["2.5", "30.85"],
+      ["0.333", "4.11"],
+    ] as const)
+      expect(
+        sprRowOf({ ...facts, quantity }, names, "PRODUCT_MANAGER").amount.value,
+      ).toBe(amount);
+  });
+
   it("keeps the numbers alone when master data has no such item or vendor", () => {
     const row = sprRowOf(
       facts,

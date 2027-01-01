@@ -11,6 +11,7 @@ import { MasterDataController } from "./master-data.controller.js";
 import { MasterDataService } from "./master-data.service.js";
 import { CustomerLookup } from "./customer-lookup.js";
 import { ItemLookup } from "./item-lookup.js";
+import { ItemToBuyLookup } from "./item-to-buy-lookup.js";
 import { PoMasterLists } from "./po-master-lists.js";
 import { StockCoverLookup } from "./stock-cover-lookup.js";
 import { StockLookup } from "./stock-lookup.js";
@@ -42,6 +43,7 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
     StockCoverLookup,
     CustomerLookup,
     ItemLookup,
+    ItemToBuyLookup,
     VendorLookup,
     PoMasterLists,
   ],
@@ -52,6 +54,8 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
     StockCoverLookup,
     CustomerLookup,
     ItemLookup,
+    // One item with its cost and its stock, for the draft of an SPR (P-60).
+    ItemToBuyLookup,
     // Finds a vendor by number, and hands its bank details to area 4 without showing them (#633).
     VendorLookup,
     MasterDataService,

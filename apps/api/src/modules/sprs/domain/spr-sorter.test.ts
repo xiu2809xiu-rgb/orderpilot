@@ -30,7 +30,7 @@ function row(
     vendorNo?: string;
     quantity?: string;
     unitCost?: string;
-    needBy?: string;
+    needBy?: string | null;
   } = {},
   role: "PRODUCT_MANAGER" | "SUPPORT" = "PRODUCT_MANAGER",
 ): SprRow {
@@ -154,6 +154,28 @@ describe("the order of the SPR list by a column", () => {
     expect(
       numbers(sortSprs(rows, { sort: "requestedAt", direction: "desc" })),
     ).toEqual([1, 3, 2]);
+  });
+
+  it("puts a draft without a day after every day, and first the other way round", () => {
+    const rows = [
+      row(1, "draft", { needBy: null }),
+      row(2, "ordered", { needBy: "2027-12-31" }),
+      row(3, "draft", { needBy: "2026-11-22" }),
+    ];
+    expect(numbers(sortSprs(rows, { sort: "needBy" }))).toEqual([3, 2, 1]);
+    expect(
+      numbers(sortSprs(rows, { sort: "needBy", direction: "desc" })),
+    ).toEqual([1, 2, 3]);
+  });
+
+  it("goes by the status from a draft to an ordered one, with what was given up at the end", () => {
+    const rows = [
+      row(1, "void"),
+      row(2, "ordered"),
+      row(3, "suggested"),
+      row(4, "draft"),
+    ];
+    expect(numbers(sortSprs(rows, { sort: "state" }))).toEqual([4, 3, 2, 1]);
   });
 
   it("counts in a name, so 8 GB comes before 64 GB", () => {

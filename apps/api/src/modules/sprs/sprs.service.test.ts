@@ -7,20 +7,31 @@ import {
   type SprQuery,
 } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
+import { NotFoundError } from "../../common/domain-error.js";
 import { ItemLookup } from "../master-data/item-lookup.js";
 import { MockBusinessCentralMasterData } from "../master-data/mock-business-central-master-data.js";
 import { VendorLookup } from "../master-data/vendor-lookup.js";
+import type { SprDraft } from "./domain/spr-draft.js";
 import { SprsService } from "./sprs.service.js";
+import { storedDraft } from "./testing/stored-draft.contract.js";
 import { toldSprDirectory } from "./testing/told-spr-directory.contract.js";
 
 const dataset = createSyntheticDataset({ referenceDate: "2026-11-08" });
 const reader = new MockBusinessCentralMasterData(() => dataset);
-const service = new SprsService(
-  toldSprDirectory(() => dataset).directory,
-  new ItemLookup(reader),
-  // Only its names are asked for, which need no bank details.
-  new VendorLookup(reader, undefined as never),
-);
+const serviceWith = (stored: readonly SprDraft[]) =>
+  new SprsService(
+    toldSprDirectory(() => dataset, {}, [], stored).directory,
+    new ItemLookup(reader),
+    // Only its names are asked for, which need no bank details.
+    new VendorLookup(reader, undefined as never),
+    {
+      findByNo: (recordNo) =>
+        Promise.resolve(
+          stored.find((draft) => draft.stored.recordNo === recordNo) ?? null,
+        ),
+    },
+  );
+const service = serviceWith([]);
 const list = (
   query: Partial<Record<keyof SprQuery, string | number>> = {},
   role: Role = "PRODUCT_MANAGER",
@@ -121,6 +132,33 @@ describe("the SPR list", () => {
     expect(samples.samples).toBe(dataset.sprs.length);
   });
 
+  it("lists a stored draft beside the samples, and counts it as none of them", async () => {
+    const drafts = serviceWith([
+      storedDraft({ itemNo: first.itemNo, vendorNo: first.vendorNo }),
+      storedDraft({ recordNo: "SPR-20261108-0002", captureState: "void" }),
+    ]);
+    const ask = (query: object) =>
+      drafts.list(
+        sprQuerySchema.parse({ pageSize: 200, ...query }),
+        "PRODUCT_MANAGER",
+      );
+    const everything = await ask({});
+    expect(everything.total).toBe(dataset.sprs.length + 2);
+    expect(everything.samples).toBe(dataset.sprs.length);
+    const stored = await ask({ source: "stored" });
+    expect(stored.items.map(({ state }) => state)).toEqual(["draft", "void"]);
+    expect(stored.samples).toBe(dataset.sprs.length);
+    const draft = await ask({ state: "draft" });
+    expect(draft).toMatchObject({ total: 1, samples: 0 });
+    expect(draft.items[0]).toMatchObject({
+      recordNo: "SPR-20261108-0001",
+      source: "stored",
+      item: { no: first.itemNo },
+      requestedBy: null,
+    });
+    expect(draft.items[0]?.item.description).not.toBeNull();
+  });
+
   it("answers a page after the last one with no rows and the same total", async () => {
     const { items, total } = await list({ page: 99 });
     expect(items).toEqual([]);
@@ -141,5 +179,34 @@ describe("the SPR list", () => {
     ).toEqual(plain);
     for (const { amount } of dataset.sprs.slice(0, 5))
       expect((await list({ search: amount }, "SUPPORT")).total, amount).toBe(0);
+  });
+});
+
+describe("one draft", () => {
+  const draft = storedDraft({
+    itemNo: first.itemNo,
+    vendorNo: first.vendorNo,
+  });
+  const drafts = serviceWith([draft]);
+
+  it("is named from master data, and masked for a role that may not see a cost", async () => {
+    const item = dataset.items.find(({ no }) => no === first.itemNo);
+    const seen = await drafts.one("SPR-20261108-0001", "PRODUCT_MANAGER");
+    expect(seen).toMatchObject({
+      recordNo: "SPR-20261108-0001",
+      state: "draft",
+      item: { no: first.itemNo, description: item?.description },
+      unitCost: { masked: false, value: "12.34" },
+    });
+    expect(seen.vendor.name).not.toBeNull();
+    const hidden = await drafts.one("SPR-20261108-0001", "SUPPORT");
+    expect(hidden.unitCost).toMatchObject({ masked: true, value: null });
+  });
+
+  it("is not found by an unknown number, nor by a sample's: that is not stored", async () => {
+    for (const recordNo of ["SPR-20261108-0002", first.recordNo])
+      await expect(drafts.one(recordNo, "PRODUCT_MANAGER")).rejects.toThrow(
+        NotFoundError,
+      );
   });
 });

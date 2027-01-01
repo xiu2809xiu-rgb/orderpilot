@@ -1,5 +1,6 @@
 import {
   multiplyDecimal,
+  roundToCents,
   type Role,
   type SprQuery,
   type SprRow,
@@ -23,9 +24,9 @@ export interface SprNames {
 
 /**
  * A row of the list as one role may see it. The amount is the quantity times
- * the unit cost, so it hides with the cost. The list works on these rows from
- * its first step to its last: what a role may not see cannot decide which rows
- * it gets, or in which order (ADR 0129).
+ * the unit cost, to the cent, so it hides with the cost. The list works on
+ * these rows from its first step to its last: what a role may not see cannot
+ * decide which rows it gets, or in which order (ADR 0129).
  */
 export function sprRowOf(facts: SprFacts, names: SprNames, role: Role): SprRow {
   const card = names.items.get(facts.itemNo);
@@ -45,7 +46,10 @@ export function sprRowOf(facts: SprFacts, names: SprNames, role: Role): SprRow {
       name: names.vendors.get(facts.vendorNo) ?? null,
     },
     quantity: facts.quantity,
-    amount: maskCost(role, multiplyDecimal(facts.quantity, facts.unitCost)),
+    amount: maskCost(
+      role,
+      roundToCents(multiplyDecimal(facts.quantity, facts.unitCost)),
+    ),
     currencyCode: facts.currencyCode,
     requestedBy: facts.requestedBy,
     requestedAt: facts.requestedAt,

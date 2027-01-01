@@ -61,6 +61,7 @@ describe("the permissions that are new with a release (#804)", () => {
   it("reach the roles that hold them by default, each with its audit event, and nothing else is seeded", async () => {
     await lack("SUPPORT", "auditPacks.build");
     await lack("FINANCE", "auditPacks.build");
+    await lack("PRODUCT_MANAGER", "spr.raise");
     // Somebody's own change, which a whole seed would put back.
     const [user] = await client().user.findMany({ take: 1 });
     await client().user.update({
@@ -69,7 +70,7 @@ describe("the permissions that are new with a release (#804)", () => {
     });
 
     await expect(runNewPermissions(testConfig())).resolves.toBe(
-      `added 2 of ${String(DEFAULTS.length)} default pairs to the matrix`,
+      `added 3 of ${String(DEFAULTS.length)} default pairs to the matrix`,
     );
 
     expect((await held()).sort()).toEqual(DEFAULTS);
@@ -80,16 +81,15 @@ describe("the permissions that are new with a release (#804)", () => {
       expect.arrayContaining([
         ["system", "release", "RolePermission", "SUPPORT:auditPacks.build"],
         ["system", "release", "RolePermission", "FINANCE:auditPacks.build"],
+        ["system", "release", "RolePermission", "PRODUCT_MANAGER:spr.raise"],
       ]),
     );
-    expect(events).toHaveLength(2);
+    expect(events).toHaveLength(3);
     expect(events.map((e) => e.summary)).toContain(
       "The release gave auditPacks.build to Support, a default of that role",
     );
-    expect(events[0]?.changes).toMatchObject({
-      permission: "auditPacks.build",
-      granted: { from: false, to: true },
-    });
+    for (const { changes } of events)
+      expect(changes).toMatchObject({ granted: { from: false, to: true } });
     const kept = await client().user.findUnique({
       where: { id: user?.id ?? "" },
     });

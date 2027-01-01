@@ -1,11 +1,25 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { Role, SprQuery, SprRow } from "@orderpilot/shared";
+import type {
+  Role,
+  SprDraftDetail,
+  SprQuery,
+  SprRow,
+} from "@orderpilot/shared";
+import { NotFoundError } from "../../common/domain-error.js";
 import { found } from "../master-data/domain/search.js";
 import { ItemLookup } from "../master-data/item-lookup.js";
 import { VendorLookup } from "../master-data/vendor-lookup.js";
 import { SprDirectory } from "./directory/spr-directory.js";
-import { passes, sprRowOf, sprSearchFields } from "./domain/spr-row.js";
+import { sprDraftDetailOf } from "./domain/spr-draft-detail.js";
+import type { SprFacts } from "./domain/spr-facts.js";
+import {
+  passes,
+  sprRowOf,
+  sprSearchFields,
+  type SprNames,
+} from "./domain/spr-row.js";
 import { sortSprs } from "./domain/spr-sorter.js";
+import { SprRepository } from "./spr.repository.js";
 
 export interface SprPage {
   readonly items: readonly SprRow[];
@@ -17,8 +31,9 @@ export interface SprPage {
 }
 
 /**
- * The SPR list: every SPR, where it stands, who holds it and since when. It
- * only reads. Raising, deciding and ordering stay with area 2's workflow.
+ * The SPR list: every SPR, where it stands, who holds it and since when. And
+ * one draft. It only reads: `SprDraftsService` writes the drafts, and routing,
+ * deciding and ordering are area 2's workflow.
  */
 @Injectable()
 export class SprsService {
@@ -26,6 +41,8 @@ export class SprsService {
     @Inject(SprDirectory) private readonly directory: SprDirectory,
     @Inject(ItemLookup) private readonly items: ItemLookup,
     @Inject(VendorLookup) private readonly vendors: VendorLookup,
+    @Inject(SprRepository)
+    private readonly drafts: Pick<SprRepository, "findByNo">,
   ) {}
 
   async list(query: SprQuery, role: Role): Promise<SprPage> {
@@ -44,12 +61,24 @@ export class SprsService {
     };
   }
 
+  /** A draft, or one that was voided. A sample is not stored: its page is area 2's. */
+  async one(recordNo: string, role: Role): Promise<SprDraftDetail> {
+    const draft = await this.drafts.findByNo(recordNo);
+    if (!draft) throw new NotFoundError("SPR");
+    return sprDraftDetailOf(draft, await this.namesOf([draft.toFacts()]), role);
+  }
+
   private async rowsFor(role: Role): Promise<readonly SprRow[]> {
     const sprs = await this.directory.list();
+    const names = await this.namesOf(sprs);
+    return sprs.map((facts) => sprRowOf(facts, names, role));
+  }
+
+  private async namesOf(sprs: readonly SprFacts[]): Promise<SprNames> {
     const [items, vendors] = await Promise.all([
       this.items.wordsOf(sprs.map(({ itemNo }) => itemNo)),
       this.vendors.namesOf(sprs.map(({ vendorNo }) => vendorNo)),
     ]);
-    return sprs.map((facts) => sprRowOf(facts, { items, vendors }, role));
+    return { items, vendors };
   }
 }

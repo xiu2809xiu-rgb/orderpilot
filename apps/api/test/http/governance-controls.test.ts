@@ -944,9 +944,10 @@ describe("no self-approval and segregation of duties (F-4)", () => {
       }
     });
 
-    it("never lets the system admin route an SPR or take in a document, even with a row in the table (#383)", async () => {
+    it("never lets the system admin raise or route an SPR or take in a document, even with a row in the table (#383, #155)", async () => {
       const database = t.app.get(Database).client;
       for (const permission of [
+        "spr.raise",
         "spr.route",
         "documents.upload",
         "documents.review",
@@ -961,10 +962,11 @@ describe("no self-approval and segregation of duties (F-4)", () => {
         expect((await lastRefusal())?.changes).toMatchObject({
           rule: "system-admin",
         });
-        // Ask the guard's policy directly, as the guard would, for the two
-        // document permissions: a row in the table never lets the admin through.
+        // Ask the guard's policy directly, as the guard would, for raising one
+        // and for the documents: a row in the table never lets the admin through.
         const admin = as("SYSTEM_ADMIN").session.user;
         for (const permission of [
+          "spr.raise",
           "documents.upload",
           "documents.review",
           "documents.delete",
@@ -984,6 +986,7 @@ describe("no self-approval and segregation of duties (F-4)", () => {
             role: "SYSTEM_ADMIN",
             permission: {
               in: [
+                "spr.raise",
                 "spr.route",
                 "documents.upload",
                 "documents.review",

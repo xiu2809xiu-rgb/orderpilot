@@ -120,6 +120,8 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/spark/conversations/{conversationId}/messages",
       "/api/v1/spark/dictation",
       "/api/v1/sprs",
+      "/api/v1/sprs/{recordNo}",
+      "/api/v1/sprs/{recordNo}/void",
       "/api/v1/system/checks",
       "/api/v1/system/checks/status",
       "/api/v1/tracker/flow",

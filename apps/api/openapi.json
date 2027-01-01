@@ -496,6 +496,7 @@
                               "workflows.inboxes.any",
                               "tasks.complete",
                               "masking.customerNote",
+                              "spr.raise",
                               "spr.route",
                               "spark.use",
                               "drafts.read",
@@ -609,6 +610,7 @@
                               "workflows.inboxes.any",
                               "tasks.complete",
                               "masking.customerNote",
+                              "spr.raise",
                               "spr.route",
                               "spark.use",
                               "drafts.read",
@@ -757,6 +759,7 @@
                               "workflows.inboxes.any",
                               "tasks.complete",
                               "masking.customerNote",
+                              "spr.raise",
                               "spr.route",
                               "spark.use",
                               "drafts.read",
@@ -1603,6 +1606,7 @@
                               "workflows.inboxes.any",
                               "tasks.complete",
                               "masking.customerNote",
+                              "spr.raise",
                               "spr.route",
                               "spark.use",
                               "drafts.read",
@@ -1767,6 +1771,7 @@
                               "workflows.inboxes.any",
                               "tasks.complete",
                               "masking.customerNote",
+                              "spr.raise",
                               "spr.route",
                               "spark.use",
                               "drafts.read",
@@ -7086,17 +7091,20 @@
                                 "enum": ["open", "received"]
                               },
                               "orderNo": {
+                                "nullable": true,
                                 "type": "string",
                                 "minLength": 1
                               },
                               "state": {
                                 "type": "string",
                                 "enum": [
+                                  "draft",
                                   "suggested",
                                   "with-approvers",
                                   "rejected",
                                   "approved",
-                                  "ordered"
+                                  "ordered",
+                                  "void"
                                 ]
                               },
                               "quantity": {
@@ -7104,6 +7112,7 @@
                                 "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
                               },
                               "needBy": {
+                                "nullable": true,
                                 "type": "string",
                                 "minLength": 1
                               },
@@ -13534,11 +13543,13 @@
             "schema": {
               "type": "string",
               "enum": [
+                "draft",
                 "suggested",
                 "with-approvers",
                 "rejected",
                 "approved",
-                "ordered"
+                "ordered",
+                "void"
               ]
             }
           },
@@ -13623,11 +13634,13 @@
                           "state": {
                             "type": "string",
                             "enum": [
+                              "draft",
                               "suggested",
                               "with-approvers",
                               "rejected",
                               "approved",
-                              "ordered"
+                              "ordered",
+                              "void"
                             ]
                           },
                           "held": {
@@ -13768,6 +13781,7 @@
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
                           "needBy": {
+                            "nullable": true,
                             "type": "string",
                             "format": "date",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
@@ -13840,7 +13854,1288 @@
             }
           }
         },
-        "summary": "Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. Every row is a sample until a person can raise an SPR from stock",
+        "summary": "Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. What is stored is a draft or a void one, until a draft can be submitted. The rest are samples",
+        "tags": ["SPRs"]
+      },
+      "post": {
+        "operationId": "Sprs_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A new key for each new record, such as a UUID. The same key again gets the record that it made the first time, and makes no second one. Keys are per person. The same key with another body is refused with 409.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:-]{8,100}$",
+              "example": "6f1c2a8e-0b7d-4c5e-9a31-2d4f8b6e7c10"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "itemNo": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9-]{1,20}$"
+                  },
+                  "vendorNo": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9-]{1,20}$"
+                  },
+                  "quantity": {
+                    "type": "string",
+                    "pattern": "^(?!0+(\\.0+)?$)\\d{1,9}(\\.\\d{1,3})?$"
+                  },
+                  "unitCost": {
+                    "type": "string",
+                    "pattern": "^(?!0+(\\.0+)?$)\\d{1,6}(\\.\\d{1,2})?$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "needBy": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  }
+                },
+                "required": [
+                  "itemNo",
+                  "vendorNo",
+                  "quantity",
+                  "reason",
+                  "needBy"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "recordNo": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "item": {
+                          "type": "object",
+                          "properties": {
+                            "no": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "description": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "partNumber": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "brand": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "no",
+                            "description",
+                            "partNumber",
+                            "brand"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "vendor": {
+                          "type": "object",
+                          "properties": {
+                            "no": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "name": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": ["no", "name"],
+                          "additionalProperties": false
+                        },
+                        "quantity": {
+                          "type": "string",
+                          "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                        },
+                        "amount": {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "classification": {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "internal",
+                                "confidential",
+                                "restricted"
+                              ]
+                            },
+                            "masked": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["role", "bankDetails", "price", "policy"]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "classification",
+                            "masked",
+                            "value",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "currencyCode": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 3
+                        },
+                        "needBy": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["draft", "void"]
+                        },
+                        "unitCost": {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "classification": {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "internal",
+                                "confidential",
+                                "restricted"
+                              ]
+                            },
+                            "masked": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["role", "bankDetails", "price", "policy"]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "classification",
+                            "masked",
+                            "value",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "stock": {
+                          "type": "object",
+                          "properties": {
+                            "inventory": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "qtyOnSalesOrder": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "qtyOnPurchOrder": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "availableStock": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "cover": {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "lasts",
+                                    "out",
+                                    "unsold",
+                                    "new",
+                                    "unread"
+                                  ]
+                                },
+                                "monthsOfCover": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                },
+                                "sold3m": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                },
+                                "runRate3m": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "monthsOfCover",
+                                "sold3m",
+                                "runRate3m"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "readAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": [
+                            "inventory",
+                            "qtyOnSalesOrder",
+                            "qtyOnPurchOrder",
+                            "availableStock",
+                            "cover",
+                            "readAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "recordNo",
+                        "item",
+                        "vendor",
+                        "quantity",
+                        "amount",
+                        "currencyCode",
+                        "needBy",
+                        "state",
+                        "unitCost",
+                        "reason",
+                        "stock",
+                        "version",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start the draft of an SPR for one item. The server reads the stock that it is raised from, and the cost when none is sent. It goes to nobody",
+        "tags": ["SPRs"]
+      }
+    },
+    "/api/v1/sprs/{recordNo}": {
+      "get": {
+        "operationId": "Sprs_one",
+        "parameters": [
+          {
+            "name": "recordNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "example": "SPR-20270101-0001"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "recordNo": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "item": {
+                          "type": "object",
+                          "properties": {
+                            "no": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "description": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "partNumber": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "brand": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "no",
+                            "description",
+                            "partNumber",
+                            "brand"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "vendor": {
+                          "type": "object",
+                          "properties": {
+                            "no": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "name": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": ["no", "name"],
+                          "additionalProperties": false
+                        },
+                        "quantity": {
+                          "type": "string",
+                          "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                        },
+                        "amount": {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "classification": {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "internal",
+                                "confidential",
+                                "restricted"
+                              ]
+                            },
+                            "masked": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["role", "bankDetails", "price", "policy"]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "classification",
+                            "masked",
+                            "value",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "currencyCode": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 3
+                        },
+                        "needBy": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["draft", "void"]
+                        },
+                        "unitCost": {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "classification": {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "internal",
+                                "confidential",
+                                "restricted"
+                              ]
+                            },
+                            "masked": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["role", "bankDetails", "price", "policy"]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "classification",
+                            "masked",
+                            "value",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "stock": {
+                          "type": "object",
+                          "properties": {
+                            "inventory": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "qtyOnSalesOrder": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "qtyOnPurchOrder": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "availableStock": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "cover": {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "lasts",
+                                    "out",
+                                    "unsold",
+                                    "new",
+                                    "unread"
+                                  ]
+                                },
+                                "monthsOfCover": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                },
+                                "sold3m": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                },
+                                "runRate3m": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "monthsOfCover",
+                                "sold3m",
+                                "runRate3m"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "readAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": [
+                            "inventory",
+                            "qtyOnSalesOrder",
+                            "qtyOnPurchOrder",
+                            "availableStock",
+                            "cover",
+                            "readAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "recordNo",
+                        "item",
+                        "vendor",
+                        "quantity",
+                        "amount",
+                        "currencyCode",
+                        "needBy",
+                        "state",
+                        "unitCost",
+                        "reason",
+                        "stock",
+                        "version",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "One draft of an SPR, or one that was voided, with the stock it is raised from. Its cost and its amount are masked by role. A sample is not found here",
+        "tags": ["SPRs"]
+      },
+      "patch": {
+        "operationId": "Sprs_update",
+        "parameters": [
+          {
+            "name": "recordNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "example": "SPR-20270101-0001"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "itemNo": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9-]{1,20}$"
+                  },
+                  "vendorNo": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9-]{1,20}$"
+                  },
+                  "quantity": {
+                    "type": "string",
+                    "pattern": "^(?!0+(\\.0+)?$)\\d{1,9}(\\.\\d{1,3})?$"
+                  },
+                  "unitCost": {
+                    "type": "string",
+                    "pattern": "^(?!0+(\\.0+)?$)\\d{1,6}(\\.\\d{1,2})?$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "needBy": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": ["version"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "recordNo": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "item": {
+                          "type": "object",
+                          "properties": {
+                            "no": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "description": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "partNumber": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "brand": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "no",
+                            "description",
+                            "partNumber",
+                            "brand"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "vendor": {
+                          "type": "object",
+                          "properties": {
+                            "no": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "name": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": ["no", "name"],
+                          "additionalProperties": false
+                        },
+                        "quantity": {
+                          "type": "string",
+                          "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                        },
+                        "amount": {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "classification": {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "internal",
+                                "confidential",
+                                "restricted"
+                              ]
+                            },
+                            "masked": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["role", "bankDetails", "price", "policy"]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "classification",
+                            "masked",
+                            "value",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "currencyCode": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 3
+                        },
+                        "needBy": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["draft", "void"]
+                        },
+                        "unitCost": {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "classification": {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "internal",
+                                "confidential",
+                                "restricted"
+                              ]
+                            },
+                            "masked": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["role", "bankDetails", "price", "policy"]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "classification",
+                            "masked",
+                            "value",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "stock": {
+                          "type": "object",
+                          "properties": {
+                            "inventory": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "qtyOnSalesOrder": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "qtyOnPurchOrder": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "availableStock": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "cover": {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "lasts",
+                                    "out",
+                                    "unsold",
+                                    "new",
+                                    "unread"
+                                  ]
+                                },
+                                "monthsOfCover": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                },
+                                "sold3m": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                },
+                                "runRate3m": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "monthsOfCover",
+                                "sold3m",
+                                "runRate3m"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "readAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": [
+                            "inventory",
+                            "qtyOnSalesOrder",
+                            "qtyOnPurchOrder",
+                            "availableStock",
+                            "cover",
+                            "readAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "recordNo",
+                        "item",
+                        "vendor",
+                        "quantity",
+                        "amount",
+                        "currencyCode",
+                        "needBy",
+                        "state",
+                        "unitCost",
+                        "reason",
+                        "stock",
+                        "version",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change a draft. Every save reads the stock again. Send the version you read: a stale one is a 409",
+        "tags": ["SPRs"]
+      }
+    },
+    "/api/v1/sprs/{recordNo}/void": {
+      "post": {
+        "operationId": "Sprs_voidDraft",
+        "parameters": [
+          {
+            "name": "recordNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "example": "SPR-20270101-0001"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": ["version", "reason"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "recordNo": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "item": {
+                          "type": "object",
+                          "properties": {
+                            "no": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "description": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "partNumber": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "brand": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "no",
+                            "description",
+                            "partNumber",
+                            "brand"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "vendor": {
+                          "type": "object",
+                          "properties": {
+                            "no": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "name": {
+                              "nullable": true,
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": ["no", "name"],
+                          "additionalProperties": false
+                        },
+                        "quantity": {
+                          "type": "string",
+                          "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                        },
+                        "amount": {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "classification": {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "internal",
+                                "confidential",
+                                "restricted"
+                              ]
+                            },
+                            "masked": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["role", "bankDetails", "price", "policy"]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "classification",
+                            "masked",
+                            "value",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "currencyCode": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 3
+                        },
+                        "needBy": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["draft", "void"]
+                        },
+                        "unitCost": {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "classification": {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "internal",
+                                "confidential",
+                                "restricted"
+                              ]
+                            },
+                            "masked": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["role", "bankDetails", "price", "policy"]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "classification",
+                            "masked",
+                            "value",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "stock": {
+                          "type": "object",
+                          "properties": {
+                            "inventory": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "qtyOnSalesOrder": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "qtyOnPurchOrder": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "availableStock": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "cover": {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "lasts",
+                                    "out",
+                                    "unsold",
+                                    "new",
+                                    "unread"
+                                  ]
+                                },
+                                "monthsOfCover": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                },
+                                "sold3m": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                },
+                                "runRate3m": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "monthsOfCover",
+                                "sold3m",
+                                "runRate3m"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "readAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": [
+                            "inventory",
+                            "qtyOnSalesOrder",
+                            "qtyOnPurchOrder",
+                            "availableStock",
+                            "cover",
+                            "readAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "recordNo",
+                        "item",
+                        "vendor",
+                        "quantity",
+                        "amount",
+                        "currencyCode",
+                        "needBy",
+                        "state",
+                        "unitCost",
+                        "reason",
+                        "stock",
+                        "version",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Void a draft, with a reason. It keeps its number",
         "tags": ["SPRs"]
       }
     },
@@ -15245,6 +16540,7 @@
                               "workflows.inboxes.any",
                               "tasks.complete",
                               "masking.customerNote",
+                              "spr.raise",
                               "spr.route",
                               "spark.use",
                               "drafts.read",
@@ -15303,6 +16599,7 @@
                                     "workflows.inboxes.any",
                                     "tasks.complete",
                                     "masking.customerNote",
+                                    "spr.raise",
                                     "spr.route",
                                     "spark.use",
                                     "drafts.read",
@@ -15368,6 +16665,7 @@
                                   "workflows.inboxes.any",
                                   "tasks.complete",
                                   "masking.customerNote",
+                                  "spr.raise",
                                   "spr.route",
                                   "spark.use",
                                   "drafts.read",
@@ -15531,6 +16829,7 @@
                 "workflows.inboxes.any",
                 "tasks.complete",
                 "masking.customerNote",
+                "spr.raise",
                 "spr.route",
                 "spark.use",
                 "drafts.read",
@@ -15632,6 +16931,7 @@
                               "workflows.inboxes.any",
                               "tasks.complete",
                               "masking.customerNote",
+                              "spr.raise",
                               "spr.route",
                               "spark.use",
                               "drafts.read",
@@ -15831,6 +17131,7 @@
                               "workflows.inboxes.any",
                               "tasks.complete",
                               "masking.customerNote",
+                              "spr.raise",
                               "spr.route",
                               "spark.use",
                               "drafts.read",
@@ -16034,6 +17335,7 @@
                               "workflows.inboxes.any",
                               "tasks.complete",
                               "masking.customerNote",
+                              "spr.raise",
                               "spr.route",
                               "spark.use",
                               "drafts.read",
@@ -18359,6 +19661,7 @@
                                 "workflows.inboxes.any",
                                 "tasks.complete",
                                 "masking.customerNote",
+                                "spr.raise",
                                 "spr.route",
                                 "spark.use",
                                 "drafts.read",
@@ -18512,6 +19815,7 @@
                               "workflows.inboxes.any",
                               "tasks.complete",
                               "masking.customerNote",
+                              "spr.raise",
                               "spr.route",
                               "spark.use",
                               "drafts.read",

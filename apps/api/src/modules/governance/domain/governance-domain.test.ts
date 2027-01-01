@@ -37,8 +37,9 @@ function refusalOf(attempt: () => unknown): unknown {
 }
 
 describe("matrix rules", () => {
-  it("never lets the system admin route an SPR, take in a document or confirm what was read from one (#383, P-18 step 6)", () => {
+  it("never lets the system admin raise or route an SPR, take in a document or confirm what was read from one (#383, P-18 step 6, #155)", () => {
     for (const permission of [
+      "spr.raise",
       "spr.route",
       "documents.upload",
       "documents.review",

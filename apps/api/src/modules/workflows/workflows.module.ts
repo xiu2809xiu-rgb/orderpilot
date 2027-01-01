@@ -116,6 +116,8 @@ import { WorkflowsService } from "./workflows.service.js";
     // The state machine and the reader of an order's status.
     OrderStatusModule,
     RecordNumberService,
+    // So that a second press of the first save of an SPR's draft makes no second one (P-60).
+    CommandReplayService,
     WorkflowCheckReporter,
     WorkflowOrderHandoff,
     // What is on record of an order, for the index of an audit pack (ADR 0131).

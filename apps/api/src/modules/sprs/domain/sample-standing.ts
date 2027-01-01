@@ -1,6 +1,7 @@
-import type { OrderStatus, Role, SprState } from "@orderpilot/shared";
+import type { OrderStatus, SprState } from "@orderpilot/shared";
 import type { SampleSpr } from "@orderpilot/synthetic-data";
 import type { SprStanding } from "./spr-facts.js";
+import { HOLDER } from "./spr-holder.js";
 
 /** What area 2's state machine says of the order that a sample SPR covers. */
 export interface CoveredOrder {
@@ -14,15 +15,6 @@ export interface CoveredOrder {
 }
 
 type StandingFacts = Pick<SampleSpr, "status" | "requestedAt">;
-
-/** The team whose move an SPR waits for: an approved one still needs its vendor PO placed. */
-const HOLDER: Readonly<Record<SprState, Role | null>> = {
-  suggested: "PRODUCT_MANAGER",
-  "with-approvers": "APPROVER",
-  rejected: "PRODUCT_MANAGER",
-  approved: "PRODUCT_MANAGER",
-  ordered: null,
-};
 
 /**
  * Where the SPR of a short order stands, by where the order does. Null says

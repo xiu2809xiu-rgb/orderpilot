@@ -467,19 +467,22 @@ export class MasterDataService {
               sprRecordNo: po.sprRecordNo,
             })),
         ),
-      sprs: sprs.map((spr) => ({
-        recordNo: spr.recordNo,
-        navisionNo: spr.purchaseOrderNo,
-        purchaseOrderStatus: purchaseStatus(
-          spr.purchaseOrderNo,
-          purchaseOrders,
-        ),
-        orderNo: spr.orderNo,
-        state: spr.state,
-        quantity: spr.quantity,
-        needBy: spr.needBy,
-        requestedBy: spr.requestedBy,
-      })),
+      sprs: sprs
+        // A draft that was given up asks for nothing of the item any more.
+        .filter(({ state }) => state !== "void")
+        .map((spr) => ({
+          recordNo: spr.recordNo,
+          navisionNo: spr.purchaseOrderNo,
+          purchaseOrderStatus: purchaseStatus(
+            spr.purchaseOrderNo,
+            purchaseOrders,
+          ),
+          orderNo: spr.orderNo,
+          state: spr.state,
+          quantity: spr.quantity,
+          needBy: spr.needBy,
+          requestedBy: spr.requestedBy,
+        })),
     };
   }
 

@@ -1,7 +1,7 @@
 import {
   RUN_RATE_MONTHS,
   compareDecimal,
-  monthsOfCoverOf,
+  monthsOfCoverIn,
   runRateOf,
   sumDecimal,
   type StockCoverBand,
@@ -70,11 +70,7 @@ export class StockCover {
   }
 
   get monthsOfCover(): string | null {
-    const { state, sold3m } = this;
-    if (state === "out") return "0.0";
-    return state === "lasts" && sold3m !== null
-      ? monthsOfCoverOf(this.onHand, sold3m)
-      : null;
+    return monthsOfCoverIn(this.state, this.onHand, this.sold3m);
   }
 
   /** The days that the stock lasts, not rounded. What the list is sorted by, and null without a figure. */

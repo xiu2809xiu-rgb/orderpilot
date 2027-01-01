@@ -17,6 +17,10 @@ const time = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const byState: Compare = (a, b) =>
   SPR_STATES.indexOf(a.state) - SPR_STATES.indexOf(b.state);
 
+/** One without a day comes after every one that has one: nobody waits for it yet. */
+const byNeed: Compare = (a, b) =>
+  text(a.needBy ?? "9999-12-31", b.needBy ?? "9999-12-31");
+
 /** One that nobody asked for yet comes before every one that somebody did. */
 const byRequest: Compare = (a, b) =>
   time(a.requestedAt ?? "", b.requestedAt ?? "");
@@ -44,7 +48,7 @@ const COMPARE: Readonly<Record<SprSortColumn, Compare>> = {
   // An amount that the role may not see is the same nothing in every row, so its order tells nothing.
   amount: (a, b) =>
     compareDecimal(a.amount.value ?? "0", b.amount.value ?? "0"),
-  needBy: (a, b) => text(a.needBy, b.needBy),
+  needBy: byNeed,
   vendor: (a, b) =>
     text(a.vendor.name ?? "", b.vendor.name ?? "") ||
     text(a.vendor.no, b.vendor.no),

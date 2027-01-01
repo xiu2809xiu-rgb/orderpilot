@@ -16,6 +16,7 @@ import { MockChecksRepository } from "../checks/mock-checks.repository.js";
 import { MockOrderStatusReader } from "../checks/mock-order-status-reader.js";
 import { TrackerService } from "../checks/tracker.service.js";
 import { FakeClock } from "../connectors/testing/fake-runtime.contract.js";
+import { storedDraft } from "../sprs/testing/stored-draft.contract.js";
 import { toldSprDirectory } from "../sprs/testing/told-spr-directory.contract.js";
 import { toldStatusReader } from "../workflows/testing/told-status-reader.contract.js";
 import { deliveryDaysOverdue } from "./domain/lateness.js";
@@ -547,6 +548,47 @@ describe("one item's numbers agree", () => {
       navisionNo: null,
       purchaseOrderStatus: null,
     });
+  });
+
+  it("lists the draft of an SPR for the item, and not one that was given up", async () => {
+    const [spr] = dataset.sprs;
+    if (!spr) throw new Error("no sample SPR");
+    const { itemNo } = spr;
+    const withDrafts = new MasterDataService(
+      reader,
+      samples,
+      noon,
+      noWorkflow,
+      toldSprDirectory(
+        () => dataset,
+        {},
+        [],
+        [
+          storedDraft({ itemNo, needBy: null }),
+          storedDraft({
+            itemNo,
+            recordNo: "SPR-20261108-0002",
+            captureState: "void",
+          }),
+        ],
+      ).directory,
+      covers,
+    );
+    const before = await service.item(itemNo, "SUPPORT");
+    const { sprs: shown } = await withDrafts.item(itemNo, "SUPPORT");
+    expect(shown).toEqual([
+      ...before.sprs,
+      {
+        recordNo: "SPR-20261108-0001",
+        navisionNo: null,
+        purchaseOrderStatus: null,
+        orderNo: null,
+        state: "draft",
+        quantity: "150",
+        needBy: null,
+        requestedBy: null,
+      },
+    ]);
   });
 
   it("answers an unknown item with not found", async () => {

@@ -1,6 +1,7 @@
 import { createSyntheticDataset } from "@orderpilot/synthetic-data";
 import { sprSourceOf } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
+import { storedDraft } from "../testing/stored-draft.contract.js";
 import { toldSprDirectory } from "../testing/told-spr-directory.contract.js";
 
 const dataset = createSyntheticDataset({ referenceDate: "2026-11-08" });
@@ -118,6 +119,40 @@ describe("the SPR directory", () => {
     });
     expect(asked).toHaveLength(1);
     expect(askedPlaced).toEqual([[first.orderNo, second.orderNo]]);
+  });
+
+  it("hands on what is stored after the samples, and asks the workflow nothing about it", async () => {
+    const draft = storedDraft();
+    const given = storedDraft({
+      recordNo: "SPR-20261108-0002",
+      captureState: "void",
+    });
+    const { directory, asked } = toldSprDirectory(
+      source,
+      {},
+      [],
+      [draft, given],
+    );
+    const all = await directory.list();
+    expect(all).toHaveLength(dataset.sprs.length + 2);
+    expect(all.slice(-2)).toEqual([draft.toFacts(), given.toFacts()]);
+    expect(asked.flat()).not.toContain(null);
+  });
+
+  it("keeps the stored ones to the item too", async () => {
+    const { itemNo } = sampleWith("submitted");
+    const draft = storedDraft({ itemNo });
+    const { directory } = toldSprDirectory(
+      source,
+      {},
+      [],
+      [draft, storedDraft({ itemNo: "I-9999" })],
+    );
+    const found = await directory.list({ itemNo });
+    expect(found.every((spr) => spr.itemNo === itemNo)).toBe(true);
+    expect(found.filter((spr) => spr.source === "stored")).toEqual([
+      draft.toFacts(),
+    ]);
   });
 
   it("keeps to one item when it is asked for one", async () => {

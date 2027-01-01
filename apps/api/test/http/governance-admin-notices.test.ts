@@ -258,8 +258,9 @@ describe("governance: the administrator widening its own role (#383)", () => {
   });
 
   describe("the two new locks, and the approvers' own", () => {
-    it("refuses the administrator routing an SPR or taking in a document, and audits each refusal", async () => {
+    it("refuses the administrator raising or routing an SPR or taking in a document, and audits each refusal", async () => {
       for (const permission of [
+        "spr.raise",
         "spr.route",
         "documents.upload",
         "documents.review",
@@ -283,6 +284,7 @@ describe("governance: the administrator widening its own role (#383)", () => {
       // the copy notice above), so the only cell this copy breaks is the new
       // lock.
       for (const permission of [
+        "spr.raise",
         "spr.route",
         "documents.upload",
         "documents.review",

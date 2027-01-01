@@ -20,6 +20,9 @@ export const LISTS_OF_TABLE: Readonly<Record<TableName, readonly LiveList[]>> =
     SalesOrderPoVersion: ["orders"],
     SalesOrderPoVersionLine: ["orders"],
 
+    // The drafts of SPRs. The page of an item shows those for it.
+    Spr: ["sprs", "master-data"],
+
     // Workflows. The status of an order comes from its workflow, and so does whether it still has to ship.
     // Where an SPR stands comes from the workflow of the order it covers, and from
     // the task to place its vendor PO.

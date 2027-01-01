@@ -1,0 +1,60 @@
+// Area 1 model: the drafts of stock purchase requisitions (P-60, ADR 0140). A
+// draft is what a person asks for before it is a request to anybody. Where an
+// SPR stands after that, who routes and who decides it, and the vendor PO it
+// became are area 2's, so this table has no column for any of them.
+
+/// Whether a draft can still be changed. Not where an SPR stands.
+enum SprCaptureState {
+  DRAFT
+  VOID
+}
+
+/// Whether anybody could say how long the stock lasted, and if not, why
+/// (ADR 0138). Kept, because a run rate that is missing looks the same for an
+/// item that sold nothing and for one whose sales nobody could read.
+enum SprStockCover {
+  LASTS
+  OUT
+  UNSOLD
+  NEW
+  UNREAD
+}
+
+/// One item to buy. Items and vendors are matched on their Business Central
+/// numbers, kept here as plain text, and named from master data when shown. The
+/// available stock, the run rate, the months of cover and the amount are worked
+/// out from these columns and never stored.
+model Spr {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  /// OrderPilot's own number, `SPR-20270101-0001`, from the record number service.
+  recordNo        String          @unique
+  captureState    SprCaptureState @default(DRAFT)
+  itemNo          String
+  vendorNo        String
+  quantity        Decimal         @db.Decimal(18, 3)
+  unitCost        Decimal         @db.Decimal(18, 2)
+  currencyCode    String          @default("USD")
+  /// Why it is needed. Empty until somebody says so.
+  reason          String
+  needBy          DateTime?       @db.Date
+  /// The stock of the item at the last save, as Business Central told it. Whoever
+  /// decides later sees what the person saw, and how old it is.
+  inventory       Decimal         @db.Decimal(19, 4)
+  qtyOnSalesOrder Decimal         @db.Decimal(19, 4)
+  qtyOnPurchOrder Decimal         @db.Decimal(19, 4)
+  /// What it sold in the three full months before. Null only when nobody could
+  /// read it, which a CHECK in the migration ties to the state beside it.
+  sold3m          Decimal?        @db.Decimal(19, 4)
+  stockCover      SprStockCover
+  stockReadAt     DateTime        @db.Timestamptz(3)
+  /// The person who started it, as a plain id: no relation into another area's table.
+  createdBy       String          @db.Uuid
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @db.Timestamptz(3)
+  /// Counts the saves, so that a stale form is refused (ADR 0047).
+  version         Int             @default(1)
+
+  // For an item's page. The list reads them all in memory, as it does with the
+  // orders (ADR 0046), so no other column has an index yet.
+  @@index([itemNo])
+}

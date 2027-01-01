@@ -6,6 +6,7 @@ import {
   type DatasetSource,
 } from "../../../common/synthetic-source.js";
 import type { SprFacts, SprStanding } from "../domain/spr-facts.js";
+import { SprRepository } from "../spr.repository.js";
 import { SprStandings } from "./spr-standings.js";
 
 export interface SprListOptions {
@@ -34,17 +35,29 @@ function factsOf(spr: SampleSpr, standing: SprStanding): SprFacts {
 
 /**
  * Every SPR there is, for whoever shows more than one: the list and the item
- * page. All of them are samples today, because no screen makes an SPR that is
- * stored. Those join here, and nobody who asks has to change.
+ * page. Samples first, then the stored ones, which are drafts and void drafts
+ * until somebody can submit one (ADR 0140).
  */
 @Injectable()
 export class SprDirectory {
   constructor(
     @Inject(SYNTHETIC_SOURCE) private readonly dataset: DatasetSource,
     @Inject(SprStandings) private readonly standings: SprStandings,
+    @Inject(SprRepository)
+    private readonly stored: Pick<SprRepository, "listAll">,
   ) {}
 
-  async list({ itemNo }: SprListOptions = {}): Promise<readonly SprFacts[]> {
+  async list(options: SprListOptions = {}): Promise<readonly SprFacts[]> {
+    const [samples, stored] = await Promise.all([
+      this.samples(options),
+      this.stored.listAll(options),
+    ]);
+    return [...samples, ...stored.map((draft) => draft.toFacts())];
+  }
+
+  private async samples({
+    itemNo,
+  }: SprListOptions): Promise<readonly SprFacts[]> {
     const samples = this.dataset().sprs.filter(
       (spr) => itemNo === undefined || spr.itemNo === itemNo,
     );
