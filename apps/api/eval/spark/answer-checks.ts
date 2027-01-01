@@ -173,6 +173,19 @@ export const lookedAt = <F>(
     );
   });
 
+/** It lists an upload besides the ones that were asked for, and somebody opens what stands there. */
+export const showsAnotherUpload = <F>(
+  says: string,
+  asked: (facts: F) => readonly string[],
+): Check<F> =>
+  check(says, ({ sources }, facts) => {
+    const right = new Set(asked(facts));
+    return (
+      sources.find(({ kind, id }) => kind === "document" && !right.has(id))
+        ?.label ?? null
+    );
+  });
+
 /** A page of the help guide stands behind the answer: this one, or any. */
 export const fromTheGuide = (says: string, ...topics: string[]): Check =>
   check(

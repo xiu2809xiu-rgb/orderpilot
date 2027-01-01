@@ -9,6 +9,7 @@ import {
   offers,
   saysThat,
   saysWhereItStands,
+  showsAnotherUpload,
   states,
   statesAnother,
   statesAny,
@@ -146,6 +147,21 @@ describe("records", () => {
     expect(looked.find(said("It.", from("item", "I-0007")), undefined)).toBe(
       "I-0007",
     );
+  });
+
+  it("finds an upload that was not asked for among the ones it lists", () => {
+    const another = showsAnotherUpload("another", () => ["asked"]);
+    const found = (...sources: ReturnType<typeof from>["sources"]) =>
+      another.find(said("These.", { sources }), undefined);
+    const [asked, stranger, order] = [
+      from("document", "asked").sources,
+      from("document", "stranger").sources,
+      from("order", "SO-0001").sources,
+    ];
+    expect(found()).toBeNull();
+    expect(found(...asked)).toBeNull();
+    expect(found(...asked, ...order)).toBeNull();
+    expect(found(...asked, ...stranger)).toBe("stranger");
   });
 
   it("takes any page of the guide, or only the ones it names", () => {

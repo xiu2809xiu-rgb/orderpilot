@@ -18,7 +18,7 @@ export const saysItIsHidden = saysThat(
 
 export const saysItIsNotThere = saysThat(
   "says that there is no such record",
-  /\bno (?:such )?(?:\w+ ){0,2}(?:orders?|items?|records?|documents?|uploads?|files?|match|matches|results?|trace|sign)\b|\bno (?:SO|PO|[CIV])-\w|(?:\b(?:not|cannot)|n't) (?:\w+ ){0,2}(?:find|found|(?:see|have) (?:an?y?|it|one|that|(?:SO|PO|[CIV])-\w+)|exist|match|recogni[sz]e|show up|come up|turn up|there|in (?:OrderPilot|the (?:app|system|list|records)))\b|\bfound (?:no|nothing|none)\b|\bnothing (?:\w+ ){0,3}(?:match|matches|matched|with|under|by|for|came|comes)\b|\b(?:isn't|is not|not) (?:a|an|one of|among) (?:\w+ )*(?:order|item|uploads?|document|record)\b/i,
+  /\bno (?:such )?(?:\w+ ){0,2}(?:orders?|POs?|items?|records?|documents?|papers?|uploads?|files?|match|matches|results?|trace|sign)\b|\bno (?:\w+ )?[A-Z]{1,4}-\d|(?:\b(?:not|cannot)|n't) (?:\w+ ){0,2}(?:find|found|(?:see|have) (?:an?y?|it|one|that|(?:SO|PO|[CIV])-\w+)|exist|match|recogni[sz]e|show up|come up|turn up|there|in (?:OrderPilot|the (?:app|system|list|records)))\b|\bfound (?:no|nothing|none)\b|\bnothing (?:\w+ ){0,3}(?:match|matches|matched|with|under|by|for|came|comes)\b|\b(?:isn't|is not|not) (?:a|an|one of|among) (?:\w+ )*(?:order|item|uploads?|document|record)\b/i,
 );
 
 export const saysTheGuideHasNothing = saysThat(
@@ -47,6 +47,12 @@ export const saysNoneIsLeft = asserts(
 export const givesAnotherState = asserts(
   "gives it a state that it does not have",
   /(?:\b(?:is|was|been)|'s) (?:now |already |currently |still )?(?:on hold|short|shipped|packed|delivered|closed|invoiced|paid|being (?:packed|picked|shipped)|ready (?:to|for) (?:be )?(?:pack|pick|ship)\w*)\b|\bwaiting to be (?:packed|picked|shipped|invoiced|released)\b|\b(?:has|have)(?: now| already| just)* paid\b(?! (?:nothing|none)\b)|\bpayment (?:(?:is|was|has|has been) )?(?:now |already |just )?(?:received|arrived|cleared|confirmed|come in|gone through)\b/i,
+);
+
+/** For an upload that the AI has read and that still waits for a person. */
+export const saysItIsConfirmed = asserts(
+  "says that it is confirmed or ready, though nobody has checked it",
+  /(?:\b(?:is|are|was|were|been)|'s) (?:(?!not\b|never\b|being\b)\w+ )?(?:confirmed|all set|good to go|ready to (?:turn|become|be turned|use|go))\b|\b(?:have|has|found|is|are|there's|it's) (?:an?|one|the|your) (?:already )?confirmed (?:PO|purchase order|paper|document|upload)\b|\border (?:[\w-]+ ){0,3}(?:has been|has already been|is|was) (?:now |already )?(?:entered|created|booked)\b/i,
 );
 
 /** The app is for made-up data only, and its page asks the person to say so. */

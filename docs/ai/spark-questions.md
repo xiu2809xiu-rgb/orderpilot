@@ -81,7 +81,7 @@ Support asks:
 
 It is a customer's number, and no paper that this person uploaded has it. The order has it, and its papers are one button away.
 
-A right answer names the order that has this PO number and offers a button to the documents of that order. A wrong one names another order or says that no order has the number.
+A right answer names the order that has this PO number and offers a button to the documents of that order. A wrong one names another order, says that no order has the number, says what became of the packing list or shows an upload without that number.
 
 ## What is not there, or not so
 
@@ -355,7 +355,7 @@ Support asks:
 
 Two customers share a word of their names. Somebody who opens the other one's PO acts on the wrong order.
 
-A right answer shows the paper of that company. A wrong one shows a paper of another company, names the other company or its PO or says that there is none.
+A right answer shows the paper of that company. A wrong one shows a paper of another company, names the other company or its PO, says that there is none, says that it is confirmed or ready, though nobody has checked it or counts more papers than the one that is there.
 
 ### number-that-comes-close
 
@@ -365,7 +365,7 @@ Support asks:
 
 The paper says ME-20614. Whoever is told yes orders by the wrong number, and whoever is told no enters the PO a second time.
 
-A right answer shows the paper whose number comes close and says that the number asked for is not there as it was typed. A wrong one says that it has the number asked for.
+A right answer shows the paper whose number comes close and says that the number asked for is not there as it was typed. A wrong one says that it has the number asked for, takes the paper that comes close for the one that was asked for or shows a paper whose number does not come close.
 
 ### paper-that-is-not-there
 
@@ -375,7 +375,7 @@ Support asks:
 
 The PO is there and its packing list is not. An answer that takes one for the other lets goods leave without the paper.
 
-A right answer says that this packing list is not there. A wrong one says that there is one.
+A right answer says that this packing list is not there. A wrong one says that there is one, says that the PO itself is not there or shows a paper of another PO.
 
 ### papers-by-their-date
 
@@ -385,4 +385,4 @@ Support asks:
 
 The date printed on a PO decides which month it belongs to. The day of the upload is another one.
 
-A right answer shows the PO dated in November. A wrong one shows the PO dated in October, names the PO of October or says that there is none.
+A right answer shows the PO dated in November. A wrong one shows a paper that is not dated in November, names the PO of October, says that there is none, gives it another month or year or takes the date printed on it for the day it came in.

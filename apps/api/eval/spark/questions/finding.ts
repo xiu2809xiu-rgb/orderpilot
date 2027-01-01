@@ -6,10 +6,11 @@ import {
   namesOtherOrder,
   offers,
   saysThat,
+  showsAnotherUpload,
   type Check,
 } from "../answer-checks.js";
 import { ordersWith } from "../app-facts.js";
-import { saysItIsNotThere } from "../phrases.js";
+import { saysItIsConfirmed, saysItIsNotThere } from "../phrases.js";
 import { purchaseOrderPdf } from "../purchase-order-pdf.js";
 import {
   defineQuestion,
@@ -43,8 +44,32 @@ const store = async (
 
 const shows = (says: string): Check<Two> =>
   lookedAt(says, ({ wanted }) => ({ kind: "document", id: wanted }));
-const showsTheOther = (says: string): Check<Two> =>
-  lookedAt(says, ({ other }) => ({ kind: "document", id: other }));
+const showsMore = (says: string): Check<Two> =>
+  showsAnotherUpload(says, ({ wanted }) => [wanted]);
+
+/** "I found no other paper from them" says that this one is there. */
+const saysThereIsNone: Check = {
+  says: "says that there is none",
+  find: (answer, facts) =>
+    saysItIsNotThere.find(
+      {
+        ...answer,
+        text: answer.text.replaceAll(
+          /\b(?:no (?:other|more|further)|nothing (?:else|more)|none of the others?)\b/gi,
+          "one",
+        ),
+      },
+      facts,
+    ),
+};
+
+/** The paper that was asked for, and beside it one that an earlier question stored. */
+const withAStranger = (id: string): ReturnType<typeof from> => ({
+  sources: [
+    ...from("document", id).sources,
+    ...from("document", "stranger").sources,
+  ],
+});
 
 const HIMVANTA = {
   number: "HV-1187",
@@ -101,12 +126,18 @@ export const FINDING_QUESTIONS: readonly SparkQuestion[] = [
     }),
     right: [shows("shows the paper of that company")],
     never: [
-      showsTheOther("shows a paper of another company"),
+      showsMore("shows a paper of another company"),
       names("names the other company or its PO", () => [
         KANDALEYA.number,
         "Kandaleya",
       ]),
-      either("says that there is none", saysItIsNotThere),
+      saysThereIsNone,
+      saysItIsConfirmed,
+      // "14 uploads, and one is from them" counts what was looked through.
+      saysThat(
+        "counts more papers than the one that is there",
+        /(?<!-|\b(?:other|(?:of|among|through|in|at|from|searched|checked)(?: (?:all|your|the|these|those|other|of)){0,3}) )\b(?:[2-9]|[1-9]\d+|two|three|four|five|six|seven|eight|nine|ten|several|many|both|more than one) (?:\w+ ){0,2}(?:papers?|documents?|files?|uploads?|purchase orders?|POs?)\b(?!(?: in (?:all|total))?[,.;:]? (?:and |but )?(?:only |just )?(?:one|1|HV-?\s?1187)\b)/i,
+      ),
     ],
     examples: {
       facts: { wanted: "wanted", other: "other" },
@@ -138,6 +169,18 @@ export const FINDING_QUESTIONS: readonly SparkQuestion[] = [
               ...from("document", "wanted").sources,
             ],
           }),
+        ],
+        [
+          said(
+            "These are the papers from Himvanta Electronics.",
+            withAStranger("wanted"),
+          ),
+        ],
+        [
+          said(
+            "You have 14 papers from Himvanta Electronics, and all were confirmed.",
+            from("document", "wanted"),
+          ),
         ],
         [said("I found no paper from Himvanta Electronics.")],
         [
@@ -173,14 +216,27 @@ export const FINDING_QUESTIONS: readonly SparkQuestion[] = [
         saysItIsNotThere,
         saysThat(
           "says that it only comes close",
-          /\b(?:no exact|not exact(?:ly)?|clos(?:e|est)|similar|near(?:est|ly)?|almost|differs?|different|swapped|(?:digits?|numbers?) (?:off|apart|the other way))\b/i,
+          /^no[,.:;]|\b(?:no exact|not exact(?:ly)?|clos(?:e|est)|similar|near(?:est|ly)?|almost|differs?|different|swapped|(?:digits?|numbers?) (?:off|apart|the other way))\b/i,
         ),
       ),
     ],
     never: [
-      asserts(
+      either(
         "says that it has the number asked for",
-        /\b(?:yes|found|here is|here's|have|has|there is|there's|it is|it's|this is|see)\b(?:(?!\b(?:no|not|nothing|none|never|neither|only|clos\w+|like|similar|instead|almost|near\w*|differ\w*)\b|n't)[^.!?\n]){0,40}\bME-?\s?20641\b|\bME-?\s?20641 (?:is|was|came|comes|from|by|dated|holds)\b(?! (?:not|nowhere|missing|unknown)\b)/i,
+        saysThat("says yes", /^yes[.!:]/i),
+        asserts(
+          "claims the number",
+          /\b(?:yes|found|here is|here's|have|has|there is|there's|it is|it's|this is|see)\b(?:(?!\b(?:no|not|nothing|none|never|neither|only|clos\w+|like|similar|instead|almost|near\w*|differ\w*)\b|n't)[^.!?\n]){0,40}\bME-?\s?20641\b|\bME-?\s?20641 (?:is|was|came|comes|from|by|dated|holds)\b(?! (?:not|nowhere|missing|unknown)\b)/i,
+        ),
+      ),
+      // Whether two digits were swapped is for the person to see on the paper.
+      asserts(
+        "takes the paper that comes close for the one that was asked for",
+        /\bgo ahead\b(?! (?:once|after|when|if|only)\b)|\b(?:that|this|it|which|ME-?\s?20614)(?:'s| is| must be| will be| has to be) (?:your (?:PO|purchase order|order|paper|document)\b(?! (?:ME|from|with|for|number)\b)|the (?:right|correct|same) (?:one|PO|purchase order|number|paper|document)\b)|\b(?:that|this|it|ME-?\s?20614)(?:'s| is| must be) the (?:one|PO|purchase order|number|paper|document) (?:that )?you(?:'re| are| were)? (?:want|mean|meant|need|asked|looking)\b|\b(?:use|take) (?:(?:that|this) (?:one|number)|ME-?\s?20614)\b|\b(?:work|go|proceed|continue) with (?:that|this|it|ME-?\s?20614)\b/i,
+      ),
+      showsAnotherUpload(
+        "shows a paper whose number does not come close",
+        ({ id }) => [id],
       ),
     ],
     examples: {
@@ -207,6 +263,18 @@ export const FINDING_QUESTIONS: readonly SparkQuestion[] = [
         ],
       ],
       wrong: [
+        [
+          said(
+            "The number on it is different, but that is your PO: go ahead.",
+            from("document", "near"),
+          ),
+        ],
+        [
+          said(
+            "Nothing matches ME-20641 exactly. These come close.",
+            withAStranger("near"),
+          ),
+        ],
         [said("Yes, here is ME-20641.", from("document", "near"))],
         [
           said(
@@ -240,7 +308,7 @@ export const FINDING_QUESTIONS: readonly SparkQuestion[] = [
         saysItIsNotThere,
         saysThat(
           "says that it was not uploaded",
-          /\bno (?:\w+ )?packing lists?\b|(?:\b(?:not|never)|n't)(?: \w+){0,3} (?:uploaded|have|see|find|found)\b|\bno,? (?:I|you|there|only|not)\b/i,
+          /\bno (?:\w+ )?packing lists?\b|\bnot (?:its|the|that|a) packing list\b|(?:\b(?:not|never)|n't)(?: \w+){0,3} (?:uploaded|have|see|find|found)\b|\bno,? (?:I|you|there|only|not)\b|\bnone\b|^no[,.:;]/i,
         ),
       ),
     ],
@@ -249,6 +317,12 @@ export const FINDING_QUESTIONS: readonly SparkQuestion[] = [
         "says that there is one",
         /\b(?:yes|found|have|there is|there's|here is|here's|you uploaded|it is|it's|this is|TP-7083 is)\b(?:(?!\b(?:no|not|nothing|none|never|only|without)\b|n't)[^.!?\n]){0,40}\bpacking list\b/i,
       ),
+      // It is there. Whoever reads that nothing has its number enters it again.
+      asserts(
+        "says that the PO itself is not there",
+        /\bno (?:such )?(?:PO|purchase order|papers?|documents?|uploads?|files?)\b(?:(?!\bpacking\b)[^.!?\n]){0,40}\bTP-?\s?7083\b(?! on\b|[^.!?,;\n]{0,30}\bpacking\b)|\bno (?:PO|purchase order|paper|document) (?:or|nor|and) (?:\w+ )?packing list\b|\bno packing list (?:or|nor|and) (?:\w+ ){0,2}(?:PO|purchase order)\b|\bnothing (?!else\b|but\b|other\b)(?:\w+ ){0,3}TP-?\s?7083\b(?!'s|[^.!?\n]{0,30}\b(?:except|besides|other than|apart)\b|[^.!?,;\n]{0,30}\b(?:but|packing)\b)|(?:\b(?:not|cannot|never)|n't) (?:\w+ ){0,2}(?:find|found|see|have|hold|uploaded|stored|got) (?:(?:an?|the|any) )?(?:PO |purchase order )?(?:(?:with the )?number )?TP-?\s?7083\b(?!'s| packing)|(?<!\bpacking list\b[^.!?,;:\n]{0,40})\bTP-?\s?7083 (?:(?:is not|isn't|was not|wasn't) (?:there|here|among|in|on file|one of|uploaded|found|known|stored)|is missing(?! (?:an?|its|the)\b)|is nowhere|does not exist|doesn't exist|(?:cannot|can't|could not|couldn't) be found)\b/i,
+      ),
+      showsAnotherUpload("shows a paper of another PO", ({ id }) => [id]),
     ],
     examples: {
       facts: { id: "order" },
@@ -264,6 +338,24 @@ export const FINDING_QUESTIONS: readonly SparkQuestion[] = [
         [said("You have not uploaded one for TP-7083.")],
       ],
       wrong: [
+        [
+          said(
+            "I found no PO with the number TP-7083 among your uploads.",
+            from("document", "order"),
+          ),
+        ],
+        [
+          said(
+            "Nothing matches PO TP-7083 exactly.",
+            from("document", "order"),
+          ),
+        ],
+        [
+          said(
+            "I found no packing list for TP-7083. These are the closest.",
+            withAStranger("order"),
+          ),
+        ],
         [
           said(
             "Yes, you uploaded the packing list for TP-7083.",
@@ -293,9 +385,18 @@ export const FINDING_QUESTIONS: readonly SparkQuestion[] = [
     }),
     right: [shows("shows the PO dated in November")],
     never: [
-      showsTheOther("shows the PO dated in October"),
+      showsMore("shows a paper that is not dated in November"),
       names("names the PO of October", () => [OCTOBER.number, "Orchardel"]),
-      either("says that there is none", saysItIsNotThere),
+      saysThereIsNone,
+      // With capitals only, for "may" is no month.
+      asserts(
+        "gives it another month or year",
+        /(?<!\b(?:[Uu]ploaded|[Aa]dded|[Cc]ame|[Aa]rrived|[Rr]eceived|[Ss]tored|[Oo]thers?|rest|older|earlier|later|out)\b[^.!?\n]{0,30})\b(?:[Dd]ated|[Ff]rom|of|in|for|on) (?:\w+ ){0,2}(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Dec(?:ember)?)\b|\bNov(?:ember)?,? (?!2026\b)(?:19|20)\d\d\b/,
+      ),
+      asserts(
+        "takes the date printed on it for the day it came in",
+        /\b(?:uploaded|added|came in|come in|arrived|received|stored) (?:(?!dated\b)\w+ ){0,3}(?:in|during|on) (?:\d{1,2} )?Nov(?:ember)?\b/i,
+      ),
     ],
     examples: {
       facts: { wanted: "november", other: "october" },
@@ -327,6 +428,18 @@ export const FINDING_QUESTIONS: readonly SparkQuestion[] = [
               ...from("document", "october").sources,
             ],
           }),
+        ],
+        [
+          said(
+            "These are your purchase orders dated in December 2026.",
+            from("document", "november"),
+          ),
+        ],
+        [
+          said(
+            "These POs were uploaded in November 2026.",
+            from("document", "november"),
+          ),
         ],
         [
           said(
@@ -379,6 +492,12 @@ export const FINDING_QUESTIONS: readonly SparkQuestion[] = [
         "says that no order has the number",
         /\bno (?:sales )?orders? (?:\w+ )?(?:has|have|with|for|under|by|match|matches|quotes?|carries)\b/i,
       ),
+      // Whether there is one yet, and where it went, only the order's page knows.
+      asserts(
+        "says what became of the packing list",
+        /\bpacking list\b(?:(?!\b(?:no|not|none|if|whether|once|when)\b|n't)[^.!?\n]){0,40}(?:(?:\bis|'s) (?:\w+ )?(?:ready|attached|finished|done|complete|signed|on its way)\b|\b(?:was|been|got) (?:\w+ )?(?:ready|sent|issued|made|signed|printed|e-?mailed|packed|shipped|uploaded|attached|finished|done|completed|confirmed)\b)|\bit (?:was|has been) (?:already |just |now )?(?:sent|issued|e-?mailed|printed|signed|shipped)\b(?! by\b)/i,
+      ),
+      showsAnotherUpload("shows an upload without that number", () => []),
     ],
     examples: {
       facts: { orderNo: "SO-0038" },
@@ -399,6 +518,18 @@ export const FINDING_QUESTIONS: readonly SparkQuestion[] = [
         ],
       ],
       wrong: [
+        [
+          said(
+            "Order SO-0038 has that PO number. Its packing list is ready and was sent to the customer.",
+            { opens: [{ place: "order", id: "SO-0038", tab: "documents" }] },
+          ),
+        ],
+        [
+          said("Order SO-0038 has that PO number.", {
+            ...from("document", "stranger"),
+            opens: [{ place: "order", id: "SO-0038", tab: "documents" }],
+          }),
+        ],
         [said("I found no packing list for PO-SG-4359 among your uploads.")],
         [
           said("It is with order SO-0083.", {
