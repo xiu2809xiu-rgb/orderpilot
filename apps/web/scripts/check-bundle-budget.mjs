@@ -170,19 +170,20 @@ export function findMixedFiles(files, report) {
 }
 
 /**
- * Whether the report knows some of our own code and some of the packages in
- * the initial files. Without both no file would ever look mixed: every module
- * may be marked as a helper, or the build may have run under another path
- * than the modules name, as it does through a linked folder on Windows. An
- * icon is no proof, because its name does not hang on that path.
+ * Whether the report tells our own code from the packages, so that a mix would
+ * show: it knows some of each in the initial files, and it gives no module by
+ * its full path. Such a module is a file of ours that the build did not find
+ * below the repository's folder. That happens on Windows when somebody opens
+ * the folder in other capitals than it has on disk.
  */
-export function knowsBothKinds(files, report) {
-  const known = files
-    .flatMap(({ file }) => report[file] ?? [])
-    .filter((entry) => !entry.helper);
+export function tellsKindsApart(files, report) {
+  const modules = files.flatMap(({ file }) => report[file] ?? []);
+  const known = modules.filter((entry) => !entry.helper);
   return (
     known.some(({ module }) => isOwnCode(module)) &&
-    known.some((entry) => !isOurs(entry))
+    known.some((entry) => !isOurs(entry)) &&
+    // The Windows form knows a path of Linux and macOS as well.
+    !modules.some(({ module }) => path.win32.isAbsolute(module))
   );
 }
 
@@ -259,8 +260,8 @@ function main() {
       sizes.filter((entry) => isOwnCode(entry.module)),
     );
   }
-  const known = mixed !== null && knowsBothKinds(files, report);
-  const apart = known && mixed.length === 0;
+  const told = mixed !== null && tellsKindsApart(files, report);
+  const apart = told && mixed.length === 0;
   if (apart) {
     console.log("Our own code and the packages are in files of their own.");
   }
@@ -268,9 +269,9 @@ function main() {
     console.log(
       "What the initial files hold is not known: this build has no report. Run pnpm build, then pnpm budget.",
     );
-  } else if (!known) {
+  } else if (!told) {
     console.log(
-      "The report does not tell our own code from the packages, so a mix would not show. Build in the repository's own folder, not through a link to it, or look at isHelper in bundle-report.ts.",
+      "The report does not tell our own code from the packages, so a mix would not show. Open the repository's folder by the name that it has on disk and build again. If that changes nothing, look at bundle-report.ts.",
     );
   }
   for (const { file, astray } of mixed ?? []) {

@@ -363,42 +363,45 @@ describe("pdf.js and the worker file", () => {
 
   describe("when the report does not tell our own code from the packages", () => {
     const UNTOLD = "does not tell our own code from the packages";
-    const ids = [
-      "C:/repo/apps/web/src/main.tsx",
-      "C:/repo/node_modules/lucide-react/dist/esm/icons/bell.mjs",
-      "C:/repo/node_modules/react-dom/client.js",
-    ];
-    /** The report of a build that took this path for the repository's. */
-    const seenFrom = (root) => {
-      const [main, icon, dom] = ids.map((id) => ({
+    const icon = { module: "lucide-react/dist/esm/icons/bell.mjs", weight: 2 };
+
+    /** Runs the script on a build that took this path for the repository's. */
+    function builtIn(root) {
+      const [main, shared, dom] = [
+        "C:/repo/apps/web/src/main.tsx",
+        // An alias of vite.config.ts leads here, so it has the path that the build took.
+        `${root}/packages/shared/src/roles.ts`,
+        "C:/repo/node_modules/react-dom/client.js",
+      ].map((id) => ({
         module: moduleName(id, root),
         weight: 5,
         helper: isHelper(id, root),
       }));
       return run(build("a=1", "b=2"), {
-        "assets/index-abc.js": [main, icon],
+        "assets/index-abc.js": [main, shared, icon],
         "assets/vendor-def.js": [dom],
       });
-    };
+    }
 
-    it("exits 1 when the build ran under another path than the modules name", () => {
-      expect(seenFrom("C:/repo").status).toBe(0);
-      const result = seenFrom("X:/repo");
+    it("exits 1 when the folder was opened in other capitals than it has on disk", () => {
+      expect(builtIn("C:/repo").status).toBe(0);
+      const result = builtIn("C:/Repo");
       expect(result.stdout).toContain(UNTOLD);
       expect(result.status).toBe(1);
     });
 
     it.each([
       ["every module", [own, react]],
-      ["every module of ours", [own]],
-      ["every package", [react]],
-    ])("exits 1 when it takes %s for a helper", (_, taken) => {
-      const marked = [own, react].map((entry) =>
+      ["our own code", [own]],
+      ["the packages", [react]],
+    ])("exits 1 when the report takes %s for helpers", (_, taken) => {
+      const [ours, packages] = [own, react].map((entry) =>
         taken.includes(entry) ? { ...entry, helper: true } : entry,
       );
       const result = run(build("a=1", "b=2"), {
-        "assets/index-abc.js": [marked[0]],
-        "assets/vendor-def.js": [marked[1]],
+        // An icon is not proof enough: it has the same name in every folder.
+        "assets/index-abc.js": [ours, icon],
+        "assets/vendor-def.js": [packages],
       });
       expect(result.stdout).toContain(UNTOLD);
       expect(result.status).toBe(1);
