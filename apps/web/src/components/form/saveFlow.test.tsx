@@ -4,6 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { draftKey } from "@/lib/draft-store";
 import { KitForm, LABELS, renderInRouter, signInAs, VALID } from "./kitHarness";
+import { NOT_SAVED } from "./useFormSave";
 
 beforeAll(async () => {
   await i18n.loadNamespaces("form");
@@ -109,6 +110,31 @@ describe("saving", () => {
     expect(remarks).toHaveValue("AB");
     expect(held()).toBe(true);
     expect(localStorage.getItem(draftKey(id, "test.order"))).toContain('"AB"');
+  });
+
+  it("a save that only looked leaves the form unsaved, with its draft", async () => {
+    const {
+      user: { id },
+    } = signInAs("SUPPORT");
+    const user = userEvent.setup();
+    const onSave = vi.fn(() => Promise.resolve(NOT_SAVED));
+    renderInRouter(<KitForm defaults={VALID} onSave={onSave} />);
+    await user.type(
+      await screen.findByRole("textbox", { name: LABELS.remarks }),
+      "A",
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+    await settle();
+    expect(held()).toBe(true);
+    expect(localStorage.getItem(draftKey(id, "test.order"))).toContain('"A"');
+    // It can be pressed again: nothing waits for the first one.
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("a save with nothing typed since leaves the form clean", async () => {

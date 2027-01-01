@@ -11,6 +11,12 @@ import type { DraftControl } from "./useDraft";
 import { noteSave, noteSaveWentThrough } from "./useSaveProgress";
 import { isSameViewer, useMountViewer } from "./useViewerChanged";
 
+/**
+ * What `onSave` answers when it took the checked values and saved nothing, as a
+ * comparison does. The form stays as it was typed and keeps its draft.
+ */
+export const NOT_SAVED = Symbol("not saved");
+
 interface FormSaveOptions<O, R> {
   /** Sends the checked values. A throw lands on the form through `applyServerError`. */
   onSave: (values: O) => Promise<R>;
@@ -101,6 +107,7 @@ export function useFormSave<T extends FieldValues, O = T, R = unknown>(
         applyServerError(error, form, serverPaths);
         return;
       }
+      if (result === NOT_SAVED) return;
       noteSaveWentThrough(form.control);
       // The sent values become the clean state; later typing stays unsaved.
       const saved = sent.current ?? form.getValues();
