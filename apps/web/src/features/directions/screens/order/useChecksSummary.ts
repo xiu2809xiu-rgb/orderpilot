@@ -7,8 +7,8 @@ import { checkKind, differenceTone, type DifferenceTone } from "./checkKind";
  * in words, for hover and for a screen reader, so an amber or red "6" is never
  * read as "6 failed". The colour is that of the loudest check that somebody has
  * to look at: one that found a difference, or one whose document is overdue.
- * One that waits for a document still in time has found nothing, so it is only
- * said in the words.
+ * Any other that waits for a document has found nothing, so it is only said in
+ * the words.
  */
 export function useChecksSummary(checks: readonly CheckResult[]): {
   tone: DifferenceTone | null;

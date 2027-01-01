@@ -14,31 +14,36 @@ export interface StatusInput {
    * the reason it is held: it is worded as one, and no check is read.
    */
   asStock?: boolean;
+  /** The name of the stage, which stands right above the sentence. */
+  stageLabel: string;
 }
 
 /**
- * What the checks say is wrong, or null when nothing is. Two papers of the
- * order that differ speak first, by their names. Any other failure is said by
- * its rule's label, so a new rule never makes the page silent. One that is only
- * a warning says nothing here: every sample order has a price that is not the
- * item catalogue's, and that holds no order. The Checks tab lists every check.
+ * What the checks say is wrong, the first to be said first. Two papers of the
+ * order that differ come before anything else, by their names. Any other
+ * failure is said by its rule's label, so that of a rule nobody has worded is
+ * said too. One that is only a warning says nothing here: every sample order
+ * has a price that is not the item catalogue's, and that holds no order. The
+ * Checks tab lists every check.
  */
-function whyFailed(
-  t: TFunction,
-  checks: readonly CheckResult[],
-): string | null {
-  const failed = checks.filter((check) => check.outcome === "fail");
-  const papers = failed.map(papersThatDiffer).find((pair) => pair !== null);
-  if (papers) {
-    return t("order.status.why.differs", {
-      paper: t(`order.status.why.paper.${papers.paper}`),
-      partner: t(`documents.partner.${papers.partner}`),
-    });
+function whyFailed(t: TFunction, checks: readonly CheckResult[]): string[] {
+  const papers: string[] = [];
+  const others: string[] = [];
+  for (const check of checks) {
+    if (check.outcome !== "fail") continue;
+    const pair = papersThatDiffer(check);
+    if (pair) {
+      papers.push(
+        t("order.status.why.differs", {
+          paper: t(`order.status.why.paper.${pair.paper}`),
+          partner: t(`documents.partner.${pair.partner}`),
+        }),
+      );
+    } else if (checkKind(check) === "destructive") {
+      others.push(t("order.status.why.checkOther", { label: check.ruleLabel }));
+    }
   }
-  const other = failed.find((check) => checkKind(check) === "destructive");
-  return other
-    ? t("order.status.why.checkOther", { label: other.ruleLabel })
-    : null;
+  return [...papers, ...others];
 }
 
 /**
@@ -72,14 +77,20 @@ function whyShort(
 /**
  * The one thing that is wrong with the order, when the data gives one: a
  * shortage, or else what the checks found. Current Stage and Held at are the
- * page's own facts already, so this says only what they do not. With no reason there is
- * nothing left for it to add, so it says nothing.
+ * page's own facts already, so this says only what they do not. A reason that
+ * the stage's own name gives already makes way for the next one. When there is
+ * no other, it is still the answer, because the order is held: the card then
+ * leaves it out. With no reason there is nothing left for it to add, so it says
+ * nothing.
  */
 export function statusSentence(t: TFunction, input: StatusInput): string {
   // The stock sentence is whole: it already says that no team holds the order.
   if (input.asStock) return whyShort(t, input.detail, "stock") ?? "";
-  const why = whyShort(t, input.detail) ?? whyFailed(t, input.checks);
-  return why ? t("order.status.whyOnly", { why }) : "";
+  const reasons = [whyShort(t, input.detail), ...whyFailed(t, input.checks)]
+    .filter((why) => why !== null)
+    .map((why) => t("order.status.whyOnly", { why }));
+  const news = reasons.find((why) => !repeatsStage(why, input.stageLabel));
+  return news ?? reasons[0] ?? "";
 }
 
 /** The words without what a sentence has and a stage's name does not. */

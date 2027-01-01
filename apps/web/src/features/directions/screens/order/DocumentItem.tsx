@@ -37,7 +37,8 @@ type Rule = OrderDocumentRow["rules"][number];
 
 /**
  * The colour of a rule line, in its check's own kind. One that passed has none,
- * nor has one that waits for a document still in time: nobody has to look at it.
+ * nor has one that waits for a document and is not overdue: nobody has to look
+ * at it.
  */
 function ruleTone({ outcome, kind }: Rule) {
   if (outcome === "pass" || outcome === "pending") return undefined;

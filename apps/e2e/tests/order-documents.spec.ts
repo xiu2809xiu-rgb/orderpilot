@@ -98,6 +98,21 @@ test.describe("The papers of a sample order", () => {
     );
   });
 
+  test("an order that nothing holds is on track, though a price is not the catalogue's", async ({
+    page,
+  }) => {
+    await openTab(page, "SO-0060", "checks");
+    await expect(
+      page.getByRole("tab", { name: /^Checks/ }),
+    ).toHaveAccessibleDescription("4 checks, 1 found a difference");
+    await expect(page.getByText("On track", { exact: true })).toBeVisible();
+    await expect(page.locator("ol[data-tone]")).toHaveAttribute(
+      "data-tone",
+      "normal",
+    );
+    await expect(page.locator(".od-status-sentence")).toHaveCount(0);
+  });
+
   test("the person whose task it is to confirm the fields reads why it cannot be done", async ({
     page,
   }) => {

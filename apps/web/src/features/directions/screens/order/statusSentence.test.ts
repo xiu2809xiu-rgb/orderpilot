@@ -33,6 +33,7 @@ const NO_SHORTAGE = {
 const input = (over: Partial<StatusInput>): StatusInput => ({
   detail: NO_SHORTAGE,
   checks: [],
+  stageLabel: "Waiting for payment",
   ...over,
 });
 
@@ -139,6 +140,28 @@ describe("statusSentence", () => {
     );
     expect(said(PROFORMA, PACKING_LIST)).toBe(
       "The proforma invoice differs from the PO.",
+    );
+  });
+
+  // The card leaves out what only repeats the stage, so a second thing that is
+  // wrong has to be the one said, or the head of the page would be silent on it.
+  it("says the next reason when the stage's own name gives the first", () => {
+    const under = (stageLabel: string, ...checks: CheckResult[]) =>
+      statusSentence(t, input({ stageLabel, checks }));
+    const AIR_WAYBILL = check({ pair: pairOf("PACKING_LIST", "AWB") });
+    const stage = "Packing list differs from the PO";
+    expect(under(stage, CATALOGUE, PACKING_LIST, AIR_WAYBILL)).toBe(
+      "The air waybill differs from the packing list.",
+    );
+    expect(under(stage, CATALOGUE, OVER_LIMIT, PACKING_LIST)).toBe(
+      "A check did not pass: Customer Record against Business Central.",
+    );
+    // With no other reason it stays the answer: the order is held by it.
+    expect(under(stage, CATALOGUE, PACKING_LIST)).toBe(
+      "The packing list differs from the PO.",
+    );
+    expect(under("Proforma invoice to send", PACKING_LIST, AIR_WAYBILL)).toBe(
+      "The packing list differs from the PO.",
     );
   });
 
