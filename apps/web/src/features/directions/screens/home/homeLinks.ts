@@ -14,6 +14,11 @@ export function stepsHref(orderNo: string): string {
   return `/workflows/orders/${encodeURIComponent(orderNo)}`;
 }
 
+/** The page that enters a revised PO of an order. */
+export function revisedPoHref(orderNo: string): string {
+  return `${orderHref(orderNo)}/revised-po`;
+}
+
 /** What `ask` says in the address of an order that asks for that message. */
 export const REVISED_PO = "revised-po";
 
@@ -31,6 +36,7 @@ export function sprHref(recordNo: string): string {
 export function useOrderLinks() {
   const session = useSessionStore((state) => state.session);
   const orders = hasPermission(session, "orders.read");
+  const edits = orders && hasPermission(session, "orders.edit");
   const writes =
     orders &&
     hasPermission(session, "drafts.read") &&
@@ -49,7 +55,10 @@ export function useOrderLinks() {
        */
       revisedPo: (orderNo: string): string | null =>
         writes ? `${orderHref(orderNo)}?tab=messages&ask=${REVISED_PO}` : null,
+      /** The page that enters the revised PO once it has come. No link for a role that may not change an order. */
+      enterRevisedPo: (orderNo: string): string | null =>
+        edits ? revisedPoHref(orderNo) : null,
     }),
-    [orders, writes],
+    [orders, writes, edits],
   );
 }

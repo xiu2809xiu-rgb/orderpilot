@@ -13,6 +13,7 @@ describe("routeKindOf", () => {
     ["/workflows/sprs/SPR-1", "record"],
     ["/orders/new", "form"],
     ["/master-data/items/new", "form"],
+    ["/orders/SO-0110/revised-po", "form"],
     ["/nowhere", "list"],
   ])("draws %s as a %s", (path, kind) => {
     expect(routeKindOf(path)).toBe(kind);

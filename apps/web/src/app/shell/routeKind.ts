@@ -19,7 +19,7 @@ export function routeKindOf(pathname: string): RouteKind {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return "home";
   if (path === "/settings") return "settings";
-  if (path.endsWith("/new")) return "form";
+  if (path.endsWith("/new") || path.endsWith("/revised-po")) return "form";
   if (RECORD_PATHS.some((pattern) => pattern.test(path))) return "record";
   return "list";
 }
