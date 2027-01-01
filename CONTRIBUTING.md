@@ -345,7 +345,7 @@ If something destructive or irreversible seems necessary, ask Richie first.
 
 `apps/web` exists since P-11. The shadcn components it needs so far are in `apps/web/src/components/ui`.
 
-1. **Look first.** The common components are in `apps/web/src/components/common`: import them from `@/components/common`. In demo mode and in development, `/gallery` shows each one with synthetic data. Which one do I use?
+1. **Look first.** The common components are in `apps/web/src/components/common`: import them from `@/components/common`. The first load and Home name a component's own file instead, and lint says so. In demo mode and in development, `/gallery` shows each one with synthetic data. Which one do I use?
 
    | I need                                           | Use                                                                                                     |
    | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
