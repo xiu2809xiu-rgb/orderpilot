@@ -138,6 +138,10 @@ export function paperSight(page: Page): Promise<PaperSight> {
   }, MOST_PIXELS);
 }
 
+/** Whether the screen shows all of the frame, under the app's bar and over its foot. */
+export const isWhole = ({ within }: PaperSight): boolean =>
+  Math.min(within.top, within.bottom) >= 0;
+
 /** Waits until the page stands so many times as wide as its place, in a frame that fills it, and is drawn for that. */
 export async function expectPageAt(page: Page, zoom: number): Promise<void> {
   // A look at a page that is not there yet would end the poll below at once.

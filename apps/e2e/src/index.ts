@@ -63,6 +63,7 @@ export {
 } from "./page-fills.js";
 export {
   expectPageAt,
+  isWhole,
   MOST_PIXELS,
   paperSight,
   type PaperSight,

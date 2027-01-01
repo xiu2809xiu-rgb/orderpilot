@@ -4,6 +4,7 @@ import {
   demoPaper,
   expect,
   expectPageAt,
+  isWhole,
   openLongOrder,
   openRead,
   orderOfThreeShapes,
@@ -16,7 +17,6 @@ import {
   test,
   untilQuiet,
   vendorInvoice,
-  type PaperSight,
 } from "../src/index.js";
 
 // P-93 (#231, ADR 0132): the viewer of a paper arranges itself by the room it
@@ -36,9 +36,6 @@ const ROOM_FOR_SMALL = 455;
 
 /** What a frame that scrolls leaves of the app's page on a laptop, in px (5.75rem in pdf.css). */
 const AROUND_THE_FRAME = 92;
-
-const isWhole = ({ within }: PaperSight) =>
-  Math.min(within.top, within.bottom) >= 0;
 
 /** How the viewer and the fields stand, and what of its controls lies under something else. All of it is read at one moment. */
 function arrangement(page: Page) {
@@ -75,6 +72,8 @@ function arrangement(page: Page) {
     );
     return {
       room: columns.getBoundingClientRect().width,
+      // Into the margin of the app's page they would go without a scroll bar.
+      pastTheRoom: columns.scrollWidth - columns.clientWidth,
       viewer: viewer.getBoundingClientRect().width,
       paper: paper.width,
       fieldsBeside: fields.getBoundingClientRect().left >= paper.right,
@@ -280,6 +279,7 @@ for (const { hand, touch } of [
           expect(now, at).toMatchObject({
             fieldsBeside: now.room >= ROOM_FOR_BOTH,
             smallBeside: now.viewer >= ROOM_FOR_SMALL,
+            pastTheRoom: 0,
             covered: [],
           });
           expect(now.controls, at).toBeGreaterThanOrEqual(5);
@@ -322,12 +322,14 @@ for (const { place, use } of [
   test.describe(place, () => {
     test.use(use);
 
-    test("the small pages stay where they are when an upright page follows a lying one", async ({
+    test("the page's room and the small pages stay as they are when an upright page follows a lying one", async ({
       page,
     }) => {
       const viewer = await openRead(page, orderOfThreeShapes());
       await smallPage(viewer, 2).scrollIntoViewIfNeeded();
       const all = [
+        // The room that the page stands in: what is under it stays too, and a longer row of small pages.
+        paperIn(viewer).locator(".."),
         viewer.getByRole("radiogroup"),
         smallPage(viewer, 1),
         smallPage(viewer, 2),

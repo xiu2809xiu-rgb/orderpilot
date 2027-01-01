@@ -4,6 +4,7 @@ import {
   chooseField,
   expect,
   expectPageAt,
+  isWhole,
   longOrder,
   MOST_PAGES,
   MOST_PIXELS,
@@ -112,8 +113,14 @@ test.describe("on a laptop", () => {
     });
 
     await test.step("+ makes it larger, step by step, inside its frame", async () => {
+      // Ctrl and End took the app's page to its foot, where the frame goes out
+      // under the bar and + would bring it back. In the middle all of it is in sight.
+      await page.locator("#main").evaluate((main) => {
+        main.scrollTop = (main.scrollHeight - main.clientHeight) / 2;
+      });
       await zoomIn.focus();
       const before = await sightAtRest(page);
+      expect(isWhole(before)).toBe(true);
       expect(before.spare).toBeGreaterThan(AROUND_THE_FRAME);
       for (const zoom of [1.5, 2, 3, 4]) {
         await page.keyboard.press("+");
@@ -279,9 +286,6 @@ test.describe("on a laptop", () => {
       await expectPageAt(page, 1);
       expect((await paperSight(page)).within.top).toBeGreaterThanOrEqual(0);
     });
-
-    const isWhole = ({ within }: PaperSight) =>
-      Math.min(within.top, within.bottom) >= 0;
 
     await test.step("far down the page, one that a key makes larger is back on the screen, whole", async () => {
       await toTheFoot(page, viewer);
