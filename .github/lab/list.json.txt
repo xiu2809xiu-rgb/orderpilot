@@ -1,0 +1,30 @@
+[
+ {
+  "id": 29,
+  "file": "apps/api/src/modules/drafts/domain/draft-prompt.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 1953,
+  "to": 2090,
+  "put": "",
+  "line": 31,
+  "what": "item gone",
+  "was": "\"Do not write an amount of money, payment terms, bank details, phone numbers or links, and do not promise anyt"
+ },
+ {
+  "id": 166,
+  "file": "apps/api/src/modules/drafts/drafts.mock-script.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/drafts"
+  ],
+  "from": 2262,
+  "to": 2266,
+  "put": "",
+  "line": 66,
+  "what": "item gone",
+  "was": "\"\", "
+ }
+]
