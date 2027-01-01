@@ -31,7 +31,7 @@
 - **Memory.** A canvas holds at most 16,777,216 pixels (ADR 0077), which is 67 MB. Two stand for the moment of a change, and the spare one is given back at once.
 - **A photo or a scan grows in the same way.** The browser enlarges its own pixels, so it is as sharp as it was taken. It has one page and no small ones.
 - **A spreadsheet or a CSV has no page to look closer at.** It keeps its counts (ADR 0082).
-- **Not tried:** Firefox, Safari and a real phone. The browser tests use Chromium, and a finger is one that Chromium plays.
+- **Other browsers.** The tests that run for every change use Chromium (ADR 0034). On 1 Jan 2027 the viewer's tests of a laptop window were run once in Firefox and in WebKit, the engine of Safari, and passed in both, and its pictures at the size of a phone were looked at. Safari itself and a real phone were not tried: the finger in the tests is one that Chromium plays.
 
 ## Alternatives rejected
 
