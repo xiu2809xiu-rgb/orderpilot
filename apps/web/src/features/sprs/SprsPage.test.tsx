@@ -484,6 +484,14 @@ describe("the states of the SPR list", () => {
       "aria-busy",
       "true",
     );
+    const grey = must(document.querySelector<HTMLTableRowElement>("tbody tr"));
+    // As many lines as a cell will have. Three of the first are for a phone,
+    // where the item and the status stand under the number.
+    expect(
+      [...grey.cells].map(
+        (cell) => cell.querySelectorAll("[data-slot='skeleton']").length,
+      ),
+    ).toEqual([4, 2, 2, 1, 1, 1, 0]);
     release();
     expect(await rowOf(1)).toBeVisible();
   });
