@@ -1,5 +1,7 @@
 // The common components. Import from "@/components/common" and never copy one
-// into an area: if it is missing something, extend it here.
+// into an area: if it is missing something, extend it here. Only the files of
+// the first load and of Home name a component's own file instead, since this one
+// brings all of them along (docs/architecture/patterns.md).
 export { AuditLink } from "./AuditLink";
 export {
   ClassificationBadge,

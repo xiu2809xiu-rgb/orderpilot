@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { RelativeTime } from "@/components/common";
+import { RelativeTime } from "@/components/common/RelativeTime";
 import { Button } from "@/components/ui/button";
 import { BlockPart } from "./BlockPart";
 import { LeadBones, LineBones } from "./HomeBones";
