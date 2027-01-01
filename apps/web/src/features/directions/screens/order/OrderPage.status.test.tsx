@@ -90,23 +90,8 @@ describe("the status card", () => {
     expect(sentence).not.toHaveTextContent(/With|Next/);
   });
 
-  // SO-0041 on the demo data: held at Warehouse by a failed quantity check.
-  it("says why a failed check holds the order, naming neither the team nor the step", async () => {
-    stubApi({
-      specs: [
-        {
-          ...first,
-          orderNo: "SO-0041",
-          status: {
-            code: "sample-packing-list-mismatch",
-            label: "Packing list differs from the PO",
-          },
-          ownerRole: "WAREHOUSE",
-          openExceptions: 1,
-        },
-      ],
-    });
-    // As the tracker sends them: the item catalogue comes first and is only a warning.
+  /** As the tracker sends them: the item catalogue comes first and is only a warning. */
+  const stubDifference = (paper: string) => {
     const side = (type: string) => ({
       type,
       label: type,
@@ -130,16 +115,66 @@ describe("the status card", () => {
               {
                 ...check,
                 chipKind: "warning",
-                pair: { from: side("CUSTOMER_PO"), to: side("PACKING_LIST") },
+                pair: { from: side("CUSTOMER_PO"), to: side(paper) },
               },
             ]
           : [check],
       ),
     }));
+  };
+  const journeyTone = () =>
+    document.querySelector("ol[data-tone]")?.getAttribute("data-tone");
+
+  // SO-0069 on the demo data: its stage names the step and not what is wrong.
+  it("says why a failed check holds the order, naming neither the team nor the step", async () => {
+    stubApi({
+      specs: [
+        {
+          ...first,
+          orderNo: "SO-0069",
+          status: {
+            code: "sample-pi-to-send",
+            label: "Proforma invoice to send",
+          },
+          ownerRole: "SUPPORT",
+          daysOverdue: 0,
+          openExceptions: 1,
+        },
+      ],
+    });
+    stubDifference("PROFORMA_INVOICE");
+    open("SO-0069");
+    expect(
+      await screen.findByText("The proforma invoice differs from the PO."),
+    ).toBeVisible();
+    expect(journeyTone()).toBe("warning");
+  });
+
+  // SO-0041 on the demo data: held at Warehouse by a packing list with 108 for 120.
+  it("says once that the packing list differs, when the stage's own name says it", async () => {
+    stubApi({
+      specs: [
+        {
+          ...first,
+          orderNo: "SO-0041",
+          status: {
+            code: "sample-packing-list-mismatch",
+            label: "Packing list differs from the PO",
+          },
+          ownerRole: "WAREHOUSE",
+          daysOverdue: 0,
+          openExceptions: 1,
+        },
+      ],
+    });
+    stubDifference("PACKING_LIST");
     open("SO-0041");
     expect(
-      await screen.findByText("The packing list differs from the PO."),
-    ).toBeVisible();
+      await screen.findByText(/packing list differs from the PO/i),
+    ).toHaveTextContent(/^Packing list differs from the PO$/);
+    expect(document.querySelector(".od-status-sentence")).toBeNull();
+    // Nothing is said twice, and the journey still has the colour of an order that is held.
+    expect(journeyTone()).toBe("warning");
   });
 
   it("says nothing with no shortage and no failed check: Current Stage and Held at already say who has it and on what stage", async () => {

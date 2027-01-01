@@ -81,3 +81,15 @@ export function statusSentence(t: TFunction, input: StatusInput): string {
   const why = whyShort(t, input.detail) ?? whyFailed(t, input.checks);
   return why ? t("order.status.whyOnly", { why }) : "";
 }
+
+/** The words without what a sentence has and a stage's name does not. */
+const bare = (words: string) =>
+  words.toLowerCase().replace(/^the /, "").replace(/\.$/, "");
+
+/**
+ * Whether the sentence only says the stage's own words again, such as "The
+ * packing list differs from the PO." under "Packing list differs from the PO".
+ */
+export function repeatsStage(sentence: string, stageLabel: string): boolean {
+  return bare(sentence) === bare(stageLabel);
+}

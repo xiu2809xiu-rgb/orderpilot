@@ -7,11 +7,13 @@ import { StatusChip } from "@/components/kit/StatusChip";
 import { Button } from "@/components/ui/button";
 import { ALL_DONE } from "../orders/orderRow";
 import { LatestAct } from "./LatestAct";
+import { repeatsStage } from "./statusSentence";
 
 /**
  * What a person needs before anything else, under the title, as one card:
  * the stage and the team that holds it, the one reason it is held when the
- * data gives one (a shortage, or a failed check), the latest act a person
+ * data gives one (a shortage, or a failed check) and the stage's own name does
+ * not say it already, the latest act a person
  * made on the order, then, only when it is late, the one badge that says so
  * with the tracker's own reason and a way to the exceptions queue. Lateness
  * is said here and nowhere else on the page.
@@ -50,7 +52,7 @@ export function OrderStatus({
           </dd>
         </div>
       </dl>
-      {sentence ? (
+      {sentence && !repeatsStage(sentence, stageLabel) ? (
         <p className="od-status-sentence fs-14 text-muted-foreground">
           {sentence}
         </p>

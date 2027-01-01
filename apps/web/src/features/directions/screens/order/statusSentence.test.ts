@@ -1,7 +1,11 @@
 import type { CheckResult } from "@orderpilot/shared";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
-import { statusSentence, type StatusInput } from "./statusSentence";
+import {
+  repeatsStage,
+  statusSentence,
+  type StatusInput,
+} from "./statusSentence";
 
 beforeAll(async () => {
   await i18n.loadNamespaces(["directions-orders", "common"]);
@@ -193,5 +197,29 @@ describe("statusSentence", () => {
     expect(
       statusSentence(t, input({ asStock: true, checks: [PACKING_LIST] })),
     ).toBe("");
+  });
+});
+
+describe("repeatsStage", () => {
+  it.each([
+    [
+      "The packing list differs from the PO.",
+      "Packing list differs from the PO",
+      true,
+    ],
+    // The stage names another paper, or only the step: then the sentence is news.
+    [
+      "The proforma invoice differs from the PO.",
+      "Packing list differs from the PO",
+      false,
+    ],
+    [
+      "The proforma invoice differs from the PO.",
+      "Proforma invoice to send",
+      false,
+    ],
+    ["707 short on Samsung SSD 1 TB NVMe.", "Short on stock", false],
+  ])("says of %j under %j: %s", (sentence, stage, repeats) => {
+    expect(repeatsStage(sentence, stage)).toBe(repeats);
   });
 });

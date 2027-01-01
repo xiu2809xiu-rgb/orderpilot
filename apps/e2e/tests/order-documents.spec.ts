@@ -81,9 +81,20 @@ test.describe("The papers of a sample order", () => {
     await expect(
       page.getByText(/^The documents of a sample order were never uploaded/),
     ).toBeVisible();
-    // The head of the page names the same two papers.
-    await expect(page.locator(".od-status-sentence")).toHaveText(
-      "The packing list differs from the PO.",
+    // Its stage has the name of what is wrong, and the head says it once.
+    await expect(
+      page.locator(".od-status").getByText(/packing list differs from the PO/i),
+    ).toHaveText("Packing list differs from the PO");
+  });
+
+  test("the head of the page names the papers that differ when the stage does not", async ({
+    page,
+  }) => {
+    await page.goto("/orders/SO-0069");
+    const head = page.locator(".od-status");
+    await expect(head.getByText("Proforma invoice to send")).toBeVisible();
+    await expect(head.locator(".od-status-sentence")).toHaveText(
+      "The proforma invoice differs from the PO.",
     );
   });
 
