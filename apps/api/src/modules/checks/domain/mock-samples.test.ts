@@ -114,7 +114,7 @@ describe("the sample order page", () => {
 });
 
 // The check counted what had shipped, which is nothing until the goods leave,
-// so SO-0041 had "0 packed" on two lines that its packing list prints in full.
+// so SO-0041 had a "PL Qty" of 0 on two lines that its packing list prints in full.
 describe("the packing list check of a sample order (#810)", () => {
   /** What a drawn packing list prints: the quantity of each line, and their total. */
   interface Printed {
