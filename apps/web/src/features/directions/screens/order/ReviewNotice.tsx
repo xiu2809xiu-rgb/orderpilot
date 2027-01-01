@@ -5,11 +5,11 @@ import { Button } from "@/components/ui/button";
 
 /**
  * What stands in place of a button for the task that confirms the fields read
- * from a PO. No screen confirms a stored document's fields yet (the review at
- * /upload runs on a demo document and saves nothing), so the page says so
- * instead of promising a review. A demo session is also shown the labelled
- * review demo, as a secondary link, so the way the fields are confirmed can
- * still be seen.
+ * from a PO. Only sample orders have that task, and their documents were never
+ * uploaded, so there is nothing to open and the page says why. An uploaded PO
+ * is confirmed on the Upload page before it becomes an order. A demo session is
+ * also shown the labelled review of a sample, as a secondary link, so the way
+ * the fields are confirmed can still be seen.
  */
 export function ReviewNotice() {
   const { t } = useTranslation("directions-orders");

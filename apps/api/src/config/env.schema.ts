@@ -489,7 +489,7 @@ export const envSchema = z
     // Outgoing mail (P-87 step 2, ADR 0104). It goes to Mailpit and nowhere
     // else: the host must be one of four names, in every environment, checked
     // below so that one message names the variable. Unset, the host is
-    // 127.0.0.1 outside production, and in production nothing is sent.
+    // 127.0.0.1 with APP_ENV=local, and anywhere else nothing is sent.
     SMTP_HOST: z.preprocess(
       unsetWhenEmpty,
       z.string().trim().toLowerCase().min(1).max(253).optional(),

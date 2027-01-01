@@ -182,7 +182,8 @@ export const itemSprSchema = z.object({
   state: sprStateSchema,
   quantity: decimalStringSchema,
   needBy: z.string().min(1),
-  requestedBy: z.string().min(1),
+  /** Who asked for it. Null while it is only suggested. */
+  requestedBy: z.string().min(1).nullable(),
 });
 
 export const itemDetailSchema = itemRowSchema.extend({

@@ -213,7 +213,9 @@ describe("the rule behind Short", () => {
       ),
     ).toBeVisible();
     expect(
-      within(dialog).getByText(/and no approved SPR covers the rest/),
+      within(dialog).getByText(
+        /and Business Central has no purchase order for the rest yet/,
+      ),
     ).toBeVisible();
     // Read from the shared constant, so the sentence and the API's rule cannot
     // drift apart.

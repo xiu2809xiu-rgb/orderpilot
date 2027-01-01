@@ -116,6 +116,18 @@ function harness() {
       }),
     undoDecision: ({ recordNo }: Sample) =>
       act("APPROVER", `sprs/${recordNo}/undo`),
+    /** Marks the vendor PO of an approved SPR as placed, as My tasks does, and answers with the task. */
+    place: async ({ orderNo }: Sample): Promise<string> => {
+      const task = (await tasksOf("PRODUCT_MANAGER")).find(
+        (one) => one.kind === "PLACE_VENDOR_PO" && one.orderNo === orderNo,
+      );
+      if (!task)
+        throw new Error(`no task to place the vendor PO of ${orderNo}`);
+      await act("PRODUCT_MANAGER", `tasks/${task.id}/complete`);
+      return task.id;
+    },
+    takeBackPlacing: (taskId: string) =>
+      act("PRODUCT_MANAGER", `tasks/${taskId}/undo`),
     /**
      * Checks that the list, the item's page and the SPR's own page say one
      * thing of every sample, and answers what the list says. The SPR's own
@@ -150,6 +162,7 @@ function harness() {
           navisionNo: row?.purchaseOrderNo,
           quantity: row?.quantity,
           needBy: row?.needBy,
+          requestedBy: row?.requestedBy,
         });
         const own = sprResponseSchema.parse(
           await read("PRODUCT_MANAGER", `${W}/sprs/${recordNo}`),
@@ -158,9 +171,8 @@ function harness() {
           own.stage === "decided" ? own.decision?.outcome : own.stage,
           recordNo,
         ).toBe(row?.state === "ordered" ? "approved" : row?.state);
-        expect(row?.state === "ordered", recordNo).toBe(
-          row?.purchaseOrderNo !== null,
-        );
+        if (row?.purchaseOrderNo !== null)
+          expect(row?.state, recordNo).toBe("ordered");
       }
       return new Map([...rows].map(([no, { state }]) => [no, state]));
     },
@@ -173,6 +185,8 @@ const approved = pick(SUBMITTED, 0);
 const rejected = pick(SUBMITTED, 1);
 const undone = pick(SUBMITTED, 2);
 const raisedAgain = pick(SUBMITTED, 3);
+const placed = pick(SUBMITTED, 4);
+const placedTooSoon = pick(SUBMITTED, 5);
 
 /** The list may never contradict another page (#155, ADR 0135). */
 describe("where an SPR stands: one answer in the list, on its item's page and on its own", () => {
@@ -197,16 +211,18 @@ describe("where an SPR stands: one answer in the list, on its item's page and on
     }
   });
 
+  /** How often a page of the list asks the workflow about the orders. */
+  const asked = async (query: string) =>
+    (await sqlOf(() => h.read("PRODUCT_MANAGER", `${S}?${query}`))).filter(
+      (sql) => /FROM (?:"public"\.)?"WorkflowInstance"/.test(sql),
+    );
+
   it("asks where the orders stand once, however many SPRs it shows", async () => {
-    const asked = async (query: string) =>
-      (await sqlOf(() => h.read("PRODUCT_MANAGER", `${S}?${query}`))).filter(
-        (sql) => /FROM (?:"public"\.)?"WorkflowInstance"/.test(sql),
-      );
     expect(await asked("pageSize=1")).toHaveLength(1);
     expect(await asked("pageSize=200")).toHaveLength(1);
   });
 
-  it("agrees on all of them after a raise, an approval and a rejection, and after each is taken back", async () => {
+  it("agrees on all of them after a raise, a decision and a placed vendor PO, and after each is taken back", async () => {
     const before = await h.agreed();
     const from = new Date().toISOString();
 
@@ -218,9 +234,13 @@ describe("where an SPR stands: one answer in the list, on its item's page and on
     await h.undoDecision(undone);
     await h.decide(raisedAgain, "reject");
     await h.raise(raisedAgain);
+    await h.decide(placed, "approve");
+    await h.place(placed);
+    await h.decide(placedTooSoon, "approve");
+    await h.takeBackPlacing(await h.place(placedTooSoon));
 
     const after = await h.agreed();
-    // The three that were taken back or raised again stand where they stood.
+    // Three were taken back or raised again, and stand where they stood.
     expect(
       new Map([...after].filter(([no, state]) => before.get(no) !== state)),
     ).toEqual(
@@ -228,18 +248,26 @@ describe("where an SPR stands: one answer in the list, on its item's page and on
         [raised.recordNo, "with-approvers"],
         [approved.recordNo, "approved"],
         [rejected.recordNo, "rejected"],
+        [placed.recordNo, "ordered"],
+        [placedTooSoon.recordNo, "approved"],
       ]),
     );
+    // One more question for all the approved ones together, and no more.
+    expect(await asked("pageSize=200")).toHaveLength(2);
 
     const rows = await h.list();
     const held = (spr: Sample) => rows.get(spr.recordNo)?.held;
-    expect(held(approved)).toBeNull();
+    // Ordered in OrderPilot, and Business Central has no purchase order for it yet.
+    expect(held(placed)).toBeNull();
+    expect(rows.get(placed.recordNo)?.purchaseOrderNo).toBeNull();
     for (const [spr, role] of [
       [raised, "APPROVER"],
       [takenBack, "PRODUCT_MANAGER"],
+      [approved, "PRODUCT_MANAGER"],
       [rejected, "PRODUCT_MANAGER"],
       [undone, "APPROVER"],
       [raisedAgain, "APPROVER"],
+      [placedTooSoon, "PRODUCT_MANAGER"],
     ] as const) {
       expect(held(spr), spr.recordNo).toMatchObject({ by: role });
       expect(
@@ -267,22 +295,27 @@ describe("where an SPR stands: one answer in the list, on its item's page and on
 /**
  * The samples' numbers changed with this list, and a release does not fill the
  * database again: until the reset in the night its records and tasks carry the
- * numbers that the version before gave them, and so does a database on a
- * developer's own computer until its next seed, which adds nothing.
+ * numbers that the version before gave them. So does a database on a developer's
+ * own computer, also after its next seed, which adds no row that is there.
  */
 describe("a database that still has the sample numbers of the release before", () => {
   const h = harness();
-  const numberBefore = (recordNo: string): string => {
-    const sequence = Number(recordNo.slice(-4)) - 9000;
-    return `${recordNo.slice(0, -4)}${String(sequence).padStart(4, "0")}`;
+  /** That release counted the samples of each day from 1. */
+  const numbersBefore = (): readonly (readonly [string, string])[] => {
+    const counted = new Map<string, number>();
+    return SAMPLES.map(({ recordNo }) => {
+      const day = recordNo.slice(0, -4);
+      const sequence = (counted.get(day) ?? 0) + 1;
+      counted.set(day, sequence);
+      return [recordNo, `${day}${String(sequence).padStart(4, "0")}`];
+    });
   };
 
   beforeAll(async () => {
     await resetTestData();
     await h.start();
     const { client } = h.t().app.get(Database);
-    for (const { recordNo } of SAMPLES) {
-      const old = numberBefore(recordNo);
+    for (const [recordNo, old] of numbersBefore()) {
       await client.workflowRecord.update({
         where: { recordNo },
         data: { recordNo: old },

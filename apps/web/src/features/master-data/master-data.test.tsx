@@ -178,10 +178,12 @@ describe("an item", () => {
     ]);
     expect(
       screen.getByText(
-        "Orders that wait on an SPR ask for 146 more. That is not in On sales orders.",
+        "Orders that no purchase order covers yet ask for 146 more. That is not in On sales orders.",
       ),
     ).toBeVisible();
-    expect(screen.getByText(/no approved SPR covers the rest/)).toBeVisible();
+    expect(
+      screen.getByText(/Business Central has no purchase order for the rest/),
+    ).toBeVisible();
   });
 
   it("says the orders that wait are in the figure when the source counts them", async () => {
@@ -201,7 +203,7 @@ describe("an item", () => {
     renderAt("/master-data/items/I-0004");
     expect(
       await screen.findByText(
-        "On sales orders counts 146 for orders that wait on an SPR.",
+        "On sales orders counts 146 for orders that no purchase order covers yet.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/ask for 146 more/)).toBeNull();
@@ -227,8 +229,8 @@ describe("an item", () => {
       "data-family",
       "ready",
     );
-    expect(screen.queryByText(/wait on an SPR/)).toBeNull();
-    expect(screen.queryByText(/no approved SPR covers the rest/)).toBeNull();
+    expect(screen.queryByText(/no purchase order covers yet/)).toBeNull();
+    expect(screen.queryByText(/no purchase order for the rest/)).toBeNull();
     expect(screen.queryByText(/Available is under/)).toBeNull();
   });
 
@@ -459,18 +461,21 @@ describe("an item", () => {
               unitCost: hidden("item.unitCost", "role"),
             }),
           ],
-          sprs: (["open", "received", null] as const).map(
-            (purchaseOrderStatus, at) => ({
-              recordNo: `SPR-001${String(at)}`,
-              navisionNo: at === 2 ? null : "PO-0033",
-              purchaseOrderStatus,
-              orderNo: "SO-0012",
-              state: purchaseOrderStatus ? "ordered" : "approved",
-              quantity: "100",
-              needBy: "2026-11-05",
-              requestedBy: "Synthetic Manager",
-            }),
-          ),
+          sprs: [
+            ["open", "ordered"] as const,
+            ["received", "ordered"] as const,
+            [null, "approved"] as const,
+            [null, "suggested"] as const,
+          ].map(([purchaseOrderStatus, state], at) => ({
+            recordNo: `SPR-001${String(at)}`,
+            navisionNo: purchaseOrderStatus && "PO-0033",
+            purchaseOrderStatus,
+            orderNo: "SO-0012",
+            state,
+            quantity: "100",
+            needBy: "2026-11-05",
+            requestedBy: state === "suggested" ? null : "Synthetic Manager",
+          })),
         }),
       ),
     );
@@ -492,6 +497,8 @@ describe("an item", () => {
       `SPR-0010Ordered${rest}, PO-0033 on order`,
       `SPR-0011Ordered${rest}, PO-0033 received`,
       `SPR-0012Approved${rest}`,
+      // Nobody has asked for it yet.
+      "SPR-0013Suggestedfor SO-0012, needed by 5 Nov 2026",
     ]);
   });
 

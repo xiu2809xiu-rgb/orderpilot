@@ -226,7 +226,7 @@
   color: var(--foreground);
 }
 
-/* The Checks count: amber when every difference is a warning, red when one is a failure. */
+/* The Checks count: amber when every difference is a warning, red when one is a failure or a paper is overdue. */
 .od-view-count[data-alert="warning"] {
   color: var(--warning);
 }
@@ -902,6 +902,15 @@
     grid-column: 2;
     flex-flow: row wrap;
     align-items: center;
+  }
+
+  /* A chip that is wider than the column takes a second line. In one line it
+     ran out of the card, and its last words could not be read. */
+  .od-doc-state [data-slot="badge"] {
+    max-width: 100%;
+    height: auto;
+    min-height: 1.5rem;
+    white-space: normal;
   }
 }
 

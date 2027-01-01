@@ -61,12 +61,17 @@ export const EVERY_STATE: readonly SprRow[] = [
   sprRow(2, {
     state: "suggested",
     held: { by: "PRODUCT_MANAGER", since: "2026-12-21T02:00:00.000Z" },
+    requestedBy: null,
+    requestedAt: null,
   }),
   sprRow(3, {
     state: "rejected",
     held: { by: "PRODUCT_MANAGER", since: "2026-12-22T02:00:00.000Z" },
   }),
-  sprRow(4, { state: "approved", held: null }),
+  sprRow(4, {
+    state: "approved",
+    held: { by: "PRODUCT_MANAGER", since: "2026-12-23T02:00:00.000Z" },
+  }),
   sprRow(5, { state: "ordered", held: null, purchaseOrderNo: "PO-0033" }),
 ];
 

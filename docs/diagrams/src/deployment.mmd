@@ -12,7 +12,7 @@ flowchart TB
     l_worker --> l_pg
     l_worker --> l_minio
     l_migrate["migrate<br/>one shot"] --> l_pg
-    l_mailpit["mailpit"]
+    l_api -->|"SMTP"| l_mailpit["mailpit<br/>test inbox"]
     l_mocks["profile mocks:<br/>mock-business-central, mock-template"]
     l_obs["profile observability:<br/>otel-lgtm"]
   end
@@ -28,6 +28,7 @@ flowchart TB
       a_web --> a_api["api"]
       a_worker["worker"]
       a_redis[("Redis<br/>64 MB limit, append-only")]
+      a_mail["Mailpit<br/>test inbox, no port"]
       a_migrate["migrate<br/>migrate deploy, never seeds"]
       a_backup["nightly backup, then the<br/>demo's reset, 03:30 Singapore"]
     end
@@ -40,6 +41,7 @@ flowchart TB
   a_api --> docs3
   a_api --> neon
   a_api --> a_redis
+  a_api -->|"SMTP, what a person sends"| a_mail
   a_worker --> docs3
   a_worker --> neon
   a_worker --> a_redis

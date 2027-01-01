@@ -107,18 +107,23 @@ describe("an export of the SPRs", () => {
 
   it("leaves out what nobody knows", () => {
     const row = sprRow(1, {
-      state: "approved",
+      // Its vendor PO is placed, and Business Central has no number for it yet.
+      state: "ordered",
       held: null,
       item: { no: "I-0999", description: null, partNumber: null, brand: null },
       vendor: { no: "V-0099", name: null },
       currencyCode: "SGD",
+      requestedBy: null,
+      requestedAt: null,
     });
     expect(written(row)).toMatchObject({
       Item: "I-0999",
-      Status: "Approved",
+      Status: "Ordered",
       Amount: "SGD 1,980.00",
       Vendor: "V-0099",
       Brand: null,
+      "Requested by": null,
+      "Requested on": null,
     });
   });
 });

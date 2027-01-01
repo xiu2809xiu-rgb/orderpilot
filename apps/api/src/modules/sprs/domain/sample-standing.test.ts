@@ -70,7 +70,7 @@ describe("a sample SPR whose order moved", () => {
     ["Confirmed", "suggested", "PRODUCT_MANAGER"],
     ["StockChecked", "suggested", "PRODUCT_MANAGER"],
     ["AwaitingSpr", "with-approvers", "APPROVER"],
-    ["SprApproved", "approved", null],
+    ["SprApproved", "approved", "PRODUCT_MANAGER"],
     ["AwaitingPayment", "approved", null],
     ["Paid", "approved", null],
     ["Packing", "approved", null],
@@ -82,13 +82,51 @@ describe("a sample SPR whose order moved", () => {
 
   it.each(WHERE)("%s: is %s, held by %s", (status, state, by) => {
     const standing = { state, held: by && { by, since: MOVED_ON } };
-    // What the data set said does not matter once the order says it.
-    expect(standingOfSample(suggested, order(status))).toEqual(standing);
     expect(standingOfSample(submitted, order(status))).toEqual(standing);
     // On hold, it is where the order was held.
     expect(
       standingOfSample(submitted, order("OnHold", { resumeTo: status })),
     ).toEqual(standing);
+    // What the data set said does not matter once the order says it.
+    expect(
+      standingOfSample(
+        suggested,
+        order(status, { sprRaised: state !== "suggested" }),
+      ),
+    ).toEqual(standing);
+  });
+
+  it("is ordered once its vendor PO is placed, and then nobody holds it", () => {
+    for (const status of ["SprApproved", "AwaitingPayment", "Closed"] as const)
+      expect(standingOfSample(submitted, order(status), true), status).toEqual({
+        state: "ordered",
+        held: null,
+      });
+  });
+
+  it("is not ordered for a placed PO while it is not approved any more", () => {
+    // An undo of the approval closes the task to place the PO as well.
+    expect(standingOfSample(submitted, order("AwaitingSpr"), true).state).toBe(
+      "with-approvers",
+    );
+    expect(
+      standingOfSample(
+        submitted,
+        order("StockChecked", { sprRaised: true }),
+        true,
+      ).state,
+    ).toBe("rejected");
+  });
+
+  it("is still only suggested when the order went on and nobody had raised it", () => {
+    for (const status of ["SprApproved", "AwaitingPayment", "Closed"] as const)
+      expect(standingOfSample(suggested, order(status)).state, status).toBe(
+        "suggested",
+      );
+    expect(standingOfSample(suggested, order("Packing"))).toEqual({
+      state: "suggested",
+      held: null,
+    });
   });
 
   it("covers every status there is, but the two that say nothing", () => {
@@ -117,7 +155,7 @@ describe("a sample SPR whose order moved", () => {
     );
   });
 
-  it("stays what it was with a cancelled order, and waits for nobody", () => {
+  it("is where the data set has it with a cancelled order, and waits for nobody", () => {
     expect(standingOfSample(suggested, order("Cancelled"))).toEqual({
       state: "suggested",
       held: null,
@@ -128,7 +166,7 @@ describe("a sample SPR whose order moved", () => {
     });
   });
 
-  it("stays what it was when a held order does not say where it was held", () => {
+  it("is where the data set has it when a held order does not say where it was held", () => {
     expect(standingOfSample(submitted, order("OnHold"))).toEqual({
       state: "with-approvers",
       held: { by: "APPROVER", since: MOVED_ON },

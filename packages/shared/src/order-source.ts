@@ -25,6 +25,7 @@ export function orderSourceOf(orderNo: string): OrderSource {
  * form of a stored SPR's and carries a day of the last weeks, today too. With
  * one range for both, two SPRs could share a number, and so a page, and a
  * person could decide the wrong one (ADR 0135). No day has 9,000 real SPRs.
+ * The rest of a sample's number is its order's.
  */
 export const SAMPLE_SPR_SEQUENCE_FROM = 9001;
 

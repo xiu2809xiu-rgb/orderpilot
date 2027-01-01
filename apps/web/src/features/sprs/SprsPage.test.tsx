@@ -77,8 +77,8 @@ describe("the SPR list", () => {
     expect(standings).toEqual([
       "SuggestedProduct manager since 21 Dec 2026",
       "RejectedProduct manager since 22 Dec 2026",
-      // Nobody has it as a task, and nothing says yet that it was ordered.
-      "Approved",
+      // Who still has to place its vendor PO.
+      "ApprovedProduct manager since 23 Dec 2026",
       "OrderedPO-0033",
     ]);
     expect(headings()).toEqual([
@@ -172,7 +172,12 @@ describe("the SPR list", () => {
   it("says of a chosen column what it holds, a vendor by its number when it has no name", async () => {
     answer([
       sprRow(1, { currencyCode: "SGD" }),
-      sprRow(2, { vendor: { no: "V-0099", name: null } }),
+      sprRow(2, {
+        state: "suggested",
+        vendor: { no: "V-0099", name: null },
+        requestedBy: null,
+        requestedAt: null,
+      }),
     ]);
     renderSprs();
     await rowOf(1);
@@ -193,13 +198,21 @@ describe("the SPR list", () => {
     ]);
     // A long name is cut, so the whole of it is there to point at.
     expect(screen.getByTitle("Harbour Supply")).toBeVisible();
-    expect(await cellsOf(2)).toContain("V-0099");
+    // Nobody has asked for a suggested one yet.
+    expect((await cellsOf(2)).slice(6, -1)).toEqual(["V-0099", "Asus", "", ""]);
   });
 });
 
 describe("the SPR list on a phone", () => {
   let onPhone = true;
   const changed = new Set<() => void>();
+  /** Makes the window narrow or wide while the page is open. */
+  const turn = (narrow: boolean) => {
+    onPhone = narrow;
+    act(() => {
+      for (const tell of changed) tell();
+    });
+  };
 
   beforeEach(() => {
     onPhone = true;
@@ -232,10 +245,7 @@ describe("the SPR list on a phone", () => {
     renderSprs();
     await rowOf(1);
     expect(headings()).not.toContain("Needed by");
-    onPhone = false;
-    act(() => {
-      for (const tell of changed) tell();
-    });
+    turn(false);
     expect(headings()).toEqual([
       "SPR",
       "Item",
@@ -245,6 +255,25 @@ describe("the SPR list on a phone", () => {
       "Needed by",
       "Row actions",
     ]);
+  });
+
+  it("does not take over the columns that were chosen in a wide window, and leaves them there", async () => {
+    onPhone = false;
+    answer(EVERY_STATE);
+    renderSprs();
+    await rowOf(1);
+    await userEvent.click(screen.getByRole("button", { name: "Columns" }));
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Vendor" }),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(headings()).toContain("Vendor");
+    });
+    turn(true);
+    expect(headings()).toEqual(["SPR", "Item", "Status", "Row actions"]);
+    turn(false);
+    expect(headings()).toContain("Vendor");
   });
 
   it("shows the quantity as well when it is chosen under Columns", async () => {
@@ -501,7 +530,9 @@ describe("the states of the SPR list", () => {
     const view = renderSprs();
     expect(await screen.findByText("No SPRs yet")).toBeVisible();
     expect(
-      screen.getByText("An SPR appears here as soon as stock runs short."),
+      screen.getByText(
+        "An SPR appears here when a product manager raises one.",
+      ),
     ).toBeVisible();
     expect(await axeViolations(view.container)).toEqual([]);
   });

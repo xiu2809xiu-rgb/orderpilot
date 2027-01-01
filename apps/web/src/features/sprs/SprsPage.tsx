@@ -35,7 +35,8 @@ const isWaitingPage = ({ search, filters }: TableQuery): boolean =>
  * Every stock purchase requisition: where it stands, who holds it and since
  * when. Without a sort of the person's own, the server puts the ones that wait
  * first, the longest wait on top, so what is ordered never hides them. It only
- * reads: raising, deciding and ordering are on the page of each SPR.
+ * reads: an SPR is raised and decided on its own page, and its vendor PO is
+ * marked as placed under My tasks.
  */
 export default function SprsPage() {
   const { t } = useTranslation(["sprs", "components", "list-page"]);
@@ -80,7 +81,9 @@ export default function SprsPage() {
 
   return (
     <ListPage
-      tableId="sprs"
+      // A phone has its own choice of columns: those of a laptop would stand cut
+      // off beside the one cell that a row has there.
+      tableId={onPhone ? "sprs-phone" : "sprs"}
       title={t("title")}
       caption={t("description")}
       columns={columns}

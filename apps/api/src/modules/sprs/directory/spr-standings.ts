@@ -8,11 +8,14 @@ import {
 } from "../domain/sample-standing.js";
 import type { SprStanding } from "../domain/spr-facts.js";
 
-/** What is asked of area 2's workflow. An order that it never ran is left out of the answer. */
+/** What is asked of area 2's workflow. */
 export interface CoveredOrders {
+  /** An order that the workflow never ran is left out of the answer. */
   statusOfMany(
     orderNos: readonly string[],
   ): Promise<ReadonlyMap<string, CoveredOrder>>;
+  /** Which of these orders, whose SPR is approved, have their vendor PO placed. */
+  withVendorPoPlaced(orderNos: readonly string[]): Promise<ReadonlySet<string>>;
 }
 
 /**
@@ -26,15 +29,27 @@ export class SprStandings {
     @Inject(OrderWorkflowService) private readonly workflow: CoveredOrders,
   ) {}
 
-  /** Says where each of these stands. All of them cost one question, and none costs nothing. */
+  /**
+   * Says where each of these stands. However many they are, that is one question,
+   * and a second one about those that are approved. None costs nothing.
+   */
   async ofSamples(
     sprs: readonly SampleSpr[],
   ): Promise<(spr: SampleSpr) => SprStanding> {
     const covered = sprs.filter(followsItsOrder).map(({ orderNo }) => orderNo);
-    const orders =
-      covered.length > 0
-        ? await this.workflow.statusOfMany(covered)
+    if (covered.length === 0) return (spr) => standingOfSample(spr);
+    const orders = await this.workflow.statusOfMany(covered);
+    const approved = sprs
+      .filter(
+        (spr) =>
+          standingOfSample(spr, orders.get(spr.orderNo)).state === "approved",
+      )
+      .map(({ orderNo }) => orderNo);
+    const placed =
+      approved.length > 0
+        ? await this.workflow.withVendorPoPlaced(approved)
         : undefined;
-    return (spr) => standingOfSample(spr, orders?.get(spr.orderNo));
+    return (spr) =>
+      standingOfSample(spr, orders.get(spr.orderNo), placed?.has(spr.orderNo));
   }
 }

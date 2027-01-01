@@ -22,6 +22,9 @@ export type MasterDataItem200DataSprsItem = {
   quantity: string;
   /** @minLength 1 */
   needBy: string;
-  /** @minLength 1 */
-  requestedBy: string;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  requestedBy: string | null;
 };

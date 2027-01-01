@@ -111,11 +111,16 @@ export const sprPhoneText =
     purchaseOrderStatus,
   }: Spr): string =>
     sayAll([
-      t("item.sprs.line", {
-        order: orderNo,
-        person: requestedBy,
-        date: formatDay(needBy),
-      }),
+      requestedBy === null
+        ? t("item.sprs.lineSuggested", {
+            order: orderNo,
+            date: formatDay(needBy),
+          })
+        : t("item.sprs.line", {
+            order: orderNo,
+            person: requestedBy,
+            date: formatDay(needBy),
+          }),
       navisionNo && purchaseOrderStatus
         ? t(`item.sprs.lineEnd.${purchaseOrderStatus}`, { po: navisionNo })
         : navisionNo,

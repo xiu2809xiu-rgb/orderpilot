@@ -180,25 +180,33 @@ describe("the SPR approval page", () => {
     expect(headBlocks()).toEqual([]);
   });
 
-  it("leads back to the list of SPRs, also from a number that nobody has", async () => {
+  const back = () => screen.getByRole("link", { name: "SPRs" });
+
+  it("leads back to the list of SPRs", async () => {
     server.use(getWorkflowsSprMockHandler(spr(null)));
-    const back = () => screen.getByRole("link", { name: "SPRs" });
-    const { unmount } = open("APPROVER");
+    open("APPROVER");
     await screen.findByText("Overdue since 3 Nov 2026");
     expect(back()).toHaveAttribute("href", "/sprs");
-    unmount();
-
-    server.use(
-      http.get("*/api/v1/workflows/sprs/:recordNo", () =>
-        HttpResponse.json(errorBody("NOT_FOUND"), { status: 404 }),
-      ),
-    );
-    open("APPROVER");
-    expect(
-      await screen.findByText("Check the number, or go back to the SPRs."),
-    ).toBeInTheDocument();
-    expect(back()).toHaveAttribute("href", "/sprs");
   });
+
+  it.each([
+    ["that nobody has", "NOT_FOUND", 404],
+    ["that is none, such as one in small letters", "VALIDATION_FAILED", 400],
+  ] as const)(
+    "says to check a number %s, and leads back to the list",
+    async (_, code, status) => {
+      server.use(
+        http.get("*/api/v1/workflows/sprs/:recordNo", () =>
+          HttpResponse.json(errorBody(code), { status }),
+        ),
+      );
+      open("APPROVER");
+      expect(
+        await screen.findByText("Check the number, or go back to the SPRs."),
+      ).toBeInTheDocument();
+      expect(back()).toHaveAttribute("href", "/sprs");
+    },
+  );
 
   it("marks the suggested fields and shows both numbers, the stock basis and the approver", async () => {
     server.use(getWorkflowsSprMockHandler(spr(null)));

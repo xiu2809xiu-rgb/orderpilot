@@ -27,6 +27,6 @@
   },
   "empty": {
     "title": "No SPRs yet",
-    "description": "An SPR appears here as soon as stock runs short."
+    "description": "An SPR appears here when a product manager raises one."
   }
 }

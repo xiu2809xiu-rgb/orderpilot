@@ -31,7 +31,7 @@ export default defineFeature({
       icon: ShoppingCart,
       count: {
         api: WAITING_SPRS_API,
-        // Management may decide too, but has no inbox: nothing waits for it here.
+        // Management holds the permission too, but has no inbox: nothing waits for it here.
         permissions: ["approvals.decide", "tasks.complete"],
         to: WAITING_SPRS,
       },

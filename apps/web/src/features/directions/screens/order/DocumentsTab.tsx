@@ -22,11 +22,11 @@ import { useSourceRow } from "./useSourceRow";
  * order has not got yet. The customer's PO always leads. When the
  * tracker says a document of the order waits for a person to confirm it, an
  * alert says so above the list; it names the document only when the workflow's
- * list does. It does not lead to a review, because no screen confirms a stored
- * document's fields yet: the order's steps page has no control for it. A demo
- * session is shown the labelled review on a sample instead. An order made
- * from a confirmed PO lists that PO first, in place of the line that says no
- * file is stored.
+ * list does. It does not lead to a review: only the sample orders have such a
+ * document, and theirs were never uploaded, so there is no stored file whose
+ * fields a person could confirm. A demo session is shown the labelled review on
+ * a sample instead. An order made from a confirmed PO lists that PO first, in
+ * place of the line that says no file is stored.
  */
 export function DocumentsTab({
   documents,

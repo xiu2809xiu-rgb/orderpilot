@@ -1,5 +1,9 @@
-import { createMemoryRouter, type RouteObject } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  createBrowserRouter,
+  createMemoryRouter,
+  type RouteObject,
+} from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openRecord } from "@/components/common/openRecord";
 import { storageKey, useRecordTabs } from "@/stores/recordTabs";
 import { movedRoute } from "./movedRoute";
@@ -51,6 +55,29 @@ describe("an address that a page had before", () => {
     // One step in the history: Back leaves the page, and does not lead here again.
     await router.navigate(-1);
     expect(router.state.location.pathname).toBe("/old");
+  });
+
+  it("gives up its place to the new one when the browser itself opened it", async () => {
+    window.history.pushState(null, "", "/old");
+    window.history.pushState(null, "", "/old/things/T-1?tab=history");
+    const steps = window.history.length;
+    const router = createBrowserRouter(routes);
+    try {
+      await vi.waitFor(() => {
+        expect(router.state.location.pathname).toBe("/things/T-1");
+      });
+      expect(window.location.href).toMatch(/\/things\/T-1\?tab=history$/);
+      expect(window.history.length).toBe(steps);
+      // Back leads to the page before, and not to the old address, which would
+      // lead straight here again.
+      window.history.back();
+      await vi.waitFor(() => {
+        expect(router.state.location.pathname).toBe("/old");
+      });
+    } finally {
+      router.dispose();
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("is known as the new one before anybody goes there", () => {

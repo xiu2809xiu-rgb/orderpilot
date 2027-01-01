@@ -1,6 +1,7 @@
 import {
   sprDetailSchema,
   sprListSchema,
+  workflowTaskSchema,
   type Role,
   type SprList,
 } from "@orderpilot/shared";
@@ -24,12 +25,16 @@ import {
 
 /** What the Status column says of an SPR that waits for the product manager. */
 const WITH_THE_MANAGER =
-  /^(?:Suggested|Rejected)\s*Product manager since \d{1,2} \w+ \d{4}$/;
+  /^(?:Suggested|Rejected|Approved)\s*Product manager since \d{1,2} \w+ \d{4}$/;
 /** And for the approvers. */
 const WITH_THE_APPROVERS =
   /^Waiting for approval\s*Management approver since \d{1,2} \w+ \d{4}$/;
-/** And of one that waits for nobody: under "Ordered" stands its purchase order. */
-const WITH_NOBODY = /^(?:Approved|Ordered\s*PO-\d+)$/;
+/**
+ * And of one that waits for nobody. Under "Ordered" stands its purchase order,
+ * once Business Central has one. The other two are of an order that went on
+ * without it, which another spec may have done.
+ */
+const WITH_NOBODY = /^(?:Ordered\s*(?:PO-\d+)?|Suggested|Approved)$/;
 
 const menuEntry = (page: Page) =>
   page
@@ -46,6 +51,21 @@ const linkTo = (page: Page, recordNo: string) =>
 async function listOf(role: Role, query: string): Promise<SprList> {
   const { body } = await callAs(role, "GET", `/sprs?pageSize=200&${query}`);
   return sprListSchema.parse(body);
+}
+
+/** The product manager's task to place the vendor PO of the SPR for this order. */
+async function vendorPoTask(orderNo: string | null): Promise<string> {
+  const { body } = await callAs(
+    "PRODUCT_MANAGER",
+    "GET",
+    "/workflows/tasks?kind=PLACE_VENDOR_PO&pageSize=200",
+  );
+  const task = workflowTaskSchema
+    .array()
+    .parse((body as { data: unknown }).data)
+    .find((one) => one.orderNo === orderNo);
+  if (!task) throw new Error(`no vendor PO to place for ${String(orderNo)}`);
+  return task.id;
 }
 
 /** Somebody else does something to an SPR, through the API, as their own page does. */
@@ -104,6 +124,10 @@ test("says of each SPR where it stands and since when, the longest wait first, a
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     `Stock purchase requisition ${recordNo}`,
   );
+  // It gave its place to the new one, so Back is the page before, in one step.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/sprs$/);
+  await expect(standings(page).first()).toBeVisible();
 });
 
 test("tells the approver that only samples wait, and shows them", async ({
@@ -162,7 +186,7 @@ test("a role that may not read an SPR has no entry for them, and is refused the 
   }
 });
 
-test("an SPR that is raised and approved stands the same in the list and on its item's page, and an open list follows", async ({
+test("an SPR that is raised, approved and ordered stands the same in the list and on its item's page, and an open list follows", async ({
   page,
 }) => {
   test.setTimeout(150_000);
@@ -179,7 +203,7 @@ test("an SPR that is raised and approved stands the same in the list and on its 
     "GET",
     `/workflows/sprs/${recordNo}`,
   );
-  const { raiseTaskId } = sprDetailSchema.parse(
+  const { raiseTaskId, orderNo } = sprDetailSchema.parse(
     (own.body as { data: unknown }).data,
   );
   const inTheList = `/sprs?search=${recordNo}`;
@@ -228,15 +252,23 @@ test("an SPR that is raised and approved stands the same in the list and on its 
     await expect(
       page.getByText(`${recordNo} Approved`, { exact: true }),
     ).toBeVisible();
-    await expectStanding("Approved", WITH_NOBODY);
+    await expectStanding("Approved", WITH_THE_MANAGER);
   });
 
-  await test.step("the open list follows when both are taken back", async () => {
+  const toPlace = `/workflows/tasks/${await vendorPoTask(orderNo)}`;
+  await test.step("the product manager marks its vendor PO as placed", async () => {
+    await meanwhile("PRODUCT_MANAGER", `${toPlace}/complete`);
+    await expectStanding("Ordered", /^Ordered$/);
+  });
+
+  await test.step("the open list follows when all three are taken back", async () => {
     const stream = page.waitForRequest("**/api/v1/live");
     await page.goto(inTheList);
     await stream;
     await untilQuiet(page);
     const told = { timeout: 14_000 };
+    await meanwhile("PRODUCT_MANAGER", `${toPlace}/undo`);
+    await expect(standings(page)).toHaveText(/^Approved/, told);
     await meanwhile("APPROVER", `/workflows/sprs/${recordNo}/undo`);
     await expect(standings(page)).toHaveText(WITH_THE_APPROVERS, told);
     await meanwhile(
@@ -266,7 +298,7 @@ test.describe("on a phone", () => {
     expect(whole).toBeGreaterThanOrEqual(3);
     for (let at = 0; at < whole; at += 1) {
       expect(await rows.nth(at).innerText()).toMatch(
-        /(?:Suggested|Waiting for approval)\s*(?:Product manager|Management approver) since \d{1,2} \w+ \d{4}/,
+        /(?:Suggested|Waiting for approval|Rejected|Approved)\s*(?:Product manager|Management approver) since \d{1,2} \w+ \d{4}/,
       );
     }
     // One cell and the row's menu fill the width: no column stands cut off beside them.

@@ -136,6 +136,7 @@ export function sprColumns(
     {
       id: "requestedBy",
       header: t("columns.requestedBy"),
+      // Empty while it is only suggested: nobody has asked for it yet.
       cell: (row) => row.requestedBy,
       exportValue: (row) => row.requestedBy,
       defaultHidden: true,
@@ -143,8 +144,9 @@ export function sprColumns(
     {
       id: "requestedAt",
       header: t("columns.requestedAt"),
-      cell: (row) => formatDay(row.requestedAt),
-      exportValue: (row) => singaporeDate(new Date(row.requestedAt)),
+      cell: ({ requestedAt }) => requestedAt && formatDay(requestedAt),
+      exportValue: ({ requestedAt }) =>
+        requestedAt && singaporeDate(new Date(requestedAt)),
       kind: "date",
       sortable: true,
       defaultHidden: true,

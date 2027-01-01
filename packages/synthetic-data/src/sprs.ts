@@ -1,7 +1,11 @@
-import { addDecimal, multiplyDecimal } from "@orderpilot/shared";
+import {
+  SAMPLE_SPR_SEQUENCE_FROM,
+  addDecimal,
+  multiplyDecimal,
+} from "@orderpilot/shared";
 import { addDays, pastMomentOn } from "./dates.js";
 import type { Journey } from "./journey.js";
-import type { RecordNumberer } from "./records.js";
+import { recordNumberOn } from "./records.js";
 import { availableStock } from "./stock.js";
 import type { Item, SampleOrder, SampleSpr } from "./types.js";
 
@@ -30,12 +34,15 @@ function negate(value: string): string {
  * stock is Inventory minus Qty. on Sales Order plus Qty. on Purch. Order).
  * Where the order stands decides the request's status: suggested while the
  * product manager reviews, submitted while the approver has it, approved after.
+ *
+ * Its number ends like its order's: the SPR of SO-0077 ends in 9077. The day in
+ * it moves with the samples. Were it counted within the day, a number that
+ * somebody kept would name another order's SPR the day after (ADR 0135).
  */
 export function makeSprs(
   orders: readonly SampleOrder[],
   journeys: readonly Journey[],
   items: readonly Item[],
-  numberer: RecordNumberer,
   reference: string,
 ): SampleSpr[] {
   const sprs: SampleSpr[] = [];
@@ -61,7 +68,11 @@ export function makeSprs(
     const quantity = addDecimal(shortfall.ordered, negate(available));
     const decidedOn = journey.done.approved;
     sprs.push({
-      recordNo: numberer.next("SPR", requestedOn),
+      recordNo: recordNumberOn(
+        "SPR",
+        requestedOn,
+        SAMPLE_SPR_SEQUENCE_FROM + index,
+      ),
       navisionNo:
         status === "approved"
           ? `PO-${String(++purchaseOrder).padStart(4, "0")}`

@@ -25,7 +25,7 @@ function row(
   state: SprState,
   patch: {
     since?: string;
-    requestedAt?: string;
+    requestedAt?: string | null;
     itemNo?: string;
     vendorNo?: string;
     quantity?: string;
@@ -80,7 +80,7 @@ describe("the order of the SPR list until somebody sorts it", () => {
   });
 
   it("puts one that waits for nobody after it, however early it stands on its way", () => {
-    // The SPR of a cancelled order stays what it was, and nobody holds it.
+    // The suggested SPR of a cancelled order is still there, and nobody holds it.
     const rows = [
       row(1, "suggested"),
       row(2, "rejected", { since: "2026-11-09T03:00:00.000Z" }),
@@ -142,6 +142,18 @@ describe("the order of the SPR list by a column", () => {
     expect(numbers(sortSprs(rows, { sort, direction: "desc" }))).toEqual(
       up.toReversed(),
     );
+  });
+
+  it("puts one that nobody has asked for yet before the first request, and last the other way round", () => {
+    const rows = [
+      row(1, "ordered", { requestedAt: "2026-11-02T03:00:00.000Z" }),
+      row(2, "suggested", { requestedAt: null }),
+      row(3, "ordered", { requestedAt: "2026-11-01T03:00:00.000Z" }),
+    ];
+    expect(numbers(sortSprs(rows, { sort: "requestedAt" }))).toEqual([2, 3, 1]);
+    expect(
+      numbers(sortSprs(rows, { sort: "requestedAt", direction: "desc" })),
+    ).toEqual([1, 3, 2]);
   });
 
   it("counts in a name, so 8 GB comes before 64 GB", () => {

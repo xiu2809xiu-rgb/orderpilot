@@ -337,20 +337,22 @@ describe("the orders and their states", () => {
     expect(data.sprs.length).toBeGreaterThan(0);
     for (const { recordNo } of data.sprs)
       expect(sprSourceOf(recordNo), recordNo).toBe("sample");
-    // The range starts again each day, as every running number does.
-    const days = new Map<string, number[]>();
-    for (const { recordNo } of data.sprs) {
-      const { date, sequence } = parseRecordNumber(recordNo) ?? {
-        date: "",
-        sequence: 0,
-      };
-      days.set(date, [...(days.get(date) ?? []), sequence]);
+  });
+
+  it("numbers an SPR after its order, so a number never names another SPR on another day", () => {
+    const orderOf = new Map<string, string>();
+    for (const day of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const { sprs } = createSyntheticDataset({
+        referenceDate: `2027-01-0${String(day)}`,
+      });
+      for (const { recordNo, orderNo } of sprs) {
+        expect(Number(recordNo.slice(-4)), recordNo).toBe(
+          9000 + Number(orderNo.slice(-4)),
+        );
+        expect(orderOf.get(recordNo) ?? orderNo, recordNo).toBe(orderNo);
+        orderOf.set(recordNo, orderNo);
+      }
     }
-    for (const [day, sequences] of days)
-      expect(
-        sequences.sort((a, b) => a - b),
-        day,
-      ).toEqual(sequences.map((_, index) => 9001 + index));
   });
 });
 

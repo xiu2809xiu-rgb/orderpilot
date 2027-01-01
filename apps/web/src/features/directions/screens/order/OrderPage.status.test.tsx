@@ -90,8 +90,87 @@ describe("the status card", () => {
     expect(sentence).not.toHaveTextContent(/With|Next/);
   });
 
-  // SO-0041 on the demo data: held at Warehouse by a failed quantity check.
+  /** As the tracker sends them: the item catalogue comes first and is only a warning. */
+  const stubDifference = (...papers: string[]) => {
+    const side = (type: string) => ({
+      type,
+      label: type,
+      shortLabel: type,
+      number: null,
+    });
+    stubTimeline((timeline) => ({
+      ...timeline,
+      checks: timeline.checks.flatMap((check) =>
+        check.outcome === "fail"
+          ? [
+              {
+                ...check,
+                id: "catalogue",
+                chipKind: "warning",
+                pair: {
+                  from: side("BUSINESS_CENTRAL"),
+                  to: side("BUSINESS_CENTRAL"),
+                },
+              },
+              ...papers.map((paper) => ({
+                ...check,
+                id: paper,
+                chipKind: "warning" as const,
+                pair: { from: side("CUSTOMER_PO"), to: side(paper) },
+              })),
+            ]
+          : [check],
+      ),
+    }));
+  };
+  const journeyTone = () =>
+    document.querySelector("ol[data-tone]")?.getAttribute("data-tone");
+
+  // As most sample orders are: on time, and with a price that is not the catalogue's.
+  it("says nothing of a warning that holds no order, and the journey is on track", async () => {
+    stubApi({ specs: [{ ...first, daysOverdue: 0 }] });
+    stubTimeline((timeline) => ({
+      ...timeline,
+      checks: timeline.checks.map((check) => ({
+        ...check,
+        chipKind: "warning" as const,
+      })),
+    }));
+    open(first.orderNo);
+    expect(await screen.findByText("On track")).toBeVisible();
+    expect(journeyTone()).toBe("normal");
+    expect(screen.queryByText("At risk")).toBeNull();
+    expect(document.querySelector(".od-status-sentence")).toBeNull();
+  });
+
+  // SO-0069 on the demo data: its stage names the step and not what is wrong.
   it("says why a failed check holds the order, naming neither the team nor the step", async () => {
+    stubApi({
+      specs: [
+        {
+          ...first,
+          orderNo: "SO-0069",
+          status: {
+            code: "sample-pi-to-send",
+            label: "Proforma invoice to send",
+          },
+          ownerRole: "SUPPORT",
+          daysOverdue: 0,
+          openExceptions: 1,
+        },
+      ],
+    });
+    stubDifference("PROFORMA_INVOICE");
+    open("SO-0069");
+    expect(
+      await screen.findByText("The proforma invoice differs from the PO."),
+    ).toBeVisible();
+    expect(journeyTone()).toBe("warning");
+    expect(screen.getByText("At risk")).toBeVisible();
+  });
+
+  // SO-0041 on the demo data: held at Warehouse by a packing list with 108 for 120.
+  it("says once that the packing list differs, when the stage's own name says it", async () => {
     stubApi({
       specs: [
         {
@@ -102,23 +181,41 @@ describe("the status card", () => {
             label: "Packing list differs from the PO",
           },
           ownerRole: "WAREHOUSE",
+          daysOverdue: 0,
           openExceptions: 1,
         },
       ],
     });
-    // The tracker's real rule id for the packing list quantity.
-    stubTimeline((timeline) => ({
-      ...timeline,
-      checks: timeline.checks.map((check) =>
-        check.outcome === "fail"
-          ? { ...check, ruleId: "mock.sample-quantity" }
-          : check,
-      ),
-    }));
+    stubDifference("PACKING_LIST");
     open("SO-0041");
     expect(
-      await screen.findByText("The packing list differs from the PO."),
+      await screen.findByText(/packing list differs from the PO/i),
+    ).toHaveTextContent(/^Packing list differs from the PO$/);
+    expect(document.querySelector(".od-status-sentence")).toBeNull();
+    // Nothing is said twice, and the journey still has the colour of an order that is held.
+    expect(journeyTone()).toBe("warning");
+  });
+
+  it("says a second pair of papers that differ, when the stage's own name says the first", async () => {
+    stubApi({
+      specs: [
+        {
+          ...first,
+          status: {
+            code: "sample-packing-list-mismatch",
+            label: "Packing list differs from the PO",
+          },
+          ownerRole: "WAREHOUSE",
+          daysOverdue: 0,
+        },
+      ],
+    });
+    stubDifference("PACKING_LIST", "SALES_INVOICE");
+    open(first.orderNo);
+    expect(
+      await screen.findByText("The sales invoice differs from the PO."),
     ).toBeVisible();
+    expect(journeyTone()).toBe("warning");
   });
 
   it("says nothing with no shortage and no failed check: Current Stage and Held at already say who has it and on what stage", async () => {
@@ -410,13 +507,17 @@ describe("the Documents tab", () => {
     expect(within(awb).queryByText("No file to open here")).toBeNull();
   });
 
-  it("says a document matches the PO in plain words", async () => {
+  // The kit's results name no pair. OrderPage.compared.test.tsx has the ones that do.
+  it("names nothing a document was compared with when its result does not say", async () => {
     stubApi();
     stubFlow(() => flowOf("SO-0001"));
     open("SO-0001", "?tab=documents");
     const packing = (await screen.findByText("Packing list")).closest("li");
     if (!packing) throw new Error("no row");
-    expect(within(packing).getByText("Differs from the PO")).toBeVisible();
+    expect(
+      within(packing).getByText("A check found a difference"),
+    ).toBeVisible();
+    expect(screen.queryByText(/^Differs from/)).toBeNull();
   });
 });
 
