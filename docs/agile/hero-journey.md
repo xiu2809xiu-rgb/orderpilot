@@ -2,7 +2,7 @@
 
 The story the demo tells, and the four end-to-end tests that prove it. Each area presents the part it built, because each member is marked on their own work.
 
-E2E #1 runs in CI on every pull request that changes the app (`apps/e2e/tests/sales-pilot.spec.ts`), on synthetic data, with the Mock AI, mock Business Central and a test inbox. It makes one order from a customer's PO and takes it through steps 1 to 5, 8 and 9 below. Steps 6 and 7 stand on sample orders: a new order is reminded of only after hours, and the rules that find a mismatch are not built yet (D-2, [#42](https://github.com/xiu2809xiu-rgb/orderpilot/issues/42)). OrderPilot does not make the PI itself yet (P-70), so Support marks it as sent. Each step names the story that brings it.
+E2E #1 runs in CI on every pull request that changes the app (`apps/e2e/tests/sales-pilot.spec.ts`), on synthetic data, with the Mock AI, mock Business Central and a test inbox. It makes one order from a customer's PO and takes it through steps 1 to 5, 8 and 9 below. Steps 6 and 7, and the exception and the overdue flag of step 8, stand on sample orders: a new order is reminded of only after hours and is not late yet, and the rules that find a mismatch are not built (D-2, [#42](https://github.com/xiu2809xiu-rgb/orderpilot/issues/42)). OrderPilot does not make the PI itself yet (P-70), so Support marks it as sent. Each step names the story that brings it.
 
 The end-to-end tests run in Playwright with axe. E2E #2 is not built. E2E #3 is built in part (`apps/e2e/tests/governance.spec.ts`: the direct call and its audit row; self-approval is tested in the API only, and masked bank details in `session-boundary.spec.ts`), and so is E2E #4 (`apps/e2e/tests/vendor-bank-details.spec.ts`: its step 2).
 
