@@ -8,9 +8,17 @@ import { PALETTE_WORDS } from "./paletteWords";
 // so Control K and an ended session do not wait for the network. Before that
 // they are fetched at the moment they are needed.
 
-/** The palette's part, together with its words: it asks for them itself, but only once it is here. */
+/**
+ * The palette's part, together with its words: it asks for them itself, but
+ * only once it is here. A file of words may not come while it is fetched ahead.
+ * `loadNamespaces` would never ask for it again, and the palette would open
+ * without these words, so the press asks for whatever is still missing.
+ */
 export function loadPalette() {
-  void i18n.loadNamespaces(PALETTE_WORDS);
+  const missing = PALETTE_WORDS.filter(
+    (words) => !i18n.hasResourceBundle(i18n.language, words),
+  );
+  void i18n.reloadResources(i18n.language, missing);
   return import("./CommandPalette");
 }
 
