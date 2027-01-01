@@ -164,7 +164,7 @@ export class SprApprovalService {
       now,
       async () => {
         await this.records.save(spr, { decision });
-        await this.tasks.setOpen(spr.orderRef, "APPROVE_SPR", false, now);
+        await this.tasks.closeIfOpen(spr.orderRef, ["APPROVE_SPR"], now);
         // The decision hands the SPR back to the product manager (Spectra, 5 Nov).
         await this.tasks.openTask({
           orderRef: spr.orderRef,
@@ -253,13 +253,12 @@ export class SprApprovalService {
       now,
       async () => {
         await this.records.save(spr, { decision: null });
-        await this.tasks.setOpen(spr.orderRef, "APPROVE_SPR", true, now);
+        await this.tasks.reopen(spr.orderRef, "APPROVE_SPR");
         // Undone, the decision takes back the task it handed on.
         if (spr.decision) {
-          await this.tasks.setOpen(
+          await this.tasks.closeIfOpen(
             spr.orderRef,
-            handBackOf(spr.decision.outcome).kind,
-            false,
+            [handBackOf(spr.decision.outcome).kind],
             now,
           );
         }
