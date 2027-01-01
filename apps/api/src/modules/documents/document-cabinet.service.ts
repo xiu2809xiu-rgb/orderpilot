@@ -22,6 +22,7 @@ import { searchWays } from "./domain/cabinet-search.js";
 import { filingKey } from "./domain/document-filing-record.js";
 import { dedupeScopeOf } from "./domain/document-scope.js";
 import type { FoundParts } from "./domain/found-parts.js";
+import { TypedNumbers } from "./domain/typed-numbers.js";
 
 /** A page of the cabinet, and how the search came to it. */
 interface Found extends CabinetPage {
@@ -120,19 +121,21 @@ export class DocumentCabinetService {
     for (const terms of ways) {
       const page = await this.cabinet.page(filter, terms, query);
       if (page.total === 0) continue;
-      const parts = await this.cabinet.partsHolding(idsOf(page), terms);
+      const parts = await this.cabinet.partsHolding(idsOf(page.rows), terms);
       return { ...page, parts, close: false };
     }
     // Its words first here, because in one piece a short word is lost: "PI
     // Quilon" would come close to every document of Quillon.
     for (const terms of ways.toReversed()) {
-      const close = await this.close.documentsCloseTo(
+      const typed = new TypedNumbers(terms);
+      const alike = await this.close.documentsCloseTo(
         filter.dedupeScope,
         terms,
       );
-      const page = await this.cabinet.pageAmong(filter, close, query);
+      const close = alike.filter((one) => typed.areAlmostIn(one));
+      const page = await this.cabinet.pageAmong(filter, idsOf(close), query);
       if (page.total === 0) continue;
-      const parts = await this.close.partsCloseTo(idsOf(page), terms);
+      const parts = await this.close.partsCloseTo(idsOf(page.rows), terms);
       return { ...page, parts, close: true };
     }
     return NOTHING;
@@ -179,5 +182,5 @@ export class DocumentCabinetService {
   }
 }
 
-const idsOf = (page: CabinetPage): readonly string[] =>
-  page.rows.map((row) => row.id);
+const idsOf = (rows: readonly { readonly id: string }[]): readonly string[] =>
+  rows.map((row) => row.id);

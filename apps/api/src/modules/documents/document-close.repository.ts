@@ -3,6 +3,7 @@ import { Database } from "../../database/database.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { CabinetTerm } from "./domain/cabinet-search.js";
 import { partsByDocument, type FoundParts } from "./domain/found-parts.js";
+import type { CloseDocument } from "./domain/typed-numbers.js";
 
 /**
  * How close is just close enough, on pg_trgm's scale from 0 to 1. A label
@@ -32,28 +33,37 @@ const CLOSEST_MAX = 500;
 export class DocumentCloseRepository {
   constructor(@Inject(Database) private readonly database: Database) {}
 
-  /** The documents of one scope that come close to every term, the closest first. */
-  async documentsCloseTo(
+  /**
+   * The documents of one scope that come close to every term, the closest first.
+   * Trigrams alone say so: `TypedNumbers` leaves out what holds another number.
+   */
+  documentsCloseTo(
     dedupeScope: string,
     terms: readonly CabinetTerm[],
-  ): Promise<readonly string[]> {
+  ): Promise<readonly CloseDocument[]> {
     const measured = Prisma.join(
       terms.flatMap((term, at) => measuresOf(dedupeScope, term, at)),
       " UNION ALL ",
     );
-    const rows = await this.database.client.$queryRaw<{ id: string }[]>`
-      SELECT best.id
+    return this.database.client.$queryRaw<CloseDocument[]>`
+      SELECT closest.id, closest."byNumber", f."poKey", f."documentNoKey", f."searchText"
       FROM (
-        SELECT measured.term, measured.id, max(measured.closeness) AS closeness
-        FROM (${measured}) AS measured
-        WHERE measured.closeness >= 1
-        GROUP BY measured.term, measured.id
-      ) AS best
-      GROUP BY best.id
-      HAVING count(*) = ${terms.length}
-      ORDER BY sum(best.closeness) DESC, best.id DESC
-      LIMIT ${CLOSEST_MAX}`;
-    return rows.map((row) => row.id);
+        SELECT best.id, sum(best.closeness) AS closeness,
+          COALESCE(array_agg(best.term) FILTER (WHERE best."byNumber"), '{}') AS "byNumber"
+        FROM (
+          SELECT measured.term, measured.id, max(measured.closeness) AS closeness,
+            bool_and(measured."byNumber") AS "byNumber"
+          FROM (${measured}) AS measured
+          WHERE measured.closeness >= 1
+          GROUP BY measured.term, measured.id
+        ) AS best
+        GROUP BY best.id
+        HAVING count(*) = ${terms.length}
+        ORDER BY sum(best.closeness) DESC, best.id DESC
+        LIMIT ${CLOSEST_MAX}
+      ) AS closest
+      JOIN "DocumentFiling" f ON f."documentId" = closest.id
+      ORDER BY closest.closeness DESC, closest.id DESC`;
   }
 
   /** The part numbers of these documents that come close to one of the terms, the closest first. */
@@ -87,7 +97,7 @@ const wordsWithDigits = (text: string): string =>
 /**
  * Every way in which a filing can come close to one term, a SELECT each, so
  * that each can use an index of its own. Each says how close, where 1 is just
- * close enough. `%>` and `%` are the operators that the trigram indexes answer.
+ * close enough, and whether it is by what may be a number. `%>` and `%` are the operators that the trigram indexes answer.
  * They go by limits of pg_trgm's own, 0.6 and 0.3, which let through all that
  * ours do.
  */
@@ -96,9 +106,13 @@ function measuresOf(
   { texts: [text], key, type, poNumber }: CabinetTerm,
   term: number,
 ): readonly Prisma.Sql[] {
-  const filings = (closeness: Prisma.Sql, narrowed = Prisma.empty) =>
+  const filings = (
+    closeness: Prisma.Sql,
+    narrowed: Prisma.Sql,
+    byNumber = true,
+  ) =>
     Prisma.sql`
-      SELECT ${term}::int AS term, f."documentId" AS id, ${closeness} AS closeness
+      SELECT ${term}::int AS term, f."documentId" AS id, ${closeness} AS closeness, ${byNumber}::boolean AS "byNumber"
       FROM "DocumentFiling" f
       WHERE f."dedupeScope" = ${dedupeScope} ${narrowed}`;
   const numberAlike = (typed: string, column: Prisma.Sql) =>
@@ -135,7 +149,11 @@ function measuresOf(
   }
   if (type !== null) {
     measures.push(
-      filings(Prisma.sql`1::float8`, Prisma.sql`AND f."docType" = ${type}`),
+      filings(
+        Prisma.sql`1::float8`,
+        Prisma.sql`AND f."docType" = ${type}`,
+        false,
+      ),
     );
   }
   if (poNumber !== null) measures.push(numberAlike(poNumber, poKey));
@@ -144,7 +162,7 @@ function measuresOf(
       numberAlike(key, poKey),
       numberAlike(key, documentNoKey),
       Prisma.sql`
-        SELECT ${term}::int, p."documentId", similarity(${key}, p."partKey") / ${CLOSE_NUMBER}::float8
+        SELECT ${term}::int, p."documentId", similarity(${key}, p."partKey") / ${CLOSE_NUMBER}::float8, false
         FROM "DocumentFilingPart" p
         JOIN "DocumentFiling" f ON f."documentId" = p."documentId"
         WHERE p."partKey" % ${key} AND f."dedupeScope" = ${dedupeScope}`,

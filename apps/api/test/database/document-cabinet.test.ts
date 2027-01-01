@@ -56,8 +56,10 @@ describe("the document cabinet's statements", () => {
     return id;
   }
 
-  const closeTo = (scope: string, typed: string) =>
+  const broughtUpBy = (scope: string, typed: string) =>
     t.app.get(DocumentCloseRepository).documentsCloseTo(scope, wordsOf(typed));
+  const closeTo = async (scope: string, typed: string) =>
+    (await broughtUpBy(scope, typed)).map(({ id }) => id);
 
   beforeAll(async () => {
     await resetTestData({ seed: false });
@@ -119,6 +121,31 @@ describe("the document cabinet's statements", () => {
         expect(await closeTo(newScope(), typed)).toEqual([]);
       },
     );
+
+    it("says by which of the terms a number may have brought a document up, and which numbers it holds", async () => {
+      const scope = newScope();
+      const id = await file(
+        {
+          name: "what it is",
+          readAs: "PROFORMA_INVOICE",
+          fields: { piNumber: "PI-7731", poNumber: "PO-BD-4380" },
+          parts: ["HX-MK-750B"],
+        },
+        scope,
+      );
+      const numbers = { id, poKey: "pobd4380", documentNoKey: "pi7731" };
+      // By its type, by its PO number, and by a part number.
+      const typed = "PI PO-BD-4999 HX-MK-750D";
+      expect(await broughtUpBy(scope, typed)).toEqual([
+        {
+          ...numbers,
+          byNumber: [1],
+          searchText: expect.stringContaining("what it is") as unknown,
+        },
+      ]);
+      const [byNone] = await broughtUpBy(scope, "HX-MK-750D");
+      expect(byNone).toMatchObject({ ...numbers, byNumber: [] });
+    });
 
     it("takes no type for another", async () => {
       const scope = newScope();

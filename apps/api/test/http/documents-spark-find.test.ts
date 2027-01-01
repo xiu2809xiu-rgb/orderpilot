@@ -191,6 +191,53 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
     },
   );
 
+  describe("by a PO number in the form of the sample orders, where those of one customer begin alike", () => {
+    let theirs: Visitor;
+    beforeAll(async () => {
+      const po = (poNumber: string): CabinetDocument => ({
+        fileName: `${poNumber.slice(3).toLowerCase()}.pdf`,
+        type: "CUSTOMER_PO",
+        fields: { poNumber, customerName: QUILLON },
+      });
+      theirs = await visitorWith(t, [
+        po("PO-BD-4380"),
+        po("PO-BD-4217"),
+        po("PO-LK-4462"),
+        po("PO-PK-4405"),
+      ]);
+    });
+
+    it.each<[string, string, readonly string[]]>([
+      ["another number of that customer", "PO-BD-4999", []],
+      ["another one without its marks", "pobd4999", []],
+      ["another number of a second customer", "PO-LK-4999", []],
+      ["another number of a third", "PO-PK-4111", []],
+      ["two digits that changed places", "PO-BD-3480", ["bd-4380.pdf"]],
+      ["the same without its marks", "pobd3480", ["bd-4380.pdf"]],
+      ["one wrong digit", "PO-LK-4467", ["lk-4462.pdf"]],
+      ["two wrong digits", "PO-PK-4411", ["pk-4405.pdf"]],
+    ])(
+      "takes for close to %s no paper that is more than two characters away",
+      async (_, search, names) => {
+        const page = await pageLists(theirs, { search });
+        expect(page.data.map((row) => row.name)).toEqual(names);
+        expect(page.meta).toMatchObject({
+          total: names.length,
+          close: names.length > 0,
+        });
+        const found = await gateFinds(theirs, { search });
+        expect(found.kind).toBe(names.length > 0 ? "found" : "nothing");
+      },
+    );
+  });
+
+  it("does not take for close a longer number of which only the beginning is right", async () => {
+    expect((await pageLists(me, { search: "PO 4500999" })).meta).toMatchObject({
+      total: 0,
+      close: false,
+    });
+  });
+
   it("names the parts that a mistyped one was found by", async () => {
     const found = await gateFinds(me, { search: "HX-MK-705B" });
     expect(found.kind === "found" && found.papers).toHaveLength(3);

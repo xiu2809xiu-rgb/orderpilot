@@ -14,6 +14,7 @@ import { DocumentCabinetService } from "./document-cabinet.service.js";
 import type { DocumentCloseRepository } from "./document-close.repository.js";
 import type { DocumentActor, DocumentListRecord } from "./document-types.js";
 import type { CabinetTerm } from "./domain/cabinet-search.js";
+import type { CloseDocument } from "./domain/typed-numbers.js";
 
 const ME = "0198f2c8-0000-7000-8000-0000000000aa";
 const COLLEAGUE = "0198f2c8-0000-7000-8000-0000000000ab";
@@ -63,6 +64,8 @@ interface Stored {
   readonly holding?: Readonly<Record<string, readonly DocumentListRecord[]>>;
   /** What comes close to the terms of a way, by the way's texts. */
   readonly closeTo?: Readonly<Record<string, readonly DocumentListRecord[]>>;
+  /** What those came up by, and the numbers they hold. By their type or a part number, when it says nothing. */
+  readonly closeBy?: Partial<CloseDocument>;
   readonly all?: readonly DocumentListRecord[];
   readonly total?: number;
   readonly parts?: Readonly<Record<string, readonly string[]>>;
@@ -132,7 +135,15 @@ function setup(given: Stored = {}) {
     documentsCloseTo: (scope: string, terms: readonly CabinetTerm[]) => {
       asked.push(`close in ${scope}: ${wayOf(terms)}`);
       const rows = given.closeTo?.[wayOf(terms)] ?? [];
-      return Promise.resolve(rows.map((row) => row.id));
+      const close = rows.map((row): CloseDocument => ({
+        byNumber: [],
+        poKey: null,
+        documentNoKey: null,
+        searchText: "",
+        ...given.closeBy,
+        id: row.id,
+      }));
+      return Promise.resolve(close);
     },
     partsCloseTo: (ids: readonly string[], terms: readonly CabinetTerm[]) => {
       asked.push(`parts of ${String(ids.length)} close to: ${wayOf(terms)}`);
@@ -310,6 +321,18 @@ describe("the search", () => {
       "parts of 1 close to: hx mk 750d",
     ]);
     expect(list.meta).toMatchObject({ total: 1, close: true });
+  });
+
+  it("does not take for close what holds another number that only begins alike", async () => {
+    const closeTo = { "po-bd-4999": [stored(1)], "po-bd-3480": [stored(1)] };
+    const closeBy = { byNumber: [0], poKey: "pobd4380" };
+    const { service, asked } = setup({ closeTo, closeBy });
+    const other = await service.list(actorOf(false), search("PO-BD-4999"));
+    expect(other).toMatchObject({ data: [], meta: { total: 0, close: false } });
+    expect(asked).toHaveLength(2);
+    const swapped = await service.list(actorOf(false), search("PO-BD-3480"));
+    expect(swapped.data.map((row) => row.name)).toEqual(["document-1.pdf"]);
+    expect(swapped.meta).toMatchObject({ total: 1, close: true });
   });
 
   it("keeps the filters and the page for what comes close", async () => {
