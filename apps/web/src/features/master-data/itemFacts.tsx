@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { ItemDetail } from "@orderpilot/shared";
-import { RecordLink } from "@/components/common";
-import { MaskedMoney, type KeyFact } from "./pieces";
+import { MaskedMoney, RecordLink } from "@/components/common";
+import type { KeyFact } from "./pieces";
 
 /** What few people need about an item: its price and cost, masked by role, and where it comes from. */
 export function itemFacts(item: ItemDetail, t: TFunction): KeyFact[] {

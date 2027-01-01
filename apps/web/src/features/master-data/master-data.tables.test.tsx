@@ -146,7 +146,7 @@ describe("what is on order for an item, cell by cell", () => {
     navisionNo: null,
     purchaseOrderStatus: null,
     orderNo: "SO-0012",
-    status: "suggested",
+    state: "suggested",
     quantity: "100",
     needBy: "2026-11-05",
     requestedBy: "Synthetic Manager",
@@ -159,18 +159,20 @@ describe("what is on order for an item, cell by cell", () => {
         purchaseLine({ purchaseOrderNo: "PO-0050" }),
       ],
       sprs: [
-        spr("SPR-0010", {}),
-        spr("SPR-0011", { status: "submitted" }),
+        spr("SPR-0010", { requestedBy: null }),
+        spr("SPR-0011", { state: "with-approvers" }),
         spr("SPR-0012", {
-          status: "approved",
+          state: "ordered",
           navisionNo: "PO-0033",
           purchaseOrderStatus: "open",
         }),
         spr("SPR-0013", {
-          status: "approved",
+          state: "ordered",
           navisionNo: "PO-0034",
           purchaseOrderStatus: "received",
         }),
+        spr("SPR-0014", { state: "approved" }),
+        spr("SPR-0015", { state: "rejected" }),
       ],
     });
 
@@ -201,22 +203,44 @@ describe("what is on order for an item, cell by cell", () => {
         "Status",
         "Order",
         "Requested by",
-        "Need by",
+        "Needed by",
         "Purchase order",
         "Quantity",
       ],
-      ["SPR-0010", "Suggested", ...rest, "", "100"],
-      ["SPR-0011", "With the approver", ...rest, "", "100"],
-      ["SPR-0012", "Approved", ...rest, "PO-0033 On order", "100"],
-      ["SPR-0013", "Approved", ...rest, "PO-0034 Received", "100"],
+      ["SPR-0010", "Suggested", "SO-0012", "", "5 Nov 2026", "", "100"],
+      ["SPR-0011", "Waiting for approval", ...rest, "", "100"],
+      ["SPR-0012", "Ordered", ...rest, "PO-0033 On order", "100"],
+      ["SPR-0013", "Ordered", ...rest, "PO-0034 Received", "100"],
+      ["SPR-0014", "Approved", ...rest, "", "100"],
+      ["SPR-0015", "Rejected", ...rest, "", "100"],
     ]);
-    expect(toneOf("Suggested")).toBe("neutral");
-    expect(toneOf("With the approver")).toBe("info");
+    const familyOf = (words: string) =>
+      screen
+        .getAllByText(words)
+        .map((mark) => mark.getAttribute("data-family"));
+    expect(familyOf("Suggested")).toEqual(["draft"]);
+    expect(familyOf("Waiting for approval")).toEqual(["waiting"]);
+    expect(familyOf("Rejected")).toEqual(["blocked"]);
+    expect(familyOf("Approved")).toEqual(["ready"]);
+    expect(familyOf("Ordered")).toEqual(["done", "done"]);
     expect(toneOf("On order")).toBe("info");
     expect(toneOf("Received")).toBe("success");
-    for (const mark of screen.getAllByText("Approved")) {
-      expect(mark).toHaveAttribute("data-tone", "success");
-    }
+  });
+
+  it.each([
+    ["SUPPORT", ["/sprs/SPR-0010"]],
+    ["WAREHOUSE", []],
+  ] as const)("an SPR's number leads %s to: %j", async (role, addresses) => {
+    server.use(
+      getMasterDataItemMockHandler(itemRecord({ sprs: [spr("SPR-0010", {})] })),
+    );
+    renderAt(ITEM, role);
+    await screen.findByText("SPR-0010");
+    expect(
+      screen
+        .queryAllByRole("link", { name: "SPR-0010", hidden: true })
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(addresses);
   });
 
   it("both have two columns on a phone", async () => {
@@ -231,7 +255,7 @@ describe("what is on order for an item, cell by cell", () => {
   it("an SPR's line on a phone ends with the purchase order's number when nobody says how that stands", async () => {
     onAPhone();
     const placed = spr("SPR-0014", {
-      status: "approved",
+      state: "ordered",
       navisionNo: "PO-0035",
     });
     server.use(getMasterDataItemMockHandler(itemRecord({ sprs: [placed] })));

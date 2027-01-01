@@ -4,6 +4,7 @@ import type { OrderDirectory } from "../orders/domain/order-directory.js";
 import type { OrderFacts } from "../orders/domain/order-facts.js";
 import { facts } from "../orders/domain/test-facts.js";
 import { SampleOrderSource } from "../orders/directory/sample-order-source.js";
+import { toldSprDirectory } from "../sprs/testing/told-spr-directory.contract.js";
 import { toldStatusReader } from "../workflows/testing/told-status-reader.contract.js";
 import {
   listedInMasterData,
@@ -75,12 +76,14 @@ describe("master data asks the directory", () => {
       ]),
       new SystemClock(),
       toldStatusReader().reader,
+      toldSprDirectory(() => dataset).directory,
     );
     const without = new MasterDataService(
       reader,
       directory([]),
       new SystemClock(),
       toldStatusReader().reader,
+      toldSprDirectory(() => dataset).directory,
     );
 
     it("shows a submitted order among a customer's orders, and no draft or void one", async () => {

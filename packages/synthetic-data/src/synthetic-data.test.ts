@@ -8,6 +8,7 @@ import {
   parseRecordNumber,
   salesHeaderSchema,
   salesLineSchema,
+  sprSourceOf,
   workflowReminderSchema,
   unmaskedWorkflowTaskSchema,
 } from "@orderpilot/shared";
@@ -330,7 +331,28 @@ describe("the orders and their states", () => {
     for (const number of numbers)
       expect(parseRecordNumber(number)).not.toBeNull();
     expect(new Set(numbers).size).toBe(numbers.length);
-    expect(data.sprs[0]?.recordNo).toMatch(/^SPR-\d{8}-0001$/);
+  });
+
+  it("numbers every SPR in the samples' own range, so none has a stored one's number", () => {
+    expect(data.sprs.length).toBeGreaterThan(0);
+    for (const { recordNo } of data.sprs)
+      expect(sprSourceOf(recordNo), recordNo).toBe("sample");
+  });
+
+  it("numbers an SPR after its order, so a number never names another SPR on another day", () => {
+    const orderOf = new Map<string, string>();
+    for (const day of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const { sprs } = createSyntheticDataset({
+        referenceDate: `2027-01-0${String(day)}`,
+      });
+      for (const { recordNo, orderNo } of sprs) {
+        expect(Number(recordNo.slice(-4)), recordNo).toBe(
+          9000 + Number(orderNo.slice(-4)),
+        );
+        expect(orderOf.get(recordNo) ?? orderNo, recordNo).toBe(orderNo);
+        orderOf.set(recordNo, orderNo);
+      }
+    }
   });
 });
 

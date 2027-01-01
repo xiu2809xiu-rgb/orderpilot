@@ -20,7 +20,6 @@ import type {
   MasterDataPurchaseOrder,
   MasterDataReader,
   MasterDataSalesOrder,
-  MasterDataSpr,
   MasterDataStockLevel,
   MasterDataVendor,
 } from "./domain/master-data-reader.js";
@@ -203,21 +202,6 @@ export class MockBusinessCentralMasterData implements MasterDataReader {
           unitCost: line.unitCost,
         })),
         total: po.total,
-      })),
-    );
-  }
-
-  sprs(): Promise<readonly MasterDataSpr[]> {
-    return Promise.resolve(
-      this.source().sprs.map((spr) => ({
-        recordNo: spr.recordNo,
-        navisionNo: spr.navisionNo,
-        orderNo: spr.orderNo,
-        status: spr.status,
-        itemNo: spr.itemNo,
-        quantity: spr.quantity,
-        needBy: spr.needBy,
-        requestedBy: spr.requestedBy,
       })),
     );
   }

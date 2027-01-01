@@ -23,6 +23,7 @@ describe("the feature registry", () => {
         "master-data",
         "monitoring",
         "orders",
+        "sprs",
         "workflows",
       ].sort(),
     );

@@ -10,6 +10,7 @@ const home: SmokePage = { path: "/", name: "Home" };
 const workflows: SmokePage = { path: "/workflows", name: "Workflows" };
 const orders: SmokePage = { path: "/orders", name: "Orders" };
 const newOrder: SmokePage = { path: "/orders/new", name: "New order" };
+const sprs: SmokePage = { path: "/sprs", name: "SPRs" };
 const reminders: SmokePage = {
   path: "/workflows/reminders",
   name: "Reminders",
@@ -31,9 +32,9 @@ export const SMOKE_PAGES: Readonly<Record<Role, readonly SmokePage[]>> = {
     { path: "/governance", name: "Governance" },
     { path: "/settings", name: "Settings" },
   ],
-  PRODUCT_MANAGER: [home, workflows, orders, newOrder],
-  APPROVER: [home, workflows, orders],
-  SUPPORT: [home, workflows, orders, newOrder],
+  PRODUCT_MANAGER: [home, workflows, orders, newOrder, sprs],
+  APPROVER: [home, workflows, orders, sprs],
+  SUPPORT: [home, workflows, orders, newOrder, sprs],
   WAREHOUSE: [home, workflows, orders],
   FINANCE: [
     home,
@@ -47,7 +48,8 @@ export const SMOKE_PAGES: Readonly<Record<Role, readonly SmokePage[]>> = {
     home,
     { path: "/insights", name: "Insights" },
     orders,
+    sprs,
     reminders,
   ],
-  AUDITOR: [home, { path: "/audit", name: "Audit" }, orders],
+  AUDITOR: [home, { path: "/audit", name: "Audit" }, orders, sprs],
 };

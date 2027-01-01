@@ -1,18 +1,24 @@
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import type { VendorDetail } from "@orderpilot/shared";
-import { DemoBadge, PageHeader } from "@/components/common";
+import {
+  BackToList,
+  DemoBadge,
+  MaskedMoney,
+  maskedColumnReason,
+  PageHeader,
+} from "@/components/common";
 import { Fold } from "@/components/parts/Fold";
 import { AuditPackButton } from "@/features/audit-packs/AuditPackButton";
 import { useMayBuildPack } from "@/features/audit-packs/useMayBuildPack";
 import { useMasterDataVendor } from "@/lib/api/generated/endpoints/master-data/master-data";
 import { LeadCard } from "./LeadCard";
 import { paymentTermsLabel } from "./paymentTerms";
-import { KeyFacts, MaskedMoney, maskedColumnReason } from "./pieces";
+import { KeyFacts } from "./pieces";
 import { RecordFolds } from "./RecordFolds";
 import { RecordList } from "./RecordList";
 import { RecordNumber } from "./RecordNumber";
-import { BackToList, RecordSheet, RecordState } from "./RecordState";
+import { RecordSheet, RecordState } from "./RecordState";
 import { SideFigure } from "./SideFigure";
 import { VendorBank } from "./VendorBank";
 import { purchaseOrderColumns, purchaseOrderPhoneText } from "./vendorColumns";

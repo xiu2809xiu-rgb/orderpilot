@@ -43,5 +43,6 @@ export * from "./profile-pictures.js";
 export * from "./record-number.js";
 export * from "./roles.js";
 export * from "./spark.js";
+export * from "./sprs.js";
 export * from "./two-step-routes.js";
 export * from "./workflows/index.js";

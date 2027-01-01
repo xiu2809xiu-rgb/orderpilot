@@ -31,6 +31,17 @@ export class VendorLookup {
     return vendor === undefined ? null : { no: vendor.no, name: vendor.name };
   }
 
+  /** Vendor names by number, for whoever shows a name beside one. */
+  async namesOf(
+    vendorNos: readonly string[],
+  ): Promise<ReadonlyMap<string, string>> {
+    const wanted = new Set(vendorNos);
+    const vendors = await this.reader.vendors();
+    return new Map(
+      vendors.filter((v) => wanted.has(v.no)).map((v) => [v.no, v.name]),
+    );
+  }
+
   /**
    * Has area 4 store the vendor's bank details from its record, the first time
    * the vendor is met (ADR 0050, decision 3). Nothing happens after that: an

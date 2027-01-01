@@ -274,8 +274,7 @@ test.describe("The Refusals tab on a phone (#276)", () => {
     await page.goto("/governance?tab=refusals");
     await expect(page.getByText(/"code": "FORBIDDEN"/)).toBeVisible();
     // The shell scrolls inside its main panel, so the document's own width
-    // says nothing here: checkPage measures only the document. Measure the
-    // panel itself.
+    // says nothing here. Measure the panel itself.
     const fit = await page.locator("main").evaluate((main) => ({
       scroll: main.scrollWidth,
       client: main.clientWidth,
