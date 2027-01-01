@@ -459,10 +459,10 @@ export const HELP_ASKED: Readonly<Record<HelpTopicId, readonly string[]>> = {
   "stock-lasts": [
     "when will we run out of this item",
     "how many months can our stock still last",
-    "which item finish first",
+    "which item will finish soon",
     "how many pieces of this do we sell every month",
     "is this item selling fast or slow",
-    "is there enough of it for the next three months",
+    "do we have enough of it for three months",
     "which items are nearly sold out",
   ],
   "customer-credit": [
