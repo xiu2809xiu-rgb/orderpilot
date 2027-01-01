@@ -31,6 +31,9 @@ const TABLES = [
 /** Stands before the shell, and has places of its own for what comes later. */
 const SIGN_IN = "app/pages/LoginPage.tsx";
 
+const HOME = "features/directions/screens/home/HomeScreen.tsx";
+const BARREL = "components/common/index.ts";
+
 interface Source {
   /** The files it is made of. */
   imports: string[];
@@ -110,12 +113,18 @@ function sourceOf(file: string): Source {
   return source;
 }
 
-/** Every word file a page and its parts use, each with the files that ask for it. */
-function wordsUsed(page: string): Map<string, string[]> {
+/** Every file that comes with a page, the page itself among them. */
+function filesOf(page: string): Set<string> {
   const files = new Set([page]);
   for (const file of files) {
     for (const part of sourceOf(file).imports) files.add(part);
   }
+  return files;
+}
+
+/** Every word file a page and its parts use, each with the files that ask for it. */
+function wordsUsed(page: string): Map<string, string[]> {
+  const files = filesOf(page);
   const lists = new Map(
     [...files].flatMap((file) => [...sourceOf(file).lists]),
   );
@@ -141,8 +150,7 @@ describe("the words of a page", () => {
     );
     expect(PAGES).toContain("features/orders/DraftOrderPage.tsx");
     expect(PAGES.length).toBeGreaterThan(20);
-    const home = wordsUsed("features/directions/screens/home/HomeScreen.tsx");
-    expect(home.get("directions-parts")?.length).toBeGreaterThan(1);
+    expect(wordsUsed(HOME).get("directions-parts")?.length).toBeGreaterThan(1);
   });
 
   it.each(PAGES)("%s asks at its start for all that its parts use", (page) => {
@@ -153,5 +161,20 @@ describe("the words of a page", () => {
         !files.includes(page),
     );
     expect(forgotten).toEqual([]);
+  });
+});
+
+describe("the files of Home", () => {
+  /** The files of a page that take a common component from the barrel. */
+  const throughTheBarrel = (page: string) =>
+    [...filesOf(page)].filter((file) =>
+      sourceOf(file).imports.includes(BARREL),
+    );
+
+  // One such file, wherever it stands, brings every common component to the
+  // page that most people wait for first (ADR 0137).
+  it("name each common component's own file, never the barrel", () => {
+    expect(PAGES.some((page) => throughTheBarrel(page).length > 0)).toBe(true);
+    expect(throughTheBarrel(HOME)).toEqual([]);
   });
 });

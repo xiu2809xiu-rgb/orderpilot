@@ -2,7 +2,7 @@ import { COMPLETABLE_TASK_KINDS, type WorkflowTask } from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "@/components/common";
+import { toast } from "@/components/common/toast";
 import {
   workflowsCompleteTask,
   workflowsUndoTask,
