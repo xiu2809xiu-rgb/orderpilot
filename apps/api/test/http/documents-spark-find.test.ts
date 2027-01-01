@@ -10,6 +10,7 @@ import type { CabinetDocument, Visitor } from "../support/cabinet.js";
 import { DOCUMENTS_PATH } from "../support/documents.js";
 import { resetTestData } from "../support/reset.js";
 import {
+  decideType,
   HALVORN,
   paidTo,
   QUILLON,
@@ -157,6 +158,24 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
     },
   );
 
+  // A photo that nobody has read yet files no number: its name is all there is.
+  it.each([
+    ["a PO number", "PO 4500123.png", "PO 4500723"],
+    ["a part number", "HX-MK-750B.png", "HX-MK-705B"],
+  ])(
+    "finds what comes close to %s that only the name of a file holds",
+    async (_, fileName, search) => {
+      const visitor = await visitorWith(t, [{ fileName }]);
+      const found = await gateFinds(visitor, { search });
+      expect(found).toMatchObject({
+        kind: "found",
+        matched: 1,
+        close: true,
+        papers: [{ name: fileName }],
+      });
+    },
+  );
+
   // The labels of nearly every paper hold a "PO".
   it.each(["PO 9999999", "PO-9999999", "PO 98", "P.O. 999"])(
     "does not take papers for close to %s that share no more than the PO with it",
@@ -210,6 +229,44 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
         reading: 1,
         // The air waybill has no type decided either, and nothing more would be known of it.
         typeOpen: 1,
+      });
+    });
+
+    it("counts as waiting for its type only what files no number and no company for want of it", async () => {
+      const visitor = await visitorWith(t, [
+        { fileName: "an invoice, it seems.pdf", type: "SALES_INVOICE" },
+        { fileName: "of no kind it knows.pdf", type: "OTHER" },
+        // None of these waits for a person to say what it is.
+        { fileName: "an air waybill.pdf", type: "AWB" },
+        {
+          fileName: "its fields are being read.pdf",
+          type: "CUSTOMER_PO",
+          status: "EXTRACTING",
+        },
+        {
+          fileName: "with a company.pdf",
+          type: "CUSTOMER_PO",
+          fields: { customerName: QUILLON },
+        },
+        {
+          fileName: "with a PO number.pdf",
+          type: "CUSTOMER_PO",
+          fields: { poNumber: "PO-4500123" },
+        },
+        {
+          fileName: "with a number of its own.pdf",
+          type: "PACKING_LIST",
+          fields: { packingListNumber: "PK-5512" },
+        },
+        { fileName: "said to be a packing list.pdf", type: "PACKING_LIST" },
+      ]);
+      const said = visitor.ids.at(-1) ?? "";
+      await decideType(t, "PACKING_LIST", said, visitor.userId);
+      expect(await gateFinds(visitor, { search: "zebra" })).toEqual({
+        kind: "nothing",
+        documents: 8,
+        reading: 1,
+        typeOpen: 2,
       });
     });
 

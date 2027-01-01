@@ -1,3 +1,4 @@
+import type { ClassifiedDocumentType } from "@orderpilot/shared";
 import { Database } from "../../src/database/database.js";
 import { DocumentFilingService } from "../../src/modules/documents/document-filing.service.js";
 import {
@@ -103,15 +104,20 @@ export async function visitorWith(
   return { ...visitor, ids };
 }
 
-/** A person said that this PI asks to be paid to a vendor: the vendor's name is filed for it (ADR 0113). */
-export async function paidTo(
+async function fileAgain(t: TestApp, documentId: string): Promise<void> {
+  const filings = t.app.get(DocumentFilingService);
+  await t.app.get(Database).transaction(() => filings.refresh(documentId));
+}
+
+const decidedBy = (id: string) => ({ decidedById: id, decidedAt: new Date() });
+
+/** A person said on the review page what kind of paper this is. */
+export async function decideType(
   t: TestApp,
-  vendorName: string,
+  type: ClassifiedDocumentType,
   documentId: string,
   by: string,
 ): Promise<void> {
-  const decided = { decidedById: by, decidedAt: new Date() };
-  const none = "NONE";
   await prismaOf(t).documentClassification.create({
     data: {
       documentId,
@@ -119,16 +125,28 @@ export async function paidTo(
       mock: true,
       model: "mock",
       promptVersion: "fixture/1",
-      type: "PROFORMA_INVOICE",
+      type,
       certainty: "clear",
       confidence: 0.95,
       reasons: [],
       evidence: "exact",
       segmentIds: [],
-      decidedType: "PROFORMA_INVOICE",
-      ...decided,
+      decidedType: type,
+      ...decidedBy(by),
     },
   });
+  await fileAgain(t, documentId);
+}
+
+/** A person said that this PI asks to be paid to a vendor: the vendor's name is filed for it (ADR 0113). */
+export async function paidTo(
+  t: TestApp,
+  vendorName: string,
+  documentId: string,
+  by: string,
+): Promise<void> {
+  await decideType(t, "PROFORMA_INVOICE", documentId, by);
+  const none = "NONE";
   await prismaOf(t).documentPayee.create({
     data: {
       documentId,
@@ -137,9 +155,8 @@ export async function paidTo(
       vendorName,
       ways: { bankAccountNo: none, swiftCode: none, iban: none },
       sealed: { bankAccountNo: null, swiftCode: null, iban: null },
-      ...decided,
+      ...decidedBy(by),
     },
   });
-  const filings = t.app.get(DocumentFilingService);
-  await t.app.get(Database).transaction(() => filings.refresh(documentId));
+  await fileAgain(t, documentId);
 }

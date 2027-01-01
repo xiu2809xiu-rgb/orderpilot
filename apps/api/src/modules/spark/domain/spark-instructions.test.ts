@@ -55,6 +55,16 @@ describe("what the model is told about formatting", () => {
     );
   });
 
+  it("knows what Spark answers about, and sends a paper of an order to that order's page", () => {
+    expect(SPARK_INSTRUCTIONS).toContain("the documents a person uploaded");
+    expect(SPARK_INSTRUCTIONS).toContain(
+      "The papers of an order are not uploads: they are on the Documents tab of the order's page.",
+    );
+    expect(SPARK_INSTRUCTIONS).toContain(
+      "call offer_to_open for that order with the tab documents",
+    );
+  });
+
   it("has the version the cost report is keyed by moved on", () => {
     expect(SPARK_PROMPT_VERSION).toBe("spark-2027-01-v8");
   });

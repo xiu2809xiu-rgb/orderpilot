@@ -219,6 +219,32 @@ describe("what the document cabinet answers", () => {
     expect(onlyReadByAi({ ...read, type: null })).toBe(false);
   });
 
+  it("says it for any one value that only the AI has read, and not when a person gave the type and nothing was read", () => {
+    const nothing: DocumentListRow = {
+      ...row,
+      state: "needs_review",
+      valuesConfirmed: false,
+      company: null,
+      poNo: null,
+      documentNo: null,
+      documentDate: null,
+      amount: null,
+    };
+    expect(onlyReadByAi(nothing)).toBe(false);
+    const { company, poNo, documentDate, amount } = row;
+    for (const one of [
+      { company },
+      { poNo },
+      { documentNo: "PI-7731" },
+      { documentDate },
+      { amount },
+    ]) {
+      expect(onlyReadByAi({ ...nothing, ...one }), JSON.stringify(one)).toBe(
+        true,
+      );
+    }
+  });
+
   it("offers companies, PO numbers and roles to filter by", () => {
     const choices = {
       data: {

@@ -2,6 +2,7 @@ import type { SparkMessage, SparkSource } from "@orderpilot/shared";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
 import { MemoryRouter } from "react-router";
 import {
   afterEach,
@@ -26,6 +27,7 @@ import { sessionFor } from "@/test/fixtures";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
 import {
+  documentView,
   serveFile,
   servePages,
   STORED_ID,
@@ -266,6 +268,11 @@ describe("a paper that Spark found and read", () => {
   };
 
   it("has its page in its row, and no chip of its own", async () => {
+    server.use(
+      http.get("*/api/v1/documents/:id", () =>
+        HttpResponse.json({ data: documentView({ name: "po.pdf" }) }),
+      ),
+    );
     serveFile();
     servePages([{ segments: [] }, { segments: [] }]);
     listing(READ, foundPaper(STORED_ID));
@@ -281,6 +288,11 @@ describe("a paper that Spark found and read", () => {
     expect(button).toHaveAttribute("aria-expanded", "false");
     await userEvent.setup().click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
+    const full = await row.findByRole("link", { name: "Open full page" });
+    expect(full).toHaveAttribute(
+      "href",
+      `/upload?document=${STORED_ID}&page=2`,
+    );
   });
 
   it("keeps the chip it always had when nothing lists it", () => {
@@ -302,5 +314,6 @@ describe("where the session has no upload page", () => {
       "PK-5512 Packing list for PO 4500123, Quillon Trading Pte Ltd",
     ]);
     expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByTitle("synthetic packing list a.pdf")).toBeVisible();
   });
 });

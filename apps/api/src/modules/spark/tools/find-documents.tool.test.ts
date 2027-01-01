@@ -72,6 +72,13 @@ describe("what find_documents may be asked", () => {
       documentDateTo: "2026-12-31",
     };
     expect(tool.inputSchema.parse(all)).toEqual(all);
+    // "Since November" and "before December" leave the other end open.
+    for (const one of [
+      { documentDateFrom: "2026-11-01" },
+      { documentDateTo: "2026-11-30" },
+    ]) {
+      expect(tool.inputSchema.parse(one)).toEqual(one);
+    }
     // One day is a first and a last one.
     expect(
       wrong({ documentDateFrom: "2026-12-14", documentDateTo: "2026-12-14" }),
@@ -267,13 +274,18 @@ describe("the size of a result", () => {
   });
 
   it("cuts a name at 120 characters and a number at 40, and marks the cut", () => {
+    const whole = { name: "n".repeat(120), poNo: "7".repeat(40) };
     const { result } = foundOutputOf(
-      findOf([paperWith({ name: "n".repeat(121), poNo: "7".repeat(41) })]),
+      findOf([
+        paperWith({ name: "n".repeat(121), poNo: "7".repeat(41) }),
+        paperWith(whole),
+      ]),
       {},
     );
     expect(result).toMatchObject({
       documents: [
         { name: `${"n".repeat(119)}\u2026`, poNo: `${"7".repeat(39)}\u2026` },
+        whole,
       ],
     });
   });

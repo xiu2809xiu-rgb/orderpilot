@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DOCUMENT_FILTER_MAX } from "./document-cabinet.js";
 import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS } from "./permissions.js";
 import { ROLES } from "./roles.js";
 import {
@@ -138,9 +139,44 @@ describe("a paper that a search found, as a source of an answer", () => {
   it("is a document and nothing else", () => {
     const order = { kind: "order", id: "SO-0001", label: "Order SO-0001" };
     expect(sparkSourceSchema.safeParse(order).success).toBe(true);
-    expect(sparkSourceSchema.safeParse({ ...order, found }).success).toBe(
-      false,
-    );
+    expect(
+      sparkSourceSchema.safeParse({ ...order, found }).error?.issues,
+    ).toMatchObject([
+      { path: ["found"], message: "Only a document is found by a search." },
+    ]);
+  });
+
+  it("takes the shortest and the longest of each text, and nothing beyond", () => {
+    const takes = (over: object) =>
+      sparkSourceSchema.safeParse({ ...document, ...over }).success;
+    const filed = (over: object) => takes({ found: { ...found, ...over } });
+    for (const length of [1, 200]) {
+      const text = "n".repeat(length);
+      expect(takes({ label: text }), String(length)).toBe(true);
+      expect(filed({ name: text }), String(length)).toBe(true);
+    }
+    expect(takes({ id: "7", page: 1 })).toBe(true);
+    expect(takes({ id: "7".repeat(64), page: 9999 })).toBe(true);
+    expect(filed({ foundParts: ["7"], search: "s".repeat(100) })).toBe(true);
+    for (const over of [
+      { label: "" },
+      { label: "n".repeat(201) },
+      { id: "" },
+      { id: "7".repeat(65) },
+      { page: 0 },
+      { page: 10_000 },
+    ]) {
+      expect(takes(over), Object.keys(over).join()).toBe(false);
+    }
+    for (const over of [
+      { name: "" },
+      { name: "n".repeat(201) },
+      { foundParts: [""] },
+      { search: "s".repeat(101) },
+      { company: "c".repeat(DOCUMENT_FILTER_MAX + 1) },
+    ]) {
+      expect(filed(over), Object.keys(over).join()).toBe(false);
+    }
   });
 
   it("never leaves open whether it only comes close, or who stands behind it", () => {
@@ -236,6 +272,9 @@ describe("a place Spark may offer to open", () => {
     expect(accepts({ place: "documents" })).toBe(true);
     expect(accepts({ place: "upload", find })).toBe(false);
     expect(accepts({ place: "order", id: "SO-0001", find })).toBe(false);
+    expect(accepts({ place: "documents", find: { ...find, matched: 1 } })).toBe(
+      true,
+    );
     // A search that nothing matched is no place to go to.
     expect(accepts({ place: "documents", find: { ...find, matched: 0 } })).toBe(
       false,

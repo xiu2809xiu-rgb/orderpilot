@@ -23,7 +23,7 @@ const ROW =
  * where it has not, as a chip is. A page that Spark read is shown under it.
  */
 export function SparkPaperRow({ paper }: { paper: FoundPaper }) {
-  const { t } = useTranslation(["directions-spark", "documents"]);
+  const { t } = useTranslation("documents");
   const opens = useUploadEntry();
   const { id, found, pages } = paper;
   const about = [documentType(t, found), found.company]
@@ -47,7 +47,7 @@ export function SparkPaperRow({ paper }: { paper: FoundPaper }) {
       )}{" "}
       {found.readByAi ? (
         <span className="fs-12 col-start-2 row-start-1 pl-3 font-normal text-muted-foreground">
-          {t("documents:readByAi")}
+          {t("readByAi")}
         </span>
       ) : null}
     </span>
