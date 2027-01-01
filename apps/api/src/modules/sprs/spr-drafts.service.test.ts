@@ -116,10 +116,14 @@ function build(
         ask: SprAsk,
         stock: StockAtSave,
       ) => {
+        step("save");
         saves.push({ ask, stock });
         return guarded();
       },
-      markVoid: guarded,
+      markVoid: () => {
+        step("void");
+        return guarded();
+      },
     } as unknown as SprRepository,
     {
       next: () => {
@@ -249,6 +253,34 @@ describe("starting a draft", () => {
 });
 
 describe("changing a draft", () => {
+  it("asks master data before its transaction, and saves and audits inside one", async () => {
+    const changed = build({ stored: storedDraft() });
+    await changed.service.update(NO, { version: 1, quantity: "20" }, by);
+    expect(changed.steps).toEqual([
+      "item outside",
+      "vendor outside",
+      "save inside",
+      "audit inside",
+    ]);
+    const given = build({ stored: storedDraft() });
+    await given.service.voidDraft(NO, { version: 1, reason: "Twice" }, by);
+    expect(given.steps).toEqual(["void inside", "audit inside"]);
+  });
+
+  it("is refused once Business Central has the vendor no more, whatever else it changes", async () => {
+    const { service, saves } = build({ stored: storedDraft(), vendor: null });
+    const error = await errorOf(
+      service.update(NO, { version: 1, reason: "Two months left" }, by),
+    );
+    expect((error as ValidationFailedError).details).toEqual([
+      {
+        path: "vendorNo",
+        message: "No vendor has this Business Central number.",
+      },
+    ]);
+    expect(saves).toEqual([]);
+  });
+
   it("reads the stock again at every save, and keeps that one", async () => {
     const stored = storedDraft();
     const { service, saves, audited } = build({ stored });

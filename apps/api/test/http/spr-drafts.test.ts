@@ -449,6 +449,14 @@ describe("the drafts of SPRs over HTTP", () => {
       const again = await start("PRODUCT_MANAGER", sent, key);
       expect([first.status, again.status]).toEqual([201, 201]);
       expect(detail(again)).toEqual(detail(first));
+      // A press that comes very late finds the draft as it is by then.
+      const changed = await change("PRODUCT_MANAGER", detail(first).recordNo, {
+        version: 1,
+        quantity: "20",
+      });
+      expect(detail(await start("PRODUCT_MANAGER", sent, key))).toEqual(
+        detail(changed),
+      );
       const both = freshKey();
       const [one, two] = await Promise.all([
         start("PRODUCT_MANAGER", sent, both),
@@ -652,6 +660,29 @@ describe("the drafts of SPRs over HTTP", () => {
       });
     });
 
+    it("does nothing at all when it cannot write that down", async () => {
+      const mine = await create();
+      for (const write of [
+        () =>
+          change("PRODUCT_MANAGER", mine.recordNo, {
+            version: 1,
+            quantity: "20",
+          }),
+        () =>
+          giveUp("PRODUCT_MANAGER", mine.recordNo, {
+            version: 1,
+            reason: "Not needed",
+          }),
+      ]) {
+        const broken = vi
+          .spyOn(t.app.get(AuditService, { strict: false }), "record")
+          .mockRejectedValueOnce(new Error("audit is down"));
+        expect((await write()).status).toBe(500);
+        broken.mockRestore();
+        expect(await read(mine.recordNo)).toEqual(mine);
+      }
+    });
+
     it("gives one up for good: it keeps its number, asks nobody, and nothing changes it again", async () => {
       const mine = await create();
       const res = await giveUp("PRODUCT_MANAGER", mine.recordNo, {
@@ -750,7 +781,7 @@ describe("the drafts of SPRs over HTTP", () => {
         unitCost: "7654.31",
         reason: "For the new branch",
       });
-      await giveUp("PRODUCT_MANAGER", mine.recordNo, {
+      const last = await giveUp("PRODUCT_MANAGER", mine.recordNo, {
         version: 2,
         reason: "Ordered twice",
       });
@@ -791,6 +822,9 @@ describe("the drafts of SPRs over HTTP", () => {
       ]);
       for (const event of events)
         expect(event.actor).toMatchObject({ role: "PRODUCT_MANAGER" });
+      // Each leads back to the request that wrote it.
+      expect(events.at(-1)?.traceId).toBe(last.headers["x-request-id"]);
+      expect(new Set(events.map(({ traceId }) => traceId)).size).toBe(3);
       // The cost itself, and three times it. A part of it is enough to give it away.
       for (const figure of ["7654.3", "22962.9"]) {
         expect(JSON.stringify(events)).not.toContain(figure);
