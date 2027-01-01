@@ -11,9 +11,9 @@ import "./pdf.css";
 
 /**
  * The frame that a page stands in. At its whole width the page fills it and
- * nothing in it scrolls. Zoomed, the page grows and scrolls inside, so nothing
- * around it moves and a phone never scrolls sideways; the frame then takes a
- * tab stop, for the arrow keys (WCAG 2.1.1). It has the page's own shape before
+ * nothing in it scrolls. Zoomed, the page grows and scrolls inside: the frame
+ * is as wide as before, so a phone never scrolls sideways, and it takes a tab
+ * stop, for the arrow keys (WCAG 2.1.1). It has the page's own shape before
  * anything is drawn, so nothing moves when the drawing arrives. Its edge is a
  * ring, not a border: a border would sit inside the box that carries the aspect
  * ratio, and the canvas would show a pixel or two shorter than it was drawn.
