@@ -36,7 +36,7 @@ beforeEach(() => {
 const TWO = [versionRow(2, true), versionRow(1, false)];
 
 describe("the Versions tab", () => {
-  it("shows one PO version and the way to add a revised PO to a role that may edit, and not to a reader", async () => {
+  it("shows one PO version and the way to enter a revised PO to a role that may edit, and not to a reader", async () => {
     serveVersions({
       detail: submittedDetail({ poVersionNo: 1 }),
       versions: [versionRow(1, true)],
@@ -45,14 +45,47 @@ describe("the Versions tab", () => {
     const view = renderVersions("SUPPORT");
     expect(await screen.findByText("Only PO version 1 exists.")).toBeVisible();
     expect(
-      screen.getByText(/To add a revised PO, enter it in New order/),
-    ).toBeVisible();
+      screen.getByRole("link", { name: "Enter a revised PO" }),
+    ).toHaveAttribute("href", `/orders/${ORDER}/revised-po`);
     // Nothing to compare with one version.
     expect(screen.queryByLabelText("Earlier PO version")).toBeNull();
     view.unmount();
     renderVersions("WAREHOUSE");
     expect(await screen.findByText("Only PO version 1 exists.")).toBeVisible();
-    expect(screen.queryByText(/To add a revised PO/)).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: "Enter a revised PO" }),
+    ).toBeNull();
+  });
+
+  it("has the way to the next revised PO beside the versions there are", async () => {
+    serveVersions({
+      detail: submittedDetail({ poVersionNo: 2 }),
+      versions: TWO,
+      diff: differences(),
+    });
+    renderVersions("SUPPORT");
+    expect(
+      await screen.findByRole("link", { name: "Enter a revised PO" }),
+    ).toBeVisible();
+  });
+
+  it("has no way to one for an order that is cancelled or closed", async () => {
+    serveVersions({
+      detail: submittedDetail({
+        poVersionNo: 2,
+        workflowStatus: "Cancelled",
+        workflowOwnerRole: null,
+      }),
+      versions: TWO,
+      diff: differences(),
+    });
+    renderVersions("SUPPORT");
+    expect(
+      await screen.findByRole("list", { name: "PO versions, newest first" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Enter a revised PO" }),
+    ).toBeNull();
   });
 
   it("lists the versions newest first, with who and when, says the first was a draft started and marks the earlier ones superseded", async () => {

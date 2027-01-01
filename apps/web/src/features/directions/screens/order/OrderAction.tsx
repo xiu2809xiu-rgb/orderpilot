@@ -11,6 +11,7 @@ import { canComplete, useCompleteTask } from "../home/useCompleteTask";
 import { useDoneToday } from "../home/useDoneToday";
 import { TaskTip } from "../home/TaskTip";
 import { AskRevisedPo } from "./AskRevisedPo";
+import { EnterRevisedPo } from "./EnterRevisedPo";
 import { ReviewNotice } from "./ReviewNotice";
 
 /**
@@ -26,16 +27,21 @@ import { ReviewNotice } from "./ReviewNotice";
  * reference and the date, so its button opens that page. The task that confirms
  * the fields has no screen for a stored document, so a notice stands in its
  * place, with the task's due time beside it. When a person who holds tasks has
- * none on this order, there is no button, and a line says so. While it is not
- * known whether there is one, nothing is said.
+ * none on this order, there is no button, and a line says so. An order that
+ * waits for the customer's revised PO is the exception: whoever may change it has
+ * the way to enter that PO there. While it is not known whether there is a task,
+ * nothing is said.
  */
 export function OrderAction({
   task,
   orderNo,
+  waitsForPo,
   isKnown,
 }: {
   task: WorkflowTask | null;
   orderNo: string;
+  /** The order stands still until the customer sends a revised PO. */
+  waitsForPo: boolean;
   /** Whether this person's tasks are here. A role with no inbox has none to be told about. */
   isKnown: boolean;
 }) {
@@ -51,7 +57,10 @@ export function OrderAction({
   });
   if (!isKnown) return null;
   if (!task) {
-    return (
+    const enter = waitsForPo ? links.enterRevisedPo(orderNo) : null;
+    return enter ? (
+      <EnterRevisedPo to={enter} />
+    ) : (
       <p className="od-no-action fs-14 text-muted-foreground">
         {t("action.none")}
       </p>

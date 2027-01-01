@@ -1,3 +1,4 @@
+import type { Role } from "@orderpilot/shared";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -19,6 +20,7 @@ import {
   renderAt,
   SPECS,
   stubApi,
+  taskOn,
   type OrderSpec,
 } from "../orders/ordersTestKit";
 import { OrderPage } from "./OrderPage";
@@ -163,6 +165,87 @@ describe("the page of an order typed in here that a team holds", () => {
     answered = false;
     await client.invalidateQueries();
     expect(await screen.findByText(WAITS, { exact: false })).toBeVisible();
+  });
+
+  describe("the way to enter the customer's revised PO", () => {
+    const ENTER = "Enter a revised PO";
+    const NO_TASK = "You have no open task on this order.";
+
+    /** The order as area 2 answers it: held for short stock alone, or still to be checked. */
+    const openAs = (
+      role: Role,
+      answered: false | null,
+      kinds: string[] = [],
+    ) => {
+      useSessionStore.setState({ status: "active", session: sessionFor(role) });
+      stubApi({
+        specs: [HELD],
+        tasks: kinds.map((kind) => taskOn(HELD.orderNo, kind)),
+      });
+      stubFlow(() =>
+        flowOf(HELD.orderNo, {
+          stockCheck: {
+            stockCoversOrder: answered,
+            lines: [],
+            cancellable: answered === false,
+          },
+        }),
+      );
+      return open();
+    };
+
+    it.each<Role>(["SUPPORT", "PRODUCT_MANAGER"])(
+      "stands at the head of an order that waits for it, for the role %s with no task there",
+      async (role) => {
+        const { container } = openAs(role, false);
+        const link = await screen.findByRole("link", { name: ENTER });
+        expect(link).toHaveAttribute(
+          "href",
+          `/orders/${HELD.orderNo}/revised-po`,
+        );
+        // A link that looks like a button, and it takes the place of the sentence.
+        expect(link.closest("button")).toBeNull();
+        expect(link).toHaveAttribute("data-variant", "outline");
+        expect(screen.queryByText(NO_TASK)).toBeNull();
+        expect(await axeViolations(container)).toEqual([]);
+      },
+    );
+
+    it("is not offered to a role that may not change an order", async () => {
+      openAs("WAREHOUSE", false);
+      expect(await screen.findByText(NO_TASK)).toBeVisible();
+      expect(
+        await screen.findByText(
+          "On hold until the customer sends a revised PO.",
+          {
+            exact: false,
+          },
+        ),
+      ).toBeVisible();
+      expect(screen.queryByRole("link", { name: ENTER })).toBeNull();
+    });
+
+    it("comes after the request: while that is still to be made, the request is the button", async () => {
+      openAs("SUPPORT", false, ["REQUEST_PO_REVISION"]);
+      expect(
+        await screen.findByRole("link", { name: "Ask for a revised PO" }),
+      ).toBeVisible();
+      expect(
+        await screen.findByText(
+          "On hold until the customer sends a revised PO.",
+          {
+            exact: false,
+          },
+        ),
+      ).toBeVisible();
+      expect(screen.queryByRole("link", { name: ENTER })).toBeNull();
+    });
+
+    it("is not at the head of an order that waits for something else", async () => {
+      openAs("SUPPORT", null);
+      expect(await screen.findByText(NO_TASK)).toBeVisible();
+      expect(screen.queryByRole("link", { name: ENTER })).toBeNull();
+    });
   });
 
   it("says the tracker follows only the demo orders, and links to the order's steps", async () => {

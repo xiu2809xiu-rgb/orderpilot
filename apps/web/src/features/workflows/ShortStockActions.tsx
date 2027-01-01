@@ -1,4 +1,4 @@
-import { Mail } from "lucide-react";
+import { FilePen, Mail } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -9,8 +9,8 @@ import { CancelOrderDialog } from "./CancelOrderDialog";
 
 /**
  * What Support does about an order that the short-stock hold alone keeps: ask
- * the customer for a revised PO while that is still their task, or cancel the
- * order when the customer will not revise it.
+ * the customer for a revised PO while that is still their task, enter it once
+ * it has come, or cancel the order when the customer will not revise it.
  */
 export function ShortStockActions({
   orderNo,
@@ -22,10 +22,11 @@ export function ShortStockActions({
 }) {
   const { t } = useTranslation("workflows");
   const links = useOrderLinks();
-  const { task } = useOrderAction(orderNo);
+  const { task, isKnown } = useOrderAction(orderNo);
   const [cancelling, setCancelling] = useState(false);
-  const ask =
-    task?.kind === "REQUEST_PO_REVISION" ? links.revisedPo(orderNo) : null;
+  const asking = task?.kind === "REQUEST_PO_REVISION";
+  const ask = asking ? links.revisedPo(orderNo) : null;
+  const enter = isKnown && !asking ? links.enterRevisedPo(orderNo) : null;
   return (
     <>
       {ask ? (
@@ -33,6 +34,14 @@ export function ShortStockActions({
           <Link to={ask}>
             <Mail aria-hidden="true" />
             {t("stockCheck.ask")}
+          </Link>
+        </Button>
+      ) : null}
+      {enter ? (
+        <Button asChild variant="outline" size="lg" className="min-h-11">
+          <Link to={enter}>
+            <FilePen aria-hidden="true" />
+            {t("stockCheck.enter")}
           </Link>
         </Button>
       ) : null}

@@ -3,7 +3,9 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel, PermissionDenied } from "@/components/common";
 import { isForbidden } from "@/lib/query-status";
-import { hasPermission, useSessionStore } from "@/stores/session";
+import { isRevisable } from "@/features/orders/revisableOrder";
+import { useOrderLinks } from "../../home/homeLinks";
+import { EnterRevisedPo } from "../EnterRevisedPo";
 import { ComparePicker } from "./ComparePicker";
 import { PoDifferences } from "./PoDifferences";
 import { usePoVersions } from "./usePoVersions";
@@ -11,13 +13,15 @@ import { VersionList } from "./VersionList";
 import { VersionsLoading } from "./VersionsLoading";
 import { whoHasIt } from "./versionsModel";
 
-/** The PO versions of a submitted order: the list, the comparison, and who was told. */
+/**
+ * The PO versions of a submitted order: the way to enter the next one, the list,
+ * the comparison, and who was told.
+ */
 export function SubmittedVersions({ detail }: { detail: SalesOrderDetail }) {
   const { t } = useTranslation("directions-orders");
   const { orderNo, currencyCode } = detail;
-  const mayEdit = useSessionStore((state) =>
-    hasPermission(state.session, "orders.edit"),
-  );
+  const links = useOrderLinks();
+  const enter = isRevisable(detail) ? links.enterRevisedPo(orderNo) : null;
   const { list, current, pair, choose, diff } = usePoVersions(orderNo);
   const target = detail.poVersionNo ?? 1;
   const behind =
@@ -61,17 +65,11 @@ export function SubmittedVersions({ detail }: { detail: SalesOrderDetail }) {
         </p>
       ) : null}
       {current === 1 ? (
-        <>
-          <p className="fs-14 max-w-prose text-muted-foreground">
-            {t("order.versions.onlyOne")}
-          </p>
-          {mayEdit ? (
-            <p className="fs-14 max-w-prose text-muted-foreground">
-              {t("order.versions.howToRevise")}
-            </p>
-          ) : null}
-        </>
+        <p className="fs-14 max-w-prose text-muted-foreground">
+          {t("order.versions.onlyOne")}
+        </p>
       ) : null}
+      {enter ? <EnterRevisedPo to={enter} /> : null}
       <VersionList
         orderNo={orderNo}
         versions={versions}

@@ -20,9 +20,10 @@ import { HeaderDifferences } from "./HeaderDifferences";
  * What differs between two PO versions: the header first, field by field, then
  * the lines that differ, with the item and its status before the numbers so that
  * the meaning is not the column that scrolls off a narrow screen. The tab draws
- * every line; the panel (`compact`) draws only the lines that differ and offers
- * the rest. A role whose prices are masked is always told that prices are not
- * compared, and never that they are the same.
+ * every field and line; the panel (`compact`) draws only what differs, names the
+ * fields that are the same, and offers the other lines. A role whose prices are
+ * masked is always told that prices are not compared, and never that they are
+ * the same.
  */
 export function PoDifferences({
   differences,
@@ -54,7 +55,11 @@ export function PoDifferences({
           {t("order.versions.pricesNotCompared")}
         </p>
       )}
-      <HeaderDifferences differences={differences} currency={currency} />
+      <HeaderDifferences
+        differences={differences}
+        currency={currency}
+        compact={compact}
+      />
       {differences.identical ? (
         <p className="fs-14 max-w-prose">
           {t(

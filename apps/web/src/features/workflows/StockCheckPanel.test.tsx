@@ -257,7 +257,7 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers Support the request for a revised PO before the cancel, while it is their task (#228)", async () => {
+  it("offers Support the request for a revised PO before the cancel while it is their task, and then the page that enters it (#228)", async () => {
     let open = true;
     server.use(
       getWorkflowsOrderFlowMockHandler(flow(false)),
@@ -277,18 +277,51 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
     expect(
       ask.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    // What is asked for has not come yet.
+    expect(
+      screen.queryByRole("link", { name: "Enter a revised PO" }),
+    ).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
     unmount();
 
-    // Once they have asked, only the cancel is left.
+    // Once they have asked, the next thing is the PO that the customer sends.
     open = false;
+    const asked = openOrder("SUPPORT");
+    const enter = await screen.findByRole("link", {
+      name: "Enter a revised PO",
+    });
+    expect(enter).toHaveAttribute("href", `/orders/${ORDER}/revised-po`);
+    expect(
+      enter.compareDocumentPosition(
+        screen.getByRole("button", { name: "Cancel order" }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("link", { name: "Ask for a revised PO" }),
+    ).toBeNull();
+    expect(await axeViolations(asked.container)).toEqual([]);
+  });
+
+  it("says neither before it is known whether the request is still Support's task", async () => {
+    const answer = held();
+    server.use(
+      getWorkflowsOrderFlowMockHandler(flow(false)),
+      http.get("*/api/v1/workflows/tasks", async () => {
+        await answer.promise;
+        return HttpResponse.json(tasks(false));
+      }),
+    );
     openOrder("SUPPORT");
     expect(
       await screen.findByRole("button", { name: "Cancel order" }),
     ).toBeInTheDocument();
+    for (const name of ["Ask for a revised PO", "Enter a revised PO"]) {
+      expect(screen.queryByRole("link", { name })).toBeNull();
+    }
+    answer.release();
     expect(
-      screen.queryByRole("link", { name: "Ask for a revised PO" }),
-    ).toBeNull();
+      await screen.findByRole("link", { name: "Enter a revised PO" }),
+    ).toBeInTheDocument();
   });
 
   it("offers the request to nobody else", async () => {
@@ -300,9 +333,9 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
     expect(
       await screen.findByText(/the stock is short\. The order is held/),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Ask for a revised PO" }),
-    ).toBeNull();
+    for (const name of ["Ask for a revised PO", "Enter a revised PO"]) {
+      expect(screen.queryByRole("link", { name })).toBeNull();
+    }
     expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
   });
 

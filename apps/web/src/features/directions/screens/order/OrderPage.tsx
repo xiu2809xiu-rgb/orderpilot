@@ -108,6 +108,7 @@ export function OrderPage({
           <OrderAction
             task={action.task}
             orderNo={orderNo}
+            waitsForPo={read.waitsForPo}
             isKnown={action.isKnown}
           />
         }

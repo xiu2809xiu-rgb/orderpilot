@@ -266,6 +266,7 @@
   },
   "action": {
     "none": "You have no open task on this order.",
+    "enterRevisedPo": "Enter a revised PO",
     "reviewNotice": "A document of this order waits for a person to confirm its fields. This build has no screen that confirms a stored document.",
     "reviewSample": "See the review on a sample",
     "yourTask": "Your task"
@@ -299,8 +300,8 @@
       "heldTitle": "Submitted. Held at {{team}}",
       "heldBody": "This order is entered and saved. It is not approved. Its next task is with {{team}}, and Held at shows who has it from here on.",
       "body": "This order is entered and saved. It is not approved. Keep handling it as you do today: it does not appear in the Order tracker. It counts as an open order on the customer's page and on its items' pages.",
-      "mistake": "If it was submitted by mistake: OrderPilot cannot cancel it, and its PO number stays with it. If the customer sends a corrected PO with the same number, enter it in New order and confirm that it revises this order. Otherwise tell whoever looks after OrderPilot.",
-      "heldMistake": "If it was submitted by mistake: Support can cancel it on its steps page, but only while it is held for short stock. Its PO number stays with it. If the customer sends a corrected PO with the same number, enter it in New order and confirm that it revises this order. Otherwise tell whoever looks after OrderPilot.",
+      "mistake": "If it was submitted by mistake: OrderPilot cannot cancel it, and its PO number stays with it. If the customer sends a corrected PO with the same number, press Enter a revised PO under Versions. Otherwise tell whoever looks after OrderPilot.",
+      "heldMistake": "If it was submitted by mistake: Support can cancel it on its steps page, but only while it is held for short stock. Its PO number stays with it. If the customer sends a corrected PO with the same number, press Enter a revised PO under Versions. Otherwise tell whoever looks after OrderPilot.",
       "who": "See who submitted it, and when",
       "auditSubject": "order {{orderNo}}"
     },
@@ -415,7 +416,6 @@
       "voidNone": "This order is void and cannot take a PO version.",
       "noTask": "Nobody was told about PO version {{n}}, because no team holds this order. Tell the people who handle it.",
       "onlyOne": "Only PO version 1 exists.",
-      "howToRevise": "To add a revised PO, enter it in New order with the same customer and PO number, then confirm that it revises this order.",
       "listLabel": "PO versions, newest first",
       "row": "PO version {{n}}",
       "current": "Current",
@@ -448,6 +448,7 @@
       },
       "notSet": "Not set",
       "same": "Same",
+      "sameFields": "Same as before: {{fields}}",
       "changed": "Changed",
       "change": "{{from}} to {{to}}",
       "changedFull": "{{what}} changed from {{from}} to {{to}}",
