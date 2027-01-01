@@ -16,10 +16,12 @@ const COMPLETES: readonly string[] = COMPLETABLE_TASK_KINDS;
  * date a person read from the bank advice, so it opens the order's form and no
  * reference is made up here. An SPR approval never is either: the approver
  * decides on the stock, the cover and the amount, and says why, which only the
- * SPR page shows and asks for. Home and the order page both ask this.
+ * SPR page shows and asks for. Neither is a task that names no order: an SPR
+ * raised from stock is moved on its own page, and the server refuses the rest.
+ * Home and the order page both ask this.
  */
 export function canComplete(task: WorkflowTask): boolean {
-  return COMPLETES.includes(task.kind);
+  return task.orderNo !== null && COMPLETES.includes(task.kind);
 }
 
 /** Does the task, and answers with the call that reverses it. */
