@@ -1,4 +1,4 @@
-import { DEFAULT_ROLE_PERMISSIONS } from "@orderpilot/shared";
+import { DEFAULT_ROLE_PERMISSIONS, ROLES } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import governance from "@/locales/en/governance.json";
 import settings from "@/locales/en/settings.json";
@@ -55,6 +55,16 @@ describe("describeAccess", () => {
       "Customer messages": "View, write, discard and send customer messages",
       "Sensitive data": "See the sample customer note",
     });
+  });
+
+  it("tells a product manager that they raise SPRs, which nobody else is told", () => {
+    const tasks = (role: keyof typeof DEFAULT_ROLE_PERMISSIONS) =>
+      sentences(DEFAULT_ROLE_PERMISSIONS[role])["Tasks and approvals"];
+    expect(tasks("PRODUCT_MANAGER")).toBe(
+      "Complete tasks assigned to you and raise stock purchase requests",
+    );
+    for (const role of ROLES.filter((one) => one !== "PRODUCT_MANAGER"))
+      expect(tasks(role) ?? "", role).not.toContain("raise");
   });
 
   it("tells the system admin's access, which holds none of the work", () => {

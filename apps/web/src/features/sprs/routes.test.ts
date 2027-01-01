@@ -1,7 +1,8 @@
+import { SPR_STATES } from "@orderpilot/shared";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildRoutes } from "@/app/router";
 import { currentAddress, resolveRecord } from "@/lib/resolveRecord";
-import { sprPath } from "./addresses";
+import { sprPageOf, sprPath } from "./addresses";
 
 const NUMBER = "SPR-20261220-9001";
 
@@ -18,6 +19,17 @@ describe("the address of an SPR", () => {
       no: NUMBER,
       listPath: "/sprs",
     });
+  });
+
+  it("is there for every SPR but a draft and a void one, which have no page yet", () => {
+    expect(
+      SPR_STATES.filter(
+        (state) => sprPageOf({ recordNo: NUMBER, state }) === undefined,
+      ),
+    ).toEqual(["draft", "void"]);
+    expect(sprPageOf({ recordNo: NUMBER, state: "ordered" })).toBe(
+      `/sprs/${NUMBER}`,
+    );
   });
 
   it("was under My tasks before, and that address still leads to it", () => {

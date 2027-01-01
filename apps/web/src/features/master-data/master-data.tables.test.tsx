@@ -243,6 +243,32 @@ describe("what is on order for an item, cell by cell", () => {
     ).toEqual(addresses);
   });
 
+  const draft = () =>
+    spr("SPR-0016", {
+      state: "draft",
+      orderNo: null,
+      needBy: null,
+      requestedBy: null,
+    });
+
+  it("the draft of an SPR says that it is one, and leads nowhere yet", async () => {
+    server.use(getMasterDataItemMockHandler(itemRecord({ sprs: [draft()] })));
+    renderAt(ITEM, "PRODUCT_MANAGER");
+    expect((await cellsOf(SPRS)).slice(1)).toEqual([
+      ["SPR-0016", "Draft", "", "", "", "", "100"],
+    ]);
+    expect(
+      screen.queryByRole("link", { name: "SPR-0016", hidden: true }),
+    ).toBeNull();
+  });
+
+  it("the draft of an SPR has nothing to say on a phone but what it is for and how many", async () => {
+    onAPhone();
+    server.use(getMasterDataItemMockHandler(itemRecord({ sprs: [draft()] })));
+    renderAt(ITEM);
+    expect((await cellsOf(SPRS)).slice(1)).toEqual([["SPR-0016Draft", "100"]]);
+  });
+
   it("both have two columns on a phone", async () => {
     onAPhone();
     server.use(getMasterDataItemMockHandler(onItsWay()));

@@ -111,16 +111,9 @@ export const sprPhoneText =
     purchaseOrderStatus,
   }: Spr): string =>
     sayAll([
-      requestedBy === null
-        ? t("item.sprs.lineSuggested", {
-            order: orderNo,
-            date: formatDay(needBy),
-          })
-        : t("item.sprs.line", {
-            order: orderNo,
-            person: requestedBy,
-            date: formatDay(needBy),
-          }),
+      orderNo && t("item.sprs.line.order", { order: orderNo }),
+      requestedBy && t("item.sprs.line.person", { person: requestedBy }),
+      needBy && t("item.sprs.line.needBy", { date: formatDay(needBy) }),
       navisionNo && purchaseOrderStatus
         ? t(`item.sprs.lineEnd.${purchaseOrderStatus}`, { po: navisionNo })
         : navisionNo,
@@ -132,7 +125,7 @@ export function sprColumns(t: TFunction): RecordColumn<Spr>[] {
     {
       id: "recordNo",
       header: t("item.sprs.recordNo"),
-      cell: (spr) => <SprNumber recordNo={spr.recordNo} />,
+      cell: (spr) => <SprNumber recordNo={spr.recordNo} state={spr.state} />,
     },
     {
       id: "status",
@@ -143,7 +136,8 @@ export function sprColumns(t: TFunction): RecordColumn<Spr>[] {
     {
       id: "order",
       header: t("item.sprs.order"),
-      cell: (spr) => <OrderNumber orderNo={spr.orderNo} />,
+      // A draft covers no order: it is raised from stock.
+      cell: ({ orderNo }) => orderNo && <OrderNumber orderNo={orderNo} />,
       phone: "hidden",
     },
     {
@@ -155,7 +149,7 @@ export function sprColumns(t: TFunction): RecordColumn<Spr>[] {
     {
       id: "needBy",
       header: t("item.sprs.needBy"),
-      cell: (spr) => formatDay(spr.needBy),
+      cell: ({ needBy }) => needBy && formatDay(needBy),
       kind: "date",
       phone: "hidden",
     },

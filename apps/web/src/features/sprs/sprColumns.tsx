@@ -11,7 +11,7 @@ import {
 } from "@/components/common";
 import { BlockLines } from "@/components/common/BlockLines";
 import { formatDay, formatQuantity } from "@/lib/format";
-import { sprPath } from "./addresses";
+import { sprPageOf } from "./addresses";
 import { SprItem } from "./SprItem";
 import { SprStanding } from "./SprStanding";
 import { standingInWords } from "./standingWords";
@@ -46,14 +46,16 @@ export function sprColumns(
     {
       id: "recordNo",
       header: t("columns.recordNo"),
-      cell: (row) => (
-        <RecordLink
-          to={sprPath(row.recordNo)}
-          className="underline-offset-4 hover:underline"
-        >
-          {row.recordNo}
-        </RecordLink>
-      ),
+      cell: (row) => {
+        const page = sprPageOf(row);
+        return page ? (
+          <RecordLink to={page} className="underline-offset-4 hover:underline">
+            {row.recordNo}
+          </RecordLink>
+        ) : (
+          row.recordNo
+        );
+      },
       placeholder: <BlockLines lines={NUMBER_BLOCKS} className="gap-0.5" />,
       exportValue: (row) => row.recordNo,
       sortable: true,
@@ -106,7 +108,8 @@ export function sprColumns(
     {
       id: "needBy",
       header: t("columns.needBy"),
-      cell: (row) => formatDay(row.needBy),
+      // Empty while a draft has no day yet.
+      cell: ({ needBy }) => needBy && formatDay(needBy),
       exportValue: (row) => row.needBy,
       kind: "date",
       sortable: true,
@@ -136,7 +139,7 @@ export function sprColumns(
     {
       id: "requestedBy",
       header: t("columns.requestedBy"),
-      // Empty while it is only suggested: nobody has asked for it yet.
+      // Empty while it is a draft or only suggested: nobody has asked for it yet.
       cell: (row) => row.requestedBy,
       exportValue: (row) => row.requestedBy,
       defaultHidden: true,

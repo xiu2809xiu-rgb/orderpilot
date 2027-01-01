@@ -156,11 +156,13 @@
     "clear": "Clear filter: {{label}}"
   },
   "sprStates": {
+    "draft": "Draft",
     "suggested": "Suggested",
     "with-approvers": "Waiting for approval",
     "rejected": "Rejected",
     "approved": "Approved",
-    "ordered": "Ordered"
+    "ordered": "Ordered",
+    "void": "Void"
   },
   "glossary": {
     "spr": {

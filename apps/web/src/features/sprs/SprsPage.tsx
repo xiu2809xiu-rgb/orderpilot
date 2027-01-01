@@ -16,7 +16,7 @@ import type { SprsListParams } from "@/lib/api/generated/model";
 import { useCountInStep } from "@/lib/useCountInStep";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { hasPermission, useSessionStore } from "@/stores/session";
-import { sprPath, WAITING_SPRS_API } from "./addresses";
+import { sprPageOf, WAITING_SPRS_API } from "./addresses";
 import { sprColumns } from "./sprColumns";
 import { SPR_FILTERS, sprFilters } from "./sprFilters";
 
@@ -88,7 +88,7 @@ export default function SprsPage() {
       caption={t("description")}
       columns={columns}
       rowKey={(row) => row.recordNo}
-      rowHref={(row) => sprPath(row.recordNo)}
+      rowHref={sprPageOf}
       query={query}
       onQueryChange={setQuery}
       list={list}

@@ -55,7 +55,18 @@ export function sprRow(n: number, over: Partial<SprRow> = {}): SprRow {
   };
 }
 
-/** One in each state, in the order of the server: what waits comes first. */
+/** One that somebody started and nobody has asked for yet, as bare as one can be. */
+export const DRAFT = sprRow(0, {
+  recordNo: "SPR-20270101-0001",
+  source: "stored",
+  state: "draft",
+  held: { by: "PRODUCT_MANAGER", since: "2027-01-01T02:00:00.000Z" },
+  requestedBy: null,
+  requestedAt: null,
+  needBy: null,
+});
+
+/** One in each state with a page of its own, in the order of the server: what waits comes first. */
 export const EVERY_STATE: readonly SprRow[] = [
   sprRow(1),
   sprRow(2, {

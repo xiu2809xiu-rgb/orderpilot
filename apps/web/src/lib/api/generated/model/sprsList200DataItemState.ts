@@ -10,9 +10,11 @@ export type SprsList200DataItemState = typeof SprsList200DataItemState[keyof typ
 
 
 export const SprsList200DataItemState = {
+  draft: 'draft',
   suggested: 'suggested',
   'with-approvers': 'with-approvers',
   rejected: 'rejected',
   approved: 'approved',
   ordered: 'ordered',
+  void: 'void',
 } as const;

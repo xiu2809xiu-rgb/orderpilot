@@ -10,9 +10,11 @@ export type MasterDataItem200DataSprsItemState = typeof MasterDataItem200DataSpr
 
 
 export const MasterDataItem200DataSprsItemState = {
+  draft: 'draft',
   suggested: 'suggested',
   'with-approvers': 'with-approvers',
   rejected: 'rejected',
   approved: 'approved',
   ordered: 'ordered',
+  void: 'void',
 } as const;

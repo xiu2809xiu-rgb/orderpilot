@@ -21,8 +21,15 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  SprsCreate201,
+  SprsCreateBody,
   SprsList200,
-  SprsListParams
+  SprsListParams,
+  SprsOne200,
+  SprsUpdate200,
+  SprsUpdateBody,
+  SprsVoidDraft200,
+  SprsVoidDraftBody
 } from '../../model';
 
 import { apiMutator } from '../../../mutator.ts';
@@ -47,7 +54,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. Every row is a sample until a person can raise an SPR from stock
+ * @summary Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. What is stored is a draft or a void one, until a draft can be submitted. The rest are samples
  */
 export const sprsList = (
     params?: SprsListParams,
@@ -94,7 +101,7 @@ export type SprsListQueryResult = NonNullable<Awaited<ReturnType<typeof sprsList
 export type SprsListQueryError = ErrorType<unknown>
 
 
-/** @summary Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. Every row is a sample until a person can raise an SPR from stock */
+/** @summary Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. What is stored is a draft or a void one, until a draft can be submitted. The rest are samples */
 export function useSprsList<TData = Awaited<ReturnType<typeof sprsList>>, TError = ErrorType<unknown>>(
  params: undefined |  SprsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -105,7 +112,7 @@ export function useSprsList<TData = Awaited<ReturnType<typeof sprsList>>, TError
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. Every row is a sample until a person can raise an SPR from stock */
+/** @summary Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. What is stored is a draft or a void one, until a draft can be submitted. The rest are samples */
 export function useSprsList<TData = Awaited<ReturnType<typeof sprsList>>, TError = ErrorType<unknown>>(
  params?: SprsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -116,18 +123,406 @@ export function useSprsList<TData = Awaited<ReturnType<typeof sprsList>>, TError
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. Every row is a sample until a person can raise an SPR from stock */
+/** @summary Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. What is stored is a draft or a void one, until a draft can be submitted. The rest are samples */
 export function useSprsList<TData = Awaited<ReturnType<typeof sprsList>>, TError = ErrorType<unknown>>(
  params?: SprsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. Every row is a sample until a person can raise an SPR from stock */
+/** @summary Every SPR, where it stands, who holds it and since when, a page at a time. Amounts are masked by role. What is stored is a draft or a void one, until a draft can be submitted. The rest are samples */
 export function useSprsList<TData = Awaited<ReturnType<typeof sprsList>>, TError = ErrorType<unknown>>(
  params?: SprsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsList>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getSprsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Start the draft of an SPR for one item. The server reads the stock that it is raised from, and the cost when none is sent. It goes to nobody
+ */
+export const sprsCreate = (
+    sprsCreateBody: SprsCreateBody,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<SprsCreate201>(
+      {url: `/api/v1/sprs`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: sprsCreateBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getSprsCreateQueryKey = (sprsCreateBody?: SprsCreateBody,) => {
+    return [
+    'POST', `/api/v1/sprs`, sprsCreateBody
+    ] as const;
+    }
+
+
+export const getSprsCreateQueryOptions = <TData = Awaited<ReturnType<typeof sprsCreate>>, TError = ErrorType<unknown>>(sprsCreateBody: SprsCreateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsCreate>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSprsCreateQueryKey(sprsCreateBody);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sprsCreate>>> = ({ signal }) => sprsCreate(sprsCreateBody, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sprsCreate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SprsCreateQueryResult = NonNullable<Awaited<ReturnType<typeof sprsCreate>>>
+export type SprsCreateQueryError = ErrorType<unknown>
+
+
+/** @summary Start the draft of an SPR for one item. The server reads the stock that it is raised from, and the cost when none is sent. It goes to nobody */
+export function useSprsCreate<TData = Awaited<ReturnType<typeof sprsCreate>>, TError = ErrorType<unknown>>(
+ sprsCreateBody: SprsCreateBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsCreate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sprsCreate>>,
+          TError,
+          Awaited<ReturnType<typeof sprsCreate>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Start the draft of an SPR for one item. The server reads the stock that it is raised from, and the cost when none is sent. It goes to nobody */
+export function useSprsCreate<TData = Awaited<ReturnType<typeof sprsCreate>>, TError = ErrorType<unknown>>(
+ sprsCreateBody: SprsCreateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsCreate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sprsCreate>>,
+          TError,
+          Awaited<ReturnType<typeof sprsCreate>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Start the draft of an SPR for one item. The server reads the stock that it is raised from, and the cost when none is sent. It goes to nobody */
+export function useSprsCreate<TData = Awaited<ReturnType<typeof sprsCreate>>, TError = ErrorType<unknown>>(
+ sprsCreateBody: SprsCreateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsCreate>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Start the draft of an SPR for one item. The server reads the stock that it is raised from, and the cost when none is sent. It goes to nobody */
+export function useSprsCreate<TData = Awaited<ReturnType<typeof sprsCreate>>, TError = ErrorType<unknown>>(
+ sprsCreateBody: SprsCreateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsCreate>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSprsCreateQueryOptions(sprsCreateBody,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary One draft of an SPR, or one that was voided, with the stock it is raised from. Its cost and its amount are masked by role. A sample is not found here
+ */
+export const sprsOne = (
+    recordNo: string,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<SprsOne200>(
+      {url: `/api/v1/sprs/${recordNo}`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getSprsOneQueryKey = (recordNo: string,) => {
+    return [
+    `/api/v1/sprs/${recordNo}`
+    ] as const;
+    }
+
+
+export const getSprsOneQueryOptions = <TData = Awaited<ReturnType<typeof sprsOne>>, TError = ErrorType<unknown>>(recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsOne>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSprsOneQueryKey(recordNo);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sprsOne>>> = ({ signal }) => sprsOne(recordNo, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: recordNo !== null && recordNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sprsOne>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SprsOneQueryResult = NonNullable<Awaited<ReturnType<typeof sprsOne>>>
+export type SprsOneQueryError = ErrorType<unknown>
+
+
+/** @summary One draft of an SPR, or one that was voided, with the stock it is raised from. Its cost and its amount are masked by role. A sample is not found here */
+export function useSprsOne<TData = Awaited<ReturnType<typeof sprsOne>>, TError = ErrorType<unknown>>(
+ recordNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsOne>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sprsOne>>,
+          TError,
+          Awaited<ReturnType<typeof sprsOne>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One draft of an SPR, or one that was voided, with the stock it is raised from. Its cost and its amount are masked by role. A sample is not found here */
+export function useSprsOne<TData = Awaited<ReturnType<typeof sprsOne>>, TError = ErrorType<unknown>>(
+ recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsOne>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sprsOne>>,
+          TError,
+          Awaited<ReturnType<typeof sprsOne>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One draft of an SPR, or one that was voided, with the stock it is raised from. Its cost and its amount are masked by role. A sample is not found here */
+export function useSprsOne<TData = Awaited<ReturnType<typeof sprsOne>>, TError = ErrorType<unknown>>(
+ recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsOne>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One draft of an SPR, or one that was voided, with the stock it is raised from. Its cost and its amount are masked by role. A sample is not found here */
+export function useSprsOne<TData = Awaited<ReturnType<typeof sprsOne>>, TError = ErrorType<unknown>>(
+ recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsOne>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSprsOneQueryOptions(recordNo,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Change a draft. Every save reads the stock again. Send the version you read: a stale one is a 409
+ */
+export const sprsUpdate = (
+    recordNo: string,
+    sprsUpdateBody: SprsUpdateBody,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<SprsUpdate200>(
+      {url: `/api/v1/sprs/${recordNo}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: sprsUpdateBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getSprsUpdateQueryKey = (recordNo: string,
+    sprsUpdateBody?: SprsUpdateBody,) => {
+    return [
+    'PATCH', `/api/v1/sprs/${recordNo}`, sprsUpdateBody
+    ] as const;
+    }
+
+
+export const getSprsUpdateQueryOptions = <TData = Awaited<ReturnType<typeof sprsUpdate>>, TError = ErrorType<unknown>>(recordNo: string,
+    sprsUpdateBody: SprsUpdateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsUpdate>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSprsUpdateQueryKey(recordNo,sprsUpdateBody);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sprsUpdate>>> = ({ signal }) => sprsUpdate(recordNo,sprsUpdateBody, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: recordNo !== null && recordNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sprsUpdate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SprsUpdateQueryResult = NonNullable<Awaited<ReturnType<typeof sprsUpdate>>>
+export type SprsUpdateQueryError = ErrorType<unknown>
+
+
+/** @summary Change a draft. Every save reads the stock again. Send the version you read: a stale one is a 409 */
+export function useSprsUpdate<TData = Awaited<ReturnType<typeof sprsUpdate>>, TError = ErrorType<unknown>>(
+ recordNo: string,
+    sprsUpdateBody: SprsUpdateBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsUpdate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sprsUpdate>>,
+          TError,
+          Awaited<ReturnType<typeof sprsUpdate>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Change a draft. Every save reads the stock again. Send the version you read: a stale one is a 409 */
+export function useSprsUpdate<TData = Awaited<ReturnType<typeof sprsUpdate>>, TError = ErrorType<unknown>>(
+ recordNo: string,
+    sprsUpdateBody: SprsUpdateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsUpdate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sprsUpdate>>,
+          TError,
+          Awaited<ReturnType<typeof sprsUpdate>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Change a draft. Every save reads the stock again. Send the version you read: a stale one is a 409 */
+export function useSprsUpdate<TData = Awaited<ReturnType<typeof sprsUpdate>>, TError = ErrorType<unknown>>(
+ recordNo: string,
+    sprsUpdateBody: SprsUpdateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsUpdate>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Change a draft. Every save reads the stock again. Send the version you read: a stale one is a 409 */
+export function useSprsUpdate<TData = Awaited<ReturnType<typeof sprsUpdate>>, TError = ErrorType<unknown>>(
+ recordNo: string,
+    sprsUpdateBody: SprsUpdateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsUpdate>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSprsUpdateQueryOptions(recordNo,sprsUpdateBody,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Void a draft, with a reason. It keeps its number
+ */
+export const sprsVoidDraft = (
+    recordNo: string,
+    sprsVoidDraftBody: SprsVoidDraftBody,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<SprsVoidDraft200>(
+      {url: `/api/v1/sprs/${recordNo}/void`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: sprsVoidDraftBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getSprsVoidDraftQueryKey = (recordNo: string,
+    sprsVoidDraftBody?: SprsVoidDraftBody,) => {
+    return [
+    'POST', `/api/v1/sprs/${recordNo}/void`, sprsVoidDraftBody
+    ] as const;
+    }
+
+
+export const getSprsVoidDraftQueryOptions = <TData = Awaited<ReturnType<typeof sprsVoidDraft>>, TError = ErrorType<unknown>>(recordNo: string,
+    sprsVoidDraftBody: SprsVoidDraftBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsVoidDraft>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSprsVoidDraftQueryKey(recordNo,sprsVoidDraftBody);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sprsVoidDraft>>> = ({ signal }) => sprsVoidDraft(recordNo,sprsVoidDraftBody, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: recordNo !== null && recordNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sprsVoidDraft>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SprsVoidDraftQueryResult = NonNullable<Awaited<ReturnType<typeof sprsVoidDraft>>>
+export type SprsVoidDraftQueryError = ErrorType<unknown>
+
+
+/** @summary Void a draft, with a reason. It keeps its number */
+export function useSprsVoidDraft<TData = Awaited<ReturnType<typeof sprsVoidDraft>>, TError = ErrorType<unknown>>(
+ recordNo: string,
+    sprsVoidDraftBody: SprsVoidDraftBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsVoidDraft>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sprsVoidDraft>>,
+          TError,
+          Awaited<ReturnType<typeof sprsVoidDraft>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Void a draft, with a reason. It keeps its number */
+export function useSprsVoidDraft<TData = Awaited<ReturnType<typeof sprsVoidDraft>>, TError = ErrorType<unknown>>(
+ recordNo: string,
+    sprsVoidDraftBody: SprsVoidDraftBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsVoidDraft>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sprsVoidDraft>>,
+          TError,
+          Awaited<ReturnType<typeof sprsVoidDraft>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Void a draft, with a reason. It keeps its number */
+export function useSprsVoidDraft<TData = Awaited<ReturnType<typeof sprsVoidDraft>>, TError = ErrorType<unknown>>(
+ recordNo: string,
+    sprsVoidDraftBody: SprsVoidDraftBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsVoidDraft>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Void a draft, with a reason. It keeps its number */
+export function useSprsVoidDraft<TData = Awaited<ReturnType<typeof sprsVoidDraft>>, TError = ErrorType<unknown>>(
+ recordNo: string,
+    sprsVoidDraftBody: SprsVoidDraftBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sprsVoidDraft>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSprsVoidDraftQueryOptions(recordNo,sprsVoidDraftBody,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

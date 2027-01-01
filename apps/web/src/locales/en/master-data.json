@@ -176,8 +176,11 @@
       "needBy": "Needed by",
       "quantity": "Quantity",
       "navisionNo": "Purchase order",
-      "line": "for {{order}}, requested by {{person}}, needed by {{date}}",
-      "lineSuggested": "for {{order}}, needed by {{date}}",
+      "line": {
+        "order": "for {{order}}",
+        "person": "requested by {{person}}",
+        "needBy": "needed by {{date}}"
+      },
       "lineEnd": {
         "open": "{{po}} on order",
         "received": "{{po}} received"

@@ -158,6 +158,7 @@
     },
     "spr": {
       "read": "Read stock purchase requisitions",
+      "raise": "Raise a stock purchase requisition",
       "route": "Route a stock purchase requisition"
     },
     "tasks": {

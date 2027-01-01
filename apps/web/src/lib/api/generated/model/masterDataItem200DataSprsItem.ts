@@ -15,13 +15,19 @@ export type MasterDataItem200DataSprsItem = {
   navisionNo: string | null;
   /** @nullable */
   purchaseOrderStatus: MasterDataItem200DataSprsItemPurchaseOrderStatus;
-  /** @minLength 1 */
-  orderNo: string;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  orderNo: string | null;
   state: MasterDataItem200DataSprsItemState;
   /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
   quantity: string;
-  /** @minLength 1 */
-  needBy: string;
+  /**
+     * @minLength 1
+     * @nullable
+     */
+  needBy: string | null;
   /**
      * @minLength 1
      * @nullable

@@ -35,6 +35,7 @@ export const GovernanceNoticeList200DataItemPermissionsItem = {
   workflowsinboxesany: 'workflows.inboxes.any',
   taskscomplete: 'tasks.complete',
   maskingcustomerNote: 'masking.customerNote',
+  sprraise: 'spr.raise',
   sprroute: 'spr.route',
   sparkuse: 'spark.use',
   draftsread: 'drafts.read',

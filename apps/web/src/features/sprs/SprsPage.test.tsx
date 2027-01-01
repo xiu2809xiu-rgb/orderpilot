@@ -25,6 +25,7 @@ import { server } from "@/test/server";
 import { WAITING_SPRS_API } from "./addresses";
 import {
   answer,
+  DRAFT,
   EVERY_STATE,
   LIST,
   MASKED,
@@ -152,6 +153,42 @@ describe("the SPR list", () => {
     await waitFor(() => {
       expect(whereItIs()).toHaveTextContent(`/sprs/${NUMBER(1)}`);
     });
+  });
+
+  it("shows a draft and a void one with no way in: neither has a page yet", async () => {
+    answer([
+      DRAFT,
+      { ...DRAFT, recordNo: "SPR-20270101-0002", state: "void", held: null },
+      sprRow(1),
+    ]);
+    const view = renderSprs();
+    // The one below them has its menu, so they are without one on purpose.
+    const ordinary = await rowOf(1);
+    expect(within(ordinary).getByRole("button")).toBeVisible();
+    for (const [recordNo, standing] of [
+      [DRAFT.recordNo, "DraftProduct manager since 1 Jan 2027"],
+      ["SPR-20270101-0002", "Void"],
+    ] as const) {
+      const row = must(screen.getByText(recordNo).closest("tr"));
+      expect(
+        within(row)
+          .getAllByRole("cell")
+          .map((cell) => cell.textContent),
+      ).toEqual([
+        recordNo,
+        "Asus Monitor 24-inchI-0064",
+        standing,
+        "18",
+        "USD 1,980.00",
+        "",
+        "",
+      ]);
+      expect(within(row).queryByRole("link")).toBeNull();
+      expect(within(row).queryByRole("button")).toBeNull();
+      await userEvent.click(within(row).getByText("18"));
+      expect(whereItIs()).toHaveTextContent(/^\/sprs$/);
+    }
+    expect(await axeViolations(view.container)).toEqual([]);
   });
 
   it("goes by the number of an item that master data has no words for", async () => {
@@ -369,7 +406,7 @@ describe("an amount that a role may not see", () => {
 });
 
 describe("the filters of the SPR list", () => {
-  it("offers every status in the bar, and asks the server for the one picked", async () => {
+  it("offers the statuses in the bar, and asks the server for the one picked", async () => {
     const asked = answer(EVERY_STATE);
     renderSprs("/sprs?page=2");
     await rowOf(1);
@@ -388,7 +425,8 @@ describe("the filters of the SPR list", () => {
     });
     expect(asked.at(-1)?.get("page")).toBe("1");
     expect(whereItIs()).toHaveTextContent("/sprs?state=rejected");
-    expect(SPR_STATES).toHaveLength(5);
+    // The two that are missing are a draft and a void one, which no screen makes yet (#156).
+    expect(SPR_STATES).toHaveLength(7);
   });
 
   it("keeps the brands and the vendors under More filters", async () => {

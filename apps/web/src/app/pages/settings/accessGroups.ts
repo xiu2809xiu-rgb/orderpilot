@@ -56,8 +56,9 @@ const GROUPS: readonly GroupDef[] = [
     style: "phrases",
     permissions: [
       "tasks.complete",
-      // Before the decision, as the work goes: the coordinator routes an SPR
-      // to the approvers, and one of them decides it (#252).
+      // In the order of the work: a product manager raises an SPR, the
+      // coordinator routes it to the approvers, and one of them decides it (#252).
+      "spr.raise",
       "spr.route",
       "approvals.decide",
       "workflows.inboxes.any",

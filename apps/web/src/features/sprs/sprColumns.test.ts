@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { MaskReason } from "@/components/common";
 import i18n from "@/i18n";
 import { sprColumns } from "./sprColumns";
-import { MASKED, PAGE_WORDS, sprRow } from "./sprsTestKit";
+import { DRAFT, MASKED, PAGE_WORDS, sprRow } from "./sprsTestKit";
 
 beforeAll(async () => {
   await i18n.loadNamespaces(PAGE_WORDS);
@@ -102,6 +102,19 @@ describe("an export of the SPRs", () => {
     expect(written(ordered)).toMatchObject({
       Status: "Ordered, PO-0033",
       Amount: "Hidden",
+    });
+  });
+
+  it("writes a draft with no day and nobody who asked", () => {
+    expect(written(DRAFT)).toMatchObject({
+      SPR: "SPR-20270101-0001",
+      Status: "Draft, Product manager since 1 Jan 2027",
+      "Needed by": null,
+      "Requested by": null,
+      "Requested on": null,
+    });
+    expect(written({ ...DRAFT, state: "void", held: null })).toMatchObject({
+      Status: "Void",
     });
   });
 
