@@ -1,0 +1,77 @@
+[
+ {
+  "id": 1,
+  "file": "apps/api/src/config/mail-settings.ts",
+  "tests": [
+   "src/config/mail-config.test.ts",
+   "src/modules/mail/mail.module.test.ts"
+  ],
+  "cwd": "apps/api",
+  "from": 2762,
+  "to": 2816,
+  "put": "!(env.APP_ENV === \"production\" && env.SMTP_HOST === undefined)",
+  "line": 73,
+  "what": "as on main",
+  "was": "env.APP_ENV === \"local\" || env.SMTP_HOST !== undefined"
+ },
+ {
+  "id": 2,
+  "file": "apps/api/src/config/mail-settings.ts",
+  "tests": [
+   "src/config/mail-config.test.ts",
+   "src/modules/mail/mail.module.test.ts"
+  ],
+  "cwd": "apps/api",
+  "from": 2762,
+  "to": 2816,
+  "put": "true",
+  "line": 73,
+  "what": "always on",
+  "was": "env.APP_ENV === \"local\" || env.SMTP_HOST !== undefined"
+ },
+ {
+  "id": 3,
+  "file": "apps/api/src/config/mail-settings.ts",
+  "tests": [
+   "src/config/mail-config.test.ts",
+   "src/modules/mail/mail.module.test.ts"
+  ],
+  "cwd": "apps/api",
+  "from": 2762,
+  "to": 2816,
+  "put": "env.SMTP_HOST !== undefined",
+  "line": 73,
+  "what": "off on a developer's machine too",
+  "was": "env.APP_ENV === \"local\" || env.SMTP_HOST !== undefined"
+ },
+ {
+  "id": 4,
+  "file": "apps/api/src/config/mail-settings.ts",
+  "tests": [
+   "src/config/mail-config.test.ts",
+   "src/modules/mail/mail.module.test.ts"
+  ],
+  "cwd": "apps/api",
+  "from": 2762,
+  "to": 2816,
+  "put": "env.APP_ENV === \"local\"",
+  "line": 73,
+  "what": "never on a server",
+  "was": "env.APP_ENV === \"local\" || env.SMTP_HOST !== undefined"
+ },
+ {
+  "id": 5,
+  "file": "apps/api/src/config/mail-settings.ts",
+  "tests": [
+   "src/config/mail-config.test.ts",
+   "src/modules/mail/mail.module.test.ts"
+  ],
+  "cwd": "apps/api",
+  "from": 2846,
+  "to": 2895,
+  "put": "disabledReason: null",
+  "line": 76,
+  "what": "no reason",
+  "was": "disabledReason: enabled ? null : \"not-configured\""
+ }
+]

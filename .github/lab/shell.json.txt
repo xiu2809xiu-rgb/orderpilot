@@ -1,0 +1,170 @@
+[
+ {
+  "id": 1,
+  "file": "infra/deploy/deploy.sh",
+  "tests": [
+   "scripts/deploy/server-scripts.test.mjs",
+   "scripts/deploy/check-deploy-files.test.mjs"
+  ],
+  "from": 5834,
+  "to": 5900,
+  "put": "",
+  "line": 162,
+  "what": "the other images are not fetched beforehand",
+  "was": "\"${COMPOSE[@]}\" pull --policy missing || fail_before_start \"pull\"\n"
+ },
+ {
+  "id": 2,
+  "file": "infra/deploy/deploy.sh",
+  "tests": [
+   "scripts/deploy/server-scripts.test.mjs",
+   "scripts/deploy/check-deploy-files.test.mjs"
+  ],
+  "from": 5834,
+  "to": 5900,
+  "put": "\"${COMPOSE[@]}\" pull --policy missing || true\n",
+  "line": 162,
+  "what": "a failed fetch is passed over",
+  "was": "\"${COMPOSE[@]}\" pull --policy missing || fail_before_start \"pull\"\n"
+ },
+ {
+  "id": 3,
+  "file": "infra/deploy/deploy.sh",
+  "tests": [
+   "scripts/deploy/server-scripts.test.mjs",
+   "scripts/deploy/check-deploy-files.test.mjs"
+  ],
+  "from": 5834,
+  "to": 5900,
+  "put": "\"${COMPOSE[@]}\" pull || fail_before_start \"pull\"\n",
+  "line": 162,
+  "what": "the registries are asked at every release",
+  "was": "\"${COMPOSE[@]}\" pull --policy missing || fail_before_start \"pull\"\n"
+ },
+ {
+  "id": 4,
+  "file": "infra/deploy/deploy.sh",
+  "tests": [
+   "scripts/deploy/server-scripts.test.mjs",
+   "scripts/deploy/check-deploy-files.test.mjs"
+  ],
+  "from": 5834,
+  "to": 5980,
+  "put": "\"${COMPOSE[@]}\" --profile tools run --rm migrate || fail_before_start \"migrate\"\n\"${COMPOSE[@]}\" pull --policy missing || fail_before_start \"pull\"\n",
+  "line": 162,
+  "what": "fetched only after the migration",
+  "was": "\"${COMPOSE[@]}\" pull --policy missing || fail_before_start \"pull\"\n\"${COMPOSE[@]}\" --profile tools run --rm migrate || fail_before_start \"migrate\"\n"
+ },
+ {
+  "id": 5,
+  "file": "infra/deploy/reset-demo.sh",
+  "tests": [
+   "scripts/deploy/server-scripts.test.mjs",
+   "scripts/deploy/check-deploy-files.test.mjs"
+  ],
+  "from": 2733,
+  "to": 2774,
+  "put": "    false || {\n",
+  "line": 63,
+  "what": "the inbox is not emptied",
+  "was": "    \"${COMPOSE[@]}\" restart mailpit || {\n"
+ },
+ {
+  "id": 6,
+  "file": "infra/deploy/reset-demo.sh",
+  "tests": [
+   "scripts/deploy/server-scripts.test.mjs",
+   "scripts/deploy/check-deploy-files.test.mjs"
+  ],
+  "from": 2858,
+  "to": 2877,
+  "put": "    }\n",
+  "line": 65,
+  "what": "the end is not red",
+  "was": "      code=1\n    }\n"
+ },
+ {
+  "id": 7,
+  "file": "infra/deploy/reset-demo.sh",
+  "tests": [
+   "scripts/deploy/server-scripts.test.mjs",
+   "scripts/deploy/check-deploy-files.test.mjs"
+  ],
+  "from": 2506,
+  "to": 2568,
+  "put": "  \"${COMPOSE[@]}\" restart mailpit\n  bash deploy.sh start || exit 1\n  if [ \"$code\" -eq 0 ]; then\n",
+  "line": 59,
+  "what": "emptied before the site runs again, and after a reset that failed too",
+  "was": "  bash deploy.sh start || exit 1\n  if [ \"$code\" -eq 0 ]; then\n"
+ },
+ {
+  "id": 8,
+  "file": "infra/deploy/docker-compose.prod.yml",
+  "tests": [
+   "scripts/deploy/server-scripts.test.mjs",
+   "scripts/deploy/check-deploy-files.test.mjs"
+  ],
+  "from": 2583,
+  "to": 2604,
+  "put": "",
+  "line": 49,
+  "what": "the API is not told where the inbox is",
+  "was": "  SMTP_HOST: mailpit\n"
+ },
+ {
+  "id": 9,
+  "file": "infra/deploy/docker-compose.prod.yml",
+  "tests": [
+   "scripts/deploy/server-scripts.test.mjs",
+   "scripts/deploy/check-deploy-files.test.mjs"
+  ],
+  "from": 2583,
+  "to": 2604,
+  "put": "  SMTP_HOST:\n",
+  "line": 49,
+  "what": "it hangs on the server's .env",
+  "was": "  SMTP_HOST: mailpit\n"
+ },
+ {
+  "id": 10,
+  "file": "infra/deploy/docker-compose.prod.yml",
+  "tests": [
+   "scripts/deploy/server-scripts.test.mjs",
+   "scripts/deploy/check-deploy-files.test.mjs"
+  ],
+  "from": 7309,
+  "to": 7321,
+  "put": "\n  another:\n",
+  "line": 200,
+  "what": "no inbox",
+  "was": "\n  mailpit:\n"
+ },
+ {
+  "id": 11,
+  "file": "scripts/deploy/check-deploy-files.mjs",
+  "tests": [
+   "scripts/deploy/server-scripts.test.mjs",
+   "scripts/deploy/check-deploy-files.test.mjs"
+  ],
+  "from": 5731,
+  "to": 5780,
+  "put": "  if (false) {\n",
+  "line": 136,
+  "what": "the check does not look for the address",
+  "was": "  if (!lines.includes(\"  SMTP_HOST: mailpit\")) {\n"
+ },
+ {
+  "id": 12,
+  "file": "scripts/deploy/check-deploy-files.mjs",
+  "tests": [
+   "scripts/deploy/server-scripts.test.mjs",
+   "scripts/deploy/check-deploy-files.test.mjs"
+  ],
+  "from": 5883,
+  "to": 5922,
+  "put": "  if (false) {\n",
+  "line": 141,
+  "what": "the check does not look for the inbox",
+  "was": "  if (!lines.includes(\"  mailpit:\")) {\n"
+ }
+]
