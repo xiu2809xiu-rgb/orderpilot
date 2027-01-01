@@ -409,15 +409,13 @@ describe("how long the stock of the items lasts", () => {
     );
   });
 
-  it("still lists the items when their sales cannot be read, and says so on each", async () => {
-    const warn = vi
-      .spyOn(Logger.prototype, "warn")
-      .mockImplementation(() => undefined);
+  /** The service while nobody can read what the items sold. */
+  const withoutSales = () => {
     const away = Object.assign(
       new MockBusinessCentralMasterData(() => dataset),
       { itemSales: () => Promise.reject(new Error("the history is away")) },
     );
-    const without = new MasterDataService(
+    return new MasterDataService(
       reader,
       samples,
       noon,
@@ -425,6 +423,27 @@ describe("how long the stock of the items lasts", () => {
       sprs,
       new StockCoverLookup(away, noon),
     );
+  };
+
+  it("fails a list that is narrowed by it when the sales cannot be read, because no result would be untrue", async () => {
+    const warn = vi
+      .spyOn(Logger.prototype, "warn")
+      .mockImplementation(() => undefined);
+    for (const cover of STOCK_COVER_BANDS) {
+      await expect(
+        withoutSales().listItems({ ...everything, cover }, "SUPPORT"),
+        cover,
+      ).rejects.toThrow("the history is away");
+    }
+    // The answer itself is the error, and the API logs each of those.
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("still lists the items when their sales cannot be read, and says so on each", async () => {
+    const warn = vi
+      .spyOn(Logger.prototype, "warn")
+      .mockImplementation(() => undefined);
+    const without = withoutSales();
     const rows = await sortedBy("asc", without);
     expect(rows.map(({ no }) => no)).toEqual(
       dataset.items.map(({ no }) => no).sort(),

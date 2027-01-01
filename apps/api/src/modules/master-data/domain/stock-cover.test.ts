@@ -49,11 +49,24 @@ describe("how long the stock lasts", () => {
   });
 
   it("counts the real days of those three months", () => {
-    // The same 30 in the 90 days of December, January and February.
+    // The same 30 in the 90 days of December, January and February: 36 days.
     expect(cover("12", sales(), "2027-03-10").facts().runsOutOn).toBe(
-      "2027-04-15",
+      "2027-04-14",
     );
   });
+
+  it.each([
+    ["10", "2027-01-01"],
+    ["11", "2027-01-02"],
+    ["20", "2027-01-02"],
+    ["21", "2027-01-03"],
+  ])(
+    "names the last day that still has some: %s on hand, at ten a day, last until %s",
+    (onHand, day) => {
+      const tenADay = sales({ units: ["310", "300", "310"] });
+      expect(cover(onHand, tenADay).facts().runsOutOn).toBe(day);
+    },
+  );
 
   it("gives today when the stock lasts for less than a day", () => {
     const few = cover("3", sales({ units: ["400", "300", "300"] }));
@@ -69,7 +82,7 @@ describe("how long the stock lasts", () => {
     // One in 92 days: 39 last for 3,588 days, and 40 for 3,680.
     expect(cover("39", slow).facts()).toMatchObject({
       monthsOfCover: "117.0",
-      runsOutOn: "2036-10-28",
+      runsOutOn: "2036-10-27",
     });
     expect(cover("40", slow).facts()).toMatchObject({
       monthsOfCover: "120.0",

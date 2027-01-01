@@ -195,10 +195,11 @@ export const itemDetailSchema = itemRowSchema.extend({
   /** The orders the item is short for first, then the late ones, then by shipment date. */
   orderLines: z.array(itemOrderLineSchema),
   /**
-   * How Qty. on Sales Order is made up: `listed` is the open lines that count
-   * towards it, and equals it. Held-out lines are apart, in `heldOut`.
-   * That is so only while `heldOutCounted` is false. When it is true the
-   * source counts every open line, so `listed` plus `heldOut` is the figure.
+   * What the open lines above ask for: `heldOut` is the held-out ones, and
+   * `listed` all the others. For the orders that Business Central has,
+   * `listed` is Qty. on Sales Order, or `listed` plus `heldOut` is when
+   * `heldOutCounted` is true, because that source counts every open line. An
+   * order entered in OrderPilot is in `listed` too, and not in that figure.
    */
   salesOrderBreakdown: z.object({
     listed: decimalStringSchema,

@@ -159,6 +159,28 @@ describe("an order entered here, by where the workflow has it (#773)", () => {
     }
   });
 
+  it("is in what open orders need of the item, beside Business Central's figure, until it has left", async () => {
+    const needs = async (service: MasterDataService) => {
+      const { qtyOnSalesOrder, salesOrderBreakdown } = await service.item(
+        item.no,
+        "SUPPORT",
+      );
+      const { listed, heldOut } = salesOrderBreakdown;
+      return { figure: qtyOnSalesOrder, listed: Number(listed), heldOut };
+    };
+    const before = await needs(over([]).service);
+    for (const [status, more] of [
+      ["Received", 3],
+      ["Cancelled", 0],
+    ] as const) {
+      const { service } = over([order()], { [ORDER]: { status } });
+      expect(await needs(service), status).toEqual({
+        ...before,
+        listed: before.listed + more,
+      });
+    }
+  });
+
   it("asks the workflow once for a page that counts or lists orders, about the submitted ones alone, and never when there is none", async () => {
     const { service, asked } = over([
       order(),

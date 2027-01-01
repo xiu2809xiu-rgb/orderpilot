@@ -6,12 +6,14 @@ import {
 } from "@orderpilot/synthetic-data";
 import { describe, expect, it } from "vitest";
 import { OfflineConnector } from "../connectors/offline/offline-connector.js";
+import { FakeClock } from "../connectors/testing/fake-runtime.contract.js";
 import {
   ConnectorError,
   type SystemConnector,
 } from "../connectors/domain/system-connector.js";
 import { ConnectorMasterDataReader } from "./connector-master-data-reader.js";
 import { MockBusinessCentralMasterData } from "./mock-business-central-master-data.js";
+import { StockCoverLookup } from "./stock-cover-lookup.js";
 
 const dataset = createSyntheticDataset();
 const customerNo = dataset.customers[0]?.no ?? "";
@@ -64,7 +66,7 @@ describe("ConnectorMasterDataReader over the offline connector", () => {
     );
   });
 
-  it("gives an item with no stock row zero figures, in the order of its cards", async () => {
+  describe("when the source has no stock row of its first item", () => {
     const withoutStock = build(undefined, (inner) => ({
       id: inner.id,
       label: inner.label,
@@ -72,7 +74,10 @@ describe("ConnectorMasterDataReader over the offline connector", () => {
       stockBasis: inner.stockBasis,
       writable: inner.writable,
       supports: (kind) => inner.supports(kind),
-      read: (kind, query) => inner.read(kind, query),
+      read: async (kind, query) => {
+        const rows: readonly unknown[] = await inner.read(kind, query);
+        return (kind === "stockLevels" ? rows.slice(1) : rows) as never;
+      },
       health: () => inner.health(),
       readTogether: async (kinds) => {
         const all = (await inner.readTogether(kinds)) as unknown as Record<
@@ -82,14 +87,33 @@ describe("ConnectorMasterDataReader over the offline connector", () => {
         return { ...all, stockLevels: all.stockLevels?.slice(1) } as never;
       },
     }));
-    const answer = await withoutStock.items();
-    expect(answer.map((i) => i.no)).toEqual(dataset.items.map((i) => i.no));
-    expect(answer[0]).toMatchObject({
-      inventory: "0",
-      qtyOnSalesOrder: "0",
-      qtyOnPurchOrder: "0",
+
+    it("gives it zero figures, in the order of the cards", async () => {
+      const answer = await withoutStock.items();
+      expect(answer.map((i) => i.no)).toEqual(dataset.items.map((i) => i.no));
+      expect(answer[0]).toMatchObject({
+        inventory: "0",
+        qtyOnSalesOrder: "0",
+        qtyOnPurchOrder: "0",
+      });
+      expect(answer[1]?.inventory).toBe(dataset.items[1]?.inventory);
     });
-    expect(answer[1]?.inventory).toBe(dataset.items[1]?.inventory);
+
+    it("says by its number, as the list does, that none is left", async () => {
+      const clock = new FakeClock(Date.parse(`${dataset.asOf}T04:00:00.000Z`));
+      const covers = new StockCoverLookup(withoutStock, clock);
+      const listed = (await withoutStock.items()).slice(0, 2);
+      const numbers = listed.map(({ no }) => no);
+      const inTheList = await covers.forItems(numbers);
+      const byNumber = await covers.coverOf(numbers);
+      expect(listed.map((one) => inTheList(one).facts())).toEqual(
+        numbers.map((no) => byNumber.get(no)),
+      );
+      expect(numbers.map((no) => byNumber.get(no)?.state)).toEqual([
+        "out",
+        "lasts",
+      ]);
+    });
   });
 });
 

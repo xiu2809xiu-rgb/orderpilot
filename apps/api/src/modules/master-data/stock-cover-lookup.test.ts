@@ -37,7 +37,7 @@ describe("how long the stock lasts, for whoever asks by item number", () => {
     }
   });
 
-  it("answers an item once, and leaves out one that the source has no stock of", async () => {
+  it("answers an item once, and leaves out one that does not exist", async () => {
     const covers = await lookup().coverOf([item.no, "I-9999", item.no]);
     expect([...covers.keys()]).toEqual([item.no]);
   });
@@ -90,7 +90,7 @@ describe("how long the stock lasts, for whoever asks by item number", () => {
 
   it("does not hide that the stock itself cannot be read", async () => {
     const away = lookup({
-      stockLevelsOf: () => Promise.reject(new Error("the source is away")),
+      items: () => Promise.reject(new Error("the source is away")),
     });
     await expect(away.coverOf([item.no])).rejects.toThrow("the source is away");
   });

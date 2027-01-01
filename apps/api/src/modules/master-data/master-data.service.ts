@@ -328,7 +328,11 @@ export class MasterDataService {
       this.ordersForBands(),
       this.vendorNames(),
     ]);
-    const coverOf = await this.covers.forItems(items.map(({ no }) => no));
+    // Narrowed by months that nobody can read, "no results" would be untrue.
+    const coverOf = await this.covers.forItems(
+      items.map(({ no }) => no),
+      { mustKnow: query.cover !== undefined },
+    );
     const vendorOf = (item: MasterDataItem) => names.get(item.vendorNo) ?? "";
     const left = items
       .filter(

@@ -87,15 +87,17 @@ export class StockCover {
     return (Number(this.onHand) * days) / Number(sold3m);
   }
 
-  /** The last day on which there is stock. */
+  /**
+   * The last day on which there is stock. Today is the first of those days, so
+   * a stock of one day ends today and one of a day and a bit tomorrow.
+   */
   private get runsOutOn(): string | null {
     const { daysLeft, state } = this;
     if (state !== "lasts" || daysLeft === null || daysLeft > FURTHEST_DAY)
       return null;
     const today = Date.parse(`${this.today}T00:00:00.000Z`);
-    return new Date(today + Math.floor(daysLeft) * DAY_MS)
-      .toISOString()
-      .slice(0, 10);
+    const further = Math.max(0, Math.ceil(daysLeft) - 1);
+    return new Date(today + further * DAY_MS).toISOString().slice(0, 10);
   }
 
   /** By the figure as it is shown, so that a list never holds a row that looks out of place. */
