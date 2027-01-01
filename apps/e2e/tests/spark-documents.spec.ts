@@ -133,7 +133,7 @@ test("Support asks Spark about their upload, sees the page it read, and follows 
   await expect(dialog).toBeVisible();
 });
 
-test("a Warehouse user is not offered the tools, so Spark has only the help guide", async ({
+test("a Warehouse user is not offered the tools, so Spark says whose papers it can open instead", async ({
   page,
 }) => {
   await signInAs(page, "WAREHOUSE", { fresh: true });
@@ -145,7 +145,9 @@ test("a Warehouse user is not offered the tools, so Spark has only the help guid
     .fill("What is in my latest upload?");
   await page.keyboard.press("Enter");
   await expect(
-    dialog.getByText(/^The help guide has no page on exactly that/).first(),
+    dialog.getByText(
+      /^Your role does not upload documents, so I have none of yours to look through\./,
+    ),
   ).toBeVisible({
     timeout: 30_000,
   });

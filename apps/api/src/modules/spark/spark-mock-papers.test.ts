@@ -28,6 +28,10 @@ describe("a number that a question names", () => {
       ["Find purchase order number 4500123", { search: "PO 4500123" }],
       ["Find PO 4500 123", { search: "PO 4500 123" }],
       ["Find PO PO-BD-4380", { search: "PO-BD-4380" }],
+      ["Find PO BD 4380", { search: "PO BD 4380" }],
+      ["Find po bd4380", { search: "PO bd4380" }],
+      ["Find PO ref 4500123", { search: "PO 4500123" }],
+      ["Find PO-4500123's papers", { search: "PO-4500123" }],
     ]);
   });
 
@@ -536,20 +540,16 @@ describe("a question that asks for no paper", () => {
     }
   });
 
-  it("is about the order of a PO, which no upload tells", () => {
+  it("is about an order by its own number, or what its own record tells", () => {
     for (const question of [
-      "What is the status of PO 4500123?",
-      "Is PO 4500123 paid?",
-      "Has PO-4500123 shipped?",
-      "Why is PO 4500123 late?",
+      "SO-0051",
+      "Where is SO-0051?",
+      "What is the total on the invoice of SO-0051?",
+      "Has the invoice for SO-0051 been paid?",
+      "Which customer is the packing list of SO-0051 for?",
     ]) {
       expect(asked(question), question).toBeNull();
     }
-    // Its papers are asked for all the same.
-    expect(filtersOf("the invoice for PO 4500123 that is paid")).toEqual({
-      search: "PO 4500123",
-      type: "SALES_INVOICE",
-    });
   });
 
   it("only speaks of papers, or says something that no search can follow", () => {
@@ -565,6 +565,70 @@ describe("a question that asks for no paper", () => {
       "",
     ]) {
       expect(asked(question), question).toBeNull();
+    }
+  });
+});
+
+describe("the order that a question names", () => {
+  const orderIn = (question: string) => asked(question)?.order;
+
+  it("is named by its customer's PO number, in one piece as an order has it", () => {
+    for (const [question, no] of [
+      ["the packing list for PO-BD-4380", "BD-4380"],
+      ["the packing list for po bd 4380", "BD-4380"],
+      ["the packing list for PO BD4380", "BD-4380"],
+      ["the packing list for P.O. 4380", "4380"],
+      ["the packing list for PO#4500123", "4500123"],
+      ["the packing list for PO 4500 123", "4500123"],
+      ["the packing list for purchase order 4500123", "4500123"],
+      ["the packing list for PO-KB-2026-118", "KB-2026-118"],
+      ["PO-BD-4380", "BD-4380"],
+    ] as const) {
+      expect(orderIn(question), question).toEqual({ by: "po", no });
+    }
+  });
+
+  it("is named by its own number, which comes before a PO number", () => {
+    for (const question of [
+      "the packing list of so-0051",
+      "SO-0051's packing list",
+      "the packing list for PO-BD-4380 of SO-0051",
+    ]) {
+      expect(orderIn(question), question).toEqual({
+        by: "order",
+        no: "SO-0051",
+      });
+    }
+  });
+
+  it("is not there for a number that nobody called a PO number", () => {
+    for (const question of [
+      "the packing list PK-5512",
+      "Which invoices have part HX-MK-750B?",
+      "Find scan_0032.pdf",
+      "the invoice from Quillon",
+    ]) {
+      expect(asked(question), question).not.toBeNull();
+      expect(orderIn(question), question).toBeUndefined();
+    }
+  });
+
+  it("comes first when it is asked how the order stands, and else its papers do", () => {
+    for (const [question, first] of [
+      ["What is the status of PO 4500123?", true],
+      ["Is PO 4500123 paid?", true],
+      ["Has PO-4500123 shipped?", true],
+      ["Why is PO 4500123 late?", true],
+      ["Which order is PO-BD-4380?", true],
+      ["Has the invoice for PO 4500123 been paid?", true],
+      ["the invoice for PO 4500123 that is paid", undefined],
+      ["the shipping documents for PO 4500123", undefined],
+      ["purchase order 4500123", undefined],
+      ["Has PO 4500123 been confirmed?", undefined],
+      ["the documents of the order with PO 4500123", undefined],
+    ] as const) {
+      expect(asked(question)?.order?.no, question).toMatch(/4500123|BD-4380/);
+      expect(asked(question)?.orderFirst, question).toBe(first);
     }
   });
 });

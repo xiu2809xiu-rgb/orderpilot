@@ -48,6 +48,16 @@ X-CSRF-Token: {{csrf}}
 
 { "question": "What is the state of SO-0001?" }
 
+### A paper, by what is filed about it: a number, a company, a kind, a state or a date (P-97).
+### A role that may upload gets its own uploads in data.answer.sources, each with what was found
+### (found), and the same search for the Documents page in data.answer.opens (find). When none of
+### them matches, and for every other role, opens names the order with that PO number.
+POST {{baseUrl}}/api/v1/spark/conversations/{{conversationId}}/messages
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "question": "The packing list for PO-BD-4380" }
+
 ### Refused (400): the question takes one field and nothing else.
 POST {{baseUrl}}/api/v1/spark/conversations/{{conversationId}}/messages
 Content-Type: application/json

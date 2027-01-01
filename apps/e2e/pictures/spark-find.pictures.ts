@@ -11,8 +11,9 @@ import { test } from "../src/picture.js";
 
 // What Spark finds among a person's own uploads (#235): five of nine papers
 // and the button to all of them, one by its number, several that only come
-// close to a mistyped part number, one that was found and read, nothing that
-// matches, and what somebody without an upload is told.
+// close to a mistyped part number, one that was found and read, and nothing
+// that matches. Then the papers of an order, which are no uploads, and what
+// somebody without an upload is told.
 
 /** Nine papers of a new sign-in: read, waiting for their type, and one that is a picture. */
 async function fillUploads(page: Page): Promise<void> {
@@ -102,6 +103,9 @@ for (const { size, use } of [
 
       await ask(page, "Find the invoice for PO-LK-7731", /^I found no /);
       await picture(`spark-found-none-${size}`);
+
+      await ask(page, "The papers of SO-0006", /^Open order SO-0006, /);
+      await picture(`spark-found-order-${size}`);
     });
 
     test("no upload to look through", async ({ page, picture }) => {
@@ -113,6 +117,20 @@ for (const { size, use } of [
         /^Open the Upload page$/,
       );
       await picture(`spark-found-no-upload-${size}`);
+    });
+
+    test("the papers of an order, for somebody who uploads nothing", async ({
+      page,
+      picture,
+    }) => {
+      await signInAs(page, "WAREHOUSE", { fresh: true });
+      await openSpark(page);
+      await ask(
+        page,
+        "The packing list for PO-BD-4380",
+        /^Open order SO-0041, /,
+      );
+      await picture(`spark-found-order-no-uploads-${size}`);
     });
   });
 }

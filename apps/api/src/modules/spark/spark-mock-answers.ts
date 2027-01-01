@@ -128,8 +128,10 @@ export function ordersSentenceOf(data: unknown): string {
   if (!parsed.success) return SPARK_UNREADABLE_REPLY;
   const result: OrdersResult = parsed.data;
   if (!result.found) return result.message;
-  const head = `${String(result.matched)} order${result.matched === 1 ? "" : "s"} match${result.matched > result.orders.length ? `; these are the ${String(result.orders.length)} most recent` : ""}. `;
-  return `${head.trim()}\n${result.orders.map((order) => `- ${orderRowSentence(order)}`).join("\n")}`;
+  const [only] = result.orders;
+  if (only !== undefined && result.matched === 1) return orderRowSentence(only);
+  const head = `${String(result.matched)} orders match${result.matched > result.orders.length ? `; these are the ${String(result.orders.length)} most recent` : ""}.`;
+  return `${head}\n${result.orders.map((order) => `- ${orderRowSentence(order)}`).join("\n")}`;
 }
 
 export function orderSentenceOf(data: unknown): string {

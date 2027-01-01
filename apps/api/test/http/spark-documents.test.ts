@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { documentViewResponseSchema } from "@orderpilot/shared";
 import { LlmProvider } from "../../src/modules/ai/domain/llm-provider.js";
 import { unfenced } from "../../src/modules/spark/spark-mock-answers.js";
+import { SPARK_NO_UPLOADS } from "../../src/modules/spark/spark-mock-order-papers.js";
 import { auditEvents, demoSignIn, type Browser } from "../support/auth.js";
 import { getDocument, postDocument } from "../support/documents.js";
 import { resetTestData } from "../support/reset.js";
@@ -222,9 +223,10 @@ describe("Spark reads a person's own uploads", () => {
           "offer_to_open",
         ]);
       }
-      // Without those tools the question goes to the help guide, which has pages about uploads and reads none.
-      expect(answer.steps).toEqual([{ tool: "search_help", status: "ran" }]);
-      expect(answer.sources.filter(({ kind }) => kind !== "help")).toEqual([]);
+      // Without those tools nothing is looked up: this role has no uploads.
+      expect(answer.text).toBe(SPARK_NO_UPLOADS);
+      expect(answer.steps).toEqual([]);
+      expect(answer.sources).toEqual([]);
     }
   });
 

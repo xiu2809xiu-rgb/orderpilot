@@ -156,11 +156,19 @@ const orderRowSchema = z.object({
 });
 export type OrderRowResult = z.infer<typeof orderRowSchema>;
 
+const foundOrderSchema = orderRowSchema.extend({
+  /**
+   * The searched words are the customer's PO number of this order, or a part
+   * of it. Left out when they are not in it.
+   */
+  poNumberMatch: z.enum(["exact", "part"]).optional(),
+});
+
 export const ordersResultSchema = z.union([
   z.object({
     found: z.literal(true),
     matched: z.int(),
-    orders: z.array(orderRowSchema),
+    orders: z.array(foundOrderSchema),
   }),
   z.object({ found: z.literal(false), message: z.string() }),
 ]);
@@ -217,16 +225,43 @@ function orderRowOf(row: SalesOrderRow): OrderRowResult {
   };
 }
 
+/** Letters and digits alone, without the "PO" that some print before the number and others leave out. */
+const bareNumber = (text: string): string =>
+  text
+    .toUpperCase()
+    .replace(/[^\p{L}\p{N}]/gu, "")
+    .replace(/^PO(?=.*\d)/u, "");
+
+/**
+ * Whether an order was found by its customer's PO number, as the order search
+ * compares it. The number itself stays out of the result: whoever asks knows
+ * what they searched for, and any other reference of a customer is not needed.
+ */
+function poNumberMatchOf(
+  { externalDocumentNo }: SalesOrderRow,
+  search: string | undefined,
+): Pick<z.infer<typeof foundOrderSchema>, "poNumberMatch"> {
+  const words = search?.toLowerCase() ?? "";
+  if (words === "" || !externalDocumentNo.toLowerCase().includes(words)) {
+    return {};
+  }
+  const whole = bareNumber(words) === bareNumber(externalDocumentNo);
+  return { poNumberMatch: whole ? "exact" : "part" };
+}
+
 const orderSourceOf = (orderNo: string): SparkSource => ({
   kind: "order",
   id: orderNo,
   label: `Order ${orderNo}`,
 });
 
-export function ordersOutputOf(page: {
-  readonly items: readonly SalesOrderRow[];
-  readonly total: number;
-}): ToolOutput<OrdersResult> {
+export function ordersOutputOf(
+  page: {
+    readonly items: readonly SalesOrderRow[];
+    readonly total: number;
+  },
+  search?: string,
+): ToolOutput<OrdersResult> {
   const rows = page.items.slice(0, MAX_ORDERS);
   if (rows.length === 0) {
     return {
@@ -235,7 +270,14 @@ export function ordersOutputOf(page: {
     };
   }
   return {
-    result: { found: true, matched: page.total, orders: rows.map(orderRowOf) },
+    result: {
+      found: true,
+      matched: page.total,
+      orders: rows.map((row) => ({
+        ...orderRowOf(row),
+        ...poNumberMatchOf(row, search),
+      })),
+    },
     sources: rows.map((row) => orderSourceOf(row.orderNo)),
   };
 }

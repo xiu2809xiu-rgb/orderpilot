@@ -16,10 +16,11 @@ import {
 
 // Spark finds a person's own uploads (#235, ADR 0133): by the number on a
 // paper, by a part number with a mistake in it, and by what still waits for a
-// person. The list under an answer, the line that says "only comes close" and
-// the button to all of them come from the server's record. The Mock AI answers,
-// so no model and no key are involved. Each test signs in afresh, so it has
-// uploads and a limit of questions of its own.
+// person. For the papers of an order it offers that order's page. The list
+// under an answer, the line that says "only comes close" and the button to all
+// of them come from the server's record. The Mock AI answers, so no model and
+// no key are involved. Each test signs in afresh, so it has uploads and a limit
+// of questions of its own.
 
 const ORDER = "scan 0115.pdf";
 const PACKED = "packing list.csv";
@@ -172,6 +173,38 @@ test("the button opens the same papers in the same order, and a row still leads 
     ).toBeVisible();
     await expect(sparkOf(page)).toBeVisible();
   });
+});
+
+test("somebody who uploads nothing is led to the papers of the order with that PO number", async ({
+  page,
+}) => {
+  await signInAs(page, "WAREHOUSE", { fresh: true });
+  await openSpark(page);
+  const answer = await ask(page, "The packing list for PO-BD-4380");
+  await expect(
+    answer.getByText(
+      "Order SO-0041 has that PO number, and its papers are on its Documents tab.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  const button = answer.getByRole("link", {
+    name: "Open order SO-0041, Documents",
+    exact: true,
+  });
+  await expect(button).toBeVisible();
+  await untilQuiet(page);
+  await expectNoAxeFaults(page, "[data-spark-panel]", button);
+
+  await button.click();
+  await expect(page).toHaveURL("/orders/SO-0041?tab=documents");
+  await expect(page.getByRole("tab", { name: /^Documents/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(
+    page.locator(".od-doc").filter({ hasText: "PL-0041" }),
+  ).toBeVisible();
+  await expect(button).toBeVisible();
 });
 
 test.describe("on a phone", () => {

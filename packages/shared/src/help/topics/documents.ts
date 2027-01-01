@@ -316,6 +316,7 @@ export const DOCUMENT_TOPICS = [
     steps: [
       "Open the order from **Orders** and press the **Documents** tab.",
       "Read the number of each paper, such as the AWB, and when it came or is due.",
+      "Or press **Spark** and ask for them by the order number or the PO number.",
     ],
     note: "Only the person who attached a file sees its name.",
   },

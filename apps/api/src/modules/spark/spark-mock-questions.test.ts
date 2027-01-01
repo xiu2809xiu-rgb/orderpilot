@@ -1,6 +1,12 @@
 import { HELP_ASKED, HELP_TOPICS } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
-import { askedOfAnItem, asksToAct, callFor } from "./spark-mock-questions.js";
+import { PaperLooks } from "./spark-mock-order-papers.js";
+import {
+  askedOfAnItem,
+  asksToAct,
+  callFor,
+  papersFor,
+} from "./spark-mock-questions.js";
 
 const EVERY = [
   "check_stock",
@@ -11,8 +17,20 @@ const EVERY = [
   "find_documents",
   "get_document",
 ];
-const callOf = (question: string, offered = EVERY) =>
-  callFor(question, new Set(offered));
+/** A role that uploads nothing is not offered the last two. */
+const WITHOUT_UPLOADS = EVERY.slice(0, 5);
+/** What the mock looks at first: the papers that are asked for, or what the other rules say. */
+const callOf = (
+  question: string,
+  names = EVERY,
+  today: string | null = null,
+) => {
+  const offered = new Set(names);
+  const papers = papersFor(question, offered, today);
+  return papers === null
+    ? callFor(question, offered)
+    : new PaperLooks([], papers, offered).next();
+};
 const toolOf = (question: string, offered = EVERY): string | undefined =>
   callOf(question, offered)?.name;
 
@@ -116,12 +134,12 @@ describe("the tool the mock asks for", () => {
       "SO-0051, ship date?",
       "Ship date of SO-0051",
       "SO-0051: release  dates please",
-      "For SO-0051, purchase order?",
       "SO-0051, update?",
     ]) {
       expect(asksToAct(question), question).toBe(false);
       expect(toolOf(question), question).toBe("get_order");
     }
+    expect(asksToAct("For SO-0051, purchase order?")).toBe(false);
     expect(toolOf("I-0007, purchase price?")).toBe("check_stock");
     expect(toolOf("I-0007: pack size")).toBe("check_stock");
     expect(asksToAct("The email address of C-0003, email address?")).toBe(
@@ -190,7 +208,7 @@ describe("the tool the mock asks for", () => {
     });
     const december = "Invoices from Halvorn in December";
     const input = { search: "Halvorn", type: "SALES_INVOICE" };
-    expect(callFor(december, new Set(EVERY), "2027-01-01")?.input).toEqual({
+    expect(callOf(december, EVERY, "2027-01-01")?.input).toEqual({
       ...input,
       documentDateFrom: "2026-12-01",
       documentDateTo: "2026-12-31",
@@ -210,12 +228,58 @@ describe("the tool the mock asks for", () => {
     }
   });
 
-  it("looks at the order or the item first when the question gives its number", () => {
+  it("looks at the order or the item when it is asked what that one's own record tells", () => {
     for (const [question, tool] of [
-      ["the invoice of SO-0051", "get_order"],
+      ["What is the total on the invoice of SO-0051?", "get_order"],
+      ["Has the invoice for SO-0051 been paid?", "get_order"],
       ["What does I-0007 cost on the invoice from Halvorn?", "check_stock"],
+      ["What does I-0007 cost on PO-BD-4380?", "check_stock"],
     ] as const) {
       expect(toolOf(question), question).toBe(tool);
+      expect(toolOf(question, WITHOUT_UPLOADS), question).toBe(tool);
+    }
+  });
+
+  it("looks for a paper of an order among the uploads first, and without uploads at the order", () => {
+    for (const question of [
+      "the invoice of SO-0051",
+      "so-0051's packing list",
+      "Send me the packing list of SO-0051",
+      "Show me the documents of SO-0051",
+    ]) {
+      expect(callOf(question), question).toMatchObject({
+        name: "find_documents",
+        input: { search: expect.stringMatching(/^SO-0051$/i) as string },
+      });
+      expect(callOf(question, WITHOUT_UPLOADS), question).toEqual({
+        name: "offer_to_open",
+        input: { place: "order", id: "SO-0051", tab: "documents" },
+      });
+    }
+    const byPo = "The packing list for PO-BD-4380";
+    expect(toolOf(byPo)).toBe("find_documents");
+    expect(callOf(byPo, WITHOUT_UPLOADS)).toEqual({
+      name: "find_orders",
+      input: { search: "BD-4380" },
+    });
+  });
+
+  it("takes a number for the one that is asked about, and not for a question on a word", () => {
+    expect(toolOf("What is a PO?")).toBe("search_help");
+    expect(toolOf("What is PO-BD-4380?")).toBe("find_documents");
+    expect(toolOf("What is the status of PO 4380?")).toBe("find_orders");
+    expect(toolOf("Is PO-BD-4380 short of stock?")).toBe("find_orders");
+    expect(toolOf("How do I find the packing list for PO-BD-4380?")).toBe(
+      "search_help",
+    );
+  });
+
+  it("looks at nothing for a role that uploads nothing, when no order is named", () => {
+    for (const question of [
+      "What is in my latest upload?",
+      "Invoices from Halvorn in December",
+    ]) {
+      expect(callOf(question, WITHOUT_UPLOADS), question).toBeNull();
     }
   });
 

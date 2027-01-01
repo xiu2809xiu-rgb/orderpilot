@@ -218,6 +218,28 @@ describe("what find_orders hands the model", () => {
     );
   });
 
+  it("says that the words are the customer's PO number of an order, or a part of it, and never gives that number", () => {
+    const row = {
+      ...orderRow("SO-0041", hidden),
+      externalDocumentNo: "PO-BD-4380",
+    };
+    for (const [search, match] of [
+      ["PO-BD-4380", "exact"],
+      ["po-bd-4380", "exact"],
+      ["BD-4380", "exact"],
+      ["4380", "part"],
+      ["PO", "part"],
+      ["SO-0041", undefined],
+      ["Acme", undefined],
+      [undefined, undefined],
+    ] as const) {
+      const { result } = ordersOutputOf({ items: [row], total: 1 }, search);
+      if (!result.found) throw new Error("expected a hit");
+      expect(result.orders[0]?.poNumberMatch, search).toBe(match);
+      expect(JSON.stringify(result), search).not.toContain("4380");
+    }
+  });
+
   it("answers no match as a plain result", () => {
     expect(ordersOutputOf({ items: [], total: 0 }).result).toEqual({
       found: false,

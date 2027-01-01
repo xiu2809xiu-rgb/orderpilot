@@ -6,6 +6,7 @@ import {
   numbersIn,
   type Name,
   type Numbers,
+  type OrderNamed,
 } from "./spark-mock-named.js";
 import {
   isKnown,
@@ -31,6 +32,10 @@ export interface PapersAsked {
   readonly page?: number;
   /** Something was said of time that a search cannot follow. */
   readonly time: "none" | "unclear" | "upload-day";
+  /** The order they are said to belong to. Its own papers stand on its page. */
+  readonly order?: OrderNamed;
+  /** It is asked how that order stands, which no paper tells. */
+  readonly orderFirst?: true;
 }
 
 /** The first that fits wins, so "not confirmed" comes before "confirmed". */
@@ -65,6 +70,20 @@ const isAboutTheApp = (text: string, { words }: Sentence): boolean =>
 /** How it stands with the order of a PO, which no upload tells. */
 const OF_THE_ORDER =
   /\b(?:paid|pay|payments?|status|state|stage|step|stuck|late|overdue|delay(?:ed)?|ship(?:ped|ping|ment)?|deliver(?:y|ed)?|packed|held|hold|approved|stock|track(?:ing)?|cancel(?:led)?)\b/i;
+/** With a paper named, only a question about a state is one: "shipping documents" are papers. */
+const HOW_ITS_ORDER_STANDS =
+  /^\s*(?:is|are|was|were|has|have|did|when|why|what(?:['\u2019]?s)?)\b.*\b(?:paid|status|state|stage|late|overdue|delayed|shipped|delivered|packed|held|approved|cancelled)\b/i;
+
+/** Whether a question is about the order itself: "Which order is PO-BD-4380?", "Has the invoice for it been paid?" */
+const asksOfTheOrder = (
+  text: string,
+  { words, used }: Sentence,
+  kinds: readonly KindAt[],
+): boolean =>
+  kinds.length > 0
+    ? HOW_ITS_ORDER_STANDS.test(text)
+    : OF_THE_ORDER.test(text) ||
+      words.some(({ low }, at) => !used.has(at) && /^orders?$/.test(low));
 
 /** The day a paper came in is not the date printed on it, and only that one can be searched. */
 const BY_ITS_ARRIVAL =
@@ -81,13 +100,12 @@ const WHAT_IT_SAYS =
 const A_FIELD =
   /\b(?:total|amount|price|quantity|quantities|currency|terms|lines?|items|fields?|pages?|date|customer|vendor|supplier|company|type|kind|state|status|(?:po|pi|order|invoice|document|part) numbers?)\b/i;
 /** "The total on it" is one, and "the papers of a company" is none. */
-const asksWhatItSays = (text: string): boolean => {
+const asksForAField = (text: string): boolean => {
   const field = text.search(A_FIELD);
-  return (
-    WHAT_IT_SAYS.test(text) ||
-    (field !== -1 && /\b(?:on|in|of)\b/i.test(text.slice(field)))
-  );
+  return field !== -1 && /\b(?:on|in|of)\b/i.test(text.slice(field));
 };
+const asksWhatItSays = (text: string): boolean =>
+  WHAT_IT_SAYS.test(text) || asksForAField(text);
 
 const LATEST = setOf("latest last newest recent");
 const OWN = setOf("my our");
@@ -241,12 +259,10 @@ const OF_THE_STOCK = setOf("we us our many much");
 /** Whether the numbers of a sentence ask for papers: beside a kind, as a PO number or a file, or alone. */
 function asksByNumber(
   sentence: Sentence,
-  text: string,
   { texts, poAt, fileAt }: Numbers,
   understood: Understood,
 ): boolean {
-  if (fileAt !== null) return true;
-  if (poAt !== null) return !OF_THE_ORDER.test(text);
+  if (fileAt !== null || poAt !== null) return true;
   // "Find PK-5512" is one, and "What is 2FA?" is none.
   return (
     texts.some((one) => /(?:\d.*){3}/.test(one)) &&
@@ -304,6 +320,15 @@ function papersIn(text: string, today: string | null): PapersAsked | null {
   const page = pageIn(sentence);
   const numbers = numbersIn(sentence);
   const kinds = kindsIn(sentence);
+  const { order } = numbers;
+  const orderFirst = order !== null && asksOfTheOrder(text, sentence, kinds);
+  // What an order's own tool tells is asked of the order: "the total on the invoice of SO-0051".
+  if (
+    order?.by === "order" &&
+    (kinds.length === 0 || orderFirst || asksForAField(text))
+  ) {
+    return null;
+  }
   const name = nameIn(sentence, kinds);
   const stands = HOW_IT_STANDS.test(text) && !kinds.some(({ many }) => many);
   const ofOne = asksOfOne(sentence, kinds, text);
@@ -314,7 +339,7 @@ function papersIn(text: string, today: string | null): PapersAsked | null {
     numbers.texts.length === 0
       ? kinds.length > 0 &&
         (ofOne || asksWithoutNumber(sentence, kinds, understood))
-      : kinds.length > 0 || asksByNumber(sentence, text, numbers, understood);
+      : kinds.length > 0 || asksByNumber(sentence, numbers, understood);
   if (!asks) return null;
 
   const search = [...numbers.texts, ...(name === null ? [] : [name.text])]
@@ -347,6 +372,8 @@ function papersIn(text: string, today: string | null): PapersAsked | null {
         : "list",
     ...(page === undefined ? {} : { page }),
     time,
+    ...(order === null ? {} : { order }),
+    ...(orderFirst ? { orderFirst } : {}),
   };
 }
 

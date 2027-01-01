@@ -4,6 +4,8 @@ import type {
   SparkSettingsSection,
 } from "@orderpilot/shared";
 import { SPARK_UNREADABLE_REPLY } from "./spark-mock-answers.js";
+import { kindsIn } from "./spark-mock-kinds.js";
+import { wordsOf } from "./spark-mock-words.js";
 import {
   openResultSchema,
   type OpenRefusal,
@@ -28,6 +30,13 @@ const WHICH_ORDERS = /\bC-\d{4}\b|\b(?:short|waiting)\b[^.?!]*\bstock\b/i;
 
 const ORDER_NO = /\bSO-[0-9-]{3,20}\b/i;
 const ORDER_TAB = /\b(lines|documents|checks|messages|activity|versions)\b/i;
+/** The tab that is named, or the one that holds the paper that is: "the invoice of SO-0051". */
+function tabIn(named: string): string | undefined {
+  const tab = ORDER_TAB.exec(named)?.[1]?.toLowerCase();
+  if (tab !== undefined) return tab;
+  const papers = kindsIn({ words: wordsOf(named), used: new Set() });
+  return papers.length > 0 ? "documents" : undefined;
+}
 const UPLOAD_ID =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
 const LATEST_UPLOAD = /\b(?:latest|last|newest|recent)\s+upload\b/i;
@@ -93,11 +102,11 @@ export function openTargetOf(question: string): OpenTarget | null {
   const named = question.slice(verb[0].length);
   const order = ORDER_NO.exec(named)?.[0];
   if (order !== undefined) {
-    const tab = ORDER_TAB.exec(named)?.[1];
+    const tab = tabIn(named);
     return place({
       place: "order",
       id: order.toUpperCase(),
-      ...(tab === undefined ? {} : { tab: tab.toLowerCase() }),
+      ...(tab === undefined ? {} : { tab }),
     });
   }
   const upload = UPLOAD_ID.exec(named)?.[0];

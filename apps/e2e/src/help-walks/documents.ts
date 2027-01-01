@@ -155,6 +155,10 @@ export const DOCUMENT_WALKS = {
     async go(w) {
       await w.order("SO-0006");
       await w.tab("Documents");
+      await ask(w, "The packing list for PO-BD-4380");
+      await expect(
+        w.dialog.getByRole("link", { name: "Open order SO-0041, Documents" }),
+      ).toBeVisible();
     },
   },
   "audit-pack": {

@@ -21,7 +21,7 @@ import {
   unfenced,
 } from "./spark-mock-answers.js";
 import { todayIn } from "./spark-mock-dates.js";
-import { callAfterFound, foundSentenceOf } from "./spark-mock-found.js";
+import { foundSentenceOf } from "./spark-mock-found.js";
 import { helpSentenceOf } from "./spark-mock-help.js";
 import {
   SPARK_CANNOT_OPEN,
@@ -30,8 +30,14 @@ import {
   openTargetOf,
   type OpenTarget,
 } from "./spark-mock-open.js";
+import { canLookFor, PaperLooks } from "./spark-mock-order-papers.js";
 import { papersAskedOf, type PapersAsked } from "./spark-mock-papers.js";
-import { askedOfAnItem, asksToAct, callFor } from "./spark-mock-questions.js";
+import {
+  askedOfAnItem,
+  asksToAct,
+  callFor,
+  papersFor,
+} from "./spark-mock-questions.js";
 import { CHECK_STOCK } from "./tools/check-stock.tool.js";
 import { FIND_DOCUMENTS } from "./tools/find-documents.tool.js";
 import { FIND_ORDERS } from "./tools/find-orders.tool.js";
@@ -72,15 +78,25 @@ const openCallFor = (
   input: target.kind === "place" ? { ...target.input } : { place: "document" },
 });
 
-/** "Open the packing list for PO 4500123" names a paper to look for, and "Open the documents page" a page. */
-function opensPapers(target: OpenTarget, { filters }: PapersAsked): boolean {
-  if (target.kind !== "place") return true;
+/**
+ * The papers that are asked to be opened, or null when it is something else:
+ * "Open the packing list for PO 4500123" names a paper to look for, and "Open
+ * the documents page" a page. Without uploads they have to be those of an order.
+ */
+function papersToOpen(
+  question: string,
+  target: OpenTarget,
+  offered: ReadonlySet<string>,
+  today: string | null,
+): PapersAsked | null {
+  const papers = papersAskedOf(question, today);
+  if (papers === null || !canLookFor(papers, offered)) return null;
+  if (papers.order === undefined && !offered.has(FIND_DOCUMENTS)) return null;
+  if (target.kind !== "place") return papers;
   const { place, id } = target.input;
-  return (
-    (place === "documents" || place === "upload") &&
-    id === undefined &&
-    Object.keys(filters).length > 0
-  );
+  const isPage =
+    (place === "documents" || place === "upload") && id === undefined;
+  return isPage && Object.keys(papers.filters).length > 0 ? papers : null;
 }
 
 /** What was asked of the uploads, for a result that came although the question names none. */
@@ -91,9 +107,7 @@ function sentenceFor(
   result: AiToolResultPart,
   question: string,
   offered: ReadonlySet<string>,
-  papers: PapersAsked,
 ): string {
-  if (result.isError) return SPARK_REFUSED_REPLY;
   const data = unfenced(result.output);
   switch (result.name) {
     case CHECK_STOCK:
@@ -103,7 +117,7 @@ function sentenceFor(
     case GET_ORDER:
       return orderSentenceOf(data);
     case FIND_DOCUMENTS:
-      return foundSentenceOf(data, papers);
+      return foundSentenceOf(data, JUST_THE_LIST);
     case GET_DOCUMENT:
       return documentSentenceOf(data);
     case SEARCH_HELP:
@@ -130,29 +144,29 @@ export const sparkMockScript: MockScript = (context) => {
   const offered = new Set(context.request.tools.map((tool) => tool.name));
   const uploads = offered.has(FIND_DOCUMENTS);
   const today = todayIn(context.request.instructions);
-  const papers = uploads ? papersAskedOf(question, today) : null;
   const last = context.toolResults.at(-1);
-  if (last !== undefined) {
-    const asked = papers ?? JUST_THE_LIST;
-    const next =
-      last.name === FIND_DOCUMENTS && !last.isError
-        ? callAfterFound(unfenced(last.output), asked)
-        : null;
-    return next === null
-      ? mockText(sentenceFor(last, question, offered, asked))
-      : mockToolCalls([next]);
-  }
+  if (last?.isError === true) return mockText(SPARK_REFUSED_REPLY);
+
   const opening = offered.has(OFFER_TO_OPEN) ? openTargetOf(question) : null;
-  const search =
-    opening !== null && papers !== null && opensPapers(opening, papers);
-  const place = search ? null : opening;
-  if (place?.kind === "unknown") {
+  const papers =
+    opening === null
+      ? papersFor(question, offered, today)
+      : papersToOpen(question, opening, offered, today);
+  if (papers !== null) {
+    const looks = new PaperLooks(context.toolResults, papers, offered);
+    const next = looks.next();
+    return next === null ? mockText(looks.sentence()) : mockToolCalls([next]);
+  }
+  if (last !== undefined) {
+    return mockText(sentenceFor(last, question, offered));
+  }
+  if (opening?.kind === "unknown") {
     return mockText(
       uploads ? SPARK_CANNOT_OPEN_WITH_UPLOADS : SPARK_CANNOT_OPEN,
     );
   }
   const call =
-    place === null ? callFor(question, offered, today) : openCallFor(place);
+    opening === null ? callFor(question, offered) : openCallFor(opening);
   return call === null ? mockText(cannotReply(uploads)) : mockToolCalls([call]);
 };
 

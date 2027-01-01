@@ -14,7 +14,9 @@ const inputSchema = z.object({
     .min(1)
     .max(100)
     .optional()
-    .describe("Words from an order number or a customer's name."),
+    .describe(
+      "A part of an order number, a customer's name or the customer's PO number, such as PO-BD-4380.",
+    ),
   customerNo: z
     .string()
     .trim()
@@ -36,7 +38,7 @@ const inputSchema = z.object({
 export function findOrdersTool(orders: OrdersService, run: SparkRun) {
   return defineReadOnlyTool({
     name: FIND_ORDERS,
-    description: `Finds sales orders by words, by customer number, or the ones short of stock. Shows the ${String(MAX_ORDERS)} most recent matches, each with its date, state and amount. An amount the person may not see comes back hidden.`,
+    description: `Finds sales orders by words, by customer number, or the ones short of stock. Shows the ${String(MAX_ORDERS)} most recent matches, each with its date, state and amount. An amount the person may not see comes back hidden. poNumberMatch says that the words are the customer's PO number of that order, or a part of it.`,
     permission: "orders.read",
     inputSchema,
     async execute(input, context) {
@@ -54,7 +56,7 @@ export function findOrdersTool(orders: OrdersService, run: SparkRun) {
         }),
         context.actor.role,
       );
-      const output = ordersOutputOf(page);
+      const output = ordersOutputOf(page, input.search);
       run.addSources(output.sources);
       return output.result;
     },

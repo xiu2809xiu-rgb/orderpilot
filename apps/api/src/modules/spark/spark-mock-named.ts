@@ -12,7 +12,7 @@ import {
 
 /** "PO-4500123", "po4500123" and "PO#4500123" in one word, but not "portland4". */
 const PO_NUMBER = /^p[./]?o[./]?(?!\p{L}).*\d/iu;
-const SAYS_NUMBER = setOf("no number num nr");
+const SAYS_NUMBER = setOf("no number num nr ref reference");
 const HAS_DIGIT = /\d/;
 
 /** Letters and digits with the marks that stand in numbers. */
@@ -29,13 +29,39 @@ const AFTER_AN_AMOUNT = setOf(
   "usd sgd dollars percent pieces pcs units cartons boxes",
 );
 
+/** An order, by its own number or by its customer's PO number. */
+export interface OrderNamed {
+  readonly by: "order" | "po";
+  /** The PO number is without its "PO", which many customers leave out. */
+  readonly no: string;
+}
+
 export interface Numbers {
   readonly texts: readonly string[];
   /** Where the PO number stands, or null when there is none. */
   readonly poAt: number | null;
   /** Where the name of a file stands: it is a paper by itself. */
   readonly fileAt: number | null;
+  readonly order: OrderNamed | null;
 }
+
+const ORDER_NO = /^SO-[\d-]{3,20}$/i;
+
+/**
+ * A PO number in one piece, as an order has it: "po bd 4380" and "PO-BD4380"
+ * are both BD-4380, and "PO 4500 123" is 4500123.
+ */
+function inOnePiece(poNumber: string): string {
+  const bare = poNumber
+    .toUpperCase()
+    .replace(/^P[./]?O(?!\p{L})[\s#:./-]*/u, "");
+  return /^[\d\s]+$/.test(bare)
+    ? bare.replace(/\s/g, "")
+    : bare.replace(/^(\p{L}{2,3})[\s-]?(?=\d+$)/u, "$1-");
+}
+
+/** "SO-0051" in "SO-0051's packing list", and any other word as it was typed. */
+const ownOf = ({ typed, owner }: Word): string => owner ?? typed;
 
 /** The words from `at` on that make one number: "4500 123" may have a blank in it. */
 function digitsFrom({ words, used }: Sentence, at: number): readonly Word[] {
@@ -62,18 +88,22 @@ function poNumberAt(
   const { words, used } = sentence;
   const word = words[at];
   if (word === undefined || used.has(at)) return null;
-  if (PO_NUMBER.test(word.typed)) return { text: word.typed, next: at + 1 };
+  if (PO_NUMBER.test(word.typed)) return { text: ownOf(word), next: at + 1 };
   const spelt = word.low === "purchase" && words[at + 1]?.low === "order";
   if (word.low !== "po" && !spelt) return null;
   let place = at + (spelt ? 2 : 1);
   while (SAYS_NUMBER.has(words[place]?.low ?? "")) place += 1;
-  const digits = digitsFrom(sentence, place);
+  // "PO BD 4380": a few letters are part of the number.
+  const { typed: letters = "", low = "", ends } = words[place] ?? {};
+  const some =
+    /^\p{L}{2,3}$/u.test(letters) && !isKnown(low) && !ends && !used.has(place);
+  const digits = digitsFrom(sentence, place + (some ? 1 : 0));
   const [first] = digits;
   if (first === undefined) return null;
-  const own = digits.map(({ typed }) => typed).join(" ");
+  const own = [...(some ? [letters] : []), ...digits.map(ownOf)];
   // "PO PO-BD-4380" says it twice.
-  const text = PO_NUMBER.test(first.typed) ? own : `PO ${own}`;
-  return { text, next: place + digits.length };
+  const text = [...(PO_NUMBER.test(first.typed) ? [] : ["PO"]), ...own];
+  return { text: text.join(" "), next: place + own.length };
 }
 
 /** "part HX MK 750B": its pieces, up to the first that has a digit. */
@@ -93,20 +123,25 @@ function partAt(
   );
   return own.length > 0 && whole
     ? {
-        text: own.map(({ typed }) => typed).join(" "),
+        text: own.map(ownOf).join(" "),
         next: place + own.length,
       }
     : null;
 }
 
-function isNumber(words: readonly Word[], at: number): boolean {
-  const { typed = "", low = "" } = words[at] ?? {};
-  if (FILE_NAME.test(typed)) return true;
-  if (!NUMBER.test(typed) || HOW_MANY.test(low) || YEAR.test(low)) return false;
-  return !(
-    BEFORE_AN_AMOUNT.has(words[at - 1]?.low ?? "") ||
-    AFTER_AN_AMOUNT.has(words[at + 1]?.low ?? "")
-  );
+/** A number or the name of a file that stands by itself, or null. */
+function numberAt(words: readonly Word[], at: number): string | null {
+  const word = words[at];
+  if (word === undefined) return null;
+  const text = ownOf(word);
+  if (FILE_NAME.test(text)) return text;
+  const isOne =
+    NUMBER.test(text) &&
+    !HOW_MANY.test(word.low) &&
+    !YEAR.test(word.low) &&
+    !BEFORE_AN_AMOUNT.has(words[at - 1]?.low ?? "") &&
+    !AFTER_AN_AMOUNT.has(words[at + 1]?.low ?? "");
+  return isOne ? text : null;
 }
 
 /** Between two numbers it says "and also": every word of a search has to fit one paper, so the first is taken. */
@@ -118,29 +153,36 @@ export function numbersIn(sentence: Sentence): Numbers {
   const texts: string[] = [];
   let poAt: number | null = null;
   let fileAt: number | null = null;
+  let order: OrderNamed | null = null;
   let last = -2;
   for (let at = 0; at < words.length; at += 1) {
     if (used.has(at)) continue;
     const po = poNumberAt(sentence, at);
+    const alone = numberAt(words, at);
     const found =
       po ??
       partAt(sentence, at) ??
-      (isNumber(words, at)
-        ? { text: words[at]?.typed ?? "", next: at + 1 }
-        : null);
+      (alone === null ? null : { text: alone, next: at + 1 });
     if (found === null) continue;
     const another =
       last === at || (last === at - 1 && AND_ALSO.has(words[last]?.low ?? ""));
     if (!another) {
       texts.push(found.text);
-      if (po !== null) poAt ??= at;
+      if (po !== null) {
+        poAt ??= at;
+        order ??= { by: "po", no: inOnePiece(found.text) };
+      }
       if (FILE_NAME.test(found.text)) fileAt ??= at;
+      // Its own number says which order it is, whatever else is named.
+      if (ORDER_NO.test(found.text) && order?.by !== "order") {
+        order = { by: "order", no: found.text.toUpperCase() };
+      }
     }
     for (let place = at; place < found.next; place += 1) used.add(place);
     last = found.next;
     at = found.next - 1;
   }
-  return { texts, poAt, fileAt };
+  return { texts, poAt, fileAt, order };
 }
 
 /** Something of the trade or of a question, and so not the beginning of a company's name. */

@@ -1,8 +1,8 @@
 import { helpTermsIn } from "@orderpilot/shared";
 import type { MockToolCallScript } from "../ai/providers/mock-scripts.js";
-import { papersAskedOf } from "./spark-mock-papers.js";
+import { canLookFor } from "./spark-mock-order-papers.js";
+import { papersAskedOf, type PapersAsked } from "./spark-mock-papers.js";
 import { CHECK_STOCK } from "./tools/check-stock.tool.js";
-import { FIND_DOCUMENTS } from "./tools/find-documents.tool.js";
 import { FIND_ORDERS } from "./tools/find-orders.tool.js";
 import { GET_DOCUMENT } from "./tools/get-document.tool.js";
 import { GET_ORDER } from "./tools/get-order.tool.js";
@@ -82,39 +82,45 @@ function helpCallFor(
   return { name: SEARCH_HELP, input: { question: asked } };
 }
 
-/** A search of the person's uploads, when the question asks for some and the person was offered it. */
-function papersCallFor(
+/**
+ * The papers a question asks for, unless it is a question for another rule.
+ * `today` is the day in the instructions.
+ */
+export function papersFor(
   question: string,
   offered: ReadonlySet<string>,
   today: string | null,
-): MockToolCallScript | null {
-  // A tool the person was not offered is never asked for: it would only be refused.
-  if (!offered.has(FIND_DOCUMENTS)) return null;
+): PapersAsked | null {
   const papers = papersAskedOf(question, today);
-  if (papers === null) return null;
-  return { name: FIND_DOCUMENTS, input: { ...papers.filters } };
+  if (papers === null || !canLookFor(papers, offered)) return null;
+  if (SENDS_TO_ME.test(question)) return papers;
+  // "What is PO-BD-4380?" asks for that one, and not what a PO is.
+  const isForTheGuide =
+    asksForATask(question) ||
+    (papers.order === undefined && asksForAMeaning(question));
+  if (offered.has(SEARCH_HELP) && isForTheGuide) return null;
+  // "The invoice of SO-0051" asks for a paper of it, and not for the order.
+  const ofAnOrder = papers.order !== undefined && !ITEM_NO.test(question);
+  return ofAnOrder || lookupFor(question, offered) === null ? papers : null;
 }
 
-/** The tool a question asks for, or null when Spark has none for it. `today` is the day in the instructions. */
+/** The tool any other question asks for, or null when Spark has none for it. */
 export function callFor(
   question: string,
   offered: ReadonlySet<string>,
-  today: string | null = null,
 ): MockToolCallScript | null {
   const help = helpCallFor(question, offered);
-  const papers = papersCallFor(question, offered, today);
-  if (papers !== null && SENDS_TO_ME.test(question)) return papers;
-  if (help !== null && isAboutTheApp(question)) return help;
-  return lookupFor(question, offered) ?? papers ?? help;
+  const isForTheGuide = asksForATask(question) || asksForAMeaning(question);
+  if (help !== null && isForTheGuide) return help;
+  return lookupFor(question, offered) ?? help;
 }
 
-/**
- * "How do I cancel SO-0006?" names an order and does not ask to read it, and
- * "What does short on stock mean?" does not ask which orders are.
- */
-const isAboutTheApp = (question: string): boolean =>
-  ASKS_HOW.test(question) ||
-  asksToAct(question) ||
+/** "How do I cancel SO-0006?" names an order and does not ask to read it. */
+const asksForATask = (question: string): boolean =>
+  ASKS_HOW.test(question) || asksToAct(question);
+
+/** "What does short on stock mean?" does not ask which orders are. */
+const asksForAMeaning = (question: string): boolean =>
   helpTermsIn(question).length > 0;
 
 function lookupFor(

@@ -368,6 +368,15 @@ describe("the step after a tool", () => {
     expect(text).toContain("12 orders match; these are the 2 most recent.");
     expect(text).toContain("- **SO-1** for C-0001, dated 2026-11-02, draft");
     expect(text).toContain("short of stock on 1 item");
+    // A single one is the answer by itself.
+    const only = { found: true, matched: 1, orders: [row("SO-1")] };
+    expect(
+      textOf(
+        sparkMockScript(
+          contextOf([user("latest orders")], [resultOf("find_orders", only)]),
+        ),
+      ),
+    ).toMatch(/^\*\*SO-1\*\* for C-0001, [^\n]+\.$/);
   });
 });
 
@@ -637,6 +646,14 @@ describe("asked to open a place", () => {
       id: "SO-0001",
       tab: "messages",
     });
+    // A paper of the order is on the tab that holds its papers.
+    for (const paper of ["invoice", "packing list", "PO", "papers"]) {
+      expect(input(`Open the ${paper} of SO-0001`), paper).toEqual({
+        place: "order",
+        id: "SO-0001",
+        tab: "documents",
+      });
+    }
     expect(input("Take me to customer C-0001")).toEqual({
       place: "customer",
       id: "C-0001",
@@ -750,6 +767,23 @@ describe("asked to open a place", () => {
 
   it("asks for the upload all the same without the upload tools, so the refusal is said", () => {
     expect(input("Open my latest upload")).toEqual({ place: "document" });
+  });
+
+  it("looks for the order of a paper that is asked to be opened by a PO number", () => {
+    const question = "Open the packing list for PO-BD-4380";
+    for (const [tools, name] of [
+      [[...offered, "find_orders"], "find_orders"],
+      [[...withUploads, "find_orders"], "find_documents"],
+    ] as const) {
+      expect(reply(question, [...tools]), name).toMatchObject({
+        kind: "tool-calls",
+        calls: [{ name }],
+      });
+    }
+    // A paper of no order cannot be opened without uploads.
+    expect(
+      textOf(reply("Open the last invoice", [...offered, "find_orders"])),
+    ).toBe(SPARK_CANNOT_OPEN);
   });
 
   const after = (value: unknown) =>
