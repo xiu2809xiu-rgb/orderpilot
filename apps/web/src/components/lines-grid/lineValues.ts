@@ -29,19 +29,18 @@ export function emptyLine(): LineValue {
  * The draft options a form with a lines grid passes to `useDraft`. Prices are
  * left out when the role may not see them (the API never sends one, so a value
  * there would be an accident), and so is the stock, which is only true when the
- * API said it. Rows are matched on `lineId`.
+ * API said it, and which the page fills again. Rows are matched on `lineId`,
+ * and a line added by hand comes back as a blank one with what was typed on it.
  */
 export function lineDraftOptions(
   name: string,
   priceMasked: boolean,
-): Pick<DraftOptions, "exclude" | "rowKey"> {
+): Required<Pick<DraftOptions, "exclude" | "filled" | "rowKey" | "blankRow">> {
   return {
     rowKey: "lineId",
-    exclude: [
-      `${name}.*.availableStock`,
-      `${name}.*.lastPrice`,
-      ...(priceMasked ? [`${name}.*.unitPrice`] : []),
-    ],
+    exclude: priceMasked ? [`${name}.*.unitPrice`] : [],
+    filled: [`${name}.*.availableStock`, `${name}.*.lastPrice`],
+    blankRow: emptyLine,
   };
 }
 

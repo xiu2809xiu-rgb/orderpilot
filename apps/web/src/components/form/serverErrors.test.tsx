@@ -265,14 +265,22 @@ describe("server errors on a form", () => {
 
 const rulesSchema = z.object({
   po: z.string(),
-  lines: z.array(z.object({ q: z.string() })).min(1, "Add at least one line."),
+  lines: z
+    .array(z.object({ q: z.string().min(1, "A line has no unit.") }))
+    .min(1, "Add at least one line."),
 });
 
-function NoFieldForm({ onSave }: { onSave: () => Promise<void> }) {
+function NoFieldForm({
+  onSave,
+  lines = [],
+}: {
+  onSave: () => Promise<void>;
+  lines?: z.input<typeof rulesSchema>["lines"];
+}) {
   const form = useZodForm<
     z.input<typeof rulesSchema>,
     z.output<typeof rulesSchema>
-  >({ schema: rulesSchema, defaultValues: { po: "", lines: [] } });
+  >({ schema: rulesSchema, defaultValues: { po: "", lines } });
   const save = useFormSave(form, { onSave });
   return (
     <FormShell form={form}>
@@ -295,6 +303,22 @@ describe("a rule the schema refuses where no field shows it", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Add at least one line.");
+    await waitFor(() => {
+      expect(alert).toHaveFocus();
+    });
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("is said there for a value in a row of a list as well", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(() => Promise.resolve());
+    renderInRouter(
+      <NoFieldForm onSave={onSave} lines={[{ q: "3" }, { q: "" }]} />,
+    );
+    await user.type(await screen.findByRole("textbox", { name: "PO" }), "A");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("A line has no unit.");
     await waitFor(() => {
       expect(alert).toHaveFocus();
     });

@@ -46,13 +46,13 @@ export function useOrderParts(options: {
     [priceMasked, t],
   );
   // A poll writes the stock and the unit into the form, and neither is the
-  // person's to keep: they are left out so a poll never writes a draft.
+  // person's to keep: a poll never writes a draft, and fills both in again.
   const draftVersion = seeded?.draftVersion;
   const draftOptions = useMemo(() => {
     const base = lineDraftOptions("lines", priceMasked);
     return {
       ...base,
-      exclude: [...(base.exclude ?? []), "lines.*.unit"],
+      filled: [...base.filled, "lines.*.unit"],
       ...(draftVersion === undefined ? {} : { version: draftVersion }),
     };
   }, [priceMasked, draftVersion]);

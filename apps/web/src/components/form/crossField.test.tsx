@@ -60,6 +60,44 @@ function DatesForm() {
 
 const CLASH = "Ship by cannot be before the order date.";
 
+// The same rule where the date stands in a row of a list.
+const rowsSchema = z
+  .object({
+    orderDate: z.string(),
+    lines: z.array(z.object({ by: z.string() })),
+  })
+  .superRefine((order, context) => {
+    order.lines.forEach((line, index) => {
+      if (line.by < order.orderDate) {
+        context.addIssue({
+          code: "custom",
+          path: ["lines", index, "by"],
+          message: CLASH,
+        });
+      }
+    });
+  });
+
+function RowsForm() {
+  const form = useZodForm<z.input<typeof rowsSchema>>({
+    schema: rowsSchema,
+    defaultValues: { orderDate: "2026-11-02", lines: [{ by: "" }] },
+  });
+  return (
+    <FormShell form={form}>
+      <FormGrid>
+        <DateField
+          control={form.control}
+          name="orderDate"
+          label="Order date"
+          required
+        />
+        <DateField control={form.control} name="lines.0.by" label="Ship by" />
+      </FormGrid>
+    </FormShell>
+  );
+}
+
 describe("a rule across two fields", () => {
   it("shows at once, though other fields are still empty", async () => {
     const user = userEvent.setup();
@@ -70,9 +108,12 @@ describe("a rule across two fields", () => {
     expect(await screen.findByText(CLASH)).toBeVisible();
   });
 
-  it("goes when the other field is corrected", async () => {
+  it.each([
+    { where: "a field of its own", form: <DatesForm /> },
+    { where: "a row of a list", form: <RowsForm /> },
+  ])("goes when the other field is corrected, in $where", async ({ form }) => {
     const user = userEvent.setup();
-    renderInRouter(<DatesForm />);
+    renderInRouter(form);
     const shipBy = await screen.findByLabelText("Ship by");
     await user.type(shipBy, "2020-01-01");
     await user.tab();

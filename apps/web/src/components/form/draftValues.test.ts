@@ -75,6 +75,39 @@ describe("mergeDraft", () => {
     });
   });
 
+  describe("with the form's blank row", () => {
+    const blank = () => ({ id: "BLANK", item: null, price: "", unit: "" });
+
+    it("gives a row that the form does not hold its left-out fields", () => {
+      const draft = [{ id: "NEW", item: "C" }];
+      expect(mergeDraft(base, { lines: draft }, "id", blank)).toEqual({
+        lines: [{ id: "NEW", item: "C", price: "", unit: "" }],
+      });
+    });
+
+    it("takes the form's own row first, and nothing of the blank one beside it", () => {
+      const draft = [{ id: "L2", item: "B" }];
+      expect(mergeDraft(base, { lines: draft }, "id", blank)).toEqual({
+        lines: [{ id: "L2", item: "B", price: "20" }],
+      });
+    });
+
+    it("leaves the rows of another list alone, which have no such id", () => {
+      const draft = { files: [{ name: "po.pdf" }] };
+      expect(mergeDraft(base, draft, "id", blank)).toEqual({
+        ...base,
+        files: [{ name: "po.pdf" }],
+      });
+    });
+
+    it("fills a row of a list that the form does not hold yet", () => {
+      const draft = { lines: [{ id: "NEW", item: "C" }] };
+      expect(mergeDraft({}, draft, "id", blank)).toEqual({
+        lines: [{ id: "NEW", item: "C", price: "", unit: "" }],
+      });
+    });
+  });
+
   it("keeps a left-out top-level field from the form", () => {
     expect(mergeDraft({ po: "", limit: "500" }, { po: "x" })).toEqual({
       po: "x",

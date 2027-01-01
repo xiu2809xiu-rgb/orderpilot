@@ -70,28 +70,42 @@ export function fitsShape(template: unknown, value: unknown): boolean {
   return typeof template === typeof value;
 }
 
-function rowOf(base: unknown, draftRow: unknown, rowKey: string): unknown {
-  if (!Array.isArray(base) || !isRecord(draftRow)) return undefined;
-  const id = draftRow[rowKey];
+/** What a restored row is laid over: the form's row with the same id, or else a blank one. */
+function rowUnder(
+  base: unknown,
+  draftRow: unknown,
+  rowKey: string,
+  blankRow: (() => unknown) | undefined,
+): unknown {
+  const id = isRecord(draftRow) ? draftRow[rowKey] : undefined;
   if (id === undefined) return undefined;
-  return base.find((row: unknown) => isRecord(row) && row[rowKey] === id);
+  const own: unknown = Array.isArray(base)
+    ? base.find((row: unknown) => isRecord(row) && row[rowKey] === id)
+    : undefined;
+  return own ?? blankRow?.();
 }
 
 /**
  * The draft over the form's own values, so a field left out of the draft keeps
  * its value. Rows are matched on their `rowKey` field and never by position:
  * after a deleted line, position would hand one line another line's price. A
- * row with no match comes back without its left-out fields, for the person to
- * enter again.
+ * row the form does not hold, such as a line added by hand, takes its left-out
+ * fields from `blankRow`. Without one it comes back without them.
  */
 export function mergeDraft(
   base: unknown,
   draft: unknown,
   rowKey = "id",
+  blankRow?: () => unknown,
 ): unknown {
   if (Array.isArray(draft)) {
     return draft.map((item: unknown) =>
-      mergeDraft(rowOf(base, item, rowKey), item, rowKey),
+      mergeDraft(
+        rowUnder(base, item, rowKey, blankRow),
+        item,
+        rowKey,
+        blankRow,
+      ),
     );
   }
   if (!isRecord(draft)) return draft;
@@ -101,7 +115,10 @@ export function mergeDraft(
     ...Object.fromEntries(
       Object.entries(draft)
         .filter(([key]) => !UNSAFE_KEYS.has(key))
-        .map(([key, item]) => [key, mergeDraft(from[key], item, rowKey)]),
+        .map(([key, item]) => [
+          key,
+          mergeDraft(from[key], item, rowKey, blankRow),
+        ]),
     ),
   };
 }

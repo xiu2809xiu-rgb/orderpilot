@@ -305,6 +305,23 @@ describe("drafts", () => {
     expect(await screen.findByText(/stay as a draft/i)).toBeVisible();
   });
 
+  it("tell the leave prompt that nothing is lost with a field the page fills", async () => {
+    const {
+      user: { id },
+    } = signInAs("SUPPORT");
+    const { router } = renderInRouter(
+      <KitForm creditLimitIs="filled" />,
+      <h1>Elsewhere</h1>,
+    );
+    const user = await typeAndWaitForDraft(id, LABELS.customerPo, "CPO-9");
+    await user.type(box(LABELS.creditLimit), "9000");
+    await act(async () => {
+      await router.navigate("/elsewhere");
+    });
+    expect(await screen.findByText(/stay as a draft/i)).toBeVisible();
+    expect(JSON.stringify(stored(id))).not.toContain("9000");
+  });
+
   it("keep a prototype key in storage away from the form", () => {
     const planted: unknown = JSON.parse('{"__proto__": {"polluted": true}}');
     expect(fitsShape(kitDefaults(), planted)).toBe(false);
