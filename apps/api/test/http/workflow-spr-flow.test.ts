@@ -1,146 +1,48 @@
-import {
-  IDEMPOTENCY_KEY_HEADER,
-  ROLES,
-  type Permission,
-  type Role,
-} from "@orderpilot/shared";
 import { syntheticDataset } from "@orderpilot/synthetic-data";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { demoEmail } from "../../src/auth/demo-accounts.js";
 import { AuditService } from "../../src/audit/audit.service.js";
-import { PasswordHasher } from "../../src/auth/domain/password-hasher.js";
-import { RolePermissionRepository } from "../../src/auth/role-permission.repository.js";
-import { Database } from "../../src/database/database.js";
+import { demoEmail } from "../../src/auth/demo-accounts.js";
+import type { Database } from "../../src/database/database.js";
 import { ApprovalSetupRepository } from "../../src/modules/governance/approval-setup.repository.js";
 import { SALES_FLOW_KEY } from "../../src/modules/workflows/domain/sales-flow.js";
-import { sprSubmittedFact } from "../../src/modules/workflows/domain/spr-handoff.contract.js";
-import {
-  SprHandoff,
-  type SprSubmitted,
-} from "../../src/modules/workflows/domain/spr-handoff.js";
-import { StockSprRepository } from "../../src/modules/workflows/stock-spr.repository.js";
+import type { StockSprRepository } from "../../src/modules/workflows/stock-spr.repository.js";
 import {
   sprDecisionResponseSchema,
   sprDecisionUndoResponseSchema,
   sprMoveResponseSchema,
 } from "../../src/modules/workflows/workflows.schemas.js";
-import { UserRepository } from "../../src/users/user.repository.js";
-import {
-  API,
-  call,
-  demoSignIn,
-  passwordSignIn,
-  type Browser,
-} from "../support/auth.js";
-import { TEST_DEMO_PASSWORD } from "../support/infrastructure.js";
 import { resetTestData } from "../support/reset.js";
-import { createTestApp, type TestApp } from "../support/test-app.js";
+import {
+  SECOND,
+  SprFlowHarness,
+  type Step,
+  type Who,
+} from "../support/spr-flow-harness.js";
+import type { TestApp } from "../support/test-app.js";
 
-const W = `${API}/workflows`;
-/** A second person in a role, so that "only this one" can be told from "only this role". */
-const SECOND = {
-  OTHER_APPROVER: { name: "Second Approver", role: "APPROVER" },
-  OTHER_PM: { name: "Second Product Manager", role: "PRODUCT_MANAGER" },
-} as const;
-type Who = Role | keyof typeof SECOND;
-type Step = "route" | "approve" | "reject" | "undo" | "hand-back" | "withdraw";
-
-const BODIES: Partial<Record<Step, object>> = {
-  approve: { comment: "Checked against the quote." },
-  reject: { comment: "Cover is enough." },
-  withdraw: { reason: "The customer called it off." },
-};
-
-/**
- * An SPR raised from stock, moved over HTTP on area 4's real policy (#251,
- * point 1). It gets in through the port, as it will from the SPR form (P-60).
- */
+/** An SPR raised from stock, moved over HTTP on area 4's real policy (#251, point 1). */
 describe("an SPR's own flow (#251, point 1)", () => {
+  let h: SprFlowHarness;
   let t: TestApp;
   let database: Database;
   let sprs: StockSprRepository;
-  let sessions = new Map<Who, Browser>();
-  let serial = 0;
 
   async function start(limits: "on" | "off"): Promise<void> {
-    await resetTestData();
-    t = await createTestApp({ APPROVER_GROUP: "on", APPROVAL_LIMITS: limits });
-    database = t.app.get(Database);
-    sprs = t.app.get(StockSprRepository);
-    const users = t.app.get(UserRepository);
-    sessions = new Map();
-    for (const role of ROLES) sessions.set(role, await demoSignIn(t, role));
-    for (const who of ["OTHER_APPROVER", "OTHER_PM"] as const) {
-      const email = `${who.toLowerCase().replace("_", ".")}@example.test`;
-      await users.create({
-        email,
-        displayName: SECOND[who].name,
-        role: SECOND[who].role,
-        passwordHash: await t.app.get(PasswordHasher).hash(TEST_DEMO_PASSWORD),
-      });
-      sessions.set(who, await passwordSignIn(t, email));
-    }
+    h = await SprFlowHarness.start(limits);
+    ({ t, database, sprs } = h);
   }
 
-  const as = (who: Who): Browser => {
-    const browser = sessions.get(who);
-    if (!browser) throw new Error(`No session for ${who}`);
-    return browser;
-  };
-  const personOf = (who: Who) => {
-    const { id, displayName } = as(who).session.user;
-    return { userId: id, name: displayName };
-  };
-  const send = (
-    who: Who | null,
-    recordNo: string,
-    step: Step,
-    { body = BODIES[step], key }: { body?: object; key?: string } = {},
-  ) =>
-    call(t, who && as(who), "post", `${W}/sprs/${recordNo}/${step}`, {
-      csrf: true,
-      ...(body ? { body } : {}),
-    }).set(key ? { [IDEMPOTENCY_KEY_HEADER]: key } : {});
-  /** The same, for a step that has to work before the one under test. */
-  async function taken(who: Who, recordNo: string, step: Step) {
-    const res = await send(who, recordNo, step);
-    expect(res.status, `${who} ${step}: ${JSON.stringify(res.body)}`).toBe(200);
-    return res;
-  }
-
-  /** Submits an SPR, new unless it is given a number, and answers its number. */
-  async function submitted(
-    changes: Partial<SprSubmitted> = {},
-  ): Promise<string> {
-    serial += 1;
-    const no = changes.recordNo ?? `SPR-20270104-${String(8000 + serial)}`;
-    const raiser = { ...personOf("PRODUCT_MANAGER"), role: "PRODUCT_MANAGER" };
-    const fact = sprSubmittedFact(
-      no,
-      raiser as SprSubmitted["submittedBy"],
-      changes,
-    );
-    await database.transaction(() =>
-      t.app.get(SprHandoff, { strict: false }).submitted(fact),
-    );
-    return no;
-  }
-  async function routed(changes: Partial<SprSubmitted> = {}): Promise<string> {
-    const no = await submitted(changes);
-    await taken("SUPPORT", no, "route");
-    return no;
-  }
-  async function decided(step: "approve" | "reject"): Promise<string> {
-    const no = await routed();
-    await taken("APPROVER", no, step);
-    return no;
-  }
-
-  async function read(no: string) {
-    const stored = await sprs.find(no);
-    if (!stored) throw new Error(`${no} is not stored`);
-    return stored;
-  }
+  const personOf = (who: Who) => h.personOf(who);
+  const send = (...args: Parameters<SprFlowHarness["send"]>) => h.send(...args);
+  const taken = (who: Who, no: string, step: Step) => h.taken(who, no, step);
+  const submitted = (
+    changes?: Parameters<SprFlowHarness["submitted"]>[0],
+  ): Promise<string> => h.submitted(changes);
+  const routed = (
+    changes?: Parameters<SprFlowHarness["routed"]>[0],
+  ): Promise<string> => h.routed(changes);
+  const decided = (step: "approve" | "reject") => h.decided(step);
+  const read = (no: string) => h.read(no);
   const statusOf = async (no: string) => (await read(no)).state.status;
   const auditOf = (no: string, action?: string) =>
     database.client.auditEvent.findMany({
@@ -537,23 +439,8 @@ describe("an SPR's own flow (#251, point 1)", () => {
       });
     });
 
-    /** Gives a role a permission for the length of one check. */
-    async function holding(
-      role: Role,
-      permission: Permission,
-      check: () => Promise<void>,
-    ): Promise<void> {
-      const matrix = t.app.get(RolePermissionRepository, { strict: false });
-      await matrix.grant(role, permission);
-      try {
-        await check();
-      } finally {
-        await matrix.revoke(role, permission);
-      }
-    }
-
     it("never lets whoever routed it decide it, and leaves them out of its group", async () => {
-      await holding("APPROVER", "spr.route", async () => {
+      await h.holding("APPROVER", "spr.route", async () => {
         const no = await submitted();
         await taken("APPROVER", no, "route");
 
@@ -568,7 +455,7 @@ describe("an SPR's own flow (#251, point 1)", () => {
     });
 
     it("lets whoever raised it route it, when their role may: routing decides nothing", async () => {
-      await holding("PRODUCT_MANAGER", "spr.route", async () => {
+      await h.holding("PRODUCT_MANAGER", "spr.route", async () => {
         const no = await submitted();
         await taken("PRODUCT_MANAGER", no, "route");
         expect(await statusOf(no)).toBe("WithApprovers");
