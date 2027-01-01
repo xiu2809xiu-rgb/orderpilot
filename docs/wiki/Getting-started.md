@@ -168,7 +168,7 @@ pnpm e2e
 ```
 
 - `pnpm e2e` signs in as each of the nine roles, so the default sign-in limit of 20 a minute is too tight for repeated runs. Set `AUTH_RATE_LIMIT_MAX_REQUESTS=1000` in the root `.env` and run `docker compose up -d --wait` again, as CI does. Leave `DEMO_MODE=true`: the tests sign in through the demo route.
-- `E2E_BASE_URL=http://localhost:5173 pnpm e2e` runs them against `pnpm dev` or any other stack instead. `later-parts.spec.ts` and `document-pages.spec.ts` read files of the built app, so they fail against `pnpm dev`.
+- `E2E_BASE_URL=http://localhost:5173 pnpm e2e` runs them against `pnpm dev` or any other stack instead. `first-page.spec.ts`, `later-parts.spec.ts`, `document-pages.spec.ts` and `spark-panel.spec.ts` look for files by the names that the build gives them, so they fail against `pnpm dev`.
 - `pnpm e2e -- -g "Auditor"` runs only the tests whose title matches. `pnpm --filter @orderpilot/e2e e2e:report` opens the last report.
 - Never run them against the live demo: they sign in as every role and leave audit events.
 
