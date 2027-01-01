@@ -107,16 +107,37 @@ describe("a stored document while its fields are on their way", () => {
   });
 
   it.each([
-    ["nothing is decided", "PENDING", "SUPPORT"],
-    ["some of it is decided", "CONFIRMED", "SUPPORT"],
-    ["somebody else decided some of it", "CONFIRMED", "WAREHOUSE"],
+    ["nothing is decided", "PENDING"],
+    ["somebody decided some of it", "CONFIRMED"],
   ] as const)(
-    "keeps a line as long as what it says of the decisions when %s, or the page would move on a phone",
-    async (_, status, role) => {
+    "says from the start to a role that may not decide what it says when %s, or the page would move on a phone",
+    async (_, status) => {
       const stand = serveReview();
       must(stand.fields[0]).review.status = status;
       const come = holdBack("fields");
-      mountReview({ role });
+      mountReview({ role: "WAREHOUSE" });
+      await screen.findByText(READ);
+      const notYet = "It is not confirmed yet, and no order is made.";
+      expect(head().inView).toEqual(["a grey block", notYet]);
+      come();
+      await fieldList();
+      expect(head().inView).toEqual([
+        "Found 7 fields. 3 to check first.",
+        notYet,
+      ]);
+    },
+  );
+
+  it.each([
+    ["nothing is decided", "PENDING"],
+    ["some of it is decided", "CONFIRMED"],
+  ] as const)(
+    "keeps a line as long as what it says of the decisions when %s, or the page would move on a phone",
+    async (_, status) => {
+      const stand = serveReview();
+      must(stand.fields[0]).review.status = status;
+      const come = holdBack("fields");
+      mountReview();
       await screen.findByText(READ);
       const [, kept] = linesInView();
       come();

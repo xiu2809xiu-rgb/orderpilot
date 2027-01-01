@@ -14,12 +14,12 @@ import { useHasChanged } from "./useHasChanged";
  * that nothing is confirmed. What the reader noted stands under them when there
  * is anything, and how the document was read is one press away (ADR 0132). While
  * the fields are on their way grey blocks keep the place of what is not known
- * yet: the page under it stays where it is, because what it can say of the
- * decisions is as long each time. It says only that the document is
- * not confirmed when the fields could not be had, as it does not know then what
- * somebody has decided, and to a role that may not decide, as the decisions are
- * not theirs. It is read out when the fields come, and not again at each
- * decision, which says for itself what it did and what is left.
+ * yet. What it can say of the decisions is as long each time, so the page under
+ * it moves only when the reader noted something. It says only that the document
+ * is not confirmed when the fields could not be had, as it does not know then
+ * what somebody has decided, and always to a role that may not decide, as the
+ * decisions are not theirs. It is read out when the fields come, and not again
+ * at each decision, which says for itself what it did and what is left.
  */
 export function FieldsHead({
   counts,
@@ -45,11 +45,11 @@ export function FieldsHead({
     progress && `${String(progress.toCheck)} ${String(progress.begun)}`,
   );
   const state =
-    progress?.begun === false
-      ? "found.notConfirmed"
-      : progress && can
+    !can || !progress
+      ? "found.notConfirmedDocument"
+      : progress.begun
         ? "found.notConfirmedSome"
-        : "found.notConfirmedDocument";
+        : "found.notConfirmed";
   return (
     <div data-slot="fields-head" className="flex flex-col gap-s2">
       <div
@@ -70,7 +70,11 @@ export function FieldsHead({
           </div>
         ) : null}
         <div className="fs-14 text-muted-foreground">
-          {waiting ? <StandIn>{t("found.notConfirmed")}</StandIn> : t(state)}
+          {waiting && can ? (
+            <StandIn>{t("found.notConfirmed")}</StandIn>
+          ) : (
+            t(state)
+          )}
         </div>
       </div>
       <ReaderNotes
