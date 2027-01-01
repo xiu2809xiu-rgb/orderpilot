@@ -8,16 +8,11 @@ import {
   type DocumentRecordState,
 } from "@/components/document-form";
 import { useZodForm } from "@/components/form";
-import {
-  LinesFooter,
-  LinesGrid,
-  type LineTotals,
-} from "@/components/lines-grid";
 import { todayInSingapore } from "@/lib/format";
 import { OrderFormNotices } from "./OrderFormNotices";
-import { LineContext } from "./LineContext";
 import { withKnownFacts } from "./lineFacts";
 import { OrderHeaderFields } from "./OrderHeaderFields";
+import { OrderLines } from "./OrderLines";
 import type { ReadOnlyReason } from "./OrderNotices";
 import { statusOf } from "./orderDocumentParts";
 import {
@@ -26,8 +21,6 @@ import {
   type OrderFormOutput,
 } from "./orderFormSchema";
 import { blankOrder, fromDetail, withoutBlankTail } from "./orderFormValues";
-import { searchItems } from "./orderSearches";
-import { useLineColumns } from "./useLineColumns";
 import { useOrderActions } from "./useOrderActions";
 import { useOrderParts } from "./useOrderParts";
 import { useOrderSave } from "./useOrderSave";
@@ -114,7 +107,6 @@ export function OrderDocument({
     submit: submit.action,
     saveAndNew: seeded === null,
   });
-  const columns = useLineColumns();
   const parts = useOrderParts({
     orderNo,
     readOnly,
@@ -164,38 +156,17 @@ export function OrderDocument({
           <OrderHeaderFields
             form={form}
             readOnly={locked}
-            poLocked={seeded !== null}
+            fixed={seeded ? "po" : "none"}
           />
         }
         lines={
-          <>
-            <LinesGrid
-              label={t("form.lines.tableLabel")}
-              columns={columns}
-              searchItems={searchItems}
-              readOnly={locked}
-              priceMask={parts.priceMask}
-              itemPrice="reference"
-              itemDescription="own"
-              footer={(totals: LineTotals) => (
-                <div className="space-y-s1">
-                  <LinesFooter totals={totals} />
-                  <p className="measure text-xs text-muted-foreground">
-                    {t("form.lines.hint")}
-                    {readOnly === null && !priceMasked ? (
-                      <> {t("form.lines.priceHint")}</>
-                    ) : null}
-                  </p>
-                </div>
-              )}
-            />
-            <LineContext
-              form={form}
-              priceMasked={priceMasked}
-              paused={captureState === "void"}
-              editable={!locked}
-            />
-          </>
+          <OrderLines
+            form={form}
+            priceMask={parts.priceMask}
+            locked={locked}
+            readOnly={readOnly !== null}
+            paused={captureState === "void"}
+          />
         }
         status={statusOf(t, record, captureState)}
         actions={revision.open ? NO_ACTIONS : actions}

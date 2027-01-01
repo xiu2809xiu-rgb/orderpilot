@@ -10,6 +10,13 @@ import type { OrderForm } from "./orderFormValues";
 import { searchCustomers } from "./orderSearches";
 
 /**
+ * What a form does not let a person type: nothing, the PO number of the
+ * confirmed PO it was made from, or both the customer and the number of the
+ * order that a PO revises.
+ */
+export type FixedFields = "none" | "po" | "order";
+
+/**
  * The order's header: the customer by search (its Business Central number is what is
  * saved), the customer's PO number, the dates and the prepayment. The currency
  * is the server's, USD, and only shown. A read-only order locks every field.
@@ -17,38 +24,43 @@ import { searchCustomers } from "./orderSearches";
 export function OrderHeaderFields({
   form,
   readOnly,
-  poLocked = false,
+  fixed = "none",
 }: {
   form: OrderForm;
   readOnly: boolean;
-  /** The PO number comes from a confirmed PO and is not typed: the order must say what the document says. */
-  poLocked?: boolean;
+  fixed?: FixedFields;
 }) {
   const { t } = useTranslation("orders");
   const common = { control: form.control, readOnly };
   // A page nobody can type in asks for nothing: no asterisks, no entry hints.
   const needed = readOnly ? {} : { required: true as const };
   const hint = (key: string) => (readOnly ? {} : { hint: t(key) });
+  const revises = fixed === "order";
   return (
     <FormGrid>
       <LookupField
         {...common}
         name="customer"
         label={t("form.fields.customer")}
-        {...hint("form.fields.customerHint")}
+        {...(revises ? {} : hint("form.fields.customerHint"))}
         search={searchCustomers}
         {...needed}
+        readOnly={readOnly || revises}
         className="sm:col-span-2"
       />
       <TextField
         {...common}
         name="externalDocumentNo"
         label={t("form.fields.externalDocumentNo")}
-        {...(poLocked
+        {...(fixed === "po"
           ? { hint: t("form.fields.externalDocumentNoLocked") }
-          : hint("form.fields.externalDocumentNoHint"))}
+          : hint(
+              revises
+                ? "form.fields.externalDocumentNoKept"
+                : "form.fields.externalDocumentNoHint",
+            ))}
         {...needed}
-        readOnly={readOnly || poLocked}
+        readOnly={readOnly || fixed !== "none"}
         code
       />
       <DateField

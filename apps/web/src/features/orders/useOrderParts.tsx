@@ -1,6 +1,7 @@
-import { useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { lineDraftOptions, type PriceMask } from "@/components/lines-grid";
+import type { DraftOptions } from "@/components/form";
+import type { PriceMask } from "@/components/lines-grid";
 import type { DocumentTabsSpec } from "@/components/document-form";
 import type { AttachmentItem } from "@/components/document-form";
 import { AttachFooter } from "./AttachFooter";
@@ -9,7 +10,9 @@ import type { ReadOnlyReason } from "./OrderNotices";
 import { draftKeyOf, tabsOf } from "./orderDocumentParts";
 import type { SeededOrder } from "./useSeededOrder";
 import { useOrderAttachments } from "./useOrderAttachments";
+import { useOrderDraftOptions } from "./useOrderDraftOptions";
 import { useOrderSourceView } from "./useOrderSourceView";
+import { usePriceMask } from "./usePriceMask";
 
 /**
  * The pieces the order form hands the document template that depend on how
@@ -28,7 +31,7 @@ export function useOrderParts(options: {
 }): {
   priceMask: PriceMask | null;
   draftKey: string;
-  draftOptions: ReturnType<typeof lineDraftOptions> & { version?: number };
+  draftOptions: DraftOptions;
   attachments: readonly AttachmentItem[];
   /** The Attach button, on a saved draft only: a closed order takes no file from this page. */
   attach: ReactNode;
@@ -38,26 +41,9 @@ export function useOrderParts(options: {
   const { t } = useTranslation("orders");
   const source = useOrderSourceView(orderNo, seeded);
   const files = useOrderAttachments(seeded ? null : orderNo);
-  const priceMask = useMemo<PriceMask | null>(
-    () =>
-      priceMasked
-        ? { reason: "price", visibleTo: t("form.lines.visibleTo") }
-        : null,
-    [priceMasked, t],
-  );
-  // A poll writes the stock and the unit into the form, and neither is the
-  // person's to keep: they are left out so a poll never writes a draft.
-  const draftVersion = seeded?.draftVersion;
-  const draftOptions = useMemo(() => {
-    const base = lineDraftOptions("lines", priceMasked);
-    return {
-      ...base,
-      exclude: [...(base.exclude ?? []), "lines.*.unit"],
-      ...(draftVersion === undefined ? {} : { version: draftVersion }),
-    };
-  }, [priceMasked, draftVersion]);
+  const draftOptions = useOrderDraftOptions(priceMasked, seeded?.draftVersion);
   return {
-    priceMask,
+    priceMask: usePriceMask(priceMasked),
     draftKey: seeded
       ? seeded.draftKey
       : draftKeyOf(orderNo, readOnly, customerNo),

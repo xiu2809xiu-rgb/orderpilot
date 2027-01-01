@@ -24,18 +24,11 @@ import {
   ordersSubmitDraft,
 } from "@/lib/api/generated/endpoints/orders/orders";
 import { markSubmittedFocus } from "@/features/directions/screens/order/submittedFocus";
+import { buttonNamed } from "./buttonNamed";
 import { SubmitOrderDialog } from "./SubmitOrderDialog";
 import { submitFailureOf, type SubmitFailure } from "./submitFailure";
 import { markSubmitReopen, takeSubmitReopen } from "./submitReopen";
 import type { OrderForm } from "./orderFormValues";
-
-/** The page's button with these words, when the one that was pressed is gone. */
-function buttonNamed(name: string): HTMLElement | null {
-  const buttons = document.querySelectorAll<HTMLElement>("button");
-  return (
-    [...buttons].find((button) => button.textContent.trim() === name) ?? null
-  );
-}
 
 type Phase =
   | { kind: "closed" }
