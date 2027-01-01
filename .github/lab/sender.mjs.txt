@@ -1,0 +1,61 @@
+// Support and a message, by the API alone (#812):
+//   node lab-sender.mjs <base> can                       what the list says about sending
+//   node lab-sender.mjs <base> write <order> <state>     writes a message and keeps its id
+//   node lab-sender.mjs <base> send <state>              sends it: "200 SENT", or the status and the code
+//   node lab-sender.mjs <base> kept <state>              "200 DRAFT", "404 NOT_FOUND" and so on
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
+const [base, mode, ...rest] = process.argv.slice(2);
+// One session for the whole rehearsal: signing in is limited to a few times a minute.
+const kept = process.env.SENDER_JAR;
+const jar = kept && existsSync(kept) ? JSON.parse(readFileSync(kept, "utf8")) : {};
+async function ask(method, route, json) {
+  const answer = await fetch(`${base}/api/v1${route}`, {
+    method,
+    headers: {
+      Origin: base,
+      Cookie: Object.entries(jar).map(([k, v]) => `${k}=${v}`).join("; "),
+      ...(method === "GET" ? {} : { "X-CSRF-Token": jar.op_csrf ?? "" }),
+      ...(json === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: json === undefined ? undefined : JSON.stringify(json),
+    signal: AbortSignal.timeout(30_000),
+  });
+  for (const line of answer.headers.getSetCookie()) {
+    const [pair] = line.split(";");
+    const cut = pair.indexOf("=");
+    if (pair.slice(cut + 1) === "") delete jar[pair.slice(0, cut)];
+    else jar[pair.slice(0, cut)] = pair.slice(cut + 1);
+  }
+  const text = await answer.text();
+  let body = null;
+  try { body = JSON.parse(text); } catch { body = text.slice(0, 200); }
+  return { status: answer.status, body };
+}
+if ((await ask("GET", "/auth/me")).status !== 200) {
+  for (const name of Object.keys(jar)) delete jar[name];
+  const signed = await ask("POST", "/auth/demo-login", { role: "SUPPORT" });
+  if (signed.status !== 200) { console.log(`no sign-in: ${signed.status}`); process.exit(1); }
+  if (kept) writeFileSync(kept, JSON.stringify(jar));
+}
+
+if (mode === "can") {
+  const list = await ask("GET", "/drafts?subjectType=ORDER&subjectNo=SO-0001&page=1&pageSize=25");
+  console.log(`${list.status} ${list.body?.meta?.sendingEnabled}`);
+} else if (mode === "write") {
+  const [order, file] = rest;
+  const made = await ask("POST", "/drafts", { kind: "CUSTOMER_ORDER_UPDATE", subjectType: "ORDER", subjectNo: order, mode: "blank" });
+  const { id, version } = made.body?.data ?? {};
+  const subject = `Rehearsal ${order} ${process.pid}`;
+  const edited = await ask("PATCH", `/drafts/${id}`, { version, subject, body: "Hello,\n\nYour order is being packed.\n\nKind regards,\nSpectra Innovations" });
+  writeFileSync(file, JSON.stringify({ id, version: edited.body?.data?.version, subject }));
+  console.log(`${made.status} ${edited.status}`);
+} else if (mode === "send") {
+  const { id, version } = JSON.parse(readFileSync(rest[0], "utf8"));
+  const sent = await ask("POST", `/drafts/${id}/send`, { version });
+  console.log(`${sent.status} ${sent.body?.data?.status ?? sent.body?.error?.code}`);
+} else if (mode === "kept") {
+  const { id } = JSON.parse(readFileSync(rest[0], "utf8"));
+  const one = await ask("GET", `/drafts/${id}`);
+  console.log(`${one.status} ${one.body?.data?.status ?? one.body?.error?.code}`);
+}

@@ -1,0 +1,18 @@
+// Run in the api container: one message whose text holds a sign that some terminals take as a command.
+const net = require("node:net");
+const socket = net.connect(1025, "mailpit");
+let buffer = ""; let waiting = null;
+socket.setEncoding("utf8");
+socket.on("data", (d) => { buffer += d; const lines = buffer.split("\r\n"); if (lines.length > 1 && /^\d{3} /.test(lines[lines.length - 2])) { const reply = lines[lines.length - 2]; buffer = ""; const go = waiting; waiting = null; if (go) go(reply); } });
+const reply = () => new Promise((resolve) => { waiting = resolve; });
+const say = (line) => { const answer = reply(); socket.write(`${line}\r\n`); return answer; };
+(async () => {
+  await reply();
+  await say("EHLO rehearsal");
+  await say("MAIL FROM:<orderpilot@spectra.example.test>");
+  await say("RCPT TO:<buyer@customers.example.test>");
+  await say("DATA");
+  const body = Buffer.from("before \u009b31m after", "utf8").toString("base64");
+  console.log(await say(["From: <orderpilot@spectra.example.test>", "To: <buyer@customers.example.test>", "Subject: A steering sign", "Message-ID: <steer@example.test>", "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64", "", body, "."].join("\r\n")));
+  process.exit(0);
+})();

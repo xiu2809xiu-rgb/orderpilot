@@ -1,0 +1,30 @@
+// Run in the api container: node - <count>. Messages as large as OrderPilot can make them, over one
+// SMTP connection: 4,000 characters that take three bytes each and do not compress.
+const net = require("node:net");
+const count = Number(process.argv[2] ?? 100);
+const text = () => { let s = ""; for (let i = 0; i < 4000; i += 1) s += String.fromCharCode(0x4e00 + Math.floor(Math.random() * 20000)); return s; };
+const socket = net.connect(1025, "mailpit");
+let buffer = ""; let waiting = null;
+socket.setEncoding("utf8");
+socket.on("data", (d) => { buffer += d; const lines = buffer.split("\r\n"); if (lines.length > 1 && /^\d{3} /.test(lines[lines.length - 2])) { const reply = lines[lines.length - 2]; buffer = ""; const go = waiting; waiting = null; if (go) go(reply); } });
+socket.on("error", (e) => { console.log(`the connection broke: ${e.code}`); process.exit(1); });
+socket.on("close", () => { if (waiting) { console.log("the inbox closed the connection"); process.exit(1); } });
+const reply = () => new Promise((resolve) => { waiting = resolve; });
+const say = (line) => { const answer = reply(); socket.write(`${line}\r\n`); return answer; };
+(async () => {
+  await reply();
+  await say("EHLO rehearsal");
+  let taken = 0;
+  for (let i = 0; i < count; i += 1) {
+    await say("MAIL FROM:<orderpilot@spectra.example.test>");
+    await say("RCPT TO:<buyer@customers.example.test>");
+    await say("DATA");
+    const body = Buffer.from(text(), "utf8").toString("base64").replace(/.{76}/g, "$&\r\n");
+    const answer = await say([`From: <orderpilot@spectra.example.test>`, `To: <buyer@customers.example.test>`, `Subject: Flood ${i}`, `Message-ID: <flood-${Date.now()}-${i}@example.test>`, "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64", "", body, "."].join("\r\n"));
+    if (answer.startsWith("250")) taken += 1; else if (i < 3) console.log(answer);
+  }
+  await say("QUIT").catch(() => undefined);
+  waiting = null;
+  console.log(`${taken} of ${count} taken`);
+  process.exit(0);
+})();
