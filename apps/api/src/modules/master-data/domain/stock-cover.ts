@@ -38,7 +38,7 @@ export function lastFullMonths(today: string): readonly string[] {
 
 /**
  * How long the stock of one item lasts: what is on hand, at the pace of the
- * last three full months (A-17, ADR 0136). When nobody can say, it says why and
+ * last three full months (A-17, ADR 0138). When nobody can say, it says why and
  * gives no figure. What is on order is not in it, because it is not there yet,
  * and it never says what to do.
  */
