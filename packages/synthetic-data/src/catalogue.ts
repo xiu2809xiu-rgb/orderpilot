@@ -1,10 +1,16 @@
-import { addDecimal, multiplyDecimal } from "@orderpilot/shared";
+import {
+  addDecimal,
+  monthsOfCoverOf,
+  multiplyDecimal,
+  runRateOf,
+} from "@orderpilot/shared";
 import {
   BRANDS,
   BRAND_OWNERS,
   PART_NUMBER_STYLES,
   isLowStockIndex,
   planCatalogue,
+  plantedSalesOf,
   type ItemPlan,
 } from "./catalogue-plan.js";
 import {
@@ -155,6 +161,8 @@ export function makeItems(
     const drawnOnOrder = random.int(0, low ? 20 : 400);
     const onOrder = planted ? 0 : drawnOnOrder;
     const sold = threeMonthSales(seed, no, plan, low, inventory);
+    // Only now, because what it sold is worked out from what it had.
+    if (plan.plantedSales === "sold-out") inventory = 0;
     items.push({
       no,
       description: `${brand.name} ${plan.label}`,
@@ -172,7 +180,7 @@ export function makeItems(
       leadTimeDays:
         fastest +
         Math.floor(hashUnit(seed, "lead", no) * (slowest - fastest + 1)),
-      runRate3m: (sold / 3).toFixed(1),
+      runRate3m: runRateOf(String(sold)),
       monthsOfCover: null,
     });
   }
@@ -201,8 +209,14 @@ function threeMonthSales(
   )
     target = 1 + 1.5 * u;
   if (plan.plantedShort) target = 1.5;
-  return Math.max(1, Math.round((3 * inventory) / target));
+  if (plan.plantedSales === "stopped") return 0;
+  const sold = Math.max(1, Math.round((3 * inventory) / target));
+  return plan.plantedSales === "new" ? Math.ceil(sold / 4) : sold;
 }
+
+/** The whole units behind a run rate, which is them by three with one decimal. */
+export const threeMonthsOf = (item: Pick<Item, "runRate3m">): number =>
+  Math.round(Number(item.runRate3m) * 3);
 
 /** Each vendor's lead time is the median of its items', which are known once the items are. */
 export function setVendorLeadTimes(
@@ -224,15 +238,18 @@ export function setVendorLeadTimes(
 }
 
 /**
- * Months of cover is stock over the monthly run rate. It is set after the
- * purchase orders, because received stock from approved SPRs is in Inventory
- * by then.
+ * Months of cover is stock over the monthly run rate, by the sum that the API
+ * uses too. It is set after the purchase orders, because received stock from
+ * approved SPRs is in Inventory by then. A new item has none: three months do
+ * not say yet how it sells.
  */
 export function setMonthsOfCover(items: Item[]): void {
   for (const item of items) {
-    const rate = Number(item.runRate3m);
+    const sold = threeMonthsOf(item);
     item.monthsOfCover =
-      rate > 0 ? (Number(item.inventory) / rate).toFixed(1) : null;
+      sold > 0 && plantedSalesOf(item.no) !== "new"
+        ? monthsOfCoverOf(item.inventory, String(sold))
+        : null;
   }
 }
 

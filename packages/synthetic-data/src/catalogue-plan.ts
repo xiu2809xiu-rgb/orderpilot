@@ -839,7 +839,27 @@ export interface ItemPlan {
   readonly label: string;
   /** The item that C9's short-stock case uses: a cheap, normal-stock flash drive. */
   readonly plantedShort?: true;
+  /** An item that does not simply sell on, month after month. */
+  readonly plantedSales?: PlantedSales;
 }
+
+/**
+ * - `sold-out`: it sells like the others, and none is left.
+ * - `stopped`: it sold for years, and nothing in the last months.
+ * - `new`: its first sale is two months old.
+ */
+export type PlantedSales = "sold-out" | "stopped" | "new";
+
+/**
+ * Three items, by their description, for which the stock over the sales says
+ * nothing or too much (ADR 0136). No live order and no SPR of the sample asks
+ * for any of them, so every order stays as it is.
+ */
+const PLANTED_SALES: Readonly<Record<string, PlantedSales>> = {
+  "Intel Desktop Processor Plus": "sold-out",
+  "Kioxia SSD 1 TB NVMe Gen 2": "new",
+  "Verbatim Blank DVD-R 50 Pack Pro": "stopped",
+};
 
 /**
  * A low-stock item must be cheap enough that a stock purchase request for it stays
@@ -922,15 +942,23 @@ export function planCatalogue(): readonly ItemPlan[] {
         classKey === "usb" &&
         !isLowStockIndex(index);
       if (isPlanted) plantedShortUsed = true;
+      const label = `${productClass.name}${SUFFIXES[occurrence % SUFFIXES.length] ?? ""}`;
+      const plantedSales = PLANTED_SALES[`${brand.name} ${label}`];
       plan.push({
         brand,
         classKey,
         productClass,
-        label: `${productClass.name}${SUFFIXES[occurrence % SUFFIXES.length] ?? ""}`,
+        label,
         ...(isPlanted ? { plantedShort: true as const } : {}),
+        ...(plantedSales ? { plantedSales } : {}),
       });
     }
   }
   planned = plan;
   return plan;
+}
+
+/** What is planted about the sales of an item, by its number: I-0001 is the plan's first. */
+export function plantedSalesOf(itemNo: string): PlantedSales | undefined {
+  return planCatalogue()[Number(itemNo.slice(2)) - 1]?.plantedSales;
 }

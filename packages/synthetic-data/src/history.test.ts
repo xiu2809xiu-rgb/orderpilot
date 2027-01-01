@@ -1,20 +1,27 @@
 import { describe, expect, it } from "vitest";
+import { monthsOfCoverOf } from "@orderpilot/shared";
 import {
   DEFAULT_SEED,
   agreedPrice,
   createSyntheticDataset,
   historyMonths,
+  itemSales,
   lastAgreedPrice,
   lastAgreedPricesFor,
   monthlySales,
+  plantedCases,
   salesHistory,
-  stockCover,
   type SyntheticDataset,
 } from "./index.js";
 import { DIWALI_COUNTRIES, RAMADAN_COUNTRIES } from "./seasonality.js";
 
 const data = createSyntheticDataset();
 const history = salesHistory(data);
+const { soldOut, stopped, fresh } = plantedCases(data).stockCover;
+const soldInThreeMonths = (itemNo: string): number =>
+  (itemSales(data).unitsOf.get(itemNo) ?? [])
+    .slice(-3)
+    .reduce((a, b) => a + b, 0);
 const inMonths = (units: readonly number[], calendar: readonly number[]) =>
   history.months.reduce(
     (sum, month, at) =>
@@ -149,13 +156,54 @@ describe("the 24 months of history", () => {
   });
 
   it("adds the last three months up to each item's run rate", () => {
-    const sales = monthlySales(history, "item");
     for (const item of data.items) {
-      const units = sales.get(item.no)?.units ?? [];
-      const lastThree = units.slice(-3).reduce((a, b) => a + b, 0);
-      expect(lastThree, item.no).toBeGreaterThan(0);
+      const lastThree = soldInThreeMonths(item.no);
       expect((lastThree / 3).toFixed(1), item.no).toBe(item.runRate3m);
+      // One item has stopped selling on purpose, and every other one sells.
+      expect(lastThree > 0, item.no).toBe(item.no !== stopped.no);
     }
+  });
+
+  it("adds up what each item sold in each month, once for a dataset", () => {
+    const sales = itemSales(data);
+    expect(sales.months).toEqual(history.months);
+    expect([...sales.unitsOf.keys()]).toEqual(data.items.map(({ no }) => no));
+    const added = monthlySales(history, "item");
+    for (const [no, units] of sales.unitsOf)
+      expect(units, no).toEqual(added.get(no)?.units);
+    expect(itemSales(data)).toBe(sales);
+    // An item without a single sale is there as well, with nothing in each month.
+    const unsold = createSyntheticDataset();
+    unsold.items = [{ ...stopped, no: "I-0301", runRate3m: "0.0" }];
+    unsold.customers = [];
+    expect(itemSales(unsold).unitsOf.get("I-0301")).toEqual(
+      history.months.map(() => 0),
+    );
+  });
+
+  it("has an item that stopped selling, and one that has just begun", () => {
+    const unitsOf = (no: string) => itemSales(data).unitsOf.get(no) ?? [];
+    const before = unitsOf(stopped.no).slice(0, -4);
+    expect(before.filter((units) => units > 0).length).toBeGreaterThan(12);
+    expect(unitsOf(stopped.no).slice(-4)).toEqual([0, 0, 0, 0]);
+
+    expect(unitsOf(fresh.no).slice(0, -2)).toEqual(
+      Array.from({ length: 22 }, () => 0),
+    );
+    for (const units of unitsOf(fresh.no).slice(-2))
+      expect(units).toBeGreaterThan(0);
+  });
+
+  it("orders goods only for the months in which they sell, and one before", () => {
+    const orderedIn = (no: string) =>
+      history.receipts
+        .filter((receipt) => receipt.itemNo === no)
+        .map((receipt) =>
+          history.months.indexOf(receipt.orderedOn.slice(0, 7)),
+        );
+    expect(orderedIn(stopped.no).length).toBeGreaterThan(3);
+    expect(Math.max(...orderedIn(stopped.no))).toBeLessThan(20);
+    for (const at of orderedIn(fresh.no)) expect(at).toBeGreaterThanOrEqual(21);
   });
 
   it("prices a pair's last row at the agreed price and earlier rows at or below it", () => {
@@ -182,10 +230,15 @@ describe("the 24 months of history", () => {
 describe("run rate, cover and lead times", () => {
   it("sets months of cover from the stock after the purchase orders", () => {
     for (const item of data.items) {
+      if (item === stopped || item === fresh) continue;
       expect(item.monthsOfCover, item.no).toBe(
-        (Number(item.inventory) / Number(item.runRate3m)).toFixed(1),
+        monthsOfCoverOf(item.inventory, String(soldInThreeMonths(item.no))),
       );
     }
+    expect(soldOut).toMatchObject({ inventory: "0", monthsOfCover: "0.0" });
+    // Nobody can say for these two: one sells nothing, and one is new.
+    expect(stopped.monthsOfCover).toBeNull();
+    expect(fresh.monthsOfCover).toBeNull();
   });
 
   it("keeps low-stock items short of cover unless an SPR's goods arrived", () => {
@@ -246,17 +299,6 @@ describe("run rate, cover and lead times", () => {
     expect(Math.min(...slips)).toBeGreaterThanOrEqual(0);
     expect(Math.max(...slips)).toBeLessThanOrEqual(0.3);
     expect(Math.max(...slips)).toBeGreaterThan(0.15);
-  });
-
-  it("gives the inputs of a stock cover view, and nothing for an unknown item", () => {
-    const item = data.items[7];
-    if (!item) throw new Error("no item");
-    const cover = stockCover(data, item.no);
-    expect(cover?.runRate3m).toBe(item.runRate3m);
-    expect(cover?.monthsOfCover).toBe(item.monthsOfCover);
-    expect(cover?.leadTimeDays).toBe(item.leadTimeDays);
-    expect(cover?.availableStock).toMatch(/^-?\d+\.\d{2}$/);
-    expect(stockCover(data, "I-9999")).toBeNull();
   });
 });
 

@@ -57,6 +57,34 @@ describe("the planted cases", () => {
     }
   });
 
+  it("plants three items whose stock does not simply last, and no order or SPR has one", () => {
+    const { soldOut, stopped, fresh } = planted.stockCover;
+    expect(soldOut).toMatchObject({
+      description: "Intel Desktop Processor Plus",
+      inventory: "0",
+    });
+    expect(Number(soldOut.runRate3m)).toBeGreaterThan(0);
+    // More is on its way, so its page has a next delivery.
+    expect(Number(soldOut.qtyOnPurchOrder)).toBeGreaterThan(0);
+    expect(stopped).toMatchObject({
+      description: "Verbatim Blank DVD-R 50 Pack Pro",
+      runRate3m: "0.0",
+    });
+    expect(Number(stopped.inventory)).toBeGreaterThan(0);
+    expect(fresh.description).toBe("Kioxia SSD 1 TB NVMe Gen 2");
+    expect(Number(fresh.inventory)).toBeGreaterThan(0);
+
+    const numbers = [soldOut.no, stopped.no, fresh.no];
+    for (const referenceDate of ["2026-11-02", "2027-01-01", "2027-04-30"]) {
+      const day = createSyntheticDataset({ referenceDate });
+      const asked = [
+        ...day.orders.flatMap((order) => order.lines.map((line) => line.no)),
+        ...day.sprs.map((spr) => spr.itemNo),
+      ];
+      expect(asked.filter((no) => numbers.includes(no))).toEqual([]);
+    }
+  });
+
   it("keeps the planted item out of every other line", () => {
     const { item, order } = planted.shortStock;
     for (const other of data.orders) {

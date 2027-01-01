@@ -1,4 +1,8 @@
-import { planCatalogue } from "./catalogue-plan.js";
+import {
+  planCatalogue,
+  plantedSalesOf,
+  type PlantedSales,
+} from "./catalogue-plan.js";
 import { addressOf, taxIdOf } from "./places.js";
 import type {
   Customer,
@@ -21,6 +25,8 @@ export interface PlantedCases {
   piPriceMismatch: { order: SampleOrder };
   /** A draft air waybill that names a consignee one letter off the buyer. */
   wrongConsignee: { order: SampleOrder; document: OrderDocument };
+  /** Items whose stock does not simply last as long as it sells: none left, no sales any more, just begun (ADR 0136). */
+  stockCover: { soldOut: Item; stopped: Item; fresh: Item };
   /** Customers of one country whose names differ by one letter, each with its own number and tax ID. */
   lookAlikes: readonly (readonly [Customer, Customer])[];
   /** A customer, and the way a PO may print its name: the same company, the same tax ID. */
@@ -100,12 +106,22 @@ export function plantedCases(dataset: SyntheticDataset): PlantedCases {
   });
   if (pairs.length === 0) throw new Error("The data plants no look-alikes");
   const customer = found(dataset.customers[0], "customer");
+  const itemThat = (sales: PlantedSales): Item =>
+    found(
+      dataset.items.find((candidate) => plantedSalesOf(candidate.no) === sales),
+      `${sales} item`,
+    );
   return {
     shortStock: { order: shortOrder, item, spr },
     piPriceMismatch: { order: piOrder },
     wrongConsignee: {
       order: found(consigneeOrder, "wrong consignee order"),
       document: found(consigneeDocument, "wrong consignee document"),
+    },
+    stockCover: {
+      soldOut: itemThat("sold-out"),
+      stopped: itemThat("stopped"),
+      fresh: itemThat("new"),
     },
     lookAlikes: pairs,
     respelled: { customer, printedAs: respelling(customer.name) },

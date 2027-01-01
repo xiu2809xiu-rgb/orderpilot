@@ -1,3 +1,5 @@
+import { plantedSalesOf } from "./catalogue-plan.js";
+import { threeMonthsOf } from "./catalogue.js";
 import { addDays, dateInMonth, historyMonths } from "./dates.js";
 import { agreedPrice } from "./last-price.js";
 import { SeededRandom, hashUnit } from "./random.js";
@@ -7,12 +9,12 @@ import {
   SEASONALITY,
   buyerWeight,
 } from "./seasonality.js";
-import { availableStock } from "./stock.js";
 import type { Customer, Item, SyntheticDataset } from "./types.js";
 
 // The 24 months before the reference month, kept apart from the live orders: it
 // is built on request, held per dataset object, and never part of the dataset
-// itself, so no list, tracker or seed row reads it.
+// itself, so no tracker or seed row reads it. The list of items reads what each
+// item sold in a month, which is added up once (`itemSales`).
 
 export interface HistoryLine {
   /** `H-YYYYMM-` and the customer's digits: one order a customer a month. */
@@ -52,6 +54,14 @@ export interface SalesHistory {
 export type HistoryGrouping =
   "brand" | "item" | "customer" | "country" | "category";
 
+/** What each item sold, a month at a time. */
+export interface ItemSales {
+  /** The months of the history, oldest first. */
+  months: readonly string[];
+  /** The units of each of those months, by item number. An item that never sold is there too. */
+  unitsOf: ReadonlyMap<string, readonly number[]>;
+}
+
 export interface LastAgreedPrice {
   price: string;
   agreedOn: string;
@@ -88,29 +98,60 @@ interface Row {
   quantity: number;
 }
 
+/** A stopped item sold nothing for so many months, and a new one has sold for so many. */
+const STOPPED_MONTHS = 4;
+const NEW_MONTHS = 2;
+
+/** From which month of the history to before which an item sold, and how much in three of them. */
+interface SellingLife {
+  from: number;
+  until: number;
+  threeMonths: number;
+}
+
+function sellingLife(item: Item, months: number): SellingLife {
+  const life = { from: 0, until: months, threeMonths: threeMonthsOf(item) };
+  switch (plantedSalesOf(item.no)) {
+    case "new":
+      return { ...life, from: months - NEW_MONTHS };
+    case "stopped":
+      // It sells nothing now, so how it once sold is taken from what is left.
+      return {
+        ...life,
+        until: months - STOPPED_MONTHS,
+        threeMonths: Math.round(Number(item.inventory) * 0.75),
+      };
+    default:
+      return life;
+  }
+}
+
 /** Units a month for one item: the last three months add up to exactly its sales. */
 function monthlyUnits(
   item: Item,
   months: readonly string[],
   rng: SeededRandom,
 ): number[] {
-  const total = Math.round(Number(item.runRate3m) * 3);
   const { noise, empty } = LUMPINESS[item.category];
   const curve = SEASONALITY[item.category];
   const count = months.length;
+  const life = sellingLife(item, count);
   const growth = (at: number): number => 1.06 ** ((at - (count - 1)) / 12);
   const shape = months.map((month, at) => {
     const base = (curve[Number(month.slice(5, 7)) - 1] ?? 1) * growth(at);
     const gone = empty > 0 && rng.next() < empty;
     const swing = 1 + noise * (2 * rng.next() - 1);
     const spike = empty > 0 ? 1 + 1.5 * rng.next() : 1;
-    return { base, value: gone ? 0 : base * swing * spike };
+    const sold = !gone && at >= life.from && at < life.until;
+    return { base, value: sold ? base * swing * spike : 0 };
   });
   const lastThree = shape.slice(-3);
   const usual = lastThree.reduce((s, m) => s + m.base, 0) / 3;
-  const units = shape.map((m) => Math.round(((total / 3) * m.value) / usual));
+  const units = shape.map((m) =>
+    Math.round(((life.threeMonths / 3) * m.value) / usual),
+  );
   const split = apportion(
-    total,
+    threeMonthsOf(item),
     lastThree.map((m) => m.value),
   );
   split.forEach((value, i) => {
@@ -178,13 +219,15 @@ function itemReceipts(
   reference: string,
 ): HistoryReceipt[] {
   const cadence = 2 + Math.floor(3 * hashUnit(seed, "cadence", item.no));
-  const monthly = Number(item.runRate3m);
+  const life = sellingLife(item, months.length);
   const receipts: HistoryReceipt[] = [];
   for (
     let at = Math.floor(cadence * hashUnit(seed, "offset", item.no));
     at < months.length;
     at += cadence
   ) {
+    // Goods are ordered a month before they first sell, and no more once they stop.
+    if (at < life.from - 1 || at >= life.until) continue;
     const month = months[at] ?? "";
     const orderedOn = dateInMonth(
       month,
@@ -204,7 +247,7 @@ function itemReceipts(
       orderedOn,
       promisedOn,
       receivedOn,
-      quantity: Math.max(1, Math.round(monthly * cadence)),
+      quantity: Math.max(1, Math.round((life.threeMonths / 3) * cadence)),
     });
   }
   return receipts;
@@ -260,6 +303,7 @@ function build(dataset: SyntheticDataset): SalesHistory {
 interface Memo {
   history: SalesHistory;
   latest?: Map<string, LastAgreedPrice>;
+  sales?: ItemSales;
 }
 
 // The memo assumes the dataset object is never changed after it is made.
@@ -317,24 +361,25 @@ export function monthlySales(
   );
 }
 
-/** The inputs of a stock-cover view for one item; no rule is applied here. */
-export function stockCover(
-  dataset: SyntheticDataset,
-  itemNo: string,
-): {
-  runRate3m: string;
-  monthsOfCover: string | null;
-  leadTimeDays: number;
-  availableStock: string;
-} | null {
-  const item = dataset.items.find((candidate) => candidate.no === itemNo);
-  if (!item) return null;
-  return {
-    runRate3m: item.runRate3m,
-    monthsOfCover: item.monthsOfCover,
-    leadTimeDays: item.leadTimeDays,
-    availableStock: availableStock(item),
+/**
+ * What each item sold in each month of the history, added up once for a
+ * dataset object: a list of 300 items asks for it on every read.
+ */
+export function itemSales(dataset: SyntheticDataset): ItemSales {
+  const memo = memoOf(dataset);
+  if (memo.sales) return memo.sales;
+  const { months } = memo.history;
+  const sold = monthlySales(memo.history, "item");
+  memo.sales = {
+    months,
+    unitsOf: new Map(
+      dataset.items.map(({ no }) => [
+        no,
+        sold.get(no)?.units ?? months.map(() => 0),
+      ]),
+    ),
   };
+  return memo.sales;
 }
 
 function latestPrices(dataset: SyntheticDataset): Map<string, LastAgreedPrice> {
