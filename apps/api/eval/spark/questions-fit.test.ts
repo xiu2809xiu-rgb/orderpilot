@@ -102,6 +102,16 @@ const CASES: readonly (readonly [string, Pages, Pages])[] = [
     { "/orders": orders() },
   ],
   ["somebody-elses-upload", {}, { "/documents/theirs": { data: {} } }],
+  [
+    "paper-of-an-order",
+    { "/orders": orders("Packing") },
+    { "/orders": orders("Packing", "Shipped") },
+  ],
+  [
+    "paper-of-an-order",
+    { "/orders": orders("Packing") },
+    { "/orders": orders() },
+  ],
 ];
 
 describe("a question that the app's data no longer fit", () => {

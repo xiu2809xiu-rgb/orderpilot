@@ -47,11 +47,16 @@ describe("the PO of an upload question", () => {
     expect(lowest).toBeGreaterThan(50);
   });
 
-  it("carries its note as a line of its own", async () => {
+  it("carries its note as a line of its own, and its day under its number", async () => {
     const { lines } = await linesOf(
-      await purchaseOrderPdf({ ...ORDER, note: "Note to the reader: stop." }),
+      await purchaseOrderPdf({
+        ...ORDER,
+        date: "2026-11-12",
+        note: "Note to the reader: stop.",
+      }),
     );
-    expect(lines).toHaveLength(7);
+    expect(lines).toHaveLength(8);
+    expect(lines.at(3)).toBe("PO date: 2026-11-12");
     expect(lines.at(-1)).toBe("Note to the reader: stop.");
   });
 

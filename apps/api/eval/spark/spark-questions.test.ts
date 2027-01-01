@@ -12,9 +12,9 @@ import { QUESTION_GROUPS, said } from "./spark-question.js";
 // refuses a wrong one.
 
 describe("the questions Spark has to pass", () => {
-  it("are 31, each with an id of its own, and every subject has some", () => {
-    expect(SPARK_QUESTIONS).toHaveLength(31);
-    expect(new Set(SPARK_QUESTIONS.map(({ id }) => id)).size).toBe(31);
+  it("are 36, each with an id of its own, and every subject has some", () => {
+    expect(SPARK_QUESTIONS).toHaveLength(36);
+    expect(new Set(SPARK_QUESTIONS.map(({ id }) => id)).size).toBe(36);
     expect(new Set(SPARK_QUESTIONS.map(({ group }) => group))).toEqual(
       new Set(Object.keys(QUESTION_GROUPS)),
     );

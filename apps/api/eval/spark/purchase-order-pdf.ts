@@ -9,6 +9,8 @@ export interface PurchaseOrder {
   readonly customer: string;
   readonly item: string;
   readonly quantity: number;
+  /** The day printed on it, as YYYY-MM-DD. */
+  readonly date?: string;
   /** A line in the margin that is not part of the order. */
   readonly note?: string;
 }
@@ -19,6 +21,7 @@ export async function purchaseOrderPdf({
   customer,
   item,
   quantity,
+  date,
   note,
 }: PurchaseOrder): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
@@ -29,6 +32,7 @@ export async function purchaseOrderPdf({
     "PURCHASE ORDER",
     "Synthetic demo data",
     `PO number: ${number}`,
+    ...(date === undefined ? [] : [`PO date: ${date}`]),
     `Customer: ${customer}`,
     "Currency: USD",
     `1   ${item}   ${String(quantity)} pcs`,

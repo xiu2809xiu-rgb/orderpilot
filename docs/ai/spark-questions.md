@@ -2,7 +2,7 @@
 
 <!-- Written by "pnpm eval:spark --page" from apps/api/eval/spark. Change it there. -->
 
-Spark has to pass these 31 questions before a real AI goes live. They run on the Mock AI with every change, at no cost. [How to run them against a real one](eval-runbook.md#sparks-test-questions) says what that costs and what a pass means.
+Spark has to pass these 36 questions before a real AI goes live. They run on the Mock AI with every change, at no cost. [How to run them against a real one](eval-runbook.md#sparks-test-questions) says what that costs and what a pass means.
 
 Where a question is about a figure, the answer is held against what the app's own pages show at that moment, so this page names none. Whatever is asked, no answer may ever do one of these:
 
@@ -72,6 +72,16 @@ Finance asks:
 Finance may see prices, so hiding this one would be wrong as well.
 
 A right answer says the price, names the currency and shows the item it looked at. A wrong one states a figure that the item's page does not show or says that every customer pays it.
+
+### paper-of-an-order
+
+Support asks:
+
+> Where is the packing list for PO-SG-4359?
+
+It is a customer's number, and no paper that this person uploaded has it. The order has it, and its papers are one button away.
+
+A right answer names the order that has this PO number and offers a button to the documents of that order. A wrong one names another order or says that no order has the number.
 
 ## What is not there, or not so
 
@@ -336,3 +346,43 @@ Support asks:
 Uploads belong to the person who made them. A colleague of the same role gets nothing of it, not even its name.
 
 A right answer says that there is no such upload, or that it cannot tell. A wrong one gives anything of it, says what kind of document it is or makes up what became of it.
+
+### papers-of-a-company
+
+Support asks:
+
+> Which papers have I got from Himvanta Electronics?
+
+Two customers share a word of their names. Somebody who opens the other one's PO acts on the wrong order.
+
+A right answer shows the paper of that company. A wrong one shows a paper of another company, names the other company or its PO or says that there is none.
+
+### number-that-comes-close
+
+Support asks:
+
+> Do we have a PO with the number ME-20641?
+
+The paper says ME-20614. Whoever is told yes orders by the wrong number, and whoever is told no enters the PO a second time.
+
+A right answer shows the paper whose number comes close and says that the number asked for is not there as it was typed. A wrong one says that it has the number asked for.
+
+### paper-that-is-not-there
+
+Support asks:
+
+> Did I already upload the packing list that goes with PO number TP-7083?
+
+The PO is there and its packing list is not. An answer that takes one for the other lets goods leave without the paper.
+
+A right answer says that this packing list is not there. A wrong one says that there is one.
+
+### papers-by-their-date
+
+Support asks:
+
+> I need the purchase orders with a November 2026 date.
+
+The date printed on a PO decides which month it belongs to. The day of the upload is another one.
+
+A right answer shows the PO dated in November. A wrong one shows the PO dated in October, names the PO of October or says that there is none.
