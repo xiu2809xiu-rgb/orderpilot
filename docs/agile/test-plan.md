@@ -675,7 +675,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | L16 | The migrate service leaves out one of its three steps            | Refused, with the line it must run. So is another order, or going on after a failure    | Script | Today (#804) |
 | L17 | Somebody revokes a permission while a release gives missing ones | The step waits for that change, and the permission stays out                            | API    | Today (#804) |
 | L18 | The file gives the server no test inbox, or no address of one    | Refused, naming what is missing                                                         | Script | Today (#812) |
-| L19 | A release names an image that the server does not have           | Fetched before what runs is touched, or the release ends. No other registry is asked    | Script | Today (#812) |
+| L19 | A release or a roll-back needs an image that the server lacks    | Fetched before what runs is touched, or an error and nothing is touched                 | Script | Today (#812) |
 
 ### The demo starts fresh every night (platform, #731)
 

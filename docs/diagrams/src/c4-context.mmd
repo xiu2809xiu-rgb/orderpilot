@@ -14,8 +14,8 @@ flowchart LR
   customers -->|"emails POs"| staff
   vendors -->|"emails PIs, invoices"| staff
   staff -->|"uses over HTTPS, each role sees its tasks"| op
-  op -->|"reads items, customers, stock"| mock
-  op -.->|"a real tenant is untested (T-2); a write with preview and approval, planned P-20"| bc
+  op -->|"reads items, customers, stock; a write needs a preview and an approval, and no screen offers one yet"| mock
+  op -.->|"a real tenant is untested (T-2)"| bc
   op -->|"document text and questions, a person confirms what comes back"| ai
   op -->|"a message that a person sends"| mail
   staff -.->|"a person sends the drafted update"| customers
