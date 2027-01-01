@@ -449,7 +449,7 @@ describe("who may decide", () => {
     await user.click(await button("Confirm PO number"));
     expect(
       await screen.findByText(
-        "Your decisions are saved. The document is not confirmed until you confirm it, and no order is made.",
+        "Your decisions are saved, and no order is made.",
       ),
     ).toBeVisible();
   });
@@ -513,9 +513,7 @@ describe("who may decide", () => {
     mountReview({ role: "WAREHOUSE" });
     await fieldList();
     expect(
-      screen.getByText(
-        "The document is not confirmed yet, and no order is made.",
-      ),
+      screen.getByText("It is not confirmed yet, and no order is made."),
     ).toBeVisible();
     expect(screen.queryByText(/^Your decisions are saved/)).toBeNull();
   });

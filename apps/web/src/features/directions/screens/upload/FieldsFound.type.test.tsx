@@ -78,9 +78,7 @@ describe("the type of a PO on its review page", () => {
     await screen.findByRole("group", { name: "Fields found" });
     expect(screen.queryByText(NOTHING)).toBeNull();
     expect(
-      screen.getByText(
-        "Your decisions are saved. The document is not confirmed until you confirm it, and no order is made.",
-      ),
+      screen.getByText("Your decisions are saved, and no order is made."),
     ).toBeVisible();
   });
 

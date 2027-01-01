@@ -48,11 +48,21 @@ const wordsOf = (lines: Iterable<Element>) =>
 const linesOf = (words: HTMLElement) =>
   wordsOf(must(words.closest('[data-slot="alert"]')).children);
 
+const headOf = () => must(document.querySelector('[data-slot="fields-head"]'));
+
+/** The lines that are in view over the page of a document to decide. */
+const shownIn = (all: Element) =>
+  must(all.querySelector('[role="status"]')).children;
+
+/** All that those lines hold, the words that a grey block is as long as too. */
+const linesInView = () =>
+  [...shownIn(headOf())].map(({ textContent }) => textContent);
+
 /** The lines over the page of a document to decide: the ones in view, and the ones behind "How this was read". */
 function head() {
-  const all = must(document.querySelector('[data-slot="fields-head"]'));
+  const all = headOf();
   return {
-    inView: wordsOf(must(all.querySelector('[role="status"]')).children),
+    inView: wordsOf(shownIn(all)),
     folded: wordsOf(must(all.querySelector("details > div")).children),
   };
 }
@@ -89,12 +99,33 @@ describe("a stored document while its fields are on their way", () => {
     expect(head()).toEqual({
       inView: [
         "Found 7 fields. 3 to check first.",
-        "Your decisions are saved. The document is not confirmed until you confirm it, and no order is made.",
+        "Your decisions are saved, and no order is made.",
       ],
       folded: [READ, "Read by: Mock AI, by fixed rules", CONFIDENCE],
     });
     expect(known).toBeInTheDocument();
   });
+
+  it.each([
+    ["nothing is decided", "PENDING", "SUPPORT"],
+    ["some of it is decided", "CONFIRMED", "SUPPORT"],
+    ["somebody else decided some of it", "CONFIRMED", "WAREHOUSE"],
+  ] as const)(
+    "keeps a line as long as what it says of the decisions when %s, or the page would move on a phone",
+    async (_, status, role) => {
+      const stand = serveReview();
+      must(stand.fields[0]).review.status = status;
+      const come = holdBack("fields");
+      mountReview({ role });
+      await screen.findByText(READ);
+      const [, kept] = linesInView();
+      come();
+      await fieldList();
+      const [, said] = linesInView();
+      const more = must(said).length - must(kept).length;
+      expect(Math.abs(more)).toBeLessThanOrEqual(1);
+    },
+  );
 
   it("says only that the document is not confirmed when they cannot be had, and stays as it is while they are asked for again", async () => {
     const user = userEvent.setup();
@@ -102,7 +133,7 @@ describe("a stored document while its fields are on their way", () => {
     mountReview();
     await screen.findByText("Could not load the fields");
     const known = {
-      inView: ["The document is not confirmed yet, and no order is made."],
+      inView: ["It is not confirmed yet, and no order is made."],
       folded: [READ],
     };
     expect(head()).toEqual(known);

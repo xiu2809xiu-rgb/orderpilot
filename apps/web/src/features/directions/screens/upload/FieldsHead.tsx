@@ -14,7 +14,8 @@ import { useHasChanged } from "./useHasChanged";
  * that nothing is confirmed. What the reader noted stands under them when there
  * is anything, and how the document was read is one press away (ADR 0132). While
  * the fields are on their way grey blocks keep the place of what is not known
- * yet: the page under it stays where it is. It says only that the document is
+ * yet: the page under it stays where it is, because what it can say of the
+ * decisions is as long each time. It says only that the document is
  * not confirmed when the fields could not be had, as it does not know then what
  * somebody has decided, and to a role that may not decide, as the decisions are
  * not theirs. It is read out when the fields come, and not again at each

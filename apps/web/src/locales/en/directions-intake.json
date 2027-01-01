@@ -495,8 +495,8 @@
       "lines_do_not_add_up": "The lines do not add up to the total."
     },
     "demoNote": "The two sample files also have a scripted demo review. It is not read from your file.",
-    "notConfirmedSome": "Your decisions are saved. The document is not confirmed until you confirm it, and no order is made.",
-    "notConfirmedDocument": "The document is not confirmed yet, and no order is made.",
+    "notConfirmedSome": "Your decisions are saved, and no order is made.",
+    "notConfirmedDocument": "It is not confirmed yet, and no order is made.",
     "noDecide": "You can see these fields but you cannot decide them. Support decides the fields of a document.",
     "act": {
       "nameLine": "{{name}}, line {{line}}",
