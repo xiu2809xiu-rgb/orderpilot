@@ -299,13 +299,15 @@ describe("the area 2 routes", () => {
   describe("record numbers", () => {
     it("hands out distinct numbers to requests that arrive together", async () => {
       const service = t.app.get(RecordNumberService);
-      const at = new Date("2027-01-15T02:00:00Z");
+      // A day that no sample order can have: the seed puts the counter of a
+      // sample's day past its number, and the samples move with today.
+      const at = new Date("2099-01-15T02:00:00Z");
       const numbers = await Promise.all(
         Array.from({ length: 12 }, () => service.next("SPR", at)),
       );
       expect(new Set(numbers).size).toBe(12);
-      expect(numbers.every((n) => n.startsWith("SPR-20270115-"))).toBe(true);
-      expect([...numbers].sort()[0]).toBe("SPR-20270115-0001");
+      expect(numbers.every((n) => n.startsWith("SPR-20990115-"))).toBe(true);
+      expect([...numbers].sort()[0]).toBe("SPR-20990115-0001");
     });
   });
 });
