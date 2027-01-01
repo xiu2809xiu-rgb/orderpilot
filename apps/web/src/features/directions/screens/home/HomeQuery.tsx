@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ErrorPanel, PermissionDenied } from "@/components/common";
+import { ErrorPanel, PermissionDenied } from "@/components/common/states";
 import { ApiError } from "@/lib/api/errors";
 
 interface QueryLike {

@@ -10,20 +10,43 @@ import type { Plugin } from "vite";
  */
 export const BUNDLE_REPORT = "bundle-report.json";
 
-/** Every chunk's modules: a readable name and its gzipped source size. */
-export type BundleReport = Record<string, { module: string; weight: number }[]>;
+/**
+ * A module of a chunk: a readable name, its gzipped source size, and whether
+ * it is a helper that the build tools added themselves.
+ */
+interface ReportedModule {
+  module: string;
+  weight: number;
+  helper?: boolean;
+}
+
+/** Every chunk's modules. */
+export type BundleReport = Record<string, ReportedModule[]>;
+
+const PACKAGES = "/node_modules/";
+
+/** Virtual modules start with a NUL byte, and some ids carry a query. */
+function asPath(id: string): string {
+  return id.replace(/^\0/, "").replace(/\?.*$/, "").replaceAll("\\", "/");
+}
 
 /** The package path for a dependency, the repository path for our code. */
 export function moduleName(id: string, repoRoot: string): string {
-  // Virtual modules start with a NUL byte, and some ids carry a query.
-  const clean = id
-    .replace(/^\0/, "")
-    .replace(/\?.*$/, "")
-    .replaceAll("\\", "/");
-  const inPackage = clean.lastIndexOf("/node_modules/");
-  if (inPackage >= 0) return clean.slice(inPackage + "/node_modules/".length);
-  const root = repoRoot.replaceAll("\\", "/");
+  const clean = asPath(id);
+  const inPackage = clean.lastIndexOf(PACKAGES);
+  if (inPackage >= 0) return clean.slice(inPackage + PACKAGES.length);
+  const root = asPath(repoRoot);
   return clean.startsWith(`${root}/`) ? clean.slice(root.length + 1) : clean;
+}
+
+/**
+ * Whether Rolldown or Vite added the module itself: it is neither in a package
+ * nor in this repository. The readable name alone does not tell, because
+ * vite is a package too.
+ */
+export function isHelper(id: string, repoRoot: string): boolean {
+  const clean = asPath(id);
+  return !clean.includes(PACKAGES) && !clean.startsWith(`${asPath(repoRoot)}/`);
 }
 
 export function bundleReport(repoRoot: string): Plugin {
@@ -44,6 +67,7 @@ export function bundleReport(repoRoot: string): Plugin {
             weight: rendered.code
               ? gzipSync(rendered.code).length
               : rendered.renderedLength,
+            ...(isHelper(id, repoRoot) ? { helper: true } : {}),
           }))
           .filter((entry) => entry.weight > 0);
       }
