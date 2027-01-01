@@ -10,6 +10,7 @@ import {
   type SprTransitionResult,
 } from "./domain/spr-state-machine.js";
 import { stockSprOf } from "./domain/stock-spr.js";
+import { SprTaskService } from "./spr-task.service.js";
 import {
   StockSprRepository,
   type StoredStockSpr,
@@ -21,6 +22,7 @@ const APPLIED: HandoffAnswer = { effect: "applied" };
 /**
  * Area 2's side of `SprHandoff`: a first submission starts the SPR's own flow
  * with the coordinator, and a correction of a rejected one starts it again.
+ * Either opens the coordinator's task.
  *
  * It runs inside the caller's transaction, so it asks no policy (which throws
  * inside one): the caller's route has checked the permission, and only the role is
@@ -32,6 +34,7 @@ export class WorkflowSprHandoff extends SprHandoff {
 
   constructor(
     @Inject(StockSprRepository) private readonly sprs: StockSprRepository,
+    @Inject(SprTaskService) private readonly tasks: SprTaskService,
     @Inject(Database) private readonly database: Database,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {
@@ -68,6 +71,7 @@ export class WorkflowSprHandoff extends SprHandoff {
           "Someone else moved this SPR first. Reload it and try again.",
         );
       }
+      await this.tasks.follow(recordNo, move);
       // Last, because the trail has one lock and this holds it until the commit.
       await this.audit.record({
         actor: {

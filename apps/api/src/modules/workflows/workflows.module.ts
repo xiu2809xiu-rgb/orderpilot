@@ -34,6 +34,7 @@ import { SprFlowService } from "./spr-flow.service.js";
 import { SprRaiseService } from "./spr-raise.service.js";
 import { SprRecordRepository } from "./spr-record.repository.js";
 import { SprRoutingService } from "./spr-routing.service.js";
+import { SprTaskService } from "./spr-task.service.js";
 import { StockCheckReader } from "./stock-check-reader.js";
 import { StockSprRepository } from "./stock-spr.repository.js";
 import { StoredWorkflowReadModel } from "./stored-workflow-read-model.js";
@@ -85,6 +86,7 @@ import { WorkflowsService } from "./workflows.service.js";
     // An SPR raised from stock, which has a workflow of its own (#251, point 1).
     StockSprRepository,
     { provide: SprHandoff, useClass: WorkflowSprHandoff },
+    SprTaskService,
     SprFlowService,
     SprApprovalService,
     SprRaiseService,

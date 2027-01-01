@@ -32,6 +32,7 @@ import {
 } from "./domain/spr-state-machine.js";
 import type { SprRouting, StockSpr } from "./domain/stock-spr.js";
 import { SprRoutingService } from "./spr-routing.service.js";
+import { SprTaskService } from "./spr-task.service.js";
 import {
   StockSprRepository,
   type StoredStockSpr,
@@ -104,8 +105,9 @@ const MOVES: Readonly<Record<SprMove, MoveRules>> = {
 /**
  * Moves an SPR that has a flow of its own (#251, point 1). For each move the
  * state machine says whether it can follow, area 4's policy says who may make
- * it, and one transaction stores the status, the record and the audit row. A
- * refusal changes nothing and is audited. No order is ever touched.
+ * it, and one transaction stores the status, the record, the next team's task
+ * and the audit row. A refusal changes nothing and is audited. No order is ever
+ * touched.
  *
  * The amount, the requester and who routed it come from the SPR's own record,
  * never from the request, so nobody can talk their way past a rule.
@@ -118,6 +120,7 @@ export class SprFlowService {
   constructor(
     @Inject(StockSprRepository) private readonly sprs: StockSprRepository,
     @Inject(SprRoutingService) private readonly routing: SprRoutingService,
+    @Inject(SprTaskService) private readonly tasks: SprTaskService,
     @Inject(AuthorisationService)
     private readonly policy: AuthorisationService,
     @Inject(AuditService) private readonly audit: AuditService,
@@ -233,6 +236,7 @@ export class SprFlowService {
     const spr = change ? change(stored.spr, acted) : stored.spr;
     const saved = await this.database.transaction(async () => {
       if (!(await this.sprs.save(stored, result, spr))) return false;
+      await this.tasks.follow(recordNo, result);
       await keep?.();
       // Last, because the trail has one lock and this holds it until the commit.
       const { action, summary } = MOVES[command.type];
@@ -312,16 +316,10 @@ export class SprFlowService {
   }
 
   /** Who could decide it at this moment, so an audit pack can say why this person could (#368). */
-  private async judgedAgainst({ state, spr }: StoredStockSpr) {
-    const { approvers } = await this.routing.groupOf({
-      requesterUserId: state.raisedByUserId,
-      amount: spr.amount,
-    });
+  private async judgedAgainst(stored: StoredStockSpr) {
+    const { approvers } = await this.routing.groupOfStock(stored);
     return {
-      // The group knows who raised it and not who routed it, whom the policy refuses too.
-      approverIds: approvers
-        .map((approver) => approver.userId)
-        .filter((userId) => userId !== spr.routed?.byUserId),
+      approverIds: approvers.map((approver) => approver.userId),
       limitsOn: this.config.governance.approvalLimits,
     };
   }

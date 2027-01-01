@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { WorkflowsNoticesForMe200DataItemKind } from './workflowsNoticesForMe200DataItemKind.ts';
+import type { WorkflowsNoticesForMe200DataItemRef } from './workflowsNoticesForMe200DataItemRef.ts';
 import type { WorkflowsNoticesForMe200DataItemTaskKind } from './workflowsNoticesForMe200DataItemTaskKind.ts';
 
 export type WorkflowsNoticesForMe200DataItem = {
@@ -13,8 +14,13 @@ export type WorkflowsNoticesForMe200DataItem = {
   id: string;
   kind: WorkflowsNoticesForMe200DataItemKind;
   taskKind: WorkflowsNoticesForMe200DataItemTaskKind;
-  /** @pattern ^[A-Za-z0-9-]{1,30}$ */
-  orderNo: string;
+  /**
+     * @nullable
+     * @pattern ^[A-Za-z0-9-]{1,30}$
+     */
+  orderNo: string | null;
+  /** @nullable */
+  ref: WorkflowsNoticesForMe200DataItemRef;
   /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
   dueAt: string;
   /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */

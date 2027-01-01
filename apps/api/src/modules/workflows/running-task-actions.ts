@@ -26,8 +26,9 @@ import { WorkflowTaskRepository } from "./workflow-task.repository.js";
  * order's packing on the machine for Support to invoice; placing the vendor PO, the product
  * manager's step after an approval, only closes its task, because what follows
  * is Support's PI, which the machine already waits for. Every other kind is
- * finished on its own screen. Only the task's own role may act, and a refusal is
- * audited, as for the mock's tasks.
+ * finished on its own screen, and so is every task of an SPR with a flow of its
+ * own: marked done here, it would leave that SPR where it is. Only the task's
+ * own role may act, and a refusal is audited, as for the mock's tasks.
  */
 @Injectable()
 export class RunningTaskActions {
@@ -53,7 +54,7 @@ export class RunningTaskActions {
     now: Date = new Date(),
   ): Promise<TaskActionResult> {
     await this.ownTask(task, auth, info);
-    if (!DONE_HERE.has(task.kind)) throw finishedElsewhere();
+    if (!isDoneHere(task)) throw finishedElsewhere();
     if (!task.open) throw new NotFoundError("Task");
     await this.requireStockHold(task, auth, info);
     if (task.kind === "RAISE_SPR") {
@@ -89,7 +90,7 @@ export class RunningTaskActions {
     now: Date = new Date(),
   ): Promise<TaskActionResult> {
     await this.ownTask(task, auth, info);
-    if (!DONE_HERE.has(task.kind)) throw finishedElsewhere();
+    if (!isDoneHere(task)) throw finishedElsewhere();
     if (task.open) throw new NotFoundError("A completed task");
     await this.requireStockHold(task, auth, info);
     if (task.kind === "RAISE_SPR") {
@@ -192,6 +193,10 @@ const DONE_HERE: ReadonlySet<string> = new Set([
   "PLACE_VENDOR_PO",
   "PACK_ORDER",
 ]);
+
+function isDoneHere(task: StoredTask): boolean {
+  return task.flow === "order" && DONE_HERE.has(task.kind);
+}
 
 function finishedElsewhere(): ConflictError {
   return new ConflictError(

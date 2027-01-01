@@ -55,9 +55,16 @@ const NOTICE = {
   id: "00000000-0000-4000-8000-000000000099",
   kind: "ESCALATION",
   orderNo: "SO-20261102-0005",
+  ref: null,
   taskKind: "CONFIRM_PAYMENT",
   dueAt: "2026-11-02T01:00:00.000Z",
   sentAt: "2026-11-02T05:00:00.000Z",
+} as const;
+const SPR_NOTICE = {
+  ...NOTICE,
+  orderNo: null,
+  ref: { recordNo: "SPR-20270104-0007", navisionNo: null },
+  taskKind: "HAND_BACK_SPR",
 } as const;
 const SAMPLE_NOTICE = {
   ...NOTICE,
@@ -736,6 +743,20 @@ describe("what has been sent to you", () => {
       within(sent).getByRole("link", { name: "SO-20261102-0005" }),
     ).toHaveAttribute("href", "/orders/SO-20261102-0005");
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("names an SPR raised from stock by its own number, and links to the SPR", async () => {
+    server.use(sentToMe({ stored: [SPR_NOTICE] }));
+    open();
+    const sent = await screen.findByRole("region", { name: "Sent to you" });
+    expect(
+      await within(sent).findByText(
+        "Hand SPR back for SPR-20270104-0007 is overdue",
+      ),
+    ).toBeVisible();
+    expect(
+      within(sent).getByRole("link", { name: "SPR-20270104-0007" }),
+    ).toHaveAttribute("href", "/workflows/sprs/SPR-20270104-0007");
   });
 
   it.each([

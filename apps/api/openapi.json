@@ -1846,7 +1846,9 @@
                 "CHECK_STOCK",
                 "REQUEST_PO_REVISION",
                 "RAISE_SPR",
+                "ROUTE_SPR",
                 "APPROVE_SPR",
+                "HAND_BACK_SPR",
                 "PLACE_VENDOR_PO",
                 "SEND_PI",
                 "CONFIRM_PAYMENT",
@@ -1900,7 +1902,9 @@
                               "CHECK_STOCK",
                               "REQUEST_PO_REVISION",
                               "RAISE_SPR",
+                              "ROUTE_SPR",
                               "APPROVE_SPR",
+                              "HAND_BACK_SPR",
                               "PLACE_VENDOR_PO",
                               "SEND_PI",
                               "CONFIRM_PAYMENT",
@@ -2243,7 +2247,9 @@
                               "CHECK_STOCK",
                               "REQUEST_PO_REVISION",
                               "RAISE_SPR",
+                              "ROUTE_SPR",
                               "APPROVE_SPR",
+                              "HAND_BACK_SPR",
                               "PLACE_VENDOR_PO",
                               "SEND_PI",
                               "CONFIRM_PAYMENT",
@@ -2730,7 +2736,9 @@
                 "CHECK_STOCK",
                 "REQUEST_PO_REVISION",
                 "RAISE_SPR",
+                "ROUTE_SPR",
                 "APPROVE_SPR",
+                "HAND_BACK_SPR",
                 "PLACE_VENDOR_PO",
                 "SEND_PI",
                 "CONFIRM_PAYMENT",
@@ -2793,7 +2801,9 @@
                               "CHECK_STOCK",
                               "REQUEST_PO_REVISION",
                               "RAISE_SPR",
+                              "ROUTE_SPR",
                               "APPROVE_SPR",
+                              "HAND_BACK_SPR",
                               "PLACE_VENDOR_PO",
                               "SEND_PI",
                               "CONFIRM_PAYMENT",
@@ -3379,7 +3389,9 @@
                               "CHECK_STOCK",
                               "REQUEST_PO_REVISION",
                               "RAISE_SPR",
+                              "ROUTE_SPR",
                               "APPROVE_SPR",
+                              "HAND_BACK_SPR",
                               "PLACE_VENDOR_PO",
                               "SEND_PI",
                               "CONFIRM_PAYMENT",
@@ -3389,8 +3401,26 @@
                             ]
                           },
                           "orderNo": {
+                            "nullable": true,
                             "type": "string",
                             "pattern": "^[A-Za-z0-9-]{1,30}$"
+                          },
+                          "ref": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "recordNo": {
+                                "type": "string",
+                                "pattern": "^(SPR|PI|EXC|SO)-\\d{8}-\\d{4,}$"
+                              },
+                              "navisionNo": {
+                                "nullable": true,
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": ["recordNo", "navisionNo"],
+                            "additionalProperties": false
                           },
                           "dueAt": {
                             "type": "string",
@@ -3408,6 +3438,7 @@
                           "kind",
                           "taskKind",
                           "orderNo",
+                          "ref",
                           "dueAt",
                           "sentAt"
                         ],
@@ -3517,7 +3548,9 @@
                               "CHECK_STOCK",
                               "REQUEST_PO_REVISION",
                               "RAISE_SPR",
+                              "ROUTE_SPR",
                               "APPROVE_SPR",
+                              "HAND_BACK_SPR",
                               "PLACE_VENDOR_PO",
                               "SEND_PI",
                               "CONFIRM_PAYMENT",
@@ -3661,7 +3694,9 @@
                             "CHECK_STOCK",
                             "REQUEST_PO_REVISION",
                             "RAISE_SPR",
+                            "ROUTE_SPR",
                             "APPROVE_SPR",
+                            "HAND_BACK_SPR",
                             "PLACE_VENDOR_PO",
                             "SEND_PI",
                             "CONFIRM_PAYMENT",

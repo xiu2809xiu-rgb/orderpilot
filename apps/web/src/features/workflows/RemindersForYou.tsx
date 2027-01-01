@@ -7,6 +7,7 @@ import { useWorkflowsNoticesForMe } from "@/lib/api/generated/endpoints/workflow
 import { useOrderLinks } from "@/features/directions/screens/home/homeLinks";
 import { formatDate, formatDateTime } from "./format";
 import { InboxSection } from "./InboxSection";
+import { noticeSubject } from "./noticeSubject";
 import { QueryBoundary } from "./QueryBoundary";
 
 /** The most the route gives. Nobody should have anything like this many open. */
@@ -25,21 +26,22 @@ export function useSentToMe(source: OrderSource) {
 function NoticeRow({ notice }: { notice: WorkflowNotice }) {
   const { t } = useTranslation("workflows");
   const links = useOrderLinks();
+  const { number, href } = noticeSubject(notice, links.order);
   return (
     <li className="flex flex-col gap-1 py-s2 sm:flex-row sm:items-center sm:gap-s3">
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-medium">
           {t(`forYou.messages.${notice.kind}`, {
             task: t(`task.kinds.${notice.taskKind}`),
-            order: notice.orderNo,
+            order: number,
           })}
         </p>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <RecordLink
-            to={links.order(notice.orderNo)}
+            to={href}
             className="inline-flex items-center font-mono text-primary underline-offset-4 hover:underline pointer-coarse:min-h-11"
           >
-            {notice.orderNo}
+            {number}
           </RecordLink>
           <span>
             {t("reminders.dueOn", { date: formatDate(notice.dueAt) })}

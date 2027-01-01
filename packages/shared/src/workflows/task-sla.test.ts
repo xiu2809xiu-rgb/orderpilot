@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TASK_SLAS } from "./index.js";
+import { DEFAULT_TASK_SLAS, TASK_KINDS } from "./index.js";
 
 describe("the default task SLAs (ADR 0058)", () => {
   it("passes every overdue task up to the approvers, except the SPR approval, which still goes to Management until the role cut", () => {
@@ -17,5 +17,11 @@ describe("the default task SLAs (ADR 0058)", () => {
     expect(
       DEFAULT_TASK_SLAS.find((sla) => sla.taskKind === "APPROVE_SPR"),
     ).toMatchObject({ escalateAfterMinutes: 0, escalateToRole: "MANAGEMENT" });
+  });
+
+  it("times every kind of task: the sweep sends nothing for a kind without a setting", () => {
+    expect(DEFAULT_TASK_SLAS.map((sla) => sla.taskKind)).toEqual([
+      ...TASK_KINDS,
+    ]);
   });
 });

@@ -17,14 +17,15 @@ export interface OverdueApproval {
    */
   readonly key: string;
   readonly taskId: string;
-  readonly orderRef: string;
+  /** The order that waits on it; null for an SPR raised from stock. */
+  readonly orderRef: string | null;
   /** The SPR's number, for the link; null if the task names none. */
   readonly recordNo: string | null;
   /** When the approval was due. */
   readonly dueAt: string;
   /**
    * Everyone who may decide it: the approver group, without the requester
-   * (ADR 0056). Each is asked to approve it or to reply with remarks. The
+   * (ADR 0056) or whoever sent it to the approvers. Each is asked to approve it or to reply with remarks. The
    * coordinator gets no copy until Spectra says so (#251, point 3).
    */
   readonly approvers: readonly OverdueApprover[];

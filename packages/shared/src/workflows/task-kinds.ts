@@ -13,7 +13,11 @@ export const TASK_KINDS = [
   /** Support asks the customer to revise a short order's PO to what is available. */
   "REQUEST_PO_REVISION",
   "RAISE_SPR",
+  /** The coordinator sends an SPR raised from stock to the approvers (#251, point 1). */
+  "ROUTE_SPR",
   "APPROVE_SPR",
+  /** The coordinator hands an approved one back, for its vendor PO. */
+  "HAND_BACK_SPR",
   /** After approval: the product manager places the vendor PO, as Spectra said on 5 Nov. */
   "PLACE_VENDOR_PO",
   "SEND_PI",

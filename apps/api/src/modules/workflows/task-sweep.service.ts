@@ -3,11 +3,15 @@ import type { NoticeKind, Role } from "@orderpilot/shared";
 import { AuditService } from "../../audit/audit.service.js";
 import { RolePermissionRepository } from "../../auth/role-permission.repository.js";
 import { Database } from "../../database/database.js";
-import { AuthorisationService } from "../governance/authorisation.service.js";
 import { ApprovalOverdueNotifier } from "./domain/approval-overdue-notifier.js";
 import { noticesDue, scheduleOf } from "./domain/task-schedule.js";
 import { OrderWorkflowRepository } from "./order-workflow.repository.js";
 import { SprRecordRepository } from "./spr-record.repository.js";
+import {
+  SprRoutingService,
+  type ApproverGroup,
+} from "./spr-routing.service.js";
+import { StockSprRepository } from "./stock-spr.repository.js";
 import { WorkflowNoticeRepository } from "./workflow-notice.repository.js";
 import {
   WorkflowTaskRepository,
@@ -44,8 +48,8 @@ export class TaskSweepService {
     @Inject(RolePermissionRepository)
     private readonly matrix: RolePermissionRepository,
     @Inject(SprRecordRepository) private readonly sprs: SprRecordRepository,
-    @Inject(AuthorisationService)
-    private readonly policy: AuthorisationService,
+    @Inject(StockSprRepository) private readonly stockSprs: StockSprRepository,
+    @Inject(SprRoutingService) private readonly routing: SprRoutingService,
     @Inject(ApprovalOverdueNotifier)
     private readonly overdue: ApprovalOverdueNotifier,
   ) {}
@@ -190,13 +194,8 @@ export class TaskSweepService {
    * notice back, and the next sweep tries again with the same key.
    */
   private async emailTheGroup(task: OpenTask, key: string): Promise<void> {
-    const spr = await this.sprs.findByOrder(task.orderRef);
-    if (!spr) return;
-    const group = await this.policy.approversFor({
-      requester: spr.requesterUserId,
-      action: "spr.approve",
-      amount: spr.amount,
-    });
+    const group = await this.groupFor(task);
+    if (!group) return;
     if (group.approvers.length === 0) {
       // Nobody to email is worth knowing about, but must not jam the reminder.
       this.logger.warn(
@@ -208,7 +207,7 @@ export class TaskSweepService {
     await this.overdue.notify({
       key,
       taskId: task.id,
-      orderRef: task.orderRef,
+      orderRef: task.flow === "spr" ? null : task.orderRef,
       recordNo: task.recordNo,
       dueAt: task.dueAt.toISOString(),
       approvers: group.approvers.map(({ userId, displayName }) => ({
@@ -216,6 +215,16 @@ export class TaskSweepService {
         displayName,
       })),
     });
+  }
+
+  /** Who may decide the SPR of an approval task; null when its record is gone. */
+  private async groupFor(task: OpenTask): Promise<ApproverGroup | null> {
+    if (task.flow === "spr") {
+      const stored = await this.stockSprs.find(task.orderRef);
+      return stored && this.routing.groupOfStock(stored);
+    }
+    const spr = await this.sprs.findByOrder(task.orderRef);
+    return spr && this.routing.groupOf(spr);
   }
 
   /** No notice: this is for the tracker's overdue flag, and the escalation tells people. */

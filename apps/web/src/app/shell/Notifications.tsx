@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { orderHref } from "@/features/directions/screens/home/homeLinks";
 import { AdminNotices } from "@/features/governance/notices/AdminNotices";
 import { useAdminNotices } from "@/features/governance/notices/useAdminNotices";
+import { noticeSubject } from "@/features/workflows/noticeSubject";
 import { apiClient } from "@/lib/api/instance";
 import { formatDay } from "@/lib/format";
 import { hasPermission, useSessionStore } from "@/stores/session";
@@ -127,27 +128,30 @@ export function Notifications() {
           </p>
         ) : (
           <ul className="min-h-0 divide-y overflow-y-auto">
-            {reminders.data?.data.map((reminder) => (
-              <li key={reminder.id}>
-                <RecordLink
-                  to={orderHref(reminder.orderNo)}
-                  onClick={close}
-                  className="block rounded-sm py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                >
-                  <span className="block text-sm">
-                    {t(`workflows:forYou.messages.${reminder.kind}`, {
-                      task: t(`workflows:task.kinds.${reminder.taskKind}`),
-                      order: reminder.orderNo,
-                    })}
-                  </span>
-                  <span className="block text-xs text-muted-foreground tabular-nums">
-                    {t("notifications.due", {
-                      date: formatDay(reminder.dueAt),
-                    })}
-                  </span>
-                </RecordLink>
-              </li>
-            ))}
+            {reminders.data?.data.map((reminder) => {
+              const { number, href } = noticeSubject(reminder, orderHref);
+              return (
+                <li key={reminder.id}>
+                  <RecordLink
+                    to={href}
+                    onClick={close}
+                    className="block rounded-sm py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <span className="block text-sm">
+                      {t(`workflows:forYou.messages.${reminder.kind}`, {
+                        task: t(`workflows:task.kinds.${reminder.taskKind}`),
+                        order: number,
+                      })}
+                    </span>
+                    <span className="block text-xs text-muted-foreground tabular-nums">
+                      {t("notifications.due", {
+                        date: formatDay(reminder.dueAt),
+                      })}
+                    </span>
+                  </RecordLink>
+                </li>
+              );
+            })}
           </ul>
         )}
         {mayGetOne ? (
