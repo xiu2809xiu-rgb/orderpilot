@@ -11,7 +11,7 @@ import {
 // is refused at the address and by the API.
 
 test.describe("Connectors", () => {
-  test("The System admin opens Connectors and sees the connector as a mock, up, with the four app-owned kinds marked synthetic", async ({
+  test("The System admin opens Connectors and sees the connector as a mock, up, with the five app-owned kinds marked synthetic", async ({
     page,
   }) => {
     await signInAs(page, "SYSTEM_ADMIN");

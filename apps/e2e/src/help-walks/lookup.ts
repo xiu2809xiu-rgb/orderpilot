@@ -94,8 +94,7 @@ export const LOOKUP_WALKS = {
       const top = w.page.locator("main tbody tr").first();
       await expect(top.getByRole("cell", { name: "0.0" })).toBeVisible();
       await firstRecord(w).click();
-      const said = w.page.getByRole("heading", { level: 2 }).first();
-      await expect(said).toHaveText("No stock left");
+      await expect(w.page.locator(".rec-lead-big")).toHaveText("No stock left");
       await expect(
         w.page.getByText(/sold in the last three full months/),
       ).toBeVisible();

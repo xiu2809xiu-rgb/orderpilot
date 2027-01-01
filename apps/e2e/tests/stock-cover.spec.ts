@@ -47,9 +47,9 @@ async function firstThat(
 
 /** What the column says, from the top row down. */
 async function monthsShown(page: Page): Promise<string[]> {
+  await expect(page.getByRole("columnheader", { name: MONTHS })).toBeVisible();
   const heads = await page.locator("main thead th").allInnerTexts();
   const at = heads.findIndex((head) => head.trim() === MONTHS);
-  expect(at, "the list has the column").toBeGreaterThan(-1);
   return page
     .locator(`main tbody tr > :nth-child(${String(at + 1)})`)
     .allInnerTexts();
