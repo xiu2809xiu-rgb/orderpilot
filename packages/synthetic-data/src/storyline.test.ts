@@ -163,7 +163,7 @@ describe("the demo storyline", () => {
       expected: "61.20",
       found: "64.80",
       difference: "3.60 USD a unit",
-      summary: "Item I-0075: the PI prints 64.80, the PO says 61.20",
+      summary: "Item I-0075: the PI's unit price differs from the PO's",
     });
   });
 

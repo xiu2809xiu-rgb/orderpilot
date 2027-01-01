@@ -97,11 +97,29 @@ describe("the planted cases", () => {
     expect(raised[0]?.ruleLabel).toBe(
       "Unit price on the PI against the PO (sample result)",
     );
-    expect(raised[0]?.summary).toContain(
-      `the PI prints ${order.scenario.piPrice}, the PO says ${order.scenario.poPrice}`,
+    expect(raised[0]?.summary).toBe(
+      `Item ${order.scenario.itemNo}: the PI's unit price differs from the PO's`,
     );
     expect(raised[0]?.expected).toBe(order.scenario.poPrice);
     expect(raised[0]?.found).toBe(order.scenario.piPrice);
+  });
+
+  it("words every price exception without its figures, so the summary can go to a role that may not see prices (#291)", () => {
+    const priced = data.exceptions.filter(
+      (e) => e.ruleId === "mock.sample-price",
+    );
+    expect(priced.length).toBeGreaterThan(0);
+    for (const e of priced) {
+      const figures = [
+        e.expected,
+        e.found,
+        ...(e.difference.match(/\d+\.\d+/g) ?? []),
+      ];
+      expect(figures.length, e.recordNo).toBe(3);
+      for (const figure of figures) {
+        expect(e.summary, `${e.recordNo} ${figure}`).not.toContain(figure);
+      }
+    }
   });
 
   it("has no price list left in the set", () => {

@@ -4,9 +4,11 @@ import {
   KPI_IDS,
   checkCompletedSchema,
   checkResultSchema,
+  exceptionSchema,
   kpiSetSchema,
   trackerOrderSchema,
   trackerQuerySchema,
+  unmaskedExceptionSchema,
   unmaskedTrackerOrderSchema,
 } from "./checks.js";
 import { ROLES } from "./roles.js";
@@ -25,6 +27,32 @@ const TRACKER_ROW = {
   orderDate: "2026-10-01",
   amount: "31406.97",
   currencyCode: "USD",
+};
+
+/** A price exception as the server builds it, before anything is masked. */
+const EXCEPTION_ROW = {
+  id: "EXC-20261001-0001",
+  orderNo: "SO-0069",
+  customerNo: "C-0001",
+  customerName: "Synthetic customer",
+  ruleId: "mock.sample-price",
+  ruleLabel: "Unit price on the PI against the PO (sample result)",
+  summary: "Item I-0075: the PI's unit price differs from the PO's",
+  expected: "61.20",
+  actual: "64.80",
+  difference: "3.60 USD a unit",
+  tolerance: { label: "Price difference in USD (sample value)", value: "0.00" },
+  fixBy: "SUPPORT",
+  state: "OPEN",
+  openedAt: "2026-10-01T04:00:00.000Z",
+};
+
+const HIDDEN_PRICE = {
+  field: "item.unitPrice",
+  classification: "confidential",
+  masked: true,
+  value: null,
+  reason: "price",
 };
 
 describe("area 3 contracts", () => {
@@ -89,6 +117,31 @@ describe("area 3 contracts", () => {
     const noValue: Record<string, unknown> = { ...TRACKER_ROW };
     delete noValue.amount;
     expect(trackerOrderSchema.parse(noValue).amount).toBeUndefined();
+  });
+
+  it("sends an exception's expected, found and difference values as masked fields, and keeps them plain for the server only (#291)", () => {
+    const plain = unmaskedExceptionSchema.parse(EXCEPTION_ROW);
+    expect([plain.expected, plain.actual, plain.difference]).toEqual([
+      "61.20",
+      "64.80",
+      "3.60 USD a unit",
+    ]);
+    expect(exceptionSchema.safeParse(EXCEPTION_ROW).success).toBe(false);
+    const sent = {
+      ...EXCEPTION_ROW,
+      expected: HIDDEN_PRICE,
+      actual: HIDDEN_PRICE,
+      difference: HIDDEN_PRICE,
+    };
+    expect(exceptionSchema.parse(sent)).toEqual(sent);
+    // Each value on its own: one plain figure left in is a leak.
+    for (const name of ["expected", "actual", "difference"] as const) {
+      expect(
+        exceptionSchema.safeParse({ ...sent, [name]: EXCEPTION_ROW[name] })
+          .success,
+        name,
+      ).toBe(false);
+    }
   });
 
   it("opens the area 3 permissions to some roles and keeps them off the admin", () => {

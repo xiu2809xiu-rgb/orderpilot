@@ -684,6 +684,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | F18 | The same sign-in opens the role matrix, or an auditor does                   | Ticks and no switch, no Copy a role, and one line that says why                  | Component, e2e    | Today (#730)          |
 | F19 | A role without prices reads the tracker list, or sorts it by value           | Each value masked with its reason, no figure in the answer, and the sort ignored | API, component    | Today (#291 part 1)   |
 | F21 | Support or the Auditor reads an SPR, or an SPR task through an inbox         | Its cost and amount masked with the reason, and no figure in the answer          | API, component    | Today (#382)          |
+| F22 | A role without prices reads the exceptions queue, or searches it by a price  | Price values masked with the reason, no price in the answer, and no search match | API, component    | Today (#291 part 2)   |
 
 ### Diagrams as code (platform, P-16)
 
