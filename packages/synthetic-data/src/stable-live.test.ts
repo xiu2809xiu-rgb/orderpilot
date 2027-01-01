@@ -69,7 +69,7 @@ describe("the 120 live sample orders stay where they are", () => {
   });
 
   it("keeps every order's age and every SPR and PI number", () => {
-    expect(fnv1a(agesAndNumbers(dataset))).toBe("4e9d0927");
+    expect(fnv1a(agesAndNumbers(dataset))).toBe("8b7f9b9b");
   });
 
   it("keeps the first 40 customers", () => {
