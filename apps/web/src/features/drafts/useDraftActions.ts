@@ -20,24 +20,28 @@ export const NOW = "always" as const;
  * The three changes to a draft. Each one carries the version the person saw,
  * and after each the order's list is read again. A read that fails here is not
  * the action's failure: the change is made, and the list says for itself.
+ * `finishTask` finishes the task that sending this message does.
  */
-export function useDraftActions() {
+export function useDraftActions(finishTask: (() => Promise<boolean>) | null) {
   const { t } = useTranslation("drafts");
   const reload = useReload();
-  const after = (words: string) => async () => {
+  const after = async (words: string, description?: string) => {
     await reload().catch(() => undefined);
-    toast.done(words);
+    toast.done(words, description ? { description } : undefined);
   };
   const send = useMutation({
     networkMode: NOW,
     mutationFn: (seen: Draft) => draftsSend(seen.id, { version: seen.version }),
-    onSuccess: after(t("toast.sent")),
+    onSuccess: async () => {
+      const finished = (await finishTask?.()) ?? false;
+      await after(t("toast.sent"), finished ? t("toast.asked") : undefined);
+    },
   });
   const save = useMutation({
     networkMode: NOW,
     mutationFn: ({ id, ...change }: DraftUpdate & { id: string }) =>
       draftsUpdate(id, change),
-    onSuccess: after(t("toast.saved")),
+    onSuccess: () => after(t("toast.saved")),
   });
   const discard = useMutation({
     networkMode: NOW,
@@ -46,7 +50,7 @@ export function useDraftActions() {
         version: seen.version,
         ...(reason === "" ? {} : { reason }),
       }),
-    onSuccess: after(t("toast.discarded")),
+    onSuccess: () => after(t("toast.discarded")),
   });
   return { send, save, discard };
 }

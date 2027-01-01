@@ -53,7 +53,7 @@
 | `StockLookup.availableStockOf`, used to judge an order form | The same lower figure, so the shortfall of a held-out line grows                                                                                           |
 | Spark `check_stock` (`onSalesOrders`, `available`)          | The same figures as the item row                                                                                                                           |
 | Item page, `StockSum` and the sentence at the top (web)     | The sum shows the lower available stock. The sentence shows an order's shortfall, which is still worked out from the synthetic orders                      |
-| Item page, the note under `StockSum` (web)                  | It follows `heldOutCounted` (decision 21): in this mode it says that On sales orders counts the orders that wait on an SPR                                 |
+| Item page, the note under `StockSum` (web)                  | It follows `heldOutCounted` (decision 21): in this mode it says that On sales orders counts the orders that no purchase order covers yet                   |
 
 The contract test of the service (`connector-master-data.contract.test.ts`) asserts every row above for one held-out item, and that it stays `short`. Step 2 changed no web screen. Step 3a words the item page's labels for this mode (decision 21); the screens are photographed by the lead from a Docker build, not by the builder.
 

@@ -37,7 +37,7 @@ for (const { size, viewport } of [
       await page.goto(`/orders/${orderNo}?tab=messages`);
       await expect(
         page.getByRole("button", {
-          name: "Ask the customer for a revised PO",
+          name: "Ask for a revised PO",
         }),
       ).toBeVisible();
       await picture(`drafts-7-short-${size}`);

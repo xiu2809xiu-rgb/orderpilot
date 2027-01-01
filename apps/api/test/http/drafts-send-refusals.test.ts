@@ -128,7 +128,7 @@ describe("who may send a draft", () => {
     expect(res.status).toBe(404);
     expect(codeOf(res.body)).toBe("NOT_FOUND");
     expect(await h.events("draft.refused", requestId)).toHaveLength(0);
-    expect(await h.events("draft.sent_failed", requestId)).toHaveLength(0);
+    expect(await h.events("draft.send_failed", requestId)).toHaveLength(0);
     expect(h.stub.connections).toBe(0);
   });
 });
@@ -148,7 +148,9 @@ describe("the draft of an order the person cannot open", () => {
             samples: DatasetSource,
           ) => {
             const real = new DraftOrderReader(orders, workflow, samples);
-            real.canOpen = () => Promise.resolve(!hidden);
+            const open = real.open.bind(real);
+            real.open = (orderNo, role) =>
+              hidden ? Promise.resolve(null) : open(orderNo, role);
             return real;
           },
           inject: [OrdersService, WorkflowOrderStatusReader, SYNTHETIC_SOURCE],

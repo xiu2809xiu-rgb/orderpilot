@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { draftOf, peopleOf } from "./draft.mapper.js";
+import type { DraftOrder } from "./domain/draft-order.js";
 import type { StoredDraft } from "./draft.repository.js";
 
 const row = (people: Partial<StoredDraft>): StoredDraft =>
@@ -44,7 +45,7 @@ describe("a draft's people", () => {
       discardedById: "u-discarded",
       sentById: "u-sent",
     });
-    expect(draftOf(everyone, names)).toMatchObject({
+    expect(draftOf(everyone, names, null)).toMatchObject({
       draftedByName: "Drafting Person",
       editedByName: "Editing Person",
       discardedByName: "Discarding Person",
@@ -60,7 +61,7 @@ describe("a draft's people", () => {
 
   it("says null for a step nobody did and for a person who is gone, and keeps the id", () => {
     const gone = row({ draftedById: "u-gone" });
-    expect(draftOf(gone, names)).toMatchObject({
+    expect(draftOf(gone, names, null)).toMatchObject({
       draftedById: "u-gone",
       draftedByName: null,
       editedByName: null,
@@ -68,5 +69,41 @@ describe("a draft's people", () => {
       sentByName: null,
     });
     expect(peopleOf([gone])).toEqual(["u-gone"]);
+  });
+});
+
+describe("whether a draft gives today's quantities", () => {
+  const order: DraftOrder = {
+    orderNo: "SO-1",
+    customerNo: "C-0001",
+    customerName: null,
+    customerPoReference: "PO-1",
+    orderDate: "2026-12-20",
+    lines: [{ itemNo: "I-1", description: "Dock", quantity: "10" }],
+    short: [
+      { itemNo: "I-1", description: "Dock", ordered: "10", available: "6" },
+    ],
+  };
+  const NOW = "Dock (I-1): you ordered 10, we can supply 6";
+  const request = (body: string, status: StoredDraft["status"] = "DRAFT") =>
+    row({ kind: "CUSTOMER_REVISE_PO", body, status });
+  const said = (draft: StoredDraft) =>
+    draftOf(draft, names, order).quantitiesNow;
+
+  it("is said of an open request and of a sent one", () => {
+    for (const status of ["DRAFT", "SENT"] as const) {
+      expect(said(request(`- ${NOW}`, status)), status).toBeNull();
+      expect(
+        said(request(`- ${NOW.replace("6", "8")}`, status)),
+        status,
+      ).toEqual([NOW]);
+    }
+  });
+
+  it("is not said of a discarded one, of another message, or of an SPR's", () => {
+    const old = `- ${NOW.replace("6", "8")}`;
+    expect(said(request(old, "DISCARDED"))).toBeNull();
+    expect(said(row({ body: old }))).toBeNull();
+    expect(draftOf(request(old), names, null).quantitiesNow).toBeNull();
   });
 });

@@ -14,6 +14,8 @@ export interface StatusInput {
    * the reason it is held: it is worded as one, and no check is read.
    */
   asStock?: boolean;
+  /** The order stands still until the customer sends a revised PO. */
+  waitsForPo?: boolean;
   /** The name of the stage, which stands right above the sentence. */
   stageLabel: string;
 }
@@ -81,7 +83,8 @@ function whyShort(
  * the stage's own name gives already makes way for the next one. When there is
  * no other, it is still the answer, because the order is held: the card then
  * leaves it out. With no reason there is nothing left for it to add, so it says
- * nothing.
+ * nothing. An order that is held for its stock alone also says what it waits
+ * for.
  */
 export function statusSentence(t: TFunction, input: StatusInput): string {
   // The stock sentence is whole: it already says that no team holds the order.
@@ -90,6 +93,10 @@ export function statusSentence(t: TFunction, input: StatusInput): string {
     .filter((why) => why !== null)
     .map((why) => t("order.status.whyOnly", { why }));
   const news = reasons.find((why) => !repeatsStage(why, input.stageLabel));
+  if (input.waitsForPo) {
+    const waits = t("order.status.waitsForPo");
+    return news ? `${news} ${waits}` : waits;
+  }
   return news ?? reasons[0] ?? "";
 }
 

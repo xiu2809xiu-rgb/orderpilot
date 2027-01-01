@@ -22,13 +22,16 @@ import { SendRefused } from "./draft-send-refused.js";
 import { DraftRepository, type StoredDraft } from "./draft.repository.js";
 import { draftOf } from "./draft.mapper.js";
 import { DraftViews } from "./draft-views.js";
+import { hasNoteToWriter } from "./domain/by-hand.js";
 import { DraftContentGuard } from "./domain/draft-content-guard.js";
 import { draftDigest } from "./domain/draft-digest.js";
 import {
   DraftContentRefusedError,
   MailDisabledRefusedError,
+  NoteToWriterError,
 } from "./domain/draft-errors.js";
 import { DraftLifecycle } from "./domain/draft-lifecycle.js";
+import { ownWordsOf } from "./domain/own-words.js";
 import { recipientRefusedError } from "./domain/recipient-words.js";
 
 /** The time a send may take beyond its one SMTP deadline: the lock, the update and the audit row. */
@@ -75,7 +78,7 @@ export class DraftSendService {
     input: DraftSend,
   ): Promise<Draft> {
     await this.access.assertMayReadPrices(caller);
-    const current = await this.access.own(caller, id);
+    const { row: current, order } = await this.access.own(caller, id);
     this.lifecycle.next(current.status, "send");
     this.lifecycle.assertSeen(current.version, input.version);
     // Set once the mail server has taken the message, so a failure after it is
@@ -85,12 +88,13 @@ export class DraftSendService {
     // Read before the transaction, so that nothing is left that can fail once
     // the message has gone. A send changes no other person on the row.
     const names = await this.views.namesFor([current], [caller.userId]);
+    const own = order ? ownWordsOf(order) : [];
     try {
       const sent = await this.database.transaction(
-        () => this.sendLocked(caller, id, input.version, progress),
+        () => this.sendLocked(caller, id, input.version, own, progress),
         { timeoutMs: this.config.mail.timeoutMs + TRANSACTION_MARGIN_MS },
       );
-      return draftOf(sent, names);
+      return draftOf(sent, names, order);
     } catch (error) {
       throw await this.afterFailure(caller, current, error, progress.accepted);
     }
@@ -101,6 +105,7 @@ export class DraftSendService {
     caller: DraftCaller,
     id: string,
     seenVersion: number,
+    own: readonly string[],
     progress: { accepted: boolean },
   ): Promise<StoredDraft> {
     const row = await this.drafts.lockForSend(id);
@@ -120,7 +125,11 @@ export class DraftSendService {
     }
     // A person's text now, whoever started it: an AI text was checked when it
     // was made, and a person who edited it took it over.
-    const reason = this.guard.check(`${row.subject}\n${row.body}`, "PERSON");
+    const reason = this.guard.check(
+      `${row.subject}\n${row.body}`,
+      "PERSON",
+      own,
+    );
     if (reason !== null) {
       throw new SendRefused(
         "content",
@@ -128,6 +137,9 @@ export class DraftSendService {
         new DraftContentRefusedError(reason),
         row,
       );
+    }
+    if (hasNoteToWriter(row.body)) {
+      throw new SendRefused("note-to-writer", {}, new NoteToWriterError(), row);
     }
     const built = OutboundMail.of({
       to: to.address,

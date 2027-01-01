@@ -20,7 +20,8 @@ describe("why an action on a message failed", () => {
     ["send", refused("MAIL_DISABLED", 503), "disabled"],
     ["send", refused("DRAFT_CONTENT_REFUSED", 422), "content"],
     ["send", refused("VALIDATION_FAILED", 400, "recipient"), "recipient"],
-    ["send", refused("VALIDATION_FAILED", 400, "body"), "unknown"],
+    ["send", refused("VALIDATION_FAILED", 400, "body"), "unfinished"],
+    ["send", refused("VALIDATION_FAILED", 400, "version"), "unknown"],
     ["send", refused("RATE_LIMITED", 429), "limited"],
     ["send", refused("FORBIDDEN", 403), "forbidden"],
     ["send", refused("NOT_FOUND", 404), "missing"],
@@ -64,6 +65,7 @@ describe("why an action on a message failed", () => {
 describe("why a message could not be started", () => {
   it.each([
     ["ai", refused("CONFLICT", 409), "cap", false, false],
+    ["ai", refused("CONFLICT", 409, "kind"), "open", false, false],
     ["ai", refused("FORBIDDEN", 403), "refused", false, true],
     ["blank", refused("FORBIDDEN", 403), "forbidden", false, false],
     ["ai", refused("NOT_FOUND", 404), "gone", false, false],

@@ -1866,6 +1866,15 @@
             }
           },
           {
+            "name": "orderNo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]{1,30}$"
+            }
+          },
+          {
             "name": "source",
             "required": false,
             "in": "query",
@@ -2747,6 +2756,15 @@
             "schema": {
               "type": "string",
               "enum": ["high", "normal", "low"]
+            }
+          },
+          {
+            "name": "orderNo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]{1,30}$"
             }
           },
           {
@@ -21547,6 +21565,14 @@
                             "type": "string",
                             "enum": ["PERSON", "AI"]
                           },
+                          "quantitiesNow": {
+                            "nullable": true,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
                           "ai": {
                             "nullable": true,
                             "type": "object",
@@ -21687,6 +21713,7 @@
                           "subject",
                           "body",
                           "origin",
+                          "quantitiesNow",
                           "ai",
                           "status",
                           "version",
@@ -21987,6 +22014,14 @@
                           "type": "string",
                           "enum": ["PERSON", "AI"]
                         },
+                        "quantitiesNow": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
                         "ai": {
                           "nullable": true,
                           "type": "object",
@@ -22127,6 +22162,7 @@
                         "subject",
                         "body",
                         "origin",
+                        "quantitiesNow",
                         "ai",
                         "status",
                         "version",
@@ -22303,7 +22339,7 @@
             }
           },
           "409": {
-            "description": "The order already has five open drafts.",
+            "description": "The order already has five open drafts, or an open request for a revised PO with today's quantities (a kind detail). Audited.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22518,6 +22554,14 @@
                           "type": "string",
                           "enum": ["PERSON", "AI"]
                         },
+                        "quantitiesNow": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
                         "ai": {
                           "nullable": true,
                           "type": "object",
@@ -22658,6 +22702,7 @@
                         "subject",
                         "body",
                         "origin",
+                        "quantitiesNow",
                         "ai",
                         "status",
                         "version",
@@ -22937,6 +22982,14 @@
                           "type": "string",
                           "enum": ["PERSON", "AI"]
                         },
+                        "quantitiesNow": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
                         "ai": {
                           "nullable": true,
                           "type": "object",
@@ -23077,6 +23130,7 @@
                         "subject",
                         "body",
                         "origin",
+                        "quantitiesNow",
                         "ai",
                         "status",
                         "version",
@@ -23487,6 +23541,14 @@
                           "type": "string",
                           "enum": ["PERSON", "AI"]
                         },
+                        "quantitiesNow": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
                         "ai": {
                           "nullable": true,
                           "type": "object",
@@ -23627,6 +23689,7 @@
                         "subject",
                         "body",
                         "origin",
+                        "quantitiesNow",
                         "ai",
                         "status",
                         "version",
@@ -23657,7 +23720,7 @@
             }
           },
           "400": {
-            "description": "The body is not just a version, or the stored recipient is not a reserved test address (a recipient detail). Audited.",
+            "description": "The body is not just a version; or the stored recipient is not a reserved test address (a recipient detail), or a note in brackets for the writer still stands in the text (a body detail), which are audited.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24261,6 +24324,14 @@
                           "type": "string",
                           "enum": ["PERSON", "AI"]
                         },
+                        "quantitiesNow": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
                         "ai": {
                           "nullable": true,
                           "type": "object",
@@ -24401,6 +24472,7 @@
                         "subject",
                         "body",
                         "origin",
+                        "quantitiesNow",
                         "ai",
                         "status",
                         "version",

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ErrorCode } from "@orderpilot/shared";
 import { beforeAll, describe, expect, it } from "vitest";
 import { axeViolations } from "@/test/axe";
+import { holdBack } from "@/test/holdBack";
 import {
   aiDraft,
   draft,
@@ -92,7 +93,24 @@ describe("sending a message", () => {
     });
   });
 
-  type Row = [string, ErrorCode, number, string, string[]];
+  it("keeps the question until the list has the sent message, so none is sent twice", async () => {
+    const { card, dialog, confirm, requests } = await asking();
+    const release = holdBack("*/api/v1/drafts");
+    await confirm();
+    await waitFor(() => {
+      expect(requests.sent).toHaveLength(1);
+    });
+    // Longer than it takes to close when nothing is waited for.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(dialog).toBeInTheDocument();
+    release();
+    expect(await within(card).findByText(/Sent by Sara Tan/)).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  type Row = [string, ErrorCode, number, string, string[], string?];
 
   it.each<Row>([
     [
@@ -129,6 +147,15 @@ describe("sending a message", () => {
       400,
       "The address in To is not on a test domain",
       ["Edit", "Send", "Discard"],
+      "recipient",
+    ],
+    [
+      "a note to the writer left in it",
+      "VALIDATION_FAILED",
+      400,
+      "A note in brackets for you still stands in this message, so it was not sent. Edit it and put your own words there.",
+      ["Edit", "Send", "Discard"],
+      "body",
     ],
     [
       "too many sends",
@@ -158,15 +185,14 @@ describe("sending a message", () => {
       "it is not known whether the message was sent",
       ["Load it again"],
     ],
-  ])("says what happened when %s", async (_, code, status, words, buttons) => {
+  ])("says what happened when %s", async (...row) => {
+    const [, code, status, words, buttons, path] = row;
     const { card, confirm } = await asking({
       fail: {
         send: {
           status,
           code,
-          ...(code === "VALIDATION_FAILED"
-            ? { details: [{ path: "recipient", message: "x" }] }
-            : {}),
+          ...(path ? { details: [{ path, message: "x" }] } : {}),
         },
       },
     });

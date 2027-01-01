@@ -359,7 +359,7 @@ If something destructive or irreversible seems necessary, ask Richie first.
    | A status, or how sensitive a record is           | `StatusBadge` (a tone plus your own label), `ClassificationBadge`                                       |
    | Where an SPR stands                              | `SprStateChip`                                                                                          |
    | A value hidden by role                           | `MaskedValue` (pass no value when masked, and a reason)                                                 |
-   | A column of amounts that a role may not see      | `MaskedMoney` in the cells, `MaskedColumnHeader` at the top, so the reason is said once                 |
+   | A column of amounts that a role may not see      | `MaskedColumnHeader` at the top, `QuietDash` in its hidden cells, so the reason is said once            |
    | An AI value and its score                        | `ConfidenceBadge` (says "Requires approval" until a person approves)                                    |
    | A link to a record's audit trail                 | `AuditLink` (hides itself without `audit.read`)                                                         |
    | A time, a copyable id                            | `RelativeTime`, `CopyButton`                                                                            |
@@ -490,7 +490,7 @@ const list = useMasterDataItems(params, {
 ```
 
 - **The address.** `useUrlQuery(spec)` keeps search, filters, page, sort and page size in the URL and reads them back on a reload. `spec` is a constant: each filter with the values it allows, a pattern that its text has to hold, or `null` for any text (or a plain list of names). A value the API would refuse falls back to the default. `apiParams` turns the query into the call's parameters.
-- **Samples beside stored records.** When the list's answer says how many of its rows are samples (`meta.samples`), pass `hasSamples`. The head then counts the stored records and names the samples beside them, as the menu does, and it shows no number before both are known.
+- **Samples beside stored records.** When the list's answer says how many of its rows are samples (`meta.samples`), the head counts the stored records, as the menu does, and names the samples beside them. Pass `hasSamples` as well, and it shows no number before both are known.
 - **The search box** says what it finds when you pass `searchPlaceholder`. When the API refuses a short search, pass `searchMin` to `useUrlQuery` and to the page: fewer characters then stay in the box and ask for nothing.
 - **What holds for all the rows,** such as that they only come close to what was searched, goes into `notice={{ text, about }}`: a line over the table that a screen reader hears. `about` names the question they answer, so that the same words are said again for the next one. Pass null while there is nothing to say.
 - **Filters** are declared: `{ id, label, kind, allLabel, options, more }`. Keep the three or four that matter in the bar and mark the rest `more: true`. A `kind: "toggle"` is a yes/no switch, `"lookup"` is a select with a search box for a long list (the value is the Business Central number), and `"range"` is two dates kept as `idFrom` and `idTo`: spread `rangeSpec(id)` into the spec. Every filter id must be in the `useUrlQuery` spec; development throws if one is missing. Applied filters show as chips with Clear all. Give options plain labels, never raw codes.

@@ -277,6 +277,7 @@
     "notFoundBack": "Back to Orders",
     "status": {
       "whyOnly": "{{why}}.",
+      "waitsForPo": "On hold until the customer sends a revised PO.",
       "why": {
         "differs": "{{paper}} differs from {{partner}}",
         "paper": {

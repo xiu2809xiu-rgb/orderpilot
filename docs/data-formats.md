@@ -42,7 +42,7 @@ Each document lists the fields OrderPilot reads, and the Business Central field 
 
 ### SPR (Stock Purchase Requisition)
 
-- **From:** a Product Manager, who is also the purchase manager at Spectra. It is raised from stock on hand and the last three months' run rate, not from one order's shortfall (the planned story P-61 moves the pre-fill; today it still comes from an order). **Format today:** unknown; we have asked for the form (request 1). In OrderPilot it is a record of its own, numbered like `SPR-20261102-0001`. The samples' numbers begin at 9001 each day, so that a stored one never has the number of a sample ([ADR 0135](adr/0135-one-list-says-where-each-spr-stands.md)).
+- **From:** a Product Manager, who is also the purchase manager at Spectra. It is raised from stock on hand and the last three months' run rate, not from one order's shortfall (the planned story P-61 moves the pre-fill; today it still comes from an order). **Format today:** unknown; we have asked for the form (request 1). In OrderPilot it is a record of its own, numbered like `SPR-20261102-0001`. A sample's number ends in 9000 plus its order's number, so a stored one never has the number of a sample ([ADR 0135](adr/0135-one-list-says-where-each-spr-stands.md)).
 - **Routed by:** a coordinator, a Support user, to the group of three management approvers. Any one of them decides, and there is no substitute. A reminder goes to the whole group after 24 hours.
 - **Becomes:** an approval task, then a vendor PO draft, which the Product Manager or Support places (planned: the thin purchase flow, A-20; who places it is assumed, A-51). Where the vendor makes Spectra use its own portal, the portal's reference is recorded instead.
 

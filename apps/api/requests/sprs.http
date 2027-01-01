@@ -1,6 +1,7 @@
 ### SPRs: every stock purchase requisition, where it stands, who holds it and since when.
-### Every row is a sample today, and its number ends in 9001 or more, so no SPR that
-### OrderPilot stores can ever have it. One SPR, and the decision on it, is in workflows.http.
+### Every row is a sample today, and its number ends in 9000 plus its order's number (SO-0041: 9041),
+### so no SPR that OrderPilot stores can ever have it. One SPR, and the decision on it, is in
+### workflows.http: put a recordNo of this list there in the place of SPR-20261102-0001.
 ### Sign in first (see auth.http): REST Client keeps the cookies.
 @baseUrl = http://localhost:3000
 
