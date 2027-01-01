@@ -268,7 +268,7 @@ describe("the room that a page has", () => {
     expect(tallest()).toBe(0);
   });
 
-  it("holds the words that say why a page could not be drawn, so that the small pages stay where they are", async () => {
+  it("holds the words that say why a page could not be drawn, and is as tall with them as with the page", async () => {
     pagesAre([600, 800], [600, 800]);
     mountView();
     await drawn();
@@ -278,6 +278,58 @@ describe("the room that a page has", () => {
     expect(place()).toContainElement(words);
     expect(tallest()).toBeCloseTo(800 / 600);
     expect(frame()).not.toBeVisible();
+  });
+});
+
+describe("the page after one as long as a till roll, with the small pages under it", () => {
+  /** A page is 400 wide, as tall as its shape says, and begins 150 down the app's page. The long one is on the screen, which is scrolled so far. */
+  async function after(top: number) {
+    pagesAre([600, 800], [600, 3000]);
+    const { main } = appPageOf(700);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        if (this.id === "main") return new DOMRect(0, 100, 400, 700);
+        if (this.dataset.slot !== "page-frame") return new DOMRect();
+        const [wide = 1, tall = 0] = this.style.aspectRatio
+          .split("/")
+          .map(Number);
+        return new DOMRect(0, 150 - main.scrollTop, 400, (400 * tall) / wide);
+      },
+    );
+    mountView();
+    await drawn();
+    await userEvent.click(radio(2));
+    main.scrollTop = top;
+    const moves: unknown[] = [];
+    vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(
+      function (this: HTMLElement, how) {
+        moves.push([this.dataset.slot ?? this.dataset.page, how]);
+      },
+    );
+    return moves;
+  }
+
+  const ITS_TOP = ["page-frame", { block: "start" }];
+
+  it("is brought onto the screen when none of it would be there", async () => {
+    // The long one is 2,000 tall, and its foot is at 450. The other is 533 tall.
+    const moves = await after(1700);
+    await userEvent.click(radio(1));
+    expect(moves).toEqual([ITS_TOP]);
+  });
+
+  it("is brought there for a key too, and after it the small page that has the focus, no further than it must", async () => {
+    const moves = await after(1700);
+    await userEvent.keyboard("{Home}");
+    expect(radio(1)).toHaveFocus();
+    expect(moves).toEqual([ITS_TOP, ["1", { block: "nearest" }]]);
+  });
+
+  it("stays where it is under the finger while some of it is on the screen", async () => {
+    // Its foot is at 183, and the screen shows the app's page from 100 on.
+    const moves = await after(500);
+    await userEvent.click(radio(1));
+    expect(moves).toEqual([]);
   });
 });
 
@@ -408,31 +460,44 @@ describe("what a person looks at when the frame gets another size", () => {
     expect(scrolled()).toEqual([500, 1775]);
   });
 
-  it("is the top of a page that nobody moved", async () => {
+  it("is the top of a page that they just turned to, as far to the side as they looked before", async () => {
+    pagesAre([600, 1800], [600, 1800]);
     const stand = layOut();
     mountView();
     await drawn();
     await press("Zoom in");
-    look(0, 0);
+    await press("Zoom in");
+    look(300, 900);
+    await press("Next page");
+    expect(scrolled()).toEqual([300, 0]);
     stand.width = 600;
     sizesChange();
+    // Five eighths across 1,200 is 750, with 300 to each side.
+    expect(scrolled()).toEqual([450, 0]);
     stand.tall = 200;
     sizesChange();
-    expect(scrolled()).toEqual([0, 0]);
+    expect(scrolled()).toEqual([450, 0]);
+    // What they see of it now is its first 200 of 3,600, and the middle of that is at 150 of 5,400.
+    await press("Zoom in");
+    expect(scrolled()).toEqual([825, 50]);
   });
 
-  it("is the top of another page, however tall its frame is", async () => {
-    pagesAre([600, 800], [800, 600]);
-    const stand = layOut();
-    mountView();
-    await drawn();
-    await press("Zoom in");
-    look(100, 900);
-    stand.tall = 450;
-    await press("Next page");
-    sizesChange();
-    expect(scrolled()).toEqual([100, 0]);
-  });
+  it.each(["at once", "a moment later"])(
+    "is the top of another page, when its frame gets that page's height %s",
+    async (when) => {
+      pagesAre([600, 800], [800, 600]);
+      const stand = layOut();
+      mountView();
+      await drawn();
+      await press("Zoom in");
+      look(100, 900);
+      if (when === "at once") stand.tall = 450;
+      await press("Next page");
+      stand.tall = 450;
+      sizesChange();
+      expect(scrolled()).toEqual([100, 0]);
+    },
+  );
 
   it("is the middle of what they see of another page, which has its own shape", async () => {
     pagesAre([600, 1800], [800, 1200]);
@@ -463,6 +528,85 @@ describe("what a person looks at on a screen that got shorter", () => {
     // From 150 to 400 is on the screen: 125 down of 1,200, which is 187.5 of 1,800.
     expect(frame().scrollTop).toBe(187.5 - 125);
   });
+});
+
+describe("what a person looks at when only the screen gets shorter or taller", () => {
+  /** A page at 100 %, 1,200 tall, in which nothing scrolls. The screen shows the app's page from 100 to 800. */
+  async function wholePage(from = 150) {
+    const { main, tall } = appPageOf(700);
+    const stand = layOut({ from });
+    stand.scrolled = () => main.scrollTop;
+    const view = mountView();
+    await drawn();
+    return {
+      main,
+      /** Chooses a field whose box stands 230 down the page. A box is chosen by being drawn so, and nothing scrolls. */
+      chooses: () => {
+        choose(() => new DOMRect(60, from + 230 - main.scrollTop, 80, 20));
+        view.turnTo(1);
+      },
+      goesTo: (top: number) => {
+        main.scrollTop = top;
+        fireEvent.scroll(main);
+      },
+      /** The screen shows this much of the app's page, from 100 down. Says how far it is scrolled then. */
+      isTall: (height: number) => {
+        stand.main = new DOMRect(0, 100, 900, height);
+        tall.mockReturnValue(height);
+        sizeChanges(main);
+        return main.scrollTop;
+      },
+    };
+  }
+
+  it("is the top of a page that they see from there, and nothing moves", async () => {
+    const { isTall } = await wholePage();
+    expect(isTall(200)).toBe(0);
+  });
+
+  it("is the box that they chose", async () => {
+    const { chooses, isTall } = await wholePage();
+    chooses();
+    // The screen shows from 100 to 300 now, and the box came to the middle of that.
+    expect(isTall(200)).toBe(390 - 200);
+  });
+
+  it("is the line that they brought the screen to, also once they moved away from the box that they chose", async () => {
+    const { chooses, goesTo, isTall } = await wholePage();
+    chooses();
+    goesTo(400);
+    // The page shows from 350 down then, and 700 down in it, at 450, is the middle.
+    expect(isTall(200)).toBe(400 + 450 - 200);
+    // It is in sight, so nothing moves.
+    expect(isTall(700)).toBe(650);
+  });
+
+  it.each([
+    // The page's foot stands 50 over what the screen shows.
+    { what: "under the paper", from: 150, top: 1300, chosen: false },
+    {
+      what: "under the paper, where they chose a field",
+      from: 150,
+      top: 1300,
+      chosen: true,
+    },
+    // Its top stands 100 under it.
+    {
+      what: "over the paper, where they chose a field",
+      from: 900,
+      top: 0,
+      chosen: true,
+    },
+  ])(
+    "is not the paper for somebody who went on to what stands $what",
+    async ({ from, top, chosen }) => {
+      const { chooses, goesTo, isTall } = await wholePage(from);
+      if (chosen) chooses();
+      goesTo(top);
+      expect(isTall(200)).toBe(top);
+      expect(isTall(700)).toBe(top);
+    },
+  );
 });
 
 describe("what a person looks at when the screen is turned", () => {
@@ -506,32 +650,6 @@ describe("what a person looks at when the screen is turned", () => {
     stand.width = 300;
     sizesChange();
     expect(main.scrollTop).toBe(560);
-  });
-
-  it("is the box that they chose, with the page at 100 % too, and nothing when they chose none or moved away from it", async () => {
-    const { main, tall } = appPageOf(700);
-    const stand = layOut();
-    stand.scrolled = () => main.scrollTop;
-    const view = mountView();
-    await drawn();
-    /** Only the app's page has another size: the frame is as tall as the page in it. */
-    const isTall = (height: number) => {
-      stand.main = new DOMRect(0, 100, 900, height);
-      tall.mockReturnValue(height);
-      sizeChanges(main);
-      return main.scrollTop;
-    };
-    expect(isTall(200)).toBe(0);
-    isTall(700);
-    // A fifth down a page that is 1,200 tall and begins 150 down. It is chosen by being drawn so, and nothing scrolls.
-    choose(() => new DOMRect(60, 380 - main.scrollTop, 80, 20));
-    view.turnTo(1);
-    // The screen shows from 100 to 300 now, and the box came to the middle of that.
-    expect(isTall(200)).toBe(390 - 200);
-    isTall(700);
-    main.scrollTop = 400;
-    fireEvent.scroll(main);
-    expect(isTall(200)).toBe(400);
   });
 
   it("comes along when it is a box that they chose at the very edge of the screen", async () => {

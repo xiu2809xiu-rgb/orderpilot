@@ -1,7 +1,8 @@
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
-import { bringTopBack } from "./bringTopBack";
+import { showTurned } from "./bringTopBack";
 import { PageCanvas } from "./PageCanvas";
 import { PageControls } from "./PageControls";
 import { PageCover } from "./PageCover";
@@ -98,11 +99,12 @@ export function PaperBody({
   const [heard, setHeard] = useState<number | null>(pageNo);
   if (heard !== null && heard !== pageNo) setHeard(null);
 
-  // On the screen too, when the person turns it: beside the small pages, which
-  // stay, the top of a tall page can be far above. Under a finger nothing moves.
+  // At once, for where the new page stands is asked right after: it can be far shorter.
   const turn = (next: number) => {
-    if (beside) bringTopBack(frame.current);
-    onPage(next);
+    flushSync(() => {
+      onPage(next);
+    });
+    showTurned(frame.current, beside);
   };
 
   // Its key keeps it, with its drawings and the focus, when it changes sides.
@@ -123,7 +125,7 @@ export function PaperBody({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-s2">
+      <div className="flex min-h-(--tools) flex-wrap items-center justify-between gap-s2">
         <PageControls
           page={pageNo}
           total={pages.length}

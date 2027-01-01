@@ -17,8 +17,8 @@ import "./pdf.css";
  * never scrolls sideways. While it scrolls it takes a tab stop, for the arrow
  * keys (WCAG 2.1.1), and a name. It has the page's own shape before anything is
  * drawn, so nothing moves when the drawing arrives, and its place keeps the room
- * of the tallest page, so nothing moves when the page is turned. Its edge is a
- * ring, not a border: a border would sit inside the box that carries the aspect
+ * of the tallest page, up to twice its width, so nothing moves when the page is
+ * turned. Its edge is a ring, not a border: a border would sit inside the box that carries the aspect
  * ratio, and the canvas would show a pixel or two shorter than it was drawn.
  */
 export function PaperFrame({

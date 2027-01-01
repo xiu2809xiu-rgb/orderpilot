@@ -10,18 +10,25 @@
 /* How much of the app's page the screen shows (--main-tall, which useRoom.ts
    measures), and how tall a part of the viewer that scrolls may be. Where one
    thing scrolls inside another, a person has to see the inner one whole, with
-   the row of its controls over it. The sum is the window without the top bar,
-   for a viewer outside the app's page. */
+   the row of its controls over it, which is taller for a finger (--tools). The
+   sum is the window without the top bar, for a viewer outside the app's page. */
 .dx-viewer {
   --shown: var(--main-tall, calc(100dvh - 4.25rem));
+  --tools: 2rem;
   --viewer-tall: max(8rem, min(70dvh, calc(var(--shown) - 4.25rem)));
+}
+
+@media (pointer: coarse) {
+  .dx-viewer {
+    --tools: 2.75rem;
+  }
 }
 
 /* On a wide screen that is all of it but the page's own padding, the place where
    the paper stays, the row of its controls and a little under it. */
 @media (min-width: 64rem) {
   .dx-viewer {
-    --viewer-tall: max(10rem, calc(var(--shown) - 5.75rem));
+    --viewer-tall: max(10rem, calc(var(--shown) - var(--tools) - 3.75rem));
   }
 }
 
@@ -39,19 +46,21 @@
 
 /* The frame says that it fills the room, or a browser would make one that may
    only be so tall as narrow as a page of that height. Brought back onto the
-   screen, it leaves room over it for the row of the controls. */
+   screen, it leaves room over it for the row of the controls. A new size is there
+   at once, here and on the page in it, for both are measured right after they
+   changed: what a person looked at is brought back into the frame, and the frame
+   onto the screen. Where less motion is asked for, index.css gives every change a
+   moment, and they would still have their old size in it. */
 .dx-paper-frame {
   width: 100%;
   overflow: hidden;
   border-radius: var(--radius-control);
   scroll-margin-top: 4rem;
+  transition-property: none;
 }
 
 /* At 100 % the page is as wide as the frame leaves it: a scroll bar beside it
-   never makes one under it. A new size is there at once, for what a person
-   looked at is brought back into the frame by measuring the page right after it
-   grew. Where less motion is asked for, index.css gives every change a moment,
-   and the page would still have its old size in it. */
+   never makes one under it. */
 .dx-paper {
   width: 100%;
   transition-property: none;

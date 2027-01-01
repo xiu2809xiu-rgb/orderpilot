@@ -58,6 +58,7 @@ export function PageRail({
 }: {
   pages: readonly PaperPage[];
   current: number;
+  /** Turns the page, which stands there when this returns. */
   onPage: (page: number) => void;
   /** The opened document, once the page itself has been drawn. */
   pdf: PdfReady | undefined;

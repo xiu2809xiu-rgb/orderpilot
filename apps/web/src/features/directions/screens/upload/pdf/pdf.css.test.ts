@@ -41,15 +41,17 @@ describe("the page's fade", () => {
     );
   });
 
-  it("has no transition outside the no-preference block, and says so for the page that grows", () => {
+  it("has no transition outside the no-preference block, and says so for the frame and for the page in it", () => {
     // index.css gives every change a moment where less motion is asked for, and
-    // useZoom measures the page right after it grew.
-    expect(block(css, ".dx-paper {").inside).toMatch(
-      /transition-property:\s*none/u,
+    // both are measured right after they changed: by a zoom and by a turn.
+    for (const header of [".dx-paper-frame {", ".dx-paper {"]) {
+      expect(block(css, header).inside, header).toMatch(
+        /transition-property:\s*none/u,
+      );
+    }
+    expect(motion().outside.match(/transition[\w-]*:[^;]*;/gu)).toEqual(
+      Array.from({ length: 2 }, () => "transition-property: none;"),
     );
-    expect(motion().outside.match(/transition[\w-]*:[^;]*;/gu)).toEqual([
-      "transition-property: none;",
-    ]);
   });
 });
 
@@ -68,6 +70,15 @@ describe("the page in its frame", () => {
     const frame = block(beside(), ".dx-paper-frame {").inside;
     expect(frame).toMatch(/max-height:\s*var\(--viewer-tall\)/u);
     expect(frame).toMatch(/overflow:\s*hidden auto/u);
+  });
+
+  it("leaves the row of its controls on the screen over it, which a finger has taller", () => {
+    expect(block(css, "@media (pointer: coarse) {").inside).toMatch(
+      /--tools:\s*2\.75rem/u,
+    );
+    expect(block(css, "@media (min-width: 64rem) {").inside).toMatch(
+      /--viewer-tall:[^;]*var\(--shown\) - var\(--tools\)/u,
+    );
   });
 
   it("asks the columns for their room, and not the window", () => {

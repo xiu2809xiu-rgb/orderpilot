@@ -1,6 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
 import { isTyping } from "@/app/shell/shortcuts";
-import { appPage, bringIntoSight, isInSight, shownPart } from "./appPage";
+import {
+  appPage,
+  bringIntoSight,
+  isInSight,
+  isOnScreen,
+  shownPart,
+} from "./appPage";
 import { bringTopBack } from "./bringTopBack";
 import { scrollsDown } from "./useScrolls";
 import {
@@ -26,8 +32,8 @@ interface Places {
 /** A place on the page, and where the page stood when somebody looked at it. */
 interface Look {
   readonly point: PagePoint;
-  /** Somebody moved the page there, or chose it. A page at its top with nothing chosen stays at its top. */
-  readonly meant: boolean;
+  /** Somebody went down the page, or chose something on it. If nobody did, it stands at its top and stays there. */
+  readonly down: boolean;
   readonly inSight: boolean;
   readonly stood: readonly unknown[];
 }
@@ -47,11 +53,17 @@ const heightOf = (point: PagePoint, page: DOMRect) =>
 
 function lookAt(point: PagePoint, now: Places): Look {
   const { box, frame, page, chosen } = now;
-  const isChosen = chosen !== null && isInView(chosen, frame, shownPart());
+  const shown = shownPart();
+  const isChosen = chosen !== null && isInView(chosen, frame, shown);
+  // A box leaves the screen with its page, when somebody goes on to what stands under the paper.
+  const inSight =
+    (isChosen && isOnScreen(frame)) || isInSight(heightOf(point, page), frame);
+  // Where nothing scrolls in the frame, a person goes down the page with the screen.
+  const byScreen = inSight && !scrollsDown(box) && frame.top < shown.top;
   return {
     point,
-    meant: isChosen || box.scrollTop > 0 || box.scrollLeft > 0,
-    inSight: isChosen || isInSight(heightOf(point, page), frame),
+    down: isChosen || box.scrollTop > 0 || byScreen,
+    inSight,
     stood: stoodAs(now),
   };
 }
@@ -63,9 +75,10 @@ function lookAt(point: PagePoint, now: Places): Look {
  * is in view, or else what was there. It is taken down while nothing changes,
  * since a new size is only heard of when it is there, and it holds until the
  * person moves the page or chooses something: turned back, a tablet shows the
- * same place. The app's page comes along when the place would be out of sight:
- * at a zoom where the frame does not scroll, and at a new size when it was in
- * sight before. Gives a function that takes down what is looked at now.
+ * same place. At a new size a page that stands at its top stays there. The app's
+ * page comes along when the place would be out of sight: at a zoom where the
+ * frame does not scroll, and at a new size when it was in sight before. Gives a
+ * function that takes down what is looked at now.
  */
 export function useLookedAt({
   frame,
@@ -141,9 +154,12 @@ export function useLookedAt({
       if (box.offsetWidth === 0 || sizes === settled.current) return;
       settled.current = sizes;
       const was = look.current;
-      if (!was?.meant) {
-        // It is the middle of other sizes.
+      if (!was) return;
+      if (!was.down) {
+        // As far to the side as before. What they see of it has another middle now.
+        putBack({ ...was.point, y: 0 }, false);
         look.current = null;
+        takeDown();
         return;
       }
       // Somebody who types looks at their line, which the browser keeps in sight over its own keyboard.

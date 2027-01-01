@@ -15,6 +15,12 @@ export function shownPart(): Stretch {
     : { top: 0, bottom: window.innerHeight };
 }
 
+/** Whether the screen shows any of the frame. */
+export function isOnScreen(frame: Pick<DOMRect, "top" | "bottom">) {
+  const { top, bottom } = shownPart();
+  return frame.bottom > top && frame.top < bottom;
+}
+
 /** In a frame that the screen shows a part of, a place nearer than this to the screen's edge, in px, is not in sight. */
 const EDGE = 48;
 
