@@ -7,12 +7,14 @@
 // own code, so a story that grows the entry sees why. The module list comes
 // from the report bundle-report.ts writes at build time.
 //
-// It also checks that the developers-only text of unbuilt screens
+// It also checks that the initial files are still the few that the groups in
+// vite.config.ts make, with the packages in one and our own code in another
+// (ADR 0137), that the developers-only text of unbuilt screens
 // (src/locales/en/planned.json) is in no file of the build, that no initial
 // file holds pdf.js (it loads only when a page of a document is drawn), and
 // that dist holds no .mjs file (the web server has no type for one).
 //
-// Usage: node scripts/check-bundle-budget.mjs [distDir] [--files]
+// Usage: node scripts/check-bundle-budget.mjs [distDir] [--files] [--report=file]
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -21,6 +23,13 @@ import { gzipSync } from "node:zlib";
 
 export const BUDGET_BYTES = 250_000;
 export const TOP = 5;
+
+/**
+ * How many files the first load may come in. It is four: the entry, the
+ * packages, our own code and the bundler's runtime. Two more leave room for a
+ * change in the bundler; without the groups there are more than fifty.
+ */
+export const MAX_FILES = 6;
 
 // Vite's cache folder, where bundle-report.ts writes. Not dist: dist is served.
 const REPORT = path.join(
@@ -119,7 +128,7 @@ export function moduleSizes(files, report) {
   for (const { file, gzipBytes } of files) {
     const modules = report[file];
     if (!modules) return null;
-    const weight = modules.reduce((sum, entry) => sum + entry.weight, 0);
+    const weight = weightOf(modules);
     for (const entry of modules) {
       const share = weight > 0 ? (gzipBytes * entry.weight) / weight : 0;
       sizes.set(entry.module, (sizes.get(entry.module) ?? 0) + share);
@@ -135,17 +144,57 @@ export function isOwnCode(module) {
   return !module.includes("node_modules") && /^(apps|packages)\//.test(module);
 }
 
+/** Our own code, and the icons it draws: a new icon comes with a change of ours. */
+const isOurs = ({ module }) =>
+  isOwnCode(module) || module.startsWith("lucide-react/");
+
+/** The bundler's own helpers, which may stand in either file. */
+const isHelper = ({ module }) => /^(rolldown|vite)\//.test(module);
+
+/**
+ * The initial files that hold our own code and packages together, each with
+ * the modules that are astray there: the lighter of the two kinds. Packages
+ * that share a file with our code are sent again at every release. Returns
+ * null when the report does not describe these files.
+ */
+export function findMixedFiles(files, report) {
+  const mixed = [];
+  for (const { file } of files) {
+    const modules = report[file];
+    if (!modules) return null;
+    const ours = modules.filter(isOurs);
+    const packages = modules.filter(
+      (entry) => !isOurs(entry) && !isHelper(entry),
+    );
+    if (ours.length === 0 || packages.length === 0) continue;
+    const astray = weightOf(ours) < weightOf(packages) ? ours : packages;
+    mixed.push({ file, astray: astray.map(({ module }) => module) });
+  }
+  return mixed;
+}
+
+function weightOf(modules) {
+  return modules.reduce((sum, { weight }) => sum + weight, 0);
+}
+
 function kb(bytes) {
   return `${(bytes / 1000).toFixed(1)} KB`;
 }
 
-function readReport() {
-  if (!existsSync(REPORT)) return null;
+function readReport(file) {
+  if (!existsSync(file)) return null;
   try {
-    return JSON.parse(readFileSync(REPORT, "utf8"));
+    return JSON.parse(readFileSync(file, "utf8"));
   } catch {
     return null;
   }
+}
+
+/** The first few of a list, and how many more there are. */
+function firstFew(list) {
+  const more = list.length - TOP;
+  const few = list.slice(0, TOP).join(", ");
+  return more > 0 ? `${few} and ${String(more)} more` : few;
 }
 
 function printModules(title, list) {
@@ -160,6 +209,9 @@ function main() {
   const dist = path.resolve(
     args.find((arg) => !arg.startsWith("--")) ?? "dist",
   );
+  const reportFile = args
+    .find((arg) => arg.startsWith("--report="))
+    ?.slice("--report=".length);
   const { files, total } = measureInitialJs(dist);
   if (files.length === 0) {
     console.error(`No initial scripts found in ${dist}/index.html.`);
@@ -177,18 +229,40 @@ function main() {
   console.log(
     `Initial JS: ${kb(total)} gzip in ${String(files.length)} files, ${margin}.`,
   );
+  const scattered = files.length > MAX_FILES;
+  if (scattered) {
+    console.log(
+      `More than ${String(MAX_FILES)} initial files: small files pack badly, and each is a request.`,
+    );
+  }
 
-  const report = readReport();
+  const report = readReport(reportFile ?? REPORT);
   const sizes = report ? moduleSizes(files, report) : null;
+  const mixed = report ? findMixedFiles(files, report) : null;
   if (sizes) {
     printModules("Largest modules in it (gzip, estimated):", sizes);
     printModules(
       "Largest of our own code:",
       sizes.filter((entry) => isOwnCode(entry.module)),
     );
-  } else {
+  }
+  const apart = mixed !== null && mixed.length === 0;
+  if (apart) {
+    console.log("Our own code and the packages are in files of their own.");
+  }
+  if (mixed === null) {
     console.log(
-      "Module sizes: none for this build. Run pnpm build, then pnpm budget.",
+      "What the initial files hold is not known: this build has no report. Run pnpm build, then pnpm budget.",
+    );
+  }
+  for (const { file, astray } of mixed ?? []) {
+    console.log(
+      `${file} holds our own code and packages together (${firstFew(astray)}), so every release sends all of it again.`,
+    );
+  }
+  if (scattered || (mixed !== null && !apart)) {
+    console.log(
+      'Look at codeSplitting.groups in vite.config.ts: "vendor" takes every package the entry imports but lucide-react, and "web" the rest (ADR 0137).',
     );
   }
   const planned = JSON.parse(
@@ -215,7 +289,14 @@ function main() {
       ? "No .mjs file in the build."
       : `.mjs files in the build: ${modules.join(", ")}`,
   );
-  if (over || leaks.length > 0 || pdfJs.length > 0 || modules.length > 0) {
+  if (
+    over ||
+    scattered ||
+    !apart ||
+    leaks.length > 0 ||
+    pdfJs.length > 0 ||
+    modules.length > 0
+  ) {
     process.exit(1);
   }
 }

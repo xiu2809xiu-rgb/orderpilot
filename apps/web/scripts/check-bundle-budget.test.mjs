@@ -13,6 +13,9 @@ import { describe, expect, it } from "vitest";
 import { moduleName } from "../bundle-report.ts";
 import {
   BUDGET_BYTES,
+  MAX_FILES,
+  TOP,
+  findMixedFiles,
   findModuleFiles,
   findPdfJsInInitial,
   findPlannedText,
@@ -106,6 +109,54 @@ describe("bundle budget", () => {
   });
 });
 
+describe("our own code and the packages", () => {
+  const own = { module: "apps/web/src/app/App.tsx", weight: 400 };
+  const shared = { module: "packages/shared/src/roles.ts", weight: 30 };
+  const icon = { module: "lucide-react/dist/esm/icons/bell.mjs", weight: 20 };
+  const react = { module: "react-dom/client.js", weight: 900 };
+  const zod = { module: "zod/v4/core/parse.js", weight: 70 };
+  const files = [
+    { file: "assets/vendor-def.js", gzipBytes: 900 },
+    { file: "assets/web-abc.js", gzipBytes: 450 },
+  ];
+  /** What is astray when the two files hold these modules. */
+  const astray = (vendor, web) =>
+    findMixedFiles(files, {
+      "assets/vendor-def.js": vendor,
+      "assets/web-abc.js": web,
+    });
+
+  it("may share no file, but for the icons our code draws and the bundler's helpers", () => {
+    const helper = { module: "vite/preload-helper.js", weight: 10 };
+    const runtime = { module: "rolldown/runtime.js", weight: 10 };
+    expect(astray([react, zod, runtime], [own, shared, icon, helper])).toEqual(
+      [],
+    );
+  });
+
+  it("names a module of ours among the packages", () => {
+    expect(astray([react, zod, shared], [own, icon])).toEqual([
+      { file: "assets/vendor-def.js", astray: [shared.module] },
+    ]);
+  });
+
+  it("names a package in our own file", () => {
+    expect(astray([react], [own, shared, icon, zod])).toEqual([
+      { file: "assets/web-abc.js", astray: [zod.module] },
+    ]);
+  });
+
+  it("counts an icon as ours, so that a new one does not renew the packages", () => {
+    expect(astray([react, zod, icon], [own, shared])).toEqual([
+      { file: "assets/vendor-def.js", astray: [icon.module] },
+    ]);
+  });
+
+  it("are not known when the report is from another build", () => {
+    expect(findMixedFiles(files, { "assets/vendor-old.js": [] })).toBeNull();
+  });
+});
+
 describe("developers-only text", () => {
   const planned = {
     badge: "Planned",
@@ -159,13 +210,47 @@ describe("pdf.js and the worker file", () => {
 
   // The script is the second fence that keeps pdf.js out of the first load, so
   // what matters is its exit status, which only a run of main() shows.
-  /** Runs the script against a dist, as `pnpm budget` does. */
-  function run(dist) {
+  const own = { module: "apps/web/src/main.tsx", weight: 5 };
+  const react = { module: "react-dom/client.js", weight: 9 };
+  /** Runs the script against a dist and a report of what its files hold. */
+  function run(
+    dist,
+    holds = {
+      "assets/index-abc.js": [own],
+      "assets/vendor-def.js": [react],
+    },
+  ) {
+    const report = path.join(
+      mkdtempSync(path.join(tmpdir(), "op-report-")),
+      "report.json",
+    );
+    writeFileSync(report, JSON.stringify(holds));
     return spawnSync(
       process.execPath,
-      [path.join(import.meta.dirname, "check-bundle-budget.mjs"), dist],
+      [
+        path.join(import.meta.dirname, "check-bundle-budget.mjs"),
+        dist,
+        `--report=${report}`,
+      ],
       { encoding: "utf8" },
     );
+  }
+
+  /** A build whose first load is in this many files, each with one module of ours. */
+  function scattered(count) {
+    const dist = build("a=1", "b=2");
+    const names = Array.from(
+      { length: count },
+      (_, at) => `assets/part${String(at)}-abc.js`,
+    );
+    for (const name of names) writeFileSync(path.join(dist, name), "x=1");
+    writeFileSync(
+      path.join(dist, "index.html"),
+      names
+        .map((name) => `<link rel="modulepreload" href="/${name}">`)
+        .join(""),
+    );
+    return run(dist, Object.fromEntries(names.map((name) => [name, [own]])));
   }
 
   it("exits 0 for a clean build", () => {
@@ -190,6 +275,52 @@ describe("pdf.js and the worker file", () => {
     );
     const result = run(dist);
     expect(result.stdout).toContain(".mjs files in the build:");
+    expect(result.status).toBe(1);
+  });
+
+  it("exits 0 for as many initial files as are allowed", () => {
+    const result = scattered(MAX_FILES);
+    expect(result.stdout).toContain(`in ${String(MAX_FILES)} files`);
+    expect(result.status).toBe(0);
+  });
+
+  it("exits 1 for one initial file more, and says where to look", () => {
+    const result = scattered(MAX_FILES + 1);
+    expect(result.stdout).toContain(
+      `More than ${String(MAX_FILES)} initial files`,
+    );
+    expect(result.stdout).toContain("codeSplitting.groups in vite.config.ts");
+    expect(result.status).toBe(1);
+  });
+
+  it("exits 1 when our own code is among the packages, and names the file and the module", () => {
+    const result = run(build("a=1", "b=2"), {
+      "assets/index-abc.js": [],
+      "assets/vendor-def.js": [react, own],
+    });
+    expect(result.stdout).toContain(
+      "assets/vendor-def.js holds our own code and packages together (apps/web/src/main.tsx)",
+    );
+    expect(result.stdout).toContain("codeSplitting.groups in vite.config.ts");
+    expect(result.status).toBe(1);
+  });
+
+  it("names the first few of many modules astray, and counts the rest", () => {
+    const many = Array.from({ length: TOP + 2 }, (_, at) => ({
+      module: `apps/web/src/part${String(at)}.ts`,
+      weight: 1,
+    }));
+    const { stdout } = run(build("a=1", "b=2"), {
+      "assets/index-abc.js": [],
+      "assets/vendor-def.js": [{ ...react, weight: 99 }, ...many],
+    });
+    const few = many.slice(0, TOP).map(({ module }) => module);
+    expect(stdout).toContain(`(${few.join(", ")} and 2 more)`);
+  });
+
+  it("exits 1 when the build has no report, which would leave the files unchecked", () => {
+    const result = run(build("a=1", "b=2"), { "assets/other.js": [own] });
+    expect(result.stdout).toContain("this build has no report");
     expect(result.status).toBe(1);
   });
 });
