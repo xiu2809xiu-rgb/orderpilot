@@ -23,10 +23,7 @@ export function ReaderNotes({
     <Alert variant="warning">
       <AlertTitle>{t("found.warningsLabel")}</AlertTitle>
       <AlertDescription>
-        <ul
-          aria-label={t("found.warningsLabel")}
-          className="flex flex-col gap-0.5"
-        >
+        <ul className="flex flex-col gap-0.5">
           {hidden > 0 ? (
             <li>
               {t(sheet ? "readText.hiddenCells" : "readText.hidden", {

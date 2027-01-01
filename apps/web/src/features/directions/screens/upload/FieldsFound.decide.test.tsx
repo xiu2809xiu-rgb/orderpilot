@@ -4,6 +4,7 @@ import { anyFormDirty } from "@/lib/dirty-forms";
 import { axeViolations } from "@/test/axe";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
 import { held } from "@/test/held";
+import { must } from "@/test/must";
 import {
   button,
   fieldList,
@@ -451,6 +452,67 @@ describe("who may decide", () => {
         "Your decisions are saved. The document is not confirmed until you confirm it, and no order is made.",
       ),
     ).toBeVisible();
+  });
+
+  it("counts the fields to check the same over the page and over the list, and says when they are checked", async () => {
+    const user = userEvent.setup();
+    serveReview();
+    mountReview();
+    const list = within(await fieldList());
+    const check = async (head: string, title: string) => {
+      expect(await screen.findByText(`Found 7 fields. ${head}`)).toBeVisible();
+      expect(list.getAllByRole("heading", { level: 3 })[0]).toHaveTextContent(
+        title,
+      );
+      // Decided or not, they stay where they are.
+      expect(
+        list
+          .getByRole("region", { name: title })
+          .querySelectorAll('[id^="found-row-"]'),
+      ).toHaveLength(3);
+    };
+    await check("3 to check first.", "To check (3)");
+    // A clear one that needs a person is not one of them.
+    await user.click(await button("Confirm PO number"));
+    await liveSays("PO number confirmed. 4 left.");
+    await check("3 to check first.", "To check (3)");
+    await user.click(await button("Confirm currency"));
+    await check("2 to check first.", "To check (2)");
+    await user.click(await button("Edit incoterms"));
+    await user.type(screen.getByRole("textbox"), "FOB Singapore{Enter}");
+    await check("1 to check first.", "To check (1)");
+    await user.click(await button("Edit unit price, line 1"));
+    await user.type(screen.getByRole("textbox"), "61.20{Enter}");
+    await check("None to check first.", "Checked (3)");
+  });
+
+  it("reads the head out when the fields come, and leaves each decision to the line that says what it did", async () => {
+    const user = userEvent.setup();
+    serveReview();
+    mountReview();
+    await fieldList();
+    const head = must(
+      document.querySelector('[data-slot="fields-head"] [role="status"]'),
+    );
+    expect(head).toHaveTextContent("3 to check first.");
+    expect(head).not.toHaveAttribute("aria-live");
+    await user.click(await button("Confirm currency"));
+    await liveSays("Currency confirmed. 4 left.");
+    expect(head).toHaveTextContent("2 to check first.");
+    expect(head).toHaveAttribute("aria-live", "off");
+  });
+
+  it("does not call the decisions of somebody else yours", async () => {
+    const stand = serveReview();
+    must(stand.fields[0]).review.status = "CONFIRMED";
+    mountReview({ role: "WAREHOUSE" });
+    await fieldList();
+    expect(
+      screen.getByText(
+        "The document is not confirmed yet, and no order is made.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/^Your decisions are saved/)).toBeNull();
   });
 
   it("gives a role without documents.review the list with no buttons, and says who decides", async () => {

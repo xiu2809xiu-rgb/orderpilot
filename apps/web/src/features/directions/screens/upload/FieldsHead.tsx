@@ -2,20 +2,11 @@ import { useTranslation } from "react-i18next";
 import { StandIn } from "@/components/common/StandIn";
 import { WordBlock } from "@/components/common/WordBlock";
 import type { DocumentsFields200Data } from "@/lib/api/generated/model";
-import type { FoundField } from "./foundFields";
 import { HowRead } from "./HowRead";
 import { ReaderNotes } from "./ReaderNotes";
 import type { ReadCounts } from "./readSentence";
-
-/** Fields with a value are the ones found; the ones to check first are the uncertain ones nobody has decided yet, found or not. */
-export function countFields(fields: readonly FoundField[]) {
-  return {
-    found: fields.filter((field) => field.value !== null).length,
-    toCheck: fields.filter(
-      (field) => field.uncertain && field.review.status === "PENDING",
-    ).length,
-  };
-}
+import type { Progress } from "./reviewState";
+import { useHasChanged } from "./useHasChanged";
 
 /**
  * The head of a document whose fields were read, in two lines, so that the page
@@ -23,32 +14,53 @@ export function countFields(fields: readonly FoundField[]) {
  * that nothing is confirmed. What the reader noted stands under them when there
  * is anything, and how the document was read is one press away (ADR 0132). While
  * the fields are on their way grey blocks keep the place of what is not known
- * yet: the page under it stays where it is. When they could not be had, it does
- * not know what somebody has decided, and says only that the document is not
- * confirmed.
+ * yet: the page under it stays where it is. It says only that the document is
+ * not confirmed when the fields could not be had, as it does not know then what
+ * somebody has decided, and to a role that may not decide, as the decisions are
+ * not theirs. It is read out when the fields come, and not again at each
+ * decision, which says for itself what it did and what is left.
  */
 export function FieldsHead({
   counts,
   sheet,
   result,
+  progress,
+  can,
   waiting,
 }: {
   counts: ReadCounts;
   sheet: boolean;
   result: DocumentsFields200Data | undefined;
+  /** What is decided and what is left. Null while there are no fields. */
+  progress: Progress | null;
+  /** Whether the person may decide. */
+  can: boolean;
   /** The fields are asked for the first time, and have not come. */
   waiting: boolean;
 }) {
   const { t } = useTranslation("directions-intake");
-  const tally = result ? countFields(result.fields) : null;
+  const found = result?.fields.filter((field) => field.value !== null).length;
+  const changed = useHasChanged(
+    progress && `${String(progress.toCheck)} ${String(progress.begun)}`,
+  );
+  const state =
+    progress?.begun === false
+      ? "found.notConfirmed"
+      : progress && can
+        ? "found.notConfirmedSome"
+        : "found.notConfirmedDocument";
   return (
     <div data-slot="fields-head" className="flex flex-col gap-s2">
-      <div role="status" className="flex flex-col gap-0.5">
-        {tally ? (
+      <div
+        role="status"
+        aria-live={changed ? "off" : undefined}
+        className="flex flex-col gap-0.5"
+      >
+        {progress ? (
           <p className="fs-16 font-medium">
-            {t("found.foundCount", { count: tally.found })}{" "}
-            {tally.toCheck > 0
-              ? t("found.checkCount", { count: tally.toCheck })
+            {t("found.foundCount", { count: found })}{" "}
+            {progress.toCheck > 0
+              ? t("found.checkCount", { count: progress.toCheck })
               : t("found.nothingToCheck")}
           </p>
         ) : waiting ? (
@@ -57,16 +69,10 @@ export function FieldsHead({
           </div>
         ) : null}
         <div className="fs-14 text-muted-foreground">
-          {result ? (
-            t(
-              result.fields.some((field) => field.review.status !== "PENDING")
-                ? "found.notConfirmedSome"
-                : "found.notConfirmed",
-            )
-          ) : waiting ? (
+          {waiting && !progress ? (
             <StandIn>{t("found.notConfirmed")}</StandIn>
           ) : (
-            t("found.notConfirmedDocument")
+            t(state)
           )}
         </div>
       </div>

@@ -49,5 +49,10 @@ export function useFieldSelection(startPage?: number) {
     );
   }, []);
 
-  return { selection, page, setPage, choose, revealed };
+  /** No field is chosen any more: somebody asked to see something else. */
+  const clear = useCallback(() => {
+    setSelection(null);
+  }, []);
+
+  return { selection, page, setPage, choose, clear, revealed };
 }

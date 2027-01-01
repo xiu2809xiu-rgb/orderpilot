@@ -17,6 +17,7 @@ import { axeViolations } from "@/test/axe";
 import { fakePdf } from "@/test/fakePdfjs";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
 import { holdBack } from "@/test/holdBack";
+import { must } from "@/test/must";
 import { FieldsFound } from "./FieldsFound";
 import {
   fieldsView,
@@ -24,6 +25,7 @@ import {
   SAMPLE_FIELDS,
   serveFields,
 } from "./fieldsHarness";
+import { classification } from "./typeHarness";
 import { servePages, documentView } from "./uploadHarness";
 
 beforeAll(async () => {
@@ -139,7 +141,11 @@ describe("the fields found on a document that needs review", () => {
       await screen.findByText("Read by: a-synthetic-model"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Mock AI/)).toBeNull();
-    const notes = screen.getByRole("list", { name: "What the reader noted" });
+    const notes = must(
+      screen
+        .getByText("What the reader noted")
+        .closest<HTMLElement>('[data-slot="alert"]'),
+    );
     expect(
       within(notes).getByText("More than one currency is printed on it."),
     ).toBeVisible();
@@ -291,6 +297,39 @@ describe("the boxes on the page and the list, chosen both ways", () => {
     });
     // The page does not move for a box on it, and no box is brought into view by its own press.
     expect(scrolledTo()).not.toContain(await box("PO number: PO-DEMO-1001"));
+  });
+
+  it("has one thing chosen at a time: a field, or a line that somebody asked to see after it", async () => {
+    const user = userEvent.setup();
+    serveFields({
+      view: fieldsView({
+        classification: classification({ type: "CUSTOMER_PO", page: 1 }),
+      }),
+    });
+    servePages(TWO_PAGES);
+    mount();
+    await drawnPage(1);
+    /** What stands out on the page: that is what the zoom keeps in view. */
+    const chosen = () => [
+      ...document.querySelectorAll(
+        '[data-slot="page-frame"] [data-selected="true"]',
+      ),
+    ];
+    const pick = await row(/^Customer name/);
+    await user.click(pick);
+    const lit = await box("Customer name: Sample Buyer Pte Ltd");
+    expect(chosen()).toEqual([lit]);
+
+    await user.click(screen.getByRole("button", { name: "Show on page" }));
+    const line = screen.getByRole("img", {
+      name: "The line you chose, on the page",
+    });
+    expect(chosen()).toEqual([line]);
+    expect(pick).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(pick);
+    expect(chosen()).toEqual([lit]);
+    expect(line).not.toBeInTheDocument();
   });
 
   it("turns the page to a chosen field's page, and its box is there", async () => {
@@ -492,6 +531,26 @@ describe("the other states of the fields", () => {
     await drawnPage(1);
     expect(document.querySelectorAll(".dx-pdf-outline")).toHaveLength(1);
     expect(screen.getByText(/None to check first\./)).toBeVisible();
+  });
+
+  it("shows on the page what the type was read from, though no field was found", async () => {
+    const user = userEvent.setup();
+    serveFields({
+      view: fieldsView({ fields: [], classification: classification() }),
+    });
+    servePages(TWO_PAGES);
+    mount();
+    await screen.findByText("No fields were found");
+    await drawnPage(1);
+    await user.click(screen.getByRole("button", { name: "Show on page" }));
+    expect(
+      screen.getByRole("img", { name: "The line you chose, on the page" }),
+    ).toBeVisible();
+    // The outlines of the text stay, as there are no boxes of fields.
+    expect(document.querySelectorAll(".dx-pdf-outline")).toHaveLength(1);
+    expect(
+      screen.queryByRole("group", { name: "Fields on this page" }),
+    ).toBeNull();
   });
 
   it("is partial while the page is still being drawn: the list does not wait for the drawing", async () => {

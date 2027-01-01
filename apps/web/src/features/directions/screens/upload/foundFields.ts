@@ -63,10 +63,10 @@ const NOT_LOWERING: readonly DocumentFieldReason[] = [
 export const lowering = (field: FoundField) =>
   field.reasons.filter((reason) => !NOT_LOWERING.includes(reason));
 
-/** The fields as the list shows them: the ones to check first, then the rest, each in the server's review order. */
+/** The fields as the list shows them: the ones the reader was unsure of, decided or not, then the rest, each in the server's review order. */
 export function splitFound(fields: readonly FoundField[]) {
   return {
-    toCheck: fields.filter((field) => field.uncertain),
+    unsure: fields.filter((field) => field.uncertain),
     found: fields.filter((field) => !field.uncertain),
   };
 }

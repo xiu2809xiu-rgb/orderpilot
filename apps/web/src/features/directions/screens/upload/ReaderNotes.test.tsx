@@ -8,7 +8,7 @@ beforeAll(async () => {
 });
 
 const notes = () =>
-  within(screen.getByRole("list", { name: "What the reader noted" }))
+  within(screen.getByRole("list"))
     .getAllByRole("listitem")
     .map((note) => note.textContent);
 
@@ -34,6 +34,12 @@ describe("what a person has to know before they trust a reading", () => {
       "More than one currency is printed on it.",
       "Some text on it reads like an instruction to a machine. It was not followed.",
     ]);
+  });
+
+  it("says its title once: the list under it has no name of its own", () => {
+    render(<ReaderNotes hidden={2} sheet={false} />);
+    expect(screen.getByText("What the reader noted")).toBeVisible();
+    expect(screen.getByRole("list")).not.toHaveAccessibleName();
   });
 
   it("says what the reader noted when all of the text is visible", () => {

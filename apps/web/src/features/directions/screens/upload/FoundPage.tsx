@@ -11,11 +11,11 @@ import type { ShownLine } from "./useShownLine";
 
 /**
  * The page's side of the review: the page itself with a box on every field
- * found, and the box of the one line somebody asked to see. A spreadsheet or
- * CSV has nothing to draw, so its sheets are shown by their counts, with no
- * boxes (ADR 0082). The boxes a vision model placed are padded, since they are
- * approximate (ADR 0085): on every page of a picture, and on the pages of a PDF
- * that the model read.
+ * found, and the box of the one line somebody asked to see, which needs no
+ * field. A spreadsheet or CSV has nothing to draw, so its sheets are shown by
+ * their counts, with no boxes (ADR 0082). The boxes a vision model placed are
+ * padded, since they are approximate (ADR 0085): on every page of a picture,
+ * and on the pages of a PDF that the model read.
  */
 export function FoundPage({
   documentId,
@@ -59,30 +59,25 @@ export function FoundPage({
       total={total}
       page={page}
       onPage={onPage}
-      layer={
-        drawsBoxes
-          ? (pageNo) => {
-              const shown = layout.find((p) => p.pageNo === pageNo);
-              return (
-                <>
-                  <FieldBoxes
-                    fields={fields}
-                    pageNo={pageNo}
-                    selection={selection}
-                    approximate={picture || shown?.readBy === "MODEL"}
-                    onChoose={onChoose}
-                    onRevealed={onRevealed}
-                  />
-                  <LineBox
-                    page={shown}
-                    line={line}
-                    onRevealed={onLineRevealed}
-                  />
-                </>
-              );
-            }
-          : undefined
-      }
+      outlined={!drawsBoxes}
+      layer={(pageNo) => {
+        const shown = layout.find((p) => p.pageNo === pageNo);
+        return (
+          <>
+            {drawsBoxes ? (
+              <FieldBoxes
+                fields={fields}
+                pageNo={pageNo}
+                selection={selection}
+                approximate={picture || shown?.readBy === "MODEL"}
+                onChoose={onChoose}
+                onRevealed={onRevealed}
+              />
+            ) : null}
+            <LineBox page={shown} line={line} onRevealed={onLineRevealed} />
+          </>
+        );
+      }}
     />
   );
 }

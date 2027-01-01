@@ -131,6 +131,10 @@ export interface Progress extends Questions {
   readonly decided: number;
   /** Those still undecided, in the order the list shows them. */
   readonly left: readonly FoundField[];
+  /** How many of those the reader was unsure of: the ones to check first. */
+  readonly toCheck: number;
+  /** Somebody has decided something: a field, a line, or the type, which comes before who gets paid. */
+  readonly begun: boolean;
   /** Clear, optional, undecided fields that Confirm the document confirms as read. */
   readonly asRead: number;
   readonly lineKept: boolean;
@@ -150,6 +154,11 @@ export function progressOf(
     total: needing.length,
     decided: needing.length - left.length,
     left,
+    toCheck: left.filter((field) => field.uncertain).length,
+    begun:
+      fields.some(isDecided) ||
+      dropped.size > 0 ||
+      (questions.typed && !questions.typeLeft),
     asRead: kept.filter((f) => !isDecided(f) && !needsPerson(f)).length,
     lineKept: kept.some((field) => field.lineIndex !== null),
   };

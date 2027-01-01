@@ -12,6 +12,8 @@ interface ListProps {
   selection: Selection | null;
   onChoose: (field: FoundField) => void;
   onRevealed: (what: "row", n: number) => void;
+  /** How many of the fields to check first nobody has decided yet: the head of the page says the same. */
+  toCheck: number;
   /** The item lines the person marked "Not a line": their fields are shown dimmed. */
   dropped: ReadonlySet<number>;
   /** What a row needs to let a person decide its field; absent when they may not, or it is confirmed. */
@@ -56,12 +58,15 @@ function Part({
 
 /**
  * The fields the reader found, in two parts: the ones to check first, then the
- * rest. Each part keeps the server's review order. A part with nothing in it is
- * not drawn, except the heading of the rest, which always says how many. "Found" is left to the head, which counts every field with a value.
+ * rest. Each part keeps the server's review order, and a field that somebody
+ * decides stays in its place: the heading says how many are left to check, and
+ * once there are none, that they are checked. A part with nothing in it is not
+ * drawn, except the heading of the rest, which always says how many. "Found" is
+ * left to the head, which counts every field with a value.
  */
 export function FoundFieldList({ children, ...props }: ListProps) {
   const { t } = useTranslation("directions-intake");
-  const { toCheck, found } = splitFound(props.fields);
+  const { unsure, found } = splitFound(props.fields);
   return (
     <div
       role="group"
@@ -69,11 +74,15 @@ export function FoundFieldList({ children, ...props }: ListProps) {
       className="flex flex-col border border-border bg-card"
       style={{ borderRadius: "var(--radius-control)" }}
     >
-      {toCheck.length > 0 ? (
+      {unsure.length > 0 ? (
         <Part
           {...props}
-          title={t("found.list.toCheck", { count: toCheck.length })}
-          fields={toCheck}
+          title={
+            props.toCheck > 0
+              ? t("found.list.toCheck", { count: props.toCheck })
+              : t("found.list.checked", { count: unsure.length })
+          }
+          fields={unsure}
           first
         />
       ) : null}
@@ -81,7 +90,7 @@ export function FoundFieldList({ children, ...props }: ListProps) {
         {...props}
         title={t("found.list.sure", { count: found.length })}
         fields={found}
-        first={toCheck.length === 0}
+        first={unsure.length === 0}
       />
       {children}
     </div>

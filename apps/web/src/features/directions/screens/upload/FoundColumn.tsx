@@ -44,6 +44,7 @@ export function FoundColumn({
   selection,
   onChoose,
   onRevealed,
+  toCheck,
   decisions,
   readOnlyNote,
   payee,
@@ -59,6 +60,8 @@ export function FoundColumn({
   selection: Selection | null;
   onChoose: (field: FoundField) => void;
   onRevealed: (what: "row", n: number) => void;
+  /** How many of the fields to check first nobody has decided yet. */
+  toCheck: number;
   decisions: Decisions | null;
   readOnlyNote: boolean;
   /** Who a proforma invoice asks to be paid, and whether a person has that answer open. */
@@ -128,6 +131,7 @@ export function FoundColumn({
         selection={selection}
         onChoose={onChoose}
         onRevealed={onRevealed}
+        toCheck={toCheck}
         dropped={droppedLines(result.lineStates)}
         rowReview={decisions?.rowReview}
       >

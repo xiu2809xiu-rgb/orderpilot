@@ -18,8 +18,10 @@ import { useFocusTo } from "./useFocusTo";
  * together for the page: whether they may (Support, by the permission, as the
  * server will check again), the review calls, which field is being edited,
  * where focus goes by id once what it goes to is drawn, and the words of a
- * refusal at the control that was refused. `decisions` is null for a role that
- * may not decide and for a confirmed document, which is read only.
+ * refusal at the control that was refused. `progress` is what is decided and
+ * what is left, for every role, once the fields are there. `decisions` is null
+ * for a role that may not decide and for a confirmed document, which is read
+ * only.
  */
 export function useFoundDecisions(
   documentId: string,
@@ -72,14 +74,17 @@ export function useFoundDecisions(
     onTyping: review.clearRefusal,
     refusal: refusal("field", field.id),
   });
+  const progress = result
+    ? progressOf(
+        result.fields,
+        result.lineStates,
+        questionsOf(result.classification, payee),
+      )
+    : null;
   const decisions: Decisions | null =
-    can && result && !confirmed
+    can && progress && !confirmed
       ? {
-          progress: progressOf(
-            result.fields,
-            result.lineStates,
-            questionsOf(result.classification, payee),
-          ),
+          progress,
           running: review.running,
           rowReview,
           onDrop: (lineIndex) => void review.decideLine(lineIndex, "drop"),
@@ -98,6 +103,7 @@ export function useFoundDecisions(
       : null;
   return {
     can,
+    progress,
     decisions,
     running: review.running,
     announcement: review.announcement,

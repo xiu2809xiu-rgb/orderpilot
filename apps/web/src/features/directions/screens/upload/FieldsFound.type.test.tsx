@@ -65,6 +65,25 @@ describe("the type of a PO on its review page", () => {
     expect(screen.getByText(/the document type/)).toBeVisible();
   });
 
+  it("does not say that nothing is confirmed once the type is", async () => {
+    const NOTHING = "Nothing is confirmed yet, and no order is made.";
+    const undecided = serveReview({ classification: classification(PO) });
+    const view = mountReview();
+    await screen.findByRole("group", { name: "Fields found" });
+    expect(screen.getByText(NOTHING)).toBeVisible();
+    view.unmount();
+
+    undecided.classification = classification({ ...PO, decision: DECIDED });
+    mountReview();
+    await screen.findByRole("group", { name: "Fields found" });
+    expect(screen.queryByText(NOTHING)).toBeNull();
+    expect(
+      screen.getByText(
+        "Your decisions are saved. The document is not confirmed until you confirm it, and no order is made.",
+      ),
+    ).toBeVisible();
+  });
+
   it("keeps Confirm the document off with the type as its reason, though every field is decided", async () => {
     const user = userEvent.setup();
     serveReview({ classification: classification(PO) });

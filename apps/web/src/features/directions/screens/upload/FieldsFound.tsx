@@ -10,6 +10,7 @@ import { useFirstWait } from "@/lib/useFirstWait";
 import { FieldsHead } from "./FieldsHead";
 import { ConfirmedHead } from "./ConfirmedHead";
 import { FoundColumn } from "./FoundColumn";
+import type { FoundField } from "./foundFields";
 import { FoundPage } from "./FoundPage";
 import { ModelReadBanner } from "./ModelReadBanner";
 import { ModelReadLines } from "./ModelReadLines";
@@ -25,16 +26,17 @@ import { useShownLine } from "./useShownLine";
  * A document whose fields were read: the page on the left with a box on every
  * field found (it stays in view on a wide screen), and on the right the list of
  * fields, the ones to check first. Choosing a field lights its box and turns
- * the page to it, and choosing a box lights its field. The fields are asked
- * for once, here, because a document only gets here at NEEDS_REVIEW. The page
- * is drawn whatever becomes of that ask, so that a person whose fields cannot
- * be shown still sees their file. A photo or a scan read by a vision model gets
- * a banner and the list "Text the AI read" above its fields (ADR 0085). A
- * person who may decide (Support) gets Confirm and Edit on each field, Not a
- * line on each line and Confirm the document; a confirmed document is read
- * only, with Reopen. Who a proforma invoice asks to be paid is asked beside its
- * fields (ADR 0113). `demo` is true for one of the two sample files, whose
- * scripted review stays one press away, labelled as a demo.
+ * the page to it, and choosing a box lights its field. One thing is chosen at a
+ * time, a field or a line: the last that somebody asked to see. The fields are
+ * asked for once, here, because a document only gets here at NEEDS_REVIEW. The
+ * page is drawn whatever becomes of that ask, so that a person whose fields
+ * cannot be shown still sees their file. A photo or a scan read by a vision
+ * model gets a banner and the list "Text the AI read" above its fields (ADR
+ * 0085). A person who may decide (Support) gets Confirm and Edit on each field,
+ * Not a line on each line and Confirm the document; a confirmed document is
+ * read only, with Reopen. Who a proforma invoice asks to be paid is asked
+ * beside its fields (ADR 0113). `demo` is true for one of the two sample
+ * files, whose scripted review stays one press away, labelled as a demo.
  */
 export function FieldsFound({
   document,
@@ -62,8 +64,17 @@ export function FieldsFound({
   const listComing = useFirstWait(query.isPending || payee.isLoading);
   const [payeeOpened, setPayeeOpened] = useState<PayeeOpened>(null);
   const line = useShownLine();
-  const { selection, page, setPage, choose, revealed } =
+  const { selection, page, setPage, choose, clear, revealed } =
     useFieldSelection(startPage);
+  const chooseField = (field: FoundField, from: "list" | "box") => {
+    line.show(null);
+    choose(field, from);
+  };
+  const showLine = (shownPage: number, segmentId: string | null) => {
+    clear();
+    setPage(shownPage);
+    line.show(segmentId);
+  };
   // Try again removes the button that had focus, and focus would fall to the
   // page body: once the retry has come back with the fields, it moves here.
   const column = useRef<HTMLDivElement>(null);
@@ -117,6 +128,8 @@ export function FieldsFound({
           counts={document.counts}
           sheet={sheet}
           result={result}
+          progress={decide.progress}
+          can={decide.can}
           waiting={coming}
         />
       )}
@@ -133,7 +146,7 @@ export function FieldsFound({
             line={line.line}
             onLineRevealed={line.revealed}
             onChoose={(field) => {
-              choose(field, "box");
+              chooseField(field, "box");
             }}
             onRevealed={revealed}
           />
@@ -151,8 +164,7 @@ export function FieldsFound({
                 lines={modelRead.lines}
                 chosen={line.line?.segmentId ?? null}
                 onChoose={(chosen) => {
-                  line.show(chosen.segmentId);
-                  setPage(chosen.page);
+                  showLine(chosen.page, chosen.segmentId);
                 }}
               />
             </>
@@ -168,9 +180,10 @@ export function FieldsFound({
             }}
             selection={selection}
             onChoose={(field) => {
-              choose(field, "list");
+              chooseField(field, "list");
             }}
             onRevealed={revealed}
+            toCheck={decide.progress?.toCheck ?? 0}
             decisions={decide.decisions}
             readOnlyNote={!decide.can && !confirmed}
             payee={{
@@ -180,14 +193,7 @@ export function FieldsFound({
             }}
             confirmed={confirmed}
             // A sheet draws no page, so there is nothing to turn to.
-            onShow={
-              sheet
-                ? undefined
-                : (shownPage, segmentId) => {
-                    setPage(shownPage);
-                    line.show(segmentId);
-                  }
-            }
+            onShow={sheet ? undefined : showLine}
           />
         </div>
       </PaperColumns>
