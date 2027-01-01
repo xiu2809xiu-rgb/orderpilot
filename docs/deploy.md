@@ -12,6 +12,7 @@ The live demo holds synthetic data only, and it goes back to its sample data eve
 | Database  | Neon, region `aws-ap-southeast-1`                                    |
 | Documents | A Lightsail bucket in Singapore                                      |
 | Queue     | Redis in a container on the server                                   |
+| Messages  | Mailpit, a test inbox in a container on the server, with no port     |
 | HTTPS     | Caddy, for `orderpilotapp.com`                                       |
 | Images    | GitHub Container Registry (GHCR), the last five versions of each     |
 | Deploys   | `.github/workflows/deploy.yml`, after CI passes on `main`            |
@@ -167,7 +168,7 @@ The run's last step is the smoke test. It opens the live site from outside, chec
 
 **A change that needs a new setting** adds it to `.env.example` and to `x-app-env` in `docker-compose.prod.yml` in the same pull request, because a name that is not passed there never reaches a container. If the app cannot start without it, ask Richie to put it in the server's `.env` before the merge.
 
-A release pulls the images, applies the migrations to Neon and records the audit events of what they changed (#466), gives the roles the default permissions they lack, except what somebody revoked (#804), starts the API and worker, waits up to 120 seconds until the API answers `/health/ready` and the worker beats, then starts the rest. If anything fails before the start, what runs is left alone. If the new version does not start, the server starts the previous release again. Either way the workflow is red. With no release recorded, as after a start by hand, the previous one is the version that ran. The restart of the API signs nobody out, unless it loses the answer to a renewal that the server had already made. An open page stays and renews its session again. A page that somebody signed in opens meanwhile asks again, and if there is still no answer it says that OrderPilot cannot be reached, with a button to try again (#706).
+A release pulls the images, also any other one that the server does not have yet, applies the migrations to Neon and records the audit events of what they changed (#466), gives the roles the default permissions they lack, except what somebody revoked (#804), starts the API and worker, waits up to 120 seconds until the API answers `/health/ready` and the worker beats, then starts the rest. If anything fails before the start, what runs is left alone. If the new version does not start, the server starts the previous release again. Either way the workflow is red. With no release recorded, as after a start by hand, the previous one is the version that ran. The restart of the API signs nobody out, unless it loses the answer to a renewal that the server had already made. An open page stays and renews its session again. A page that somebody signed in opens meanwhile asks again, and if there is still no answer it says that OrderPilot cannot be reached, with a button to try again (#706).
 
 **Migrations only move forward.** A roll-back does not undo the schema, so a migration must leave the previous release working: add a column in one release and remove the old one a release later. The permissions that a release gave stay as well ([ADR 0086](adr/0086-the-deployment.md)).
 
@@ -181,7 +182,7 @@ The server reboots by itself at 03:00 Singapore time when an update needs it, an
 
 At 03:30 Singapore time the server makes its nightly copy. Then the demo goes back to the clean sample data ([ADR 0126](adr/0126-the-demo-goes-back-to-its-sample-data-every-night.md)). The site is away for some seconds (7 and 8 in two rehearsals, on a faster machine), and everybody has to sign in again.
 
-- **Gone:** the orders that people entered, their uploads and pictures, every change to an account, a role or a task time, and the audit trail.
+- **Gone:** the orders that people entered, their uploads and pictures, the messages that they sent, every change to an account, a role or a task time, and the audit trail.
 - **Kept:** the copy from just before, with all of that in it except the files. Those stay as old versions in the documents bucket. The numbers of the calls to a real AI provider stay in the database, because the daily limit counts them.
 
 It can only happen to the demo, and never without a fresh copy. The script refuses the settings of anything else, and any database that the seed did not start or that holds an account of somebody else.
@@ -219,6 +220,7 @@ sudo journalctl -u orderpilot-backup.service --since yesterday --no-pager
 | `Not reset. The site was not touched.`                   | The line above it says why: a setting or a database that is not the demo's, or a version from before this one | Set right what it names. After a roll-back to an old version it is right to refuse                                            |
 | `The reset ended with code 4`                            | It broke off, and nothing was changed                                                                         | Run it by hand. If it breaks off again, read the line above                                                                   |
 | `The reset ended with code 5`                            | The demo is fresh, and some old files or old jobs are left                                                    | Nothing points at the files: delete them in the documents bucket, or leave them. Old jobs find no document and end themselves |
+| `The test inbox was not emptied.`                        | The demo is fresh, and the messages that people sent are still in the test inbox                              | Nothing: each goes after a day. To empty it now: `docker restart orderpilot-mailpit-1`                                        |
 | `The API or the worker does not answer. Read the logs.`  | The site is down                                                                                              | Read the logs, then roll back                                                                                                 |
 | `The reset ended with code 124`                          | It took a quarter of an hour and was ended                                                                    | Run the workflow **Demo reset** by hand: it says when the last reset was. If there was none, run the reset by hand            |
 | `pg_dump: error` or `upload failed`                      | The copy or its upload failed, so there was no reset                                                          | Look at the disk (`df -h /`) and at the bucket's key, then run it by hand                                                     |
@@ -239,6 +241,17 @@ docker stats --no-stream
 The `worker` reads the documents, sends the reminders and hands out the events, so an upload that stays at its first step shows there and not in the `api`.
 
 Logs hold about 30 MB per container. Record `docker stats` after the first busy day: the memory limits in the compose file are a budget, not a measurement.
+
+### Read a message that somebody sent
+
+What a person sends in OrderPilot goes to a test inbox on the server and nowhere else. Nobody can open it from outside. On the server:
+
+```
+cd /opt/orderpilot
+docker compose --env-file .env -f docker-compose.prod.yml exec mailpit wget -qO- http://127.0.0.1:8025/api/v1/messages
+```
+
+It lists the newest 50, each with its address, its subject and its first words. A message goes after a day, with the nightly reset, or when the server restarts.
 
 ### Rotate a secret
 
@@ -282,5 +295,5 @@ Do these in order, and keep what you want first:
 ## The scans of the live demo (part 2)
 
 - **ZAP.** Every Monday at 07:00 Singapore time, and by hand (**Actions, DAST, Run workflow**), `dast.yml` runs OWASP ZAP's baseline scan against `https://<DEPLOY_DOMAIN>`: it spiders the site and runs passive checks only. The run's page shows the summary, and the HTML, JSON and Markdown reports are kept for 30 days as the artifact `zap-baseline`. Warnings do not fail it; read them after each run and record what you decide in `docs/security/security-testing.md`.
-- **The pulled images.** The job "Pulled images" in `docker.yml` scans Caddy, Redis, PostgreSQL and the AWS CLI from `docker-compose.prod.yml`, and the local stack's pulled images, every Monday and when a compose file changes. It reports and does not fail. When its log or the Security tab shows a finding that a newer image fixes, move to that image (tag and digest) in a pull request: the job runs on it and shows what the move fixes.
+- **The pulled images.** The job "Pulled images" in `docker.yml` scans Caddy, Redis, Mailpit, PostgreSQL and the AWS CLI from `docker-compose.prod.yml`, and the local stack's pulled images, every Monday and when a compose file changes. It reports and does not fail. When its log or the Security tab shows a finding that a newer image fixes, move to that image (tag and digest) in a pull request: the job runs on it and shows what the move fixes.
 - **The Security tab.** Outside pull requests (a merge to `main`, the weekly run, a run by hand), both Trivy image jobs upload their findings to code scanning, so they show under the repository's **Security, Code scanning**.
