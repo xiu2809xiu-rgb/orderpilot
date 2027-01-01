@@ -1,0 +1,98 @@
+[
+ {
+  "id": 1,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx"
+  ],
+  "from": 3941,
+  "to": 3982,
+  "put": "return reasons[0] ? `${reasons[0]} ${waits}` : waits;",
+  "line": 98,
+  "what": "the stage's own reason comes back beside what the order waits for",
+  "was": "return news ? `${news} ${waits}` : waits;"
+ },
+ {
+  "id": 2,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx"
+  ],
+  "from": 3941,
+  "to": 3982,
+  "put": "return waits;",
+  "line": 98,
+  "what": "the shortage is left out",
+  "was": "return news ? `${news} ${waits}` : waits;"
+ },
+ {
+  "id": 3,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx"
+  ],
+  "from": 3941,
+  "to": 3982,
+  "put": "return news ?? waits;",
+  "line": 98,
+  "what": "what it waits for is left out",
+  "was": "return news ? `${news} ${waits}` : waits;"
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx"
+  ],
+  "from": 3865,
+  "to": 3888,
+  "put": "if (!input.waitsForPo) {",
+  "line": 96,
+  "what": "the two are turned round",
+  "was": "if (input.waitsForPo) {"
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx"
+  ],
+  "from": 3552,
+  "to": 3577,
+  "put": "if (input.asStock && !input.waitsForPo) return",
+  "line": 91,
+  "what": "an order that no team holds is said to wait",
+  "was": "if (input.asStock) return"
+ },
+ {
+  "id": 6,
+  "file": "apps/web/src/features/directions/screens/order/OrderPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx"
+  ],
+  "from": 3628,
+  "to": 3656,
+  "put": "waitsForPo: false,",
+  "line": 96,
+  "what": "the page does not pass what the order waits for",
+  "was": "waitsForPo: read.waitsForPo,"
+ }
+]
