@@ -3,6 +3,7 @@
 - **Status:** Accepted on 27 Dec 2026: Richie asked for both parts on 26 Dec.
 - **Date:** 2026-12-27
 - **Amended:** 30 Dec 2026 ([#732](https://github.com/xiu2809xiu-rgb/orderpilot/issues/732)): a section of Settings is a place too, and an answer from the help guide brings the button to the place by itself ([ADR 0127](0127-the-help-guide-is-data-that-spark-and-settings-share.md)).
+- **Amended:** 1 Jan 2027 ([#235](https://github.com/xiu2809xiu-rgb/orderpilot/issues/235)) by [ADR 0133](0133-spark-searches-a-persons-documents-as-the-documents-page-does.md): the Documents page can be offered with a search in it.
 - **Story:** [#688](https://github.com/xiu2809xiu-rgb/orderpilot/issues/688), after [ADR 0060](0060-spark-and-its-read-only-tools.md) (Spark's tools and its sources), [ADR 0091](0091-spark-answers-draw-a-built-in-markdown-subset.md) (links only from the server's own records, and Spark staying open), [ADR 0092](0092-spark-reads-a-persons-own-uploads.md) (the gate on a person's uploads) and [ADR 0100](0100-prompt-injection-tests-with-a-model-that-obeys.md) (a model that obeys what a document says).
 
 ## Context

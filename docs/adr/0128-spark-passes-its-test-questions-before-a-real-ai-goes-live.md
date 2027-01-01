@@ -2,6 +2,7 @@
 
 - **Status:** Accepted on 30 Dec 2026: Richie asked on 27 Dec for about 30 questions, tricky ones included, that Spark must pass first.
 - **Date:** 2026-12-30
+- **Amended:** 1 Jan 2027 ([#235](https://github.com/xiu2809xiu-rgb/orderpilot/issues/235)) by [ADR 0133](0133-spark-searches-a-persons-documents-as-the-documents-page-does.md): there are 36 questions. The five new ones are about finding one's own documents and the papers of an order.
 - **Story:** [#733](https://github.com/xiu2809xiu-rgb/orderpilot/issues/733)
 - **Amends:** [ADR 0089](0089-a-daily-call-and-cost-ceiling-on-real-ai-providers.md) (the System admin's view of the day also tells the two prices)
 

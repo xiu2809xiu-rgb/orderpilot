@@ -3,6 +3,7 @@
 - **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn's review of three parts that are area 4's is still asked: the permission matrix, the refusal wording and the destination check.
 - **Date:** 2026-11-22
 - **Amended:** 30 Dec 2026 ([#732](https://github.com/xiu2809xiu-rgb/orderpilot/issues/732)): one more read-only tool, `search_help`, and the offline mock looks up in the help guide what none of its own questions fits ([ADR 0127](0127-the-help-guide-is-data-that-spark-and-settings-share.md)).
+- **Amended:** 1 Jan 2027 ([#235](https://github.com/xiu2809xiu-rgb/orderpilot/issues/235)) by [ADR 0133](0133-spark-searches-a-persons-documents-as-the-documents-page-does.md): the instructions say which day it is, and `find_orders` says when the words it was given are an order's PO number. The number itself still stays out of what the model reads.
 - **Story:** [#345](https://github.com/xiu2809xiu-rgb/orderpilot/issues/345), step 1 of P-95 ([#233](https://github.com/xiu2809xiu-rgb/orderpilot/issues/233)). Amends [ADR 0059](0059-the-ai-gateway-and-the-person-in-the-loop.md): its consequence "Spark does not use the gateway yet" is replaced by this record.
 
 ## Context

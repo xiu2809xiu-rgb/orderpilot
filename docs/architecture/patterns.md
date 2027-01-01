@@ -694,6 +694,19 @@ The decision is recorded in [ADR 0092](../adr/0092-spark-reads-a-persons-own-upl
 | A lazy chunk behind a button                | `SparkPageButton.tsx`, `SparkPagePreview.tsx`    | Drawing a chip asks for nothing: pdf.js and the file load on the press, one download for one press, and the file is dropped when the page is hidden |
 | An `aria-disabled` button while it loads    | `SparkPageButton.tsx`                            | A disabled button drops focus in some browsers, and focus must never move on its own                                                                |
 
+## Spark finds documents (P-97)
+
+The decision is recorded in [ADR 0133](../adr/0133-spark-searches-a-persons-documents-as-the-documents-page-does.md). The code is under `apps/api/src/modules/spark/`, `apps/api/src/modules/documents/` and `apps/web/src/features/directions/spark/`.
+
+| Pattern                                             | Where                                                                                       | Why                                                                                                                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One search, asked from two places                   | `document-spark-read.service.ts` (`find`), `document-cabinet.service.ts`                    | Spark goes through the page's own search with one more condition, so the two cannot list other papers, or the same ones in another order                         |
+| The server's record beside the model's words        | `spark-findings.ts`, `spark-run.ts`                                                         | The list, the line that says they only come close and the number on the button come from what the search returned. A model that claims more changes none of them |
+| A strict input, and a refusal that has to be mended | `find-documents.tool.ts`, `SparkRun.hasUnresolvedRefusal`                                   | A filter that does not exist would bring every paper as if it matched. The model reads the refusal, and an answer that never mended it is not kept as one        |
+| How far a value fits, and not the value             | `spark-tool-results.ts` (`poNumberMatch`)                                                   | The model learns whether the words are an order's whole PO number or a part of it, and never the number, as ADR 0060 has it                                      |
+| A question taken apart by small readers             | `spark-mock-kinds.ts`, `spark-mock-dates.ts`, `spark-mock-named.ts`, `spark-mock-papers.ts` | Each takes its own words out of a question and leaves the rest to the next, so a month is never searched for as a company                                        |
+| Right answers written before the rules              | `apps/api/eval/spark/questions/finding.ts`                                                  | Questions and wordings that stood before the Mock AI's rules show how far those carry, and not how well they were fitted                                         |
+
 ## The Documents page (#524)
 
 The decision is recorded in [ADR 0094](../adr/0094-the-documents-page-lists-a-persons-own-uploads.md), and what a row says and how it is searched in [ADR 0130](../adr/0130-how-the-document-cabinet-is-searched.md) (#230).

@@ -328,25 +328,6 @@ export class DocumentRepository {
     return row?.createdAt ?? null;
   }
 
-  /**
-   * The most recent uploads of one scope, newest first, never a tombstone and
-   * never more than `limit` (at most 50). The `(dedupeScope, createdAt)` index
-   * serves it: the scope is the whole of "a person's own", so nothing else
-   * narrows the rows before the cut.
-   */
-  async recentInScope(
-    dedupeScope: string,
-    limit: number,
-  ): Promise<DocumentRecord[]> {
-    const rows = await this.database.client.document.findMany({
-      where: { dedupeScope, status: { not: "DELETED" } },
-      orderBy: { createdAt: "desc" },
-      take: Math.min(Math.max(limit, 1), 50),
-      include: RECORD_INCLUDE,
-    });
-    return rows.map((row) => this.recordOf(row));
-  }
-
   /** Throws DocumentAlreadyStoredError when the partial unique index refuses the row. */
   async insert(document: NewDocument): Promise<DocumentRecord> {
     try {

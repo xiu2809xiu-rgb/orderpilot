@@ -2,6 +2,7 @@
 
 - **Status:** Accepted on 31 Dec 2026. The questions that a search opens were settled in [ADR 0109](0109-a-filing-record-for-every-document.md), whose defaults Richie accepted on 26 Dec.
 - **Date:** 2026-12-31
+- **Amended:** 1 Jan 2027 ([#235](https://github.com/xiu2809xiu-rgb/orderpilot/issues/235)) by [ADR 0133](0133-spark-searches-a-persons-documents-as-the-documents-page-does.md): a number comes close from 0.38 on, in place of 0.4, and a PO number has to be alike without its "PO" (decision 8). Spark finds a person's uploads by this same search.
 - **Story:** [#230](https://github.com/xiu2809xiu-rgb/orderpilot/issues/230) (P-92), steps 2 and 3. Step 1 is the filing record (ADR 0109). Decisions 1 to 16 are the search in the API, and 17 to 25 the page.
 - **Amends:** [ADR 0094](0094-the-documents-page-lists-a-persons-own-uploads.md), decisions 1, 3 and 5: a row now says what is filed about its document, an amount among it, the list can be searched and filtered, and a row goes by the document's own number. Who sees which document stays as it was.
 

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn (area 4) is still asked to review the data rules below, among them the existing default that an unset `DATA_ORIGIN` reads as synthetic outside production (a misspelled value stops the app at start, which a real-parser test holds): which uploads, what of them goes to a model, the masking of prices, the audit rows and the order they are written in.
 - **Date:** 2026-12-17
+- **Amended:** 1 Jan 2027 ([#235](https://github.com/xiu2809xiu-rgb/orderpilot/issues/235)) by [ADR 0133](0133-spark-searches-a-persons-documents-as-the-documents-page-does.md): `find_documents` searches the uploads as the Documents page does, and the app lists what it found with a link each. Until then it listed them by their state.
 - **Story:** [#586](https://github.com/xiu2809xiu-rgb/orderpilot/issues/586), after [ADR 0060](0060-spark-and-its-read-only-tools.md) (Spark's tools and its sources), [ADR 0079](0079-a-second-job-reads-the-fields-through-the-ai-gateway.md) (the origin rule), [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md) (a deleted upload is an unknown id) and [ADR 0091](0091-spark-answers-draw-a-built-in-markdown-subset.md) (links only from Spark's own sources, and Spark staying open).
 
 ## Context
