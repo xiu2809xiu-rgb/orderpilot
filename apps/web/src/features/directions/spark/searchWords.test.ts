@@ -1,10 +1,14 @@
 import type { DocumentSearch } from "@orderpilot/shared";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { searchWords } from "./searchWords";
 
 beforeAll(async () => {
   await i18n.loadNamespaces(["directions-spark", "documents"]);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 const saidOf = (asked: DocumentSearch): string =>
@@ -50,6 +54,16 @@ describe("what a search was for, in words", () => {
     ] as const) {
       expect(saidOf(between(from, to))).toBe(words);
     }
+  });
+
+  it("names the same month on a computer west of Greenwich", async () => {
+    vi.stubEnv("TZ", "America/Los_Angeles");
+    // There it is still November when December begins in Greenwich.
+    expect(new Date("2026-12-01T00:00:00Z").getMonth()).toBe(10);
+    vi.resetModules();
+    const { searchWords: there } = await import("./searchWords");
+    const t = i18n.getFixedT(null, "directions-spark");
+    expect(there(t, between("2026-12-01", "2026-12-31"))).toBe("December 2026");
   });
 
   it("says which end is open", () => {

@@ -45,6 +45,8 @@ describe("the numbers among what was typed", () => {
     ["a swapped pair and a wrong digit", "PO-BD-3489", "PO-BD-4380"],
     ["a digit too few", "PO-BD-438", "PO-BD-4380"],
     ["a digit too many", "PO-BD-43880", "PO-BD-4380"],
+    ["a digit too few in the middle", "PO 400123", "PO-4500123"],
+    ["a digit too many in the middle", "PO 45500123", "PO-4500123"],
     ["two wrong letters", "PO-LK-4380", "PO-BD-4380"],
     ["a slip, and no PO before it", "4500723", "PO-4500123"],
     ["a slip, and a PO that the paper leaves out", "PO 4500723", "4500123"],

@@ -200,6 +200,8 @@ describe("what find_documents answers", () => {
     ["Quillon", {}],
     ["C-0036", C36],
     ["c0036 invoice", C36],
+    ["36", C36],
+    ["3 invoice", {}],
     ["SO-20261202-0001", SO1],
     ["so 20261202", SO1],
     ["C-0036 SO-20261202-0001", { ...C36, ...SO1 }],
