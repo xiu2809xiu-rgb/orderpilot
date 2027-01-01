@@ -1,6 +1,7 @@
 import {
   itemListSchema,
   itemResponseSchema,
+  type ItemDetail,
   type ItemRow,
 } from "@orderpilot/shared";
 import type { Page } from "@playwright/test";
@@ -9,6 +10,7 @@ import {
   checkPage,
   expect,
   signInAs,
+  submitOrderFor,
   test,
   untilQuiet,
 } from "../src/index.js";
@@ -43,6 +45,24 @@ async function firstThat(
   const found = (await itemsThat(query)).data.find(is);
   if (!found) throw new Error(`no item for ${query}`);
   return found;
+}
+
+/** An item as its page gets it. */
+async function itemOf(no: string): Promise<ItemDetail> {
+  const route = `/master-data/items/${no}`;
+  const { body } = await callAs("PRODUCT_MANAGER", "GET", route);
+  return itemResponseSchema.parse(body).data;
+}
+
+/** An item with stock that no open order asks for. None of the other tests here opens one that lasts this long. */
+async function unaskedItem(): Promise<ItemDetail> {
+  for (const { no, qtyOnSalesOrder } of (await itemsThat("cover=over-3"))
+    .data) {
+    if (Number(qtyOnSalesOrder) > 0) continue;
+    const item = await itemOf(no);
+    if (item.orderLines.length === 0) return item;
+  }
+  throw new Error("open orders ask for every item");
 }
 
 /** What the column says, from the top row down. */
@@ -91,6 +111,13 @@ test("the list says how many months each stock lasts, and sorts what runs out fi
   const rising = (await monthsShown(page)).map(Number);
   expect(rising.filter(Number.isNaN)).toEqual([]);
   expect(rising).toEqual(rising.toSorted((a, b) => a - b));
+  // All that is available of it is on its way, so nothing ticks it off.
+  await expect(
+    page
+      .locator("main tbody tr")
+      .first()
+      .getByText(/^On order$/),
+  ).toHaveAttribute("data-family", "neutral");
   await checkPage(page);
 
   await page.getByRole("button", { name: MONTHS, exact: true }).click();
@@ -141,12 +168,7 @@ test("an item's page says first how long its stock lasts and until which day, as
       Number(qtyOnPurchOrder) > 0 &&
       availability !== "short",
   );
-  const { body } = await callAs(
-    "PRODUCT_MANAGER",
-    "GET",
-    `/master-data/items/${item.no}`,
-  );
-  const { cover } = itemResponseSchema.parse(body).data;
+  const { cover } = await itemOf(item.no);
   expect(cover.monthsOfCover).toBe(item.cover.monthsOfCover);
 
   // Somebody who sees no prices sees all of it.
@@ -163,9 +185,26 @@ test("an item's page says first how long its stock lasts and until which day, as
     cover.runsOutOn,
   );
   await expect(note(page)).toHaveText(
-    /^[\d,]+ on hand, [\d,]+ sold in the last three full months\. [\d,]+ on order, not counted\.$/,
+    /^[\d,]+ on hand\. [\d,]+ sold in the last three full months\. [\d,]+ on order, not counted\.$/,
   );
   await checkPage(page);
+});
+
+test("an order entered in OrderPilot counts too when open orders need all of an item", async ({
+  page,
+}) => {
+  const item = await unaskedItem();
+  const needed = /^[\d,]+ on hand, all needed by open orders\. /;
+  await signInAs(page, "PRODUCT_MANAGER");
+  await openItem(page, item.no);
+  await expect(note(page)).not.toHaveText(needed);
+
+  const orderNo = await submitOrderFor(item.no, String(Number(item.inventory)));
+  await openItem(page, item.no);
+  await expect(
+    page.locator(".rec-list").getByRole("link", { name: orderNo }),
+  ).toBeVisible();
+  await expect(note(page)).toHaveText(needed);
 });
 
 test("an item that is short says so beside its name, that its stock is needed, and its orders by how much", async ({
@@ -206,15 +245,15 @@ for (const [size, use, lines] of [
       const said: Record<string, readonly [string, RegExp]> = {
         out: [
           "No stock left",
-          /^[\d,]+ sold in the last three full months, [\d,]+ on order\.$/,
+          /^[\d,]+ sold in the last three full months\. [\d,]+ on order\.$/,
         ],
         unsold: [
           "Nothing sold in the last three full months",
-          /^[\d,]+ on hand and [\d,]+ on order\. Without sales, how long it lasts is not known\.$/,
+          /^[\d,]+ on hand\. [\d,]+ on order\. Without sales, how long it lasts is not known\.$/,
         ],
         new: [
           "Too new to say how long stock lasts",
-          /^[\d,]+ on hand and [\d,]+ on order, [\d,]+ sold in the last three full months, the first in \w+ \d{4}\.$/,
+          /^[\d,]+ on hand\. [\d,]+ sold in the last three full months, the first in \w+ \d{4}\. [\d,]+ on order\.$/,
         ],
       };
       await signInAs(page, "PRODUCT_MANAGER");

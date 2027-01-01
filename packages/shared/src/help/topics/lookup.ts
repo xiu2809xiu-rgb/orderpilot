@@ -158,8 +158,8 @@ export const LOOKUP_TOPICS = [
     page: "items",
     steps: [
       "Open **Items** and type the number or the name in **Search**.",
-      "Read **Available**: what is free to sell.",
-      "Press the item's number, then open **How Available adds up** to see what is on hand and on order.",
+      "Read **Available**. It includes what is on order.",
+      "Press the item's number to see what is on hand. **How Available adds up** shows the sum.",
     ],
   },
   {

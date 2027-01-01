@@ -82,6 +82,10 @@ export const LOOKUP_WALKS = {
       await w.menu("Items");
       await w.see("Search", "Available");
       await firstRecord(w).click();
+      // What is on hand stands at the top, before anything is opened.
+      await expect(w.page.locator(".rec-lead-note")).toHaveText(
+        /^[\d,]+ on hand\b/,
+      );
       await w.press("How Available adds up");
     },
   },
