@@ -206,8 +206,8 @@ jobs:
           .
 
   # The images the two stacks pull rather than build: PostgreSQL with pgvector,
-  # Redis and Mailpit here, and Caddy, Redis, PostgreSQL and the AWS CLI on the
-  # server. Not a required check, and it reports rather than fails: we cannot
+  # Redis and Mailpit here, and Caddy, Redis, Mailpit, PostgreSQL and the AWS CLI
+  # on the server. Not a required check, and it reports rather than fails: we cannot
   # fix a finding in someone else's image, only move to a newer one, and the
   # first run found about 200 fixable findings, most in images with no newer
   # build (ADR 0086, decision 15). The findings go to the log and, outside pull

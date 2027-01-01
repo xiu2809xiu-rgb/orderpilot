@@ -30,18 +30,19 @@ const production = (extra: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
   });
 
 describe("MailModule", () => {
-  it("binds the refusing adapter in production with no Mailpit address", async () => {
-    expect(await mailerFor(production({}))).toBeInstanceOf(RefusingMailer);
-    expect(await mailerFor(production({ SMTP_HOST: "" }))).toBeInstanceOf(
-      RefusingMailer,
-    );
-  });
-
-  it("binds the Mailpit adapter in production when the address is set", async () => {
-    expect(
-      await mailerFor(production({ SMTP_HOST: "mailpit" })),
-    ).toBeInstanceOf(MailpitMailer);
-  });
+  it.each(["demo", "production"])(
+    "binds the refusing adapter in %s with no Mailpit address, and the Mailpit adapter with one",
+    async (appEnv) => {
+      for (const extra of [{}, { SMTP_HOST: "" }]) {
+        expect(
+          await mailerFor(production({ APP_ENV: appEnv, ...extra })),
+        ).toBeInstanceOf(RefusingMailer);
+      }
+      expect(
+        await mailerFor(production({ APP_ENV: appEnv, SMTP_HOST: "mailpit" })),
+      ).toBeInstanceOf(MailpitMailer);
+    },
+  );
 
   it("binds the Mailpit adapter in local, with the host unset", async () => {
     expect(await mailerFor(baseEnv())).toBeInstanceOf(MailpitMailer);

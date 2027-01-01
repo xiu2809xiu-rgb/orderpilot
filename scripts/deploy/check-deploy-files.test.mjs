@@ -71,6 +71,74 @@ test("an API that keeps the background jobs beside the worker is refused", () =>
   }
 });
 
+test("a server without its test inbox, or an API that is not told of it, is refused", () => {
+  const nowhere = real.replace("  SMTP_HOST: mailpit\n", "");
+  assert.notEqual(nowhere, real);
+  assert.deepEqual(checkCompose(nowhere), [
+    "SMTP_HOST must be mailpit: without it nobody can send a message",
+  ]);
+  const noInbox = real.replace("\n  mailpit:\n", "\n  another:\n");
+  assert.notEqual(noInbox, real);
+  assert.deepEqual(checkCompose(noInbox), [
+    "there is no mailpit service, so every message that is sent fails",
+  ]);
+  const forEver = real.replace("    environment:\n      MP_MAX_AGE: 1d\n", "");
+  assert.notEqual(forEver, real);
+  assert.deepEqual(checkCompose(forEver), [
+    "mailpit must have `MP_MAX_AGE: 1d`: a message stays for ever when the nightly reset is held",
+  ]);
+});
+
+/** @param {string} name @param {string} text What the service's part becomes. */
+const withService = (name, text) => {
+  const broken = real.replace(
+    /** @type {string} */ (serviceOf(name)),
+    () => text,
+  );
+  assert.notEqual(broken, real, name);
+  return broken;
+};
+/** @param {string} name */
+const serviceOf = (name) => {
+  const from = real.indexOf(`\n  ${name}:\n`) + 1;
+  assert.ok(from > 0, name);
+  const own = /^ {2}\S.*\n(?: {4}.*\n|\n)*/.exec(real.slice(from));
+  return own?.[0] ?? "";
+};
+const SERVICES = [
+  "caddy",
+  "web",
+  "api",
+  "worker",
+  "redis",
+  "mailpit",
+  "migrate",
+  "backup",
+  "backup-upload",
+];
+
+test("a service with no limit on its memory is refused", () => {
+  for (const name of SERVICES) {
+    const own = serviceOf(name);
+    const broken = withService(name, own.replace(/^ {4}mem_limit: .*\n/m, ""));
+    assert.deepEqual(checkCompose(broken), [
+      `${name} has no mem_limit: the server has 2 GB for all of them`,
+    ]);
+  }
+});
+
+test("a service that keeps rights that it does not need is refused", () => {
+  for (const name of SERVICES) {
+    const own = serviceOf(name);
+    const open = own
+      .replace("    <<: *hardened\n", "")
+      .replace(/^ {4}cap_drop:\n {6}- ALL\n/m, "");
+    assert.deepEqual(checkCompose(withService(name, open)), [
+      `${name} keeps rights that it does not need`,
+    ]);
+  }
+});
+
 const HEALTH =
   "the api's health check must ask /health/live: the image's own asks the database, which then never sleeps";
 
