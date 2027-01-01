@@ -138,16 +138,19 @@ describe("keeping the order's dates and prepayment", () => {
     });
     expect(field.shipment()).toHaveValue("2026-12-01");
     expect(field.orderDate()).toHaveValue("2026-11-08");
-    // The three fields, and the currency, now read Same; the sentence and the
-    // button are gone, and a polite status says what happened.
-    const header = await waitFor(() => {
-      const found = within(panelOf()).getByText("Order date").closest("dl");
-      if (!found) throw new Error("no header block");
-      expect(within(found).getAllByText("Same")).toHaveLength(4);
-      return found;
-    });
+    // The three fields, and the currency, are the same now and stand in one
+    // line; the sentence and the button are gone, and a polite status says what
+    // happened.
+    expect(
+      await within(panelOf()).findByText(
+        "Same as before: Order date, Shipment date, Prepayment, Currency",
+      ),
+    ).toBeVisible();
     // Only the total still changes: the lines of this fixture do.
+    const header = within(panelOf()).getByText("Total").closest("dl");
+    if (!header) throw new Error("no header block");
     expect(within(header).getAllByText("Changed")).toHaveLength(1);
+    expect(within(header).queryByText("Order date")).toBeNull();
     expect(keepButton()).toBeNull();
     expect(screen.queryByText(/This form starts with today's date/)).toBeNull();
     expect(

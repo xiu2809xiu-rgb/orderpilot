@@ -10,16 +10,21 @@ import { RevisionButtons } from "./RevisionButtons";
 import { headerDiffers, type RevisionPhase } from "./revisionRun";
 
 /**
- * The inline panel under the duplicate notice: what a revised PO would change in
- * the order it repeats, and the one button that confirms it. It sits above the
- * form's own fields and takes focus on its heading, not on Confirm, so Enter
- * never confirms by habit. Nothing is saved until Confirm, and Escape inside the
- * panel does what "Not a revision" does, except while a confirmation is sent.
+ * The inline panel of a revised PO: what it would change in the order, and the
+ * one button that confirms it. It sits above the form's own fields and takes
+ * focus on its heading, not on Confirm, so Enter never confirms by habit.
+ * Nothing is saved until Confirm, and Escape inside the panel does what its
+ * other button does, except while a confirmation is sent. Under the notice of a
+ * repeated PO number the panel also says what the order holds now, and asks
+ * about the dates a new form starts with. Somebody who came to revise the order
+ * typed over its own values: they are told only what is news to them, such as a
+ * PO version that was confirmed since.
  */
 export function PoRevisionPanel({
   orderNo,
   existing,
   phase,
+  revises,
   kept,
   onClose,
   onConfirm,
@@ -29,6 +34,8 @@ export function PoRevisionPanel({
   orderNo: string;
   existing: ExistingOrder | null;
   phase: RevisionPhase;
+  /** The PO version that the person came to revise; null under a repeated PO number. */
+  revises: number | null;
   /** The header values were just set to the stored order's. */
   kept: boolean;
   onClose: () => void;
@@ -49,6 +56,7 @@ export function PoRevisionPanel({
     heading.current?.focus();
     action();
   };
+  const asked = revises !== null;
   const data = "data" in phase ? phase.data : null;
   const next = data?.toPoVersionNo ?? null;
   const current = data?.fromPoVersionNo ?? null;
@@ -67,7 +75,10 @@ export function PoRevisionPanel({
   else if (phase.kind === "identical") {
     title = t("form.revision.titleIdentical", { current });
   } else if (data) {
-    title = t("form.revision.title", { next, orderNo });
+    title = t(asked ? "form.revision.titleAsked" : "form.revision.title", {
+      next,
+      orderNo,
+    });
   }
   return (
     // Escape closes the panel from any control in it; the buttons are the way for a
@@ -92,16 +103,18 @@ export function PoRevisionPanel({
       >
         {title}
       </h2>
-      {submitted ? (
+      {submitted && !(asked && submitted.stage) ? (
         <p className="max-w-[70ch] text-sm text-muted-foreground">
-          {t("form.revision.facts", {
-            orderNo,
-            orderDate: submitted.orderDate
-              ? formatDay(submitted.orderDate)
-              : "",
-            count: submitted.lineCount,
-            current: submitted.current,
-          })}{" "}
+          {asked
+            ? null
+            : `${t("form.revision.facts", {
+                orderNo,
+                orderDate: submitted.orderDate
+                  ? formatDay(submitted.orderDate)
+                  : "",
+                count: submitted.lineCount,
+                current: submitted.current,
+              })} `}
           {submitted.stage
             ? t("form.revision.stage", { stage: submitted.stage })
             : t("form.revision.noStage")}
@@ -110,9 +123,14 @@ export function PoRevisionPanel({
       {data && phase.kind !== "identical" ? (
         <>
           <p className="max-w-[70ch] text-sm">
-            {t("form.revision.intro", { current })}
+            {revises !== null && data.fromPoVersionNo > revises
+              ? `${t("form.revision.movedOn", { current })} `
+              : null}
+            {t(asked ? "form.revision.introAsked" : "form.revision.intro", {
+              current,
+            })}
           </p>
-          {headerDiffers(data) ? (
+          {!asked && headerDiffers(data) ? (
             <KeepHeader
               busy={phase.kind === "confirming"}
               onKeep={holdFocus(onKeepHeader)}
@@ -130,10 +148,12 @@ export function PoRevisionPanel({
             </p>
           ) : null}
           <p className="max-w-[70ch] text-sm text-muted-foreground">
-            {t("form.revision.notDone")}
-          </p>
-          <p className="max-w-[70ch] text-sm text-muted-foreground">
-            {t("form.revision.consequence", { next, current })}
+            {t(
+              submitted?.stage
+                ? "form.revision.backToStock"
+                : "form.revision.consequence",
+              { current },
+            )}
           </p>
         </>
       ) : null}
@@ -158,6 +178,9 @@ export function PoRevisionPanel({
         orderNo={orderNo}
         phase={phase}
         next={next}
+        closeLabel={t(
+          asked ? "form.revision.keepEditing" : "form.revision.notRevision",
+        )}
         onClose={onClose}
         onConfirm={onConfirm}
         onCompareAgain={holdFocus(onCompareAgain)}

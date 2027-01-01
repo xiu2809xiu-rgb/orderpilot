@@ -17,6 +17,7 @@ export function RevisionButtons({
   orderNo,
   phase,
   next,
+  closeLabel,
   onClose,
   onConfirm,
   onCompareAgain,
@@ -24,6 +25,7 @@ export function RevisionButtons({
   orderNo: string;
   phase: RevisionPhase;
   next: number | null;
+  closeLabel: string;
   onClose: () => void;
   onConfirm: () => void;
   onCompareAgain: () => void;
@@ -103,7 +105,7 @@ export function RevisionButtons({
           if (!busy) onClose();
         }}
       >
-        {t("form.revision.notRevision")}
+        {closeLabel}
       </Button>
     </div>
   );

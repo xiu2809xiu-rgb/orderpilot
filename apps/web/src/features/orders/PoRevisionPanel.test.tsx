@@ -81,12 +81,11 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
     expect(panel).toHaveTextContent(
       "These are the differences from PO version 1, the current one. Nothing is saved until you confirm.",
     );
+    // No team holds this order, so nothing is checked again.
     expect(panel).toHaveTextContent(
-      "Confirming does not approve the order, check or reserve stock, or post anything to Business Central.",
+      "You cannot undo this. PO version 1 stays readable.",
     );
-    expect(panel).toHaveTextContent(
-      "You cannot undo this. PO version 2 becomes",
-    );
+    expect(panel).not.toHaveTextContent("stock check");
   });
 
   it("hides the action bar while the panel is open so the view has one primary", async () => {
@@ -161,6 +160,9 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
     });
     expect(panel).toHaveTextContent("This order is at Waiting for payment.");
     expect(panel).not.toHaveTextContent("No team has a task");
+    expect(panel).toHaveTextContent(
+      "You cannot undo this. The order goes to the stock check, and PO version 1 stays readable.",
+    );
   });
 
   it("shows the header first with the sentence about today's date and 100%", async () => {

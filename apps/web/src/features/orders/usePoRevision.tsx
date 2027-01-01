@@ -18,6 +18,7 @@ import type { OrderNotice } from "./OrderNotices";
 import type { OrderForm } from "./orderFormValues";
 import { useConfirmRevision } from "./useConfirmRevision";
 import { useExistingOrder, type ExistingOrder } from "./useExistingOrder";
+import { useReturnFocus } from "./useReturnFocus";
 import { useRevisionWatch } from "./useRevisionWatch";
 
 type Duplicate = Extract<OrderNotice, { kind: "duplicate" }>;
@@ -41,10 +42,20 @@ export interface RevisionOffer {
  * returns; while the panel is open the form is locked, so what it shows is what
  * would be sent. Preview and confirm are plain calls, not query hooks, so that a
  * refetch the app makes elsewhere never sends them again.
+ *
+ * On the page that enters a revised PO nothing is offered: the person has said
+ * which order it revises, so each comparison opens the panel by itself.
  */
 export function usePoRevision(options: {
   form: OrderForm;
   notice: OrderNotice | null;
+  /** Set on the page of a revised PO. */
+  asked?: {
+    /** The PO version whose values the person typed over. */
+    revises: number;
+    /** Where focus goes when the panel closes. */
+    returnFocusTo: () => HTMLElement | null;
+  };
 }): {
   /** The panel is open: the form is locked and the bar of actions is not drawn. */
   open: boolean;
@@ -56,7 +67,7 @@ export function usePoRevision(options: {
   moved: boolean;
   node: ReactNode;
 } {
-  const { form, notice } = options;
+  const { form, notice, asked } = options;
   const otherViewer = useViewerChanged();
   const queryClient = useQueryClient();
   const mayEdit = useSessionStore((state) =>
@@ -77,7 +88,6 @@ export function usePoRevision(options: {
     null,
   );
   const buttonRef = useRef<HTMLButtonElement | null>(null);
-  const returnFocus = useRef(false);
 
   // A saved confirmation keeps the panel open while the route changes: the form
   // is reset by then, and the notice that owned the panel goes with it.
@@ -89,14 +99,9 @@ export function usePoRevision(options: {
       !moved &&
       !otherViewer);
 
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (wasOpen.current && !open && returnFocus.current) {
-      buttonRef.current?.focus();
-    }
-    returnFocus.current = false;
-    wasOpen.current = open;
-  }, [open]);
+  const returnFocus = useReturnFocus(open, () =>
+    asked ? asked.returnFocusTo() : buttonRef.current,
+  );
 
   const preview = useCallback(
     async (of: Duplicate, body: CreateSalesOrderBody) => {
@@ -131,11 +136,16 @@ export function usePoRevision(options: {
     void preview(duplicate, body);
   }, [duplicate, preview]);
 
+  const opensItself = asked !== undefined;
+  useEffect(() => {
+    if (opensItself) openPanel();
+  }, [opensItself, openPanel]);
+
   const close = useCallback(() => {
     latest.current += 1;
-    returnFocus.current = true;
+    returnFocus();
     setRun(null);
-  }, []);
+  }, [returnFocus]);
 
   // The form is locked while the panel is open, so the three values are set
   // here and the form keeps showing what the next confirmation sends.
@@ -179,6 +189,7 @@ export function usePoRevision(options: {
       orderNo={run.of.orderNo}
       existing={existing}
       phase={run.phase}
+      revises={asked?.revises ?? null}
       kept={run.kept}
       onClose={close}
       onConfirm={confirm}

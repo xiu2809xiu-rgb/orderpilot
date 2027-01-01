@@ -34,7 +34,8 @@
       "prepaymentPercent": "Prepayment",
       "currency": "Currency",
       "percentUnit": "%",
-      "externalDocumentNoLocked": "It comes from the confirmed PO and cannot be changed here."
+      "externalDocumentNoLocked": "It comes from the confirmed PO and cannot be changed here.",
+      "externalDocumentNoKept": "A PO with another number is a new order."
     },
     "errors": {
       "customer": "Choose the customer from the list.",
@@ -126,24 +127,28 @@
     },
     "revision": {
       "title": "Add this PO as PO version {{next}} of {{orderNo}}",
+      "titleAsked": "What changes with PO version {{next}}",
       "titleIdentical": "This PO matches PO version {{current}}",
       "facts_one": "{{orderNo}} now: order date {{orderDate}}, {{count}} line, PO version {{current}}.",
       "facts_other": "{{orderNo}} now: order date {{orderDate}}, {{count}} lines, PO version {{current}}.",
       "stage": "This order is at {{stage}}.",
       "noStage": "No team has a task for this order, so confirming tells nobody.",
       "intro": "These are the differences from PO version {{current}}, the current one. Nothing is saved until you confirm.",
+      "introAsked": "Nothing is saved until you confirm.",
+      "movedOn": "PO version {{current}} was confirmed after you opened this page. What it changed shows here too.",
       "headerHint": "This form starts with today's date and a prepayment of 100% unless you changed them. Check the order date, shipment date and prepayment before you confirm.",
       "keepHeader": "Keep the order's dates and prepayment",
       "keepHeaderHint": "This replaces the dates and the prepayment you typed.",
       "keptHeader": "Now using the order's dates and prepayment.",
       "zeroTotal": "The total of this PO is 0.00.",
-      "notDone": "Confirming does not approve the order, check or reserve stock, or post anything to Business Central.",
-      "consequence": "You cannot undo this. PO version {{next}} becomes the order's current PO, and PO version {{current}} stays readable as superseded. If you confirm the wrong one, add another PO version with the right content.",
+      "consequence": "You cannot undo this. PO version {{current}} stays readable.",
+      "backToStock": "You cannot undo this. The order goes to the stock check, and PO version {{current}} stays readable.",
       "loading": "Working out the differences",
       "ready": "Differences ready: {{counts}}",
       "identical": "This PO has the same dates, quantities and prices as PO version {{current}}, so there is nothing to confirm. Descriptions are not compared.",
       "confirm": "Confirm PO version {{next}}",
       "notRevision": "Not a revision",
+      "keepEditing": "Keep editing",
       "compareAgain": "Compare again",
       "tryAgain": "Try again",
       "previewFailedTitle": "The differences could not be worked out",
@@ -312,5 +317,15 @@
       "cancel": "Cancel",
       "attach": "Attach"
     }
+  },
+  "revise": {
+    "crumb": "Revised PO",
+    "title": "Revised PO for {{orderNo}}",
+    "description": "Change what the new PO says differently, then compare.",
+    "status": "PO version {{next}}, not saved",
+    "formLabel": "Revised PO",
+    "compare": "See what changes",
+    "nothingYet": "Change something first: so far this is PO version {{current}}.",
+    "denied": "Your role cannot change orders."
   }
 }
