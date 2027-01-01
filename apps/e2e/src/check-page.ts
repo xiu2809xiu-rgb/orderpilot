@@ -60,12 +60,27 @@ function rawKeys(page: Page): Promise<string[]> {
   });
 }
 
+/**
+ * The width of a page that scrolls sideways. The shell scrolls inside `main`,
+ * so a page that is too wide there leaves the document as wide as the screen.
+ */
 async function sidewaysScroll(page: Page): Promise<number | null> {
-  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
-  return scrollWidth > innerWidth + 1 ? scrollWidth : null;
+  const widths = await page.evaluate(() => {
+    const { scrollWidth } = document.documentElement;
+    const main = document.querySelector("main");
+    // On the sign-in page `main` cuts off what runs past it: nothing scrolls.
+    const scrolls = main && getComputedStyle(main).overflowX === "auto";
+    return [
+      { scrollWidth, room: window.innerWidth },
+      ...(scrolls
+        ? [{ scrollWidth: main.scrollWidth, room: main.clientWidth }]
+        : []),
+    ];
+  });
+  const tooWide = widths.find(
+    ({ scrollWidth, room }) => scrollWidth > room + 1,
+  );
+  return tooWide?.scrollWidth ?? null;
 }
 
 /**

@@ -85,6 +85,7 @@ test("says of each SPR where it stands and since when, the longest wait first, a
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     `Stock purchase requisition ${recordNo}`,
   );
+  await checkPage(page);
   await expect(
     page
       .getByRole("navigation", { name: "Breadcrumb" })
@@ -294,8 +295,6 @@ test.describe("on a phone", () => {
     await untilQuiet(page);
     for (const width of [390, 820, 1024]) {
       await page.setViewportSize({ width, height: 844 });
-      // The shell scrolls inside `main`, so `checkPage`, which measures the
-      // document, does not see it.
       await expect
         .poll(
           () =>
