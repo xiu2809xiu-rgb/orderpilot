@@ -208,6 +208,19 @@ describe("the company", () => {
         { search: "Halvorn", type: "SALES_INVOICE" },
       ],
       ["quillon invoices", { search: "quillon", type: "SALES_INVOICE" }],
+      ["find quillon invoices", { search: "quillon", type: "SALES_INVOICE" }],
+      [
+        "do we have any quillon trading packing lists?",
+        { search: "quillon trading", type: "PACKING_LIST" },
+      ],
+      [
+        "show me quillon trading's latest invoices",
+        { search: "quillon trading", type: "SALES_INVOICE" },
+      ],
+      [
+        "Did somebody reread quillon's invoices?",
+        { search: "quillon", type: "SALES_INVOICE" },
+      ],
       [
         "Find Quillon Trading's latest invoices",
         { search: "Quillon Trading", type: "SALES_INVOICE" },
@@ -229,6 +242,18 @@ describe("the company", () => {
     ]);
     for (const label of ["Invoice Due Date", "PO Number"]) {
       expect(asked(label), label).toBeNull();
+    }
+  });
+
+  it("is not a word that only describes the papers, or that no verb of a search comes before", () => {
+    for (const question of [
+      "find duplicate invoices",
+      "Show me all the signed packing lists",
+      "which matching documents are there",
+      "differences between documents",
+      "Will this app save invoices?",
+    ]) {
+      expect(asked(question), question).toBeNull();
     }
   });
 

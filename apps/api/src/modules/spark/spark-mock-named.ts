@@ -187,7 +187,7 @@ export function numbersIn(sentence: Sentence): Numbers {
 
 /** Something of the trade or of a question, and so not the beginning of a company's name. */
 const NOT_A_NAME = setOf(
-  "order orders item items product products goods stock shipment shipments shipping delivery payment payments price prices amount total approval approvals review checking confirmation audit auditor auditors customs warehouse finance support logistics management manager approver approvers team boss staff colleague admin sales purchase export import air sea example reference free work job task tasks today yesterday tomorrow day week month quarter year time date dates page pages tablet phone computer email mail mailbox outlook whatsapp inbox folder drive desktop laptop zip excel erp type types kind kinds status state line lines quantity overdue late unpaid paid old open draft missing duplicate wrong final original revised signed scanned printed empty blank other another several few more same different next first second previous current urgent whole full commercial tax pieces pcs units cartons boxes usd sgd confirmed unconfirmed checked unchecked reviewed unreviewed pending failed waiting awaiting needing outstanding received",
+  "order orders item items product products goods stock shipment shipments shipping delivery payment payments price prices amount total approval approvals review checking confirmation audit auditor auditors customs warehouse finance support logistics management manager approver approvers team boss staff colleague admin sales purchase export import air sea example reference free work job task tasks today yesterday tomorrow day week month quarter year time date dates page pages tablet phone computer email mail mailbox outlook whatsapp inbox folder drive desktop laptop zip excel erp type types kind kinds status state line lines quantity overdue late unpaid paid old open draft missing duplicate wrong final original revised signed scanned printed empty blank other another several few more same different next first second previous current urgent whole full commercial tax pieces pcs units cartons boxes usd sgd confirmed unconfirmed checked unchecked reviewed unreviewed pending failed waiting awaiting needing outstanding received important big small large digital electronic matching unmatched related similar incoming outgoing complete incomplete processed attached linked internal external official",
 );
 const BEFORE_A_NAME = setOf("from for of by");
 /** After these only a word with a capital is taken for a name: "documents with prices", "documents with Quillon on them". */
@@ -275,7 +275,14 @@ const STANDS_BETWEEN = setOf(
   "latest last newest recent confirmed unconfirmed commercial tax sales customer vendor",
 );
 
-/** "Quillon's packing list", "the Halvorn invoices", and "quillon invoices" when no more was typed. */
+const SEARCHES = setOf(
+  "find show list get got give search look see any there have need want fetch locate open which where",
+);
+
+/**
+ * "Quillon's packing list", "the Halvorn invoices", and in small letters only
+ * "quillon invoices" alone, or "find quillon invoices" with nothing else before it.
+ */
 function nameBefore(sentence: Sentence, kindAt: number): Name | null {
   const { words } = sentence;
   let end = kindAt;
@@ -287,11 +294,17 @@ function nameBefore(sentence: Sentence, kindAt: number): Name | null {
   ) {
     start -= 1;
   }
-  const typedSmall =
-    start === end &&
-    (end === 1 || (words[end - 1]?.owner ?? null) !== null) &&
-    isNameWord(sentence, end - 1);
-  if (typedSmall) start -= 1;
+  if (start === end && isNameWord(sentence, end - 1)) {
+    let first = end - 1;
+    while (isNameWord(sentence, first - 1)) first -= 1;
+    const before = words.slice(0, first);
+    const asked =
+      before.every(({ low }) => isKnown(low)) &&
+      before.some(({ low }) => SEARCHES.has(low));
+    const isOwner = (words[end - 1]?.owner ?? null) !== null;
+    if (asked) start = first;
+    else if (isOwner || end === 1) start = end - 1;
+  }
   return start < end ? nameOf(sentence, start, end) : null;
 }
 
