@@ -25,7 +25,7 @@ export interface PlantedCases {
   piPriceMismatch: { order: SampleOrder };
   /** A draft air waybill that names a consignee one letter off the buyer. */
   wrongConsignee: { order: SampleOrder; document: OrderDocument };
-  /** Items whose stock does not simply last as long as it sells: none left, no sales any more, just begun (ADR 0136). */
+  /** Items whose stock does not simply last as long as it sells: none left, no sales any more, just begun (ADR 0138). */
   stockCover: { soldOut: Item; stopped: Item; fresh: Item };
   /** Customers of one country whose names differ by one letter, each with its own number and tax ID. */
   lookAlikes: readonly (readonly [Customer, Customer])[];

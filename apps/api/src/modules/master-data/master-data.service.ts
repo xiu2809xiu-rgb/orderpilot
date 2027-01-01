@@ -58,7 +58,9 @@ import {
   itemSearchFields,
   vendorSearchFields,
 } from "./domain/search.js";
+import type { StockCover } from "./domain/stock-cover.js";
 import { StockPosition, isOpenOrder } from "./domain/stock-position.js";
+import { StockCoverLookup } from "./stock-cover-lookup.js";
 
 export interface MasterDataPage<Row> {
   readonly items: readonly Row[];
@@ -73,11 +75,15 @@ interface Paging {
   readonly direction?: "asc" | "desc" | undefined;
 }
 
-type SortKey<Row> = (row: Row) => string | number;
+/** What a list is sorted by. Null is a row that has no such value. */
+type SortValue = string | number | null;
+type SortKey<Row> = (row: Row) => SortValue;
 
-function compare(a: string | number, b: string | number): number {
-  if (typeof a === "number" && typeof b === "number") return a - b;
-  return String(a).localeCompare(String(b), "en", { numeric: true });
+/** Rows without the value come last, whichever way the list is sorted. */
+function compare(a: SortValue, b: SortValue, sign: 1 | -1): number {
+  if (a === null || b === null) return Number(a === null) - Number(b === null);
+  if (typeof a === "number" && typeof b === "number") return sign * (a - b);
+  return sign * String(a).localeCompare(String(b), "en", { numeric: true });
 }
 
 function paged<Row extends { no: string }>(
@@ -89,7 +95,7 @@ function paged<Row extends { no: string }>(
   const sorted = key
     ? [...rows].sort(
         (a, b) =>
-          sign * compare(key(a), key(b)) || a.no.localeCompare(b.no, "en"),
+          compare(key(a), key(b), sign) || a.no.localeCompare(b.no, "en"),
       )
     : rows;
   const start = (query.page - 1) * query.pageSize;
@@ -105,16 +111,26 @@ function paged<Row extends { no: string }>(
 const byAvailability = (row: Pick<ItemRow, "availability">): number =>
   ITEM_AVAILABILITIES.indexOf(row.availability);
 
-const ITEM_SORT: Record<NonNullable<ItemQuery["sort"]>, SortKey<ItemRow>> = {
-  no: (row) => row.no,
-  description: (row) => row.description,
-  brand: (row) => row.brand,
-  inventory: (row) => Number(row.inventory),
-  qtyOnSalesOrder: (row) => Number(row.qtyOnSalesOrder),
-  qtyOnPurchOrder: (row) => Number(row.qtyOnPurchOrder),
-  availableStock: (row) => Number(row.availableStock),
-  availability: byAvailability,
-  unitPrice: (row) => Number(row.unitPrice.value ?? 0),
+/** An item on its way into the list: its row, and what the row does not say. */
+interface ListedItem {
+  readonly no: string;
+  readonly item: MasterDataItem;
+  readonly cover: StockCover;
+  readonly row: ItemRow;
+}
+
+const ITEM_SORT: Record<NonNullable<ItemQuery["sort"]>, SortKey<ListedItem>> = {
+  no: ({ row }) => row.no,
+  description: ({ row }) => row.description,
+  brand: ({ row }) => row.brand,
+  inventory: ({ row }) => Number(row.inventory),
+  qtyOnSalesOrder: ({ row }) => Number(row.qtyOnSalesOrder),
+  qtyOnPurchOrder: ({ row }) => Number(row.qtyOnPurchOrder),
+  availableStock: ({ row }) => Number(row.availableStock),
+  availability: ({ row }) => byAvailability(row),
+  // By the day, so that of two items with 0.4 months the sooner one is first.
+  monthsOfCover: ({ cover }) => cover.daysLeft,
+  unitPrice: ({ row }) => Number(row.unitPrice.value ?? 0),
 };
 
 const CUSTOMER_SORT: Record<
@@ -220,6 +236,7 @@ export class MasterDataService {
     private readonly workflow: WorkflowOrderStatusReader,
     @Inject(SprDirectory)
     private readonly sprs: Pick<SprDirectory, "list">,
+    @Inject(StockCoverLookup) private readonly covers: StockCoverLookup,
   ) {}
 
   /** The day it is in Singapore, which is when a delivery turns late. */
@@ -274,6 +291,7 @@ export class MasterDataService {
     item: MasterDataItem,
     orders: readonly MasterDataSalesOrder[],
     vendorName: string,
+    cover: StockCover,
     role: Role,
   ): ItemRow {
     const stock = new StockPosition(item, orders);
@@ -289,6 +307,7 @@ export class MasterDataService {
       qtyOnPurchOrder: item.qtyOnPurchOrder,
       availableStock: stock.availableStock,
       availability: stock.availability,
+      cover: cover.summary(),
       unitPrice: this.field(role, "item.unitPrice", item.unitPrice),
       vendorNo: item.vendorNo,
       vendorName,
@@ -309,6 +328,7 @@ export class MasterDataService {
       this.ordersForBands(),
       this.vendorNames(),
     ]);
+    const coverOf = await this.covers.forItems(items.map(({ no }) => no));
     const vendorOf = (item: MasterDataItem) => names.get(item.vendorNo) ?? "";
     const left = items
       .filter(
@@ -317,22 +337,25 @@ export class MasterDataService {
           (!query.category || item.category === query.category) &&
           (!query.vendor || item.vendorNo === query.vendor),
       )
-      .map((item) => ({
-        item,
-        row: this.itemRow(item, orders, vendorOf(item), role),
-      }))
+      .map((item): ListedItem => {
+        const cover = coverOf(item);
+        const row = this.itemRow(item, orders, vendorOf(item), cover, role);
+        return { no: item.no, item, cover, row };
+      })
       .filter(
-        ({ row }) =>
-          !query.availability || row.availability === query.availability,
+        ({ row, cover }) =>
+          (!query.availability || row.availability === query.availability) &&
+          (!query.cover || cover.band === query.cover),
       );
-    const rows = found(left, query.search, ({ item }) =>
+    const listed = found(left, query.search, ({ item }) =>
       itemSearchFields(item, vendorOf(item)),
-    ).map(({ row }) => row);
+    );
     // Sorting by a value the role cannot see would reveal the order of the
     // hidden prices, so that sort falls back to the default order.
     const hidden = this.field(role, "item.unitPrice", "").masked;
     const sort = query.sort === "unitPrice" && hidden ? undefined : query.sort;
-    return paged(rows, query, sort && ITEM_SORT[sort]);
+    const page = paged(listed, query, sort && ITEM_SORT[sort]);
+    return { ...page, items: page.items.map(({ row }) => row) };
   }
 
   /**
@@ -380,7 +403,7 @@ export class MasterDataService {
   }
 
   async item(no: string, role: Role): Promise<ItemDetail> {
-    const [items, orders, purchaseOrders, sprs, names, customers] =
+    const [items, orders, purchaseOrders, sprs, names, customers, coverOf] =
       await Promise.all([
         this.reader.items(),
         this.ordersInTheirWorkflow(),
@@ -388,9 +411,11 @@ export class MasterDataService {
         this.sprs.list({ itemNo: no }),
         this.vendorNames(),
         this.reader.customers(),
+        this.covers.forItems([no]),
       ]);
     const item = items.find((candidate) => candidate.no === no);
     if (!item) throw new NotFoundError("Item");
+    const cover = coverOf(item);
     const customerNames = new Map(customers.map((c) => [c.no, c.name]));
     const orderLines = orderLinesOf(
       no,
@@ -402,7 +427,14 @@ export class MasterDataService {
     ).sort(byNeed);
     const today = this.today();
     return {
-      ...this.itemRow(item, orders, names.get(item.vendorNo) ?? "", role),
+      ...this.itemRow(
+        item,
+        orders,
+        names.get(item.vendorNo) ?? "",
+        cover,
+        role,
+      ),
+      cover: cover.facts(),
       vendorItemNo: item.vendorItemNo,
       unitCost: this.field(role, "item.unitCost", item.unitCost),
       orderLines,

@@ -12,7 +12,11 @@ import {
   vendorResponseSchema,
   type Role,
 } from "@orderpilot/shared";
-import { lastAgreedPrice, syntheticDataset } from "@orderpilot/synthetic-data";
+import {
+  lastAgreedPrice,
+  plantedCases,
+  syntheticDataset,
+} from "@orderpilot/synthetic-data";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { SalesOrder } from "../../src/modules/orders/domain/sales-order.js";
@@ -83,6 +87,8 @@ describe("master data routes (mock Business Central)", () => {
       `${M}/items?pageSize=500`,
       `${M}/items?availability=plenty`,
       `${M}/items?sort=cost`,
+      `${M}/items?sort=cover`,
+      `${M}/items?cover=plenty`,
       `${M}/items?vendor=${encodeURIComponent("V 1;")}`,
       `${M}/customers?page=0`,
       `${M}/customers?sort=balance`,
@@ -231,6 +237,31 @@ describe("master data routes (mock Business Central)", () => {
     expect(page.meta).toMatchObject({ page: 1, pageSize: 2 });
     expect(page.meta.total).toBeGreaterThan(0);
     expect(page.data.every((row) => row.unitPrice.masked)).toBe(true);
+  });
+
+  it("says how long the stock of an item lasts to everybody who reads items", async () => {
+    const { soldOut, stopped, fresh } = plantedCases(dataset).stockCover;
+    const readers = ROLES.filter((role) => role !== "SYSTEM_ADMIN");
+    expect(readers).toHaveLength(8);
+    for (const role of readers) {
+      for (const [no, state] of [
+        [soldOut.no, "out"],
+        [stopped.no, "unsold"],
+        [fresh.no, "new"],
+      ] as const) {
+        const { data } = itemResponseSchema.parse(
+          (await get(role, `${M}/items/${no}`)).body,
+        );
+        expect(data.cover.state, role).toBe(state);
+        expect(data.cover.sold3m, role).not.toBeNull();
+      }
+      const list = itemListSchema.parse(
+        (await get(role, `${M}/items?cover=unknown&sort=monthsOfCover`)).body,
+      );
+      expect(list.data.map(({ no }) => no).sort(), role).toEqual(
+        [stopped.no, fresh.no].sort(),
+      );
+    }
   });
 
   it("answers the details and the filters against their contracts", async () => {

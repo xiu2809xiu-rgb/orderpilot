@@ -1,6 +1,15 @@
-import { createSyntheticDataset } from "@orderpilot/synthetic-data";
-import { LOW_STOCK_THRESHOLD, compareDecimal } from "@orderpilot/shared";
-import { describe, expect, it } from "vitest";
+import { Logger } from "@nestjs/common";
+import {
+  createSyntheticDataset,
+  plantedCases,
+} from "@orderpilot/synthetic-data";
+import {
+  LOW_STOCK_THRESHOLD,
+  STOCK_COVER_BANDS,
+  compareDecimal,
+  type StockCoverSummary,
+} from "@orderpilot/shared";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NotFoundError } from "../../common/domain-error.js";
 import { SampleOrderSource } from "../orders/directory/sample-order-source.js";
 import { MockChecksRepository } from "../checks/mock-checks.repository.js";
@@ -14,6 +23,7 @@ import type { MasterDataSalesOrder } from "./domain/master-data-reader.js";
 import { StockPosition, isOpenOrder } from "./domain/stock-position.js";
 import { MasterDataService } from "./master-data.service.js";
 import { MockBusinessCentralMasterData } from "./mock-business-central-master-data.js";
+import { StockCoverLookup } from "./stock-cover-lookup.js";
 
 const dataset = createSyntheticDataset();
 const reader = new MockBusinessCentralMasterData(() => dataset);
@@ -21,12 +31,15 @@ const samples = new SampleOrderSource(() => dataset);
 const at = (moment: string) => new FakeClock(Date.parse(moment));
 const { reader: noWorkflow } = toldStatusReader();
 const { directory: sprs } = toldSprDirectory(() => dataset);
+const noon = at(`${dataset.asOf}T04:00:00.000Z`);
+const covers = new StockCoverLookup(reader, noon);
 const service = new MasterDataService(
   reader,
   samples,
-  at(`${dataset.asOf}T04:00:00.000Z`),
+  noon,
   noWorkflow,
   sprs,
+  covers,
 );
 const tracker = new TrackerService(
   new MockChecksRepository(() => dataset),
@@ -294,6 +307,110 @@ describe("items over the mock", () => {
     expect(allowed.items.map((r) => r.no)).not.toEqual(
       plain.items.map((r) => r.no),
     );
+  });
+});
+
+describe("how long the stock of the items lasts", () => {
+  const { soldOut, stopped, fresh } = plantedCases(dataset).stockCover;
+  afterEach(() => vi.restoreAllMocks());
+  const sortedBy = (direction: "asc" | "desc", by = service) =>
+    Promise.all(
+      [1, 2].map((page) =>
+        by.listItems(
+          { page, pageSize: 200, sort: "monthsOfCover", direction },
+          "SUPPORT",
+        ),
+      ),
+    ).then((pages) => pages.flatMap((p) => [...p.items]));
+  const monthsOf = (rows: readonly { cover: StockCoverSummary }[]) =>
+    rows.flatMap(({ cover }) =>
+      cover.monthsOfCover === null ? [] : [Number(cover.monthsOfCover)],
+    );
+
+  it("says the same in the list and on the item's page", async () => {
+    const rows = new Map((await allItems()).map((row) => [row.no, row.cover]));
+    const [first] = dataset.items;
+    if (!first) throw new Error("no item");
+    for (const [no, state] of [
+      [first.no, "lasts"],
+      [soldOut.no, "out"],
+      [stopped.no, "unsold"],
+      [fresh.no, "new"],
+    ] as const) {
+      const { cover } = await service.item(no, "SUPPORT");
+      expect(cover).toEqual((await covers.coverOf([no])).get(no));
+      expect(cover.state).toBe(state);
+      expect(rows.get(no)).toEqual({
+        state: cover.state,
+        monthsOfCover: cover.monthsOfCover,
+      });
+    }
+  });
+
+  it("puts what runs out first at the top, or at the bottom when it is turned round", async () => {
+    const [asc, desc] = await Promise.all([sortedBy("asc"), sortedBy("desc")]);
+    const months = monthsOf(asc);
+    expect(asc[0]?.no).toBe(soldOut.no);
+    expect(months).toEqual([...months].sort((a, b) => a - b));
+    expect(monthsOf(desc)).toEqual([...months].reverse());
+  });
+
+  it("keeps the items without a figure at the end both ways, by their number", async () => {
+    const none = [stopped.no, fresh.no].sort();
+    for (const direction of ["asc", "desc"] as const) {
+      const rows = await sortedBy(direction);
+      expect(rows).toHaveLength(dataset.items.length);
+      expect(rows.slice(-2).map(({ no }) => no)).toEqual(none);
+      expect(monthsOf(rows)).toHaveLength(rows.length - 2);
+    }
+  });
+
+  it("narrows by the figure that a row shows, and the four parts hold every item once", async () => {
+    const parts = await Promise.all(
+      STOCK_COVER_BANDS.map((cover) =>
+        service.listItems({ ...everything, cover }, "SUPPORT"),
+      ),
+    );
+    const [under, between, over, unknown] = parts.map(({ items }) => items);
+    expect(Math.max(...monthsOf(under ?? []))).toBeLessThan(1);
+    expect(Math.min(...monthsOf(between ?? []))).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...monthsOf(between ?? []))).toBeLessThanOrEqual(3);
+    expect(Math.min(...monthsOf(over ?? []))).toBeGreaterThan(3);
+    expect(unknown?.map(({ no }) => no).sort()).toEqual(
+      [stopped.no, fresh.no].sort(),
+    );
+    expect(parts.reduce((sum, { total }) => sum + total, 0)).toBe(
+      dataset.items.length,
+    );
+  });
+
+  it("still lists the items when their sales cannot be read, and says so on each", async () => {
+    const warn = vi
+      .spyOn(Logger.prototype, "warn")
+      .mockImplementation(() => undefined);
+    const away = Object.assign(
+      new MockBusinessCentralMasterData(() => dataset),
+      { itemSales: () => Promise.reject(new Error("the history is away")) },
+    );
+    const without = new MasterDataService(
+      reader,
+      samples,
+      noon,
+      noWorkflow,
+      sprs,
+      new StockCoverLookup(away, noon),
+    );
+    const rows = await sortedBy("asc", without);
+    expect(rows.map(({ no }) => no)).toEqual(
+      dataset.items.map(({ no }) => no).sort(),
+    );
+    expect(new Set(rows.map(({ cover }) => cover.state))).toEqual(
+      new Set(["unread"]),
+    );
+    const { cover, availableStock } = await without.item(soldOut.no, "SUPPORT");
+    expect(cover).toMatchObject({ state: "unread", sold3m: null });
+    expect(Number(availableStock)).toBeGreaterThan(0);
+    expect(warn).toHaveBeenCalled();
   });
 });
 
@@ -576,9 +693,10 @@ describe("vendors over the mock", () => {
     const again = new MasterDataService(
       backwards,
       samples,
-      at(`${dataset.asOf}T04:00:00.000Z`),
+      noon,
       noWorkflow,
       sprs,
+      covers,
     );
     expect((await again.vendor(row.no, "FINANCE")).items).toEqual(items);
     // 23:59 in Singapore on the day it was expected, and one minute later.
@@ -589,6 +707,7 @@ describe("vendors over the mock", () => {
         at(moment),
         noWorkflow,
         sprs,
+        covers,
       ).vendor(row.no, "FINANCE");
       return day.openPurchaseOrders.find((po) => po.no === first.no)
         ?.daysOverdue;

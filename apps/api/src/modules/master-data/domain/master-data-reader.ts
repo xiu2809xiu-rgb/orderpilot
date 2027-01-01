@@ -125,6 +125,15 @@ export interface MasterDataLastPrice {
   readonly documentNo: string;
 }
 
+/** What one item sold, for the months that were asked for. */
+export interface MasterDataItemSales {
+  readonly itemNo: string;
+  /** The units of each of those months, in the order asked. 0 for a month without a sale. */
+  readonly units: readonly string[];
+  /** The month of its first sale, as `2026-11`, as far back as the source goes. Null when it never sold. */
+  readonly firstSoldIn: string | null;
+}
+
 /**
  * Where master data comes from. The service and the controller depend on this
  * alone, so P-20's connector replaces the one class behind it.
@@ -154,6 +163,15 @@ export interface MasterDataReader {
     customerNo: string,
     itemNos: readonly string[],
   ): Promise<readonly MasterDataLastPrice[]>;
+  /**
+   * What these items sold in each of these months (`2026-11`). An item whose
+   * sales the source does not hold is absent, which is not the same as 0. It
+   * rejects when it does not hold one of the months.
+   */
+  itemSales(
+    itemNos: readonly string[],
+    months: readonly string[],
+  ): Promise<readonly MasterDataItemSales[]>;
 }
 
 /** The injection token for the reader. */

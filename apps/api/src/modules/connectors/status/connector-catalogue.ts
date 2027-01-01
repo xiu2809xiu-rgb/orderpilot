@@ -24,11 +24,12 @@ export const APP_OWNED_KINDS = [
   "purchaseOrders",
   "sprs",
   "lastAgreedPrices",
+  "itemSales",
 ] as const;
 
 /**
  * Who owns each kind, so the hybrid is plain on the page: with Business
- * Central the five record kinds are read through the connector and the four
+ * Central the five record kinds are read through the connector and the five
  * app-owned kinds are still synthetic; with the offline connector everything
  * is. A constant table in code, not data from the system.
  */

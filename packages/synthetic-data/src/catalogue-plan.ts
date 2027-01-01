@@ -852,7 +852,7 @@ export type PlantedSales = "sold-out" | "stopped" | "new";
 
 /**
  * Three items, by their description, for which the stock over the sales says
- * nothing or too much (ADR 0136). No live order and no SPR of the sample asks
+ * nothing or too much (ADR 0138). No live order and no SPR of the sample asks
  * for any of them, so every order stays as it is.
  */
 const PLANTED_SALES: Readonly<Record<string, PlantedSales>> = {

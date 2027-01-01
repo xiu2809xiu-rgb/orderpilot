@@ -7,6 +7,7 @@
  */
 import type { MasterDataItems200DataItemAvailability } from './masterDataItems200DataItemAvailability.ts';
 import type { MasterDataItems200DataItemCategory } from './masterDataItems200DataItemCategory.ts';
+import type { MasterDataItems200DataItemCover } from './masterDataItems200DataItemCover.ts';
 import type { MasterDataItems200DataItemUnitPrice } from './masterDataItems200DataItemUnitPrice.ts';
 
 export type MasterDataItems200DataItem = {
@@ -30,6 +31,7 @@ export type MasterDataItems200DataItem = {
   /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
   availableStock: string;
   availability: MasterDataItems200DataItemAvailability;
+  cover: MasterDataItems200DataItemCover;
   unitPrice: MasterDataItems200DataItemUnitPrice;
   /** @minLength 1 */
   vendorNo: string;

@@ -1,4 +1,9 @@
-import { createSyntheticDataset } from "@orderpilot/synthetic-data";
+import {
+  createSyntheticDataset,
+  historyMonths,
+  plantedCases,
+  salesHistory,
+} from "@orderpilot/synthetic-data";
 import { describe, expect, it } from "vitest";
 import { OfflineConnector } from "../connectors/offline/offline-connector.js";
 import {
@@ -12,6 +17,7 @@ const dataset = createSyntheticDataset();
 const customerNo = dataset.customers[0]?.no ?? "";
 const itemNos = dataset.items.slice(0, 5).map((i) => i.no);
 const vendorNo = dataset.vendorBankAccounts[0]?.vendorNo ?? "";
+const months = historyMonths(dataset.asOf).slice(-3);
 
 function build(
   source = () => dataset,
@@ -52,6 +58,9 @@ describe("ConnectorMasterDataReader over the offline connector", () => {
     expect(await reader.purchaseOrders()).toEqual(await old.purchaseOrders());
     expect(await reader.lastAgreedPrices(customerNo, itemNos)).toEqual(
       await old.lastAgreedPrices(customerNo, itemNos),
+    );
+    expect(await reader.itemSales(itemNos, months)).toEqual(
+      await old.itemSales(itemNos, months),
     );
   });
 
@@ -99,6 +108,7 @@ describe("one look at the source per call", () => {
       ["salesOrders", () => reader.salesOrders()],
       ["purchaseOrders", () => reader.purchaseOrders()],
       ["lastAgreedPrices", () => reader.lastAgreedPrices(customerNo, itemNos)],
+      ["itemSales", () => reader.itemSales(itemNos, months)],
     ];
     for (const [name, call] of reads) {
       calls.n = 0;
@@ -117,6 +127,56 @@ describe("one look at the source per call", () => {
     expect(answer.map((i) => i.inventory)).toEqual(
       dataset.items.map((i) => i.inventory),
     );
+  });
+});
+
+describe("what the items sold", () => {
+  const { lines } = salesHistory(dataset);
+  const unitsIn = (itemNo: string, month: string) =>
+    lines
+      .filter((line) => line.itemNo === itemNo && line.date.startsWith(month))
+      .reduce((units, line) => units + line.quantity, 0);
+
+  it("adds up the history, one figure for each month asked for and in that order", async () => {
+    const newestFirst = [...months].reverse();
+    const sales = await old.itemSales(itemNos, newestFirst);
+    expect(sales.map(({ itemNo }) => itemNo)).toEqual(itemNos);
+    for (const { itemNo, units } of sales) {
+      expect(units).toEqual(
+        newestFirst.map((month) => String(unitsIn(itemNo, month))),
+      );
+    }
+    expect(sales.some(({ units }) => units.some((sold) => sold !== "0"))).toBe(
+      true,
+    );
+  });
+
+  it("gives the month of the first sale, which may be long before them", async () => {
+    const { fresh, stopped } = plantedCases(dataset).stockCover;
+    const sales = await old.itemSales([fresh.no, stopped.no], months);
+    for (const { itemNo, firstSoldIn } of sales) {
+      const dates = lines
+        .filter((line) => line.itemNo === itemNo)
+        .map((line) => line.date)
+        .sort();
+      expect(firstSoldIn).toBe(dates[0]?.slice(0, 7));
+    }
+    expect(sales[0]?.firstSoldIn).toBe(months[1]);
+    expect(sales[1]?.firstSoldIn).toBe(historyMonths(dataset.asOf)[0]);
+  });
+
+  it("refuses a month that the history does not hold, because no sales would be a lie", async () => {
+    const thisMonth = dataset.asOf.slice(0, 7);
+    await expect(
+      old.itemSales(itemNos, [...months, thisMonth]),
+    ).rejects.toThrow(`does not hold ${thisMonth}`);
+  });
+
+  it("answers an item once, and leaves out one that it does not know", async () => {
+    const [known] = itemNos;
+    if (!known) throw new Error("no item");
+    const sales = await old.itemSales([known, "I-9999", known], months);
+    expect(sales.map(({ itemNo }) => itemNo)).toEqual([known]);
   });
 });
 
@@ -157,5 +217,8 @@ describe("a connector failure", () => {
 
   it("does not touch the kinds the app owns", async () => {
     expect(await reader.purchaseOrders()).toEqual(await old.purchaseOrders());
+    expect(await reader.itemSales(itemNos, months)).toEqual(
+      await old.itemSales(itemNos, months),
+    );
   });
 });

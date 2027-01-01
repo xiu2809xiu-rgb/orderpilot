@@ -1,4 +1,4 @@
-// How long the stock of an item lasts (ADR 0136): what the API says about it,
+// How long the stock of an item lasts (ADR 0138): what the API says about it,
 // and the two sums behind it. They are here because the sample data keeps the
 // same figures for its SPRs, and two sums of its own would round differently.
 

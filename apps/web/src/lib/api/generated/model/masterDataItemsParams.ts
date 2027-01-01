@@ -7,6 +7,7 @@
  */
 import type { MasterDataItemsAvailability } from './masterDataItemsAvailability.ts';
 import type { MasterDataItemsCategory } from './masterDataItemsCategory.ts';
+import type { MasterDataItemsCover } from './masterDataItemsCover.ts';
 import type { MasterDataItemsDirection } from './masterDataItemsDirection.ts';
 import type { MasterDataItemsSort } from './masterDataItemsSort.ts';
 
@@ -32,6 +33,7 @@ export type MasterDataItemsParams = {
   /** @pattern ^[A-Za-z0-9-]{1,20}$ */
   vendor?: string;
   availability?: MasterDataItemsAvailability;
+  cover?: MasterDataItemsCover;
   sort?: MasterDataItemsSort;
   direction?: MasterDataItemsDirection;
 };

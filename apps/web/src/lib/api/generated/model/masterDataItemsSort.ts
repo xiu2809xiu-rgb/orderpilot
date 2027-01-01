@@ -18,5 +18,6 @@ export const MasterDataItemsSort = {
   qtyOnPurchOrder: 'qtyOnPurchOrder',
   availableStock: 'availableStock',
   availability: 'availability',
+  monthsOfCover: 'monthsOfCover',
   unitPrice: 'unitPrice',
 } as const;

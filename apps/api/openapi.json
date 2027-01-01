@@ -6313,6 +6313,15 @@
             }
           },
           {
+            "name": "cover",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["under-1", "1-to-3", "over-3", "unknown"]
+            }
+          },
+          {
             "name": "sort",
             "required": false,
             "in": "query",
@@ -6327,6 +6336,7 @@
                 "qtyOnPurchOrder",
                 "availableStock",
                 "availability",
+                "monthsOfCover",
                 "unitPrice"
               ]
             }
@@ -6405,6 +6415,28 @@
                             "type": "string",
                             "enum": ["short", "low", "ok"]
                           },
+                          "cover": {
+                            "type": "object",
+                            "properties": {
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "lasts",
+                                  "out",
+                                  "unsold",
+                                  "new",
+                                  "unread"
+                                ]
+                              },
+                              "monthsOfCover": {
+                                "nullable": true,
+                                "type": "string",
+                                "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                              }
+                            },
+                            "required": ["state", "monthsOfCover"],
+                            "additionalProperties": false
+                          },
                           "unitPrice": {
                             "type": "object",
                             "properties": {
@@ -6469,6 +6501,7 @@
                           "qtyOnPurchOrder",
                           "availableStock",
                           "availability",
+                          "cover",
                           "unitPrice",
                           "vendorNo",
                           "vendorName"
@@ -6655,6 +6688,56 @@
                         "availability": {
                           "type": "string",
                           "enum": ["short", "low", "ok"]
+                        },
+                        "cover": {
+                          "type": "object",
+                          "properties": {
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "lasts",
+                                "out",
+                                "unsold",
+                                "new",
+                                "unread"
+                              ]
+                            },
+                            "monthsOfCover": {
+                              "nullable": true,
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "sold3m": {
+                              "nullable": true,
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "runRate3m": {
+                              "nullable": true,
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "runsOutOn": {
+                              "nullable": true,
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "firstSoldIn": {
+                              "nullable": true,
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}$"
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "monthsOfCover",
+                            "sold3m",
+                            "runRate3m",
+                            "runsOutOn",
+                            "firstSoldIn"
+                          ],
+                          "additionalProperties": false
                         },
                         "unitPrice": {
                           "type": "object",
@@ -7037,6 +7120,7 @@
                         "qtyOnPurchOrder",
                         "availableStock",
                         "availability",
+                        "cover",
                         "unitPrice",
                         "vendorNo",
                         "vendorName",

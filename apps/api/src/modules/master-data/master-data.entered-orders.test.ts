@@ -17,6 +17,7 @@ import {
 } from "../workflows/testing/told-status-reader.contract.js";
 import { MasterDataService } from "./master-data.service.js";
 import { MockBusinessCentralMasterData } from "./mock-business-central-master-data.js";
+import { StockCoverLookup } from "./stock-cover-lookup.js";
 
 const dataset = createSyntheticDataset();
 const samples = new SampleOrderSource(() => dataset);
@@ -55,13 +56,16 @@ function over(
       Promise.resolve(orders.find(({ orderNo }) => orderNo === no) ?? null),
   };
   const { reader, asked } = toldStatusReader(held, fails);
+  const masterData = new MockBusinessCentralMasterData(() => dataset);
+  const clock = new FakeClock(Date.parse(`${dataset.asOf}T04:00:00.000Z`));
   return {
     service: new MasterDataService(
-      new MockBusinessCentralMasterData(() => dataset),
+      masterData,
       directory,
-      new FakeClock(Date.parse(`${dataset.asOf}T04:00:00.000Z`)),
+      clock,
       reader,
       toldSprDirectory(() => dataset).directory,
+      new StockCoverLookup(masterData, clock),
     ),
     asked,
   };
