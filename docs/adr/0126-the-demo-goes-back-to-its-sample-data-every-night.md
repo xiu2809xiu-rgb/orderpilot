@@ -28,6 +28,7 @@ The server already had a timer. At 03:30 in Singapore it copies the database int
 11. **An open page says what happened.** When a page renews a session from before the reset, the server answers with a code of its own, `DEMO_RESET`. A dialog then says that the demo started fresh and that what was entered before is gone. It has one button, to the sign-in page. A session that merely ran out keeps the page and what was typed. Here neither is kept: the page's records are gone, and so are this person's drafts in the browser.
 12. **The sign-in page says it beforehand,** in one sentence, and only while it is true: when the last reset is less than 36 hours old.
 13. **A missed night is seen.** A server on which nothing ran says nothing. So a workflow asks the live site at 04:20 when it was last reset, and is red when that night had none. No reset runs without a copy, so this watches the copy too.
+14. **The test inbox is emptied too** (1 Jan 2027, [#812](https://github.com/xiu2809xiu-rgb/orderpilot/issues/812)), when the site runs again and the demo is fresh, also when the reset left something over (code 5). A restart is enough, because it empties the folder that the messages are in. If it does not restart, the script says so and ends with an error. A reset that changed nothing, or was cut off, leaves the messages. Each is gone after a day anyway.
 
 ## Consequences
 

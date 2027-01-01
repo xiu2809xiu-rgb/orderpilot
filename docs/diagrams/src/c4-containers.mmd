@@ -13,7 +13,7 @@ flowchart LR
     pg[("PostgreSQL 18 with pgvector and pg_trgm<br/>data and the audit chain")]
     redis[("Redis 8 with BullMQ<br/>queues, append-only file")]
     minio[("MinIO, S3 API<br/>uploaded documents")]
-    mailpit["Mailpit<br/>SMTP 1025, UI 8025<br/>development only"]
+    mailpit["Mailpit, the test inbox<br/>SMTP 1025, UI 8025<br/>every message ends here"]
   end
 
   subgraph mocks["profile: mocks"]
@@ -39,7 +39,7 @@ flowchart LR
   worker -->|"S3 API"| minio
   worker -->|"LlmGateway"| ai
   migrate -->|"SQL, before api starts"| pg
-  api -.->|"SMTP, what a person sends"| mailpit
+  api -->|"SMTP, what a person sends"| mailpit
   api -.->|"the Business Central adapter: HTTP, OAuth; off by default"| mockbc
   api -.->|"OTLP when configured"| lgtm
   mocktpl ~~~ mockbc
@@ -47,6 +47,6 @@ flowchart LR
   classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
   classDef store fill:#eef7ee,stroke:#2e6b2e,color:#111
   classDef app fill:#e8f1fb,stroke:#1f4e79,color:#111
-  class mockbc,mocktpl,lgtm,mailpit planned
-  class pg,redis,minio store
+  class mockbc,mocktpl,lgtm planned
+  class pg,redis,minio,mailpit store
   class web,api,worker,migrate app

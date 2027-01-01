@@ -128,8 +128,10 @@ describe("init-env.sh", () => {
 describe("deploy.sh", { skip: NO_GNU_TOOLS }, () => {
   // What bash reads before the script. Docker notes every call, and the call that
   // holds the words in FAILS fails. The worker of the tag in BAD never beats, and
-  // the API of the tag in DOWN never answers. The server holds the images named in
-  // IMAGES. Sleep does not wait: sixty tries end at once. The turn is always free.
+  // the API of the tag in DOWN never answers. The server holds our images with the
+  // tags in IMAGES. The compose file names the images in NAMED, and those in HERE
+  // have been fetched. Sleep does not wait: sixty tries end at once. The turn is
+  // always free.
   const STAND_INS = `flock() { :; }
 docker() {
   echo "$*" >> calls
@@ -139,6 +141,8 @@ docker() {
     *"exec -T worker"*) ! grep -q "^IMAGE_TAG=$BAD$" .env ;;
     *"ps --format"*) echo "ghcr.io/someone/orderpilot-api:$(sed -n 's/^IMAGE_TAG=//p' .env)" ;;
     "image ls"*) printf '%s\\n' $IMAGES ;;
+    *"config --images") printf '%s\\n' $NAMED ;;
+    "image inspect"*) case " $HERE " in *" $3 "*) ;; *) return 1 ;; esac ;;
   esac
 }
 sleep() { :; }
@@ -153,18 +157,20 @@ sleep() { :; }
       );
   const tagInUse = () => /^IMAGE_TAG=(.*)$/m.exec(envFile())?.[1];
   const recorded = () => readFileSync(`${folder}/.release`, "utf8");
-  /** @typedef {{ bad?: string, down?: string, images?: string, fails?: string }} Server */
+  /** @typedef {{ bad?: string, down?: string, images?: string, named?: string, here?: string, fails?: string }} Server */
   /**
    * @param {string[]} args
    * @param {Server} [server]
    */
-  const deploy = (args, { bad, down, images, fails } = {}) =>
+  const deploy = (args, { bad, down, images, named, here, fails } = {}) =>
     run("deploy.sh", args, {
       BASH_ENV: `${folder}/stand-ins.sh`,
       GHCR_USER: "someone",
       BAD: bad ?? "none-of-them",
       DOWN: down ?? "none-of-them",
       IMAGES: images ?? "",
+      NAMED: named ?? "",
+      HERE: here ?? "",
       FAILS: fails ?? "no such call",
     });
   /**
@@ -187,6 +193,7 @@ sleep() { :; }
     assert.equal(done.status, 0, done.err);
     assert.deepEqual(calls(), [
       "pull api migrate web",
+      "config --images",
       "--profile tools run --rm migrate",
       "up -d --remove-orphans api worker",
       "exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready",
@@ -195,6 +202,28 @@ sleep() { :; }
     ]);
     assert.equal(tagInUse(), "new");
     assert.equal(recorded(), "new\nold\n");
+  });
+
+  it("fetches another image only when it is not here yet, before it touches anything", () => {
+    const named = "ours:new inbox:1 store:2";
+    /** @param {string} here */
+    const changes = (here) => {
+      rmSync(`${folder}/calls`, { force: true });
+      const done = release("new", { named, here });
+      assert.equal(done.status, 0, done.err);
+      return allCalls().filter((call) => /^(pull|run|up) /.test(call));
+    };
+    const rest = [
+      "run --rm migrate",
+      "up -d --remove-orphans api worker",
+      "up -d --remove-orphans",
+    ];
+    assert.deepEqual(changes("ours:new store:2"), [
+      "pull api migrate web",
+      "pull inbox:1",
+      ...rest,
+    ]);
+    assert.deepEqual(changes(named), ["pull api migrate web", ...rest]);
   });
 
   it("goes back to the last release when the worker does not come up", () => {
@@ -209,12 +238,14 @@ sleep() { :; }
     assert.equal(checks.length, 61);
   });
 
-  for (const [step, fails] of [
-    ["pull", "pull api migrate web"],
-    ["migrate", "run --rm migrate"],
+  for (const [what, step, fails] of [
+    ["our images cannot be fetched", "pull", "pull api migrate web"],
+    ["another image cannot be fetched", "pull", "pull inbox:1"],
+    ["the other images are not named", "pull", "config --images"],
+    ["the migration fails", "migrate", "run --rm migrate"],
   ]) {
-    it(`leaves what runs alone when the step "${step}" fails`, () => {
-      const done = release("new", { fails });
+    it(`leaves what runs alone when ${what}`, () => {
+      const done = release("new", { named: "inbox:1", fails });
       assert.equal(done.status, 1);
       assert.ok(
         done.err.includes(`Release new failed at: ${step}\n`),
@@ -251,11 +282,36 @@ sleep() { :; }
       const done = deploy(["rollback"]);
       assert.equal(done.status, 0, done.err);
       assert.deepEqual(calls(), [
+        "config --images",
         "up -d --remove-orphans api worker",
         "exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready",
         WORKER_CHECK,
         "up -d --remove-orphans",
       ]);
+      assert.equal(tagInUse(), "older");
+      assert.equal(recorded(), "older\nold\n");
+    });
+
+    it("fetches an image that is missing first, and touches nothing when it cannot", () => {
+      const named = "ours:older inbox:1";
+      const good = deploy(["rollback"], { named, here: "ours:older" });
+      assert.equal(good.status, 0, good.err);
+      const changes = allCalls().filter((call) => /^(pull|up) /.test(call));
+      assert.deepEqual(changes, [
+        "pull inbox:1",
+        "up -d --remove-orphans api worker",
+        "up -d --remove-orphans",
+      ]);
+
+      rmSync(`${folder}/calls`);
+      const away = deploy(["rollback"], { named, fails: "pull inbox:1" });
+      assert.equal(away.status, 1);
+      assert.match(away.err, /Nothing that runs was touched\./);
+      assert.deepEqual(
+        calls().filter((call) => call.startsWith("up ")),
+        [],
+      );
+      // The first one made "older" the release in use.
       assert.equal(tagInUse(), "older");
       assert.equal(recorded(), "older\nold\n");
     });
@@ -431,6 +487,8 @@ docker() {
     API,
     WORKER,
   ];
+  /** And then, only after a reset that worked, the messages go too. */
+  const EMPTIED = "restart mailpit";
   /** Up to the moment the site stops. @param {string} [file] */
   const looked = (file = COPY) => [
     ...saved(file),
@@ -541,12 +599,12 @@ docker() {
       ["at 04:59", [], "2026-12-29 20:59:59Z"],
       ["by hand at noon", ["reset"], "2026-12-29 04:00:00Z"],
     ]) {
-      it(`looks first, stops the site, resets and starts it again: ${String(when)}`, () => {
+      it(`looks first, stops the site, resets, starts it again and empties the inbox: ${String(when)}`, () => {
         const done = backup(/** @type {string[]} */ (args), {
           now: String(now),
         });
         assert.equal(done.status, 0, done.err);
-        assert.deepEqual(allCalls(), [...stopped(), ...STARTED]);
+        assert.deepEqual(allCalls(), [...stopped(), ...STARTED, EMPTIED]);
         assert.match(done.out, /The demo is fresh, and the site runs\./);
       });
     }
@@ -569,7 +627,7 @@ docker() {
 
     it("is not held by DEMO_RESET=on", () => {
       assert.equal(backup([], { env: "DEMO_RESET=on\n" }).status, 0);
-      assert.deepEqual(allCalls(), [...stopped(), ...STARTED]);
+      assert.deepEqual(allCalls(), [...stopped(), ...STARTED, EMPTIED]);
     });
 
     for (const [what, server, count, words] of [
@@ -609,10 +667,26 @@ docker() {
       assert.match(done.err, /ended with code 4.* The site runs\./);
     });
 
+    it("empties the inbox too when a fresh demo has something left over, and ends with its code", () => {
+      const left = { fails: "demo-reset.js run", code: 5 };
+      const done = backup([], left);
+      assert.equal(done.status, 5);
+      assert.deepEqual(allCalls(), [...stopped(), ...STARTED, EMPTIED]);
+      assert.match(done.err, /ended with code 5.* The site runs\./);
+    });
+
     it("goes on when there is no container of an earlier reset to remove", () => {
       const done = backup([], { fails: "rm -f orderpilot-demo-reset" });
       assert.equal(done.status, 0, done.err);
-      assert.deepEqual(allCalls(), [...stopped(), ...STARTED]);
+      assert.deepEqual(allCalls(), [...stopped(), ...STARTED, EMPTIED]);
+    });
+
+    it("says so when the inbox keeps its messages, and is red", () => {
+      const done = backup([], { fails: EMPTIED });
+      assert.equal(done.status, 1);
+      assert.deepEqual(allCalls(), [...stopped(), ...STARTED, EMPTIED]);
+      assert.match(done.out, /The demo is fresh, and the site runs\./);
+      assert.match(done.err, /The test inbox was not emptied\./);
     });
 
     it("starts the site again when it cannot be stopped", () => {

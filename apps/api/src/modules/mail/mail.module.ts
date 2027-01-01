@@ -6,8 +6,8 @@ import { RefusingMailer } from "./refusing-mailer.js";
 
 /**
  * The port to the mail server and the one adapter that is bound (ADR 0104).
- * Production with no Mailpit address set gets the adapter that refuses, so a
- * stack that was never given a test inbox sends nothing. `AppConfig` is global.
+ * A stack that was never given a test inbox gets the adapter that refuses, so it
+ * sends nothing (mail-settings.ts says which that is). `AppConfig` is global.
  */
 @Module({
   providers: [
