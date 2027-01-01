@@ -209,6 +209,10 @@ describe("the two papers that differ", () => {
     ["no sides", unnamed("fail")],
     ["a paper of a vendor", result(["VENDOR_PI", "VENDOR_INVOICE"], "fail")],
     ["an earlier paper", result(["DELIVERY_ORDER", "PACKING_LIST"], "fail")],
+    [
+      "a later paper that has no words here",
+      result(["PACKING_LIST", "IMPORT_PERMIT"], "fail"),
+    ],
   ])("are none for a result with %s", (_, check) => {
     expect(papersThatDiffer(check)).toBeNull();
   });
