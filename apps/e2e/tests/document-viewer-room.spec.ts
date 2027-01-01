@@ -329,7 +329,7 @@ for (const { place, use } of [
       await smallPage(viewer, 2).scrollIntoViewIfNeeded();
       const all = [
         // The room that the page stands in: what is under it stays too, and a longer row of small pages.
-        paperIn(viewer).locator(".."),
+        viewer.locator(".dx-paper-place"),
         viewer.getByRole("radiogroup"),
         smallPage(viewer, 1),
         smallPage(viewer, 2),
