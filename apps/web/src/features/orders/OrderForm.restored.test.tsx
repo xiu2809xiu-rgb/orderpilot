@@ -29,7 +29,9 @@ beforeEach(() => {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-const box = (name: string | RegExp) => screen.getByRole("textbox", { name });
+type Named = string | RegExp | ((name: string) => boolean);
+
+const box = (name: Named) => screen.getByRole("textbox", { name });
 const save = () => screen.getByRole("button", { name: /^Save$/ });
 const keptDraft = () =>
   Object.entries(localStorage)
@@ -53,7 +55,7 @@ async function fillLine(
   });
   await user.keyboard(values.quantity);
   await user.type(
-    box(new RegExp(`Unit price, line ${String(line)}`)),
+    box((name) => name.startsWith(`Unit price, line ${String(line)}`)),
     values.price,
   );
   await waitFor(() => {
