@@ -5,6 +5,7 @@
 - **Amended:** 27 Dec 2026 ([#723](https://github.com/xiu2809xiu-rgb/orderpilot/issues/723)) by [ADR 0114](0114-each-part-of-a-page-shows-one-main-thing-on-a-plain-ground.md): decision 2. Home has no tiles any more. A menu entry still declares its count itself, and `useListCount` still holds the one query key for a list.
 - **Amended:** 30 Dec 2026 ([#755](https://github.com/xiu2809xiu-rgb/orderpilot/issues/755)): what the bell counts, in the second amendment at the end.
 - **Amended:** 31 Dec 2026 ([#719](https://github.com/xiu2809xiu-rgb/orderpilot/issues/719)): decisions 3 and 4 of the first amendment. The live updates bring a count, and it has no clock of its own any more.
+- **Amended:** 1 Jan 2027 ([#155](https://github.com/xiu2809xiu-rgb/orderpilot/issues/155)) by [ADR 0135](0135-one-list-says-where-each-spr-stands.md): a count can belong to some of the roles that see its entry, and the entry then opens the rows that wait, with the samples among them named.
 - **Story:** P-39, module navigation showing only what is real (issue 125). Amended by #703, at the end
 
 ## Context

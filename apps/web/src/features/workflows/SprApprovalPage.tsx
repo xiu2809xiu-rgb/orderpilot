@@ -2,6 +2,7 @@ import { SearchX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import {
+  BackToList,
   PageHeader,
   SectionCard,
   StatePanel,
@@ -10,7 +11,6 @@ import {
 import { useWorkflowsSpr } from "@/lib/api/generated/endpoints/workflows/workflows";
 import { ApiError } from "@/lib/api/errors";
 import { hasPermission, useSessionStore } from "@/stores/session";
-import { BackToInbox } from "./BackToInbox";
 import { formatDate } from "./format";
 import { MockBadges } from "./MockBadges";
 import { QueryBoundary } from "./QueryBoundary";
@@ -36,10 +36,16 @@ export default function SprApprovalPage() {
     );
   const canDecide = hasPermission(session, "approvals.decide") && inGroup;
 
-  if (query.error instanceof ApiError && query.error.status === 404) {
+  const back = <BackToList to="/sprs" label={t("spr.back")} />;
+
+  // No SPR has this number, or it is not written like one.
+  if (
+    query.error instanceof ApiError &&
+    [400, 404].includes(query.error.status)
+  ) {
     return (
       <div className="dx-sheet dx-page">
-        <BackToInbox />
+        {back}
         <StatePanel
           icon={SearchX}
           title={t("spr.notFoundTitle")}
@@ -51,7 +57,7 @@ export default function SprApprovalPage() {
 
   return (
     <div className="dx-sheet dx-page">
-      <BackToInbox />
+      {back}
       <PageHeader
         title={t("spr.heading", { recordNo })}
         description={
@@ -87,7 +93,9 @@ export default function SprApprovalPage() {
       />
       <QueryBoundary query={query}>
         {spr ? (
-          <div className="grid gap-s3 lg:grid-cols-[3fr_2fr]">
+          // One column that may be narrower than what stands in it: the table of
+          // fields scrolls in its card, and the page keeps a phone's width.
+          <div className="grid grid-cols-1 gap-s3 lg:grid-cols-[3fr_2fr]">
             <div className="space-y-s3">
               <SectionCard title={t("spr.summaryHeading")}>
                 <div className="space-y-s2">

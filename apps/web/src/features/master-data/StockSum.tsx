@@ -6,9 +6,9 @@ import "./record.css";
 
 /**
  * The stock as the sum it is, one figure under the other, so that anyone can
- * check Available against the three it comes from. Orders that wait on an SPR
- * are the one thing the figures do not show by themselves, so a line says
- * whether they are in them.
+ * check Available against the three it comes from. Orders that no purchase
+ * order covers yet are the one thing the figures do not show by themselves, so
+ * a line says whether they are in them.
  */
 export function StockSum({ item }: { item: ItemDetail }) {
   const { t } = useTranslation("master-data");

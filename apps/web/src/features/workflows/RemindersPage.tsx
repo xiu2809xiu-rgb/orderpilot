@@ -13,6 +13,7 @@ import {
   useWorkflowsMyReminders,
 } from "@/lib/api/generated/endpoints/workflows/workflows";
 import { useOrderLinks } from "@/features/directions/screens/home/homeLinks";
+import { sprPath } from "@/features/sprs/addresses";
 import { formatDate } from "./format";
 import { InboxSection } from "./InboxSection";
 import { MockBadges } from "./MockBadges";
@@ -38,7 +39,7 @@ function targetOf(
 ): { to: string; label: string } {
   return reminder.ref
     ? {
-        to: `/workflows/sprs/${reminder.ref.recordNo}`,
+        to: sprPath(reminder.ref.recordNo),
         label: reminder.ref.recordNo,
       }
     : { to: orderPage(reminder.orderNo), label: reminder.orderNo };

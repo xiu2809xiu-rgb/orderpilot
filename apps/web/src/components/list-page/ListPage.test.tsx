@@ -698,6 +698,38 @@ describe("the states", () => {
     expect(blocks({ ...none, isError: true, error: failed, refetch })).toBe(0);
   });
 
+  it("names the samples of a list beside its count, and waits for both numbers", () => {
+    const isPending = { ...ok, data: undefined, isPending: true };
+    const { unmount } = renderList({
+      list: isPending,
+      more: { hasSamples: true },
+    });
+    // The count, the samples, and the label that stands behind them.
+    expect(headBlocks()).toHaveLength(3);
+    unmount();
+
+    const sampled = (samples: number): ListResult<Row> => ({
+      ...ok,
+      data: { data: ROWS, meta: { total: 60, samples } },
+    });
+    const first = renderList({
+      list: sampled(46),
+      more: { hasSamples: true },
+    });
+    const head = must(document.querySelector<HTMLElement>(".dx-page-head"));
+    expect(within(head).getByText("14")).toBeVisible();
+    expect(within(head).getByText("46 samples")).toBeVisible();
+    // The table still pages through all of them.
+    expect(screen.getByText("Showing 1 to 25 of 60")).toBeInTheDocument();
+    first.unmount();
+
+    // A list of stored records alone says its count and nothing of samples.
+    renderList({ list: sampled(0), more: { hasSamples: true } });
+    const plain = must(document.querySelector<HTMLElement>(".dx-page-head"));
+    expect(within(plain).getByText("60")).toBeVisible();
+    expect(within(plain).queryByText(/sample/)).not.toBeInTheDocument();
+  });
+
   it("shows the error with its trace id and a retry", async () => {
     const refetch = vi.fn();
     renderList({

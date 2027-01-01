@@ -60,21 +60,75 @@ function rawKeys(page: Page): Promise<string[]> {
   });
 }
 
-async function sidewaysScroll(page: Page): Promise<number | null> {
-  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
-  return scrollWidth > innerWidth + 1 ? scrollWidth : null;
+/** Runs in the page: whether it is drawn for a window of this width. */
+async function isDrawnFor(width: number): Promise<boolean> {
+  // Two frames, so the app has answered the width too.
+  await new Promise((drawn) =>
+    requestAnimationFrame(() => requestAnimationFrame(drawn)),
+  );
+  const changing = document
+    .getAnimations()
+    .some((motion) => motion instanceof CSSTransition);
+  return !changing && matchMedia(`(width: ${String(width)}px)`).matches;
+}
+
+/**
+ * Gives the window a size, and waits until the page is drawn for it. The browser
+ * takes a new size in its own time. Then every change of style runs as a
+ * transition, with less motion too (0.01 ms, index.css), and a reading in its
+ * first frame is the old value: a box as wide as the last window.
+ */
+async function resize(
+  page: Page,
+  size: { width: number; height: number },
+): Promise<void> {
+  await page.setViewportSize(size);
+  await expect
+    .poll(() => page.evaluate(isDrawnFor, size.width), {
+      message: "the page should be drawn for the new size of the window",
+    })
+    .toBe(true);
+}
+
+/**
+ * What scrolls sideways: the page, or the shell's main panel. The shell scrolls
+ * inside `main`, so a page that is too wide for it leaves the document as wide
+ * as the window (#376).
+ */
+async function sidewaysScrolls(page: Page): Promise<string[]> {
+  const places = await page.evaluate(() => {
+    const root = document.documentElement;
+    const main = document.querySelector("main");
+    // On the sign-in page `main` cuts off what runs past it: nothing scrolls.
+    const scrolls = main && getComputedStyle(main).overflowX === "auto";
+    return [
+      { what: "the page", width: root.scrollWidth, room: window.innerWidth },
+      ...(scrolls
+        ? [
+            {
+              what: "the main panel",
+              width: main.scrollWidth,
+              room: main.clientWidth,
+            },
+          ]
+        : []),
+    ];
+  });
+  return places
+    .filter(({ width, room }) => width > room + 1)
+    .map(
+      ({ what, width, room }) =>
+        `${what} scrolls sideways (${String(width)} px wide, ${String(room)} px fit)`,
+    );
 }
 
 /**
  * What the walk fails a page on, as one assertion: no console error, no CSP
  * violation, no response of 500 or more (or a 403 from the API), no text
  * addressed to developers, no sideways scroll at 1440 by 900 or at 390 by
- * 844, and at either size no fault by axe's rules for WCAG 2.2 AA, nor words
- * that axe could not judge (axe.ts). Every problem is listed in the failure, not
- * only the first.
+ * 844, of the page or inside the shell's main panel, and at either size no fault
+ * by axe's rules for WCAG 2.2 AA, nor words that axe could not judge (axe.ts).
+ * Every problem is listed in the failure, not only the first.
  *
  * Call it after `page.goto`. It waits for the page to settle first, and puts
  * the viewport back as it was.
@@ -94,24 +148,13 @@ export async function checkPage(page: Page): Promise<void> {
   const original = page.viewportSize();
   try {
     for (const size of SIZES) {
-      await page.setViewportSize(size);
-      // Two frames, so the layout has answered the new width.
-      await page.evaluate(
-        () =>
-          new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
-          ),
-      );
+      await resize(page, size);
       const at = `at ${String(size.width)} by ${String(size.height)}`;
-      const scrollWidth = await sidewaysScroll(page);
-      if (scrollWidth !== null) {
-        problems.push(
-          `the page scrolls sideways ${at} (${String(scrollWidth)}px wide)`,
-        );
-      }
-      for (const fault of await axeFaults(page)) {
-        problems.push(`${at}: ${fault}`);
-      }
+      const faults = [
+        ...(await sidewaysScrolls(page)),
+        ...(await axeFaults(page)),
+      ];
+      problems.push(...faults.map((fault) => `${at}: ${fault}`));
     }
   } finally {
     if (original) await page.setViewportSize(original);

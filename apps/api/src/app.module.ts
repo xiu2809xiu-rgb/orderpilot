@@ -35,6 +35,7 @@ import { QueueModule } from "./queue/queue.module.js";
 import { RedisModule } from "./redis/redis.module.js";
 import { DraftsModule } from "./modules/drafts/drafts.module.js";
 import { SparkModule } from "./modules/spark/spark.module.js";
+import { SprsModule } from "./modules/sprs/sprs.module.js";
 import { StorageModule } from "./storage/storage.module.js";
 import { WorkflowsModule } from "./modules/workflows/workflows.module.js";
 import { SystemModule } from "./system/system.module.js";
@@ -86,6 +87,7 @@ export class AppModule {
         ConnectorStatusModule,
         ConnectorWritesModule,
         OrdersModule,
+        SprsModule,
         ChecksModule,
         InsightsModule,
         GovernanceModule,

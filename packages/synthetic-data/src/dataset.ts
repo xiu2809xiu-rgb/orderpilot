@@ -71,7 +71,7 @@ export function createSyntheticDataset(
     journeys,
     documents: documentFactory(numberer),
   });
-  const sprs = makeSprs(orders, journeys, items, numberer, reference);
+  const sprs = makeSprs(orders, journeys, items, reference);
   const purchaseOrders = makePurchaseOrders(sprs, items, orders, reference);
   setMonthsOfCover(items);
   const tasks = makeTasks(orders, customers, sprs, reference);

@@ -25,13 +25,21 @@ export type ModuleId = (typeof MODULES)[number];
 /** A number beside a menu entry: the total of a list that holds waiting work. */
 export interface MenuCount {
   /**
-   * The API list after `/api/v1`, with the same filters as the entry's `to`.
+   * The API list after `/api/v1`, with the same filters as the page it leads to.
    * Where the list holds samples too, it asks for `source=stored`: a number in
    * the menu is work, and the page says beside its own how many are samples.
    */
   api: string;
-  /** What the list needs, when that is more than the entry needs. */
-  permission?: Permission;
+  /**
+   * What a person must hold for the count to be theirs, all of it, when that is
+   * more than the entry needs: many may read a list whose rows wait for a few.
+   */
+  permissions?: readonly Permission[];
+  /**
+   * Where the entry leads the people who see its count, such as the waiting rows
+   * of the list. Everybody else opens the entry's own `to`.
+   */
+  to?: string;
 }
 
 /**
