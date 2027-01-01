@@ -433,6 +433,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A631 | An SPR is opened by its old address: a link, a bookmark, a Ctrl+click, or a tab left open | Its page at `/sprs/<number>`, in one tab, with whatever the address asked for                                                         | Unit, end-to-end           | Today (#155: `movedRoute.test.ts`, `routes.test.ts`, `sprs.spec.ts`) |
 | A632 | The list on a phone of 390 by 844                                                         | SPRs that wait stand on the first screen. A row is one cell: number, item, where it stands and since when. No column is cut off       | Component, end-to-end      | Today (#155: `SprsPage.test.tsx`, `sprs.spec.ts`)                    |
 | A633 | The page of one SPR on the same phone                                                     | It is as wide as the screen, and none of its cards runs out at the right                                                              | End-to-end                 | Today (#155: `sprs.spec.ts`)                                         |
+| A634 | A page is wider than the shell's main panel, at 1440 by 900 or at 390 by 844              | The page check of the browser tests fails, and says at which of the two sizes the panel scrolls                                       | End-to-end                 | Today (#376: `page-check.spec.ts`)                                   |
 
 ### The write path of the connector (area 1, P-20 step 3b, #35)
 
