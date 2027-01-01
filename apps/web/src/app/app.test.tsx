@@ -50,10 +50,12 @@ describe("signed out", () => {
   });
 
   it("offers the demo roles only when the API says demo mode is on", async () => {
-    renderApp("/login", { demoMode: true });
+    const { fetch } = renderApp("/login", { demoMode: true });
     expect(
       await screen.findByRole("list", { name: "Demo roles" }),
     ).toBeInTheDocument();
+    // One question, shared by the route, the form and the promise side.
+    expect(paths(fetch)).toEqual(["/api/v1/auth/options"]);
   });
 
   it("hides the demo sign-in when demo mode is off", async () => {

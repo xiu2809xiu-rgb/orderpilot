@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useSessionStore } from "@/stores/session";
 import { HomeBody } from "./HomeBody";
+import { HOME_WORDS } from "./homeWords";
 
 /**
  * Home for the signed-in person. A role switch made on Home stays on this
@@ -11,12 +12,7 @@ import { HomeBody } from "./HomeBody";
 export default function HomeScreen() {
   // Every word file its parts use (app/pageWords.test.ts). One that is asked for
   // only when the tasks are there would take the page away while it loads.
-  useTranslation([
-    "directions-home",
-    "directions-parts",
-    "directions-orders",
-    "home",
-  ]);
+  useTranslation(HOME_WORDS);
   const person = useSessionStore((state) => state.session?.user.id);
   return <HomeBody key={person} />;
 }

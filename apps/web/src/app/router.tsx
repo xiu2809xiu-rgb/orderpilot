@@ -10,6 +10,8 @@ import {
   showPlannedFeatures,
 } from "@/features/registry";
 import type { Feature } from "@/features/define";
+import { HOME_WORDS } from "@/features/directions/screens/home/homeWords";
+import i18n from "@/i18n";
 import { setRecordRoutes } from "@/lib/recordRoutes";
 import {
   PublicOnly,
@@ -19,6 +21,7 @@ import {
 } from "./guards";
 import { RouteCrashPage } from "./pages/CrashPage";
 import { RootLayout } from "./RootLayout";
+import { askForSignIn } from "./signin/askForSignIn";
 import { Splash } from "./Splash";
 import { AppShell } from "./shell/AppShell";
 
@@ -27,9 +30,11 @@ import { AppShell } from "./shell/AppShell";
 // nothing on screen to say so, whereas the page region shows the skeleton of
 // the page that is coming (shell/PageRegion). Each is made once, so a chunk
 // that has loaded never suspends again.
-const HomeScreen = lazy(
-  () => import("@/features/directions/screens/home/HomeScreen"),
-);
+const HomeScreen = lazy(() => {
+  // Together with its words: Home asks for them itself, but only once it is here.
+  void i18n.loadNamespaces(HOME_WORDS);
+  return import("@/features/directions/screens/home/HomeScreen");
+});
 const SettingsPage = lazy(async () => ({
   default: (await import("./pages/SettingsPage")).SettingsPage,
 }));
@@ -85,9 +90,12 @@ export function buildRoutes(
           children: [
             {
               path: "login",
-              lazy: async () => ({
-                Component: (await import("./pages/LoginPage")).LoginPage,
-              }),
+              lazy: async () => {
+                askForSignIn();
+                return {
+                  Component: (await import("./pages/LoginPage")).LoginPage,
+                };
+              },
             },
           ],
         },

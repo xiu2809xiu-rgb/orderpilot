@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
-import i18n from "./i18n";
+import { describe, expect, it, vi } from "vitest";
+import i18n, { lazyBackend } from "./i18n";
 import { allFeatures } from "./features/registry";
 
 const src = import.meta.dirname;
@@ -91,6 +91,19 @@ describe("feature namespaces", () => {
       }
     },
   );
+
+  it("asks for all the files at once, however many they are", () => {
+    const names = Array.from({ length: 30 }, (_, n) => `file-${String(n)}`);
+    // No answer comes, so a file that waits for another is never asked for.
+    const read = vi
+      .spyOn(lazyBackend, "read")
+      .mockImplementation(() => undefined);
+    void i18n.loadNamespaces(names);
+    expect(read.mock.calls.map(([, name]) => name)).toEqual(names);
+    // Answered now, or they would count as on their way for the tests below.
+    for (const [, , answer] of read.mock.calls) answer(null, {});
+    read.mockRestore();
+  });
 
   it("keeps talk of the future in planned.json alone", () => {
     const dir = path.join(src, "locales", "en");

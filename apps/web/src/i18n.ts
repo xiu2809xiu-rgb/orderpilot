@@ -23,7 +23,7 @@ const lazyNamespaces: Loaders = {
     : {}),
 };
 
-const lazyBackend: BackendModule = {
+export const lazyBackend: BackendModule = {
   type: "backend",
   init() {
     // Nothing to set up.
@@ -59,6 +59,10 @@ export const i18nReady = i18n
     ns: ["common"],
     resources: { en: { common } },
     partialBundledLanguages: true,
+    // By default ten files are read at once and the next one waits for one of
+    // them. They are small and share one connection, so waiting only adds the
+    // network's delay again: the shell asks for more than ten.
+    maxParallelReads: Object.keys(lazyNamespaces).length,
     interpolation: { escapeValue: false },
     react: { useSuspense: true },
   });
