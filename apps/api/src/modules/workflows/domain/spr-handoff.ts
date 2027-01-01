@@ -6,7 +6,7 @@ import type {
 import type { SprSubmission } from "./stock-spr.js";
 
 /**
- * A product manager submitted an SPR, or sent a rejected one again. It names no
+ * Someone submitted an SPR, or sent a rejected one again. It names no
  * order: what an order is short of is only a hint beside the item (A-52).
  */
 export interface SprSubmitted extends SprSubmission {
@@ -22,6 +22,8 @@ export interface SprSubmitted extends SprSubmission {
  * port and binds it in `WorkflowsModule`, because the form's module imports that
  * one and never the other way round (Richie, #251).
  *
+ * - **Permission.** Check it in your route (`spr.raise`): this takes the SPR
+ *   from whoever you name, whatever their role. Only they can withdraw it.
  * - **Transaction.** Call it inside your own: it joins that one, so your draft
  *   and the SPR are stored together or not at all.
  * - **Repeats.** A submission number that was taken before answers `none` and

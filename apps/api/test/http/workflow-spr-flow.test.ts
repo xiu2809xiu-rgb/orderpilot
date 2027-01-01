@@ -5,6 +5,7 @@ import { demoEmail } from "../../src/auth/demo-accounts.js";
 import type { Database } from "../../src/database/database.js";
 import { ApprovalSetupRepository } from "../../src/modules/governance/approval-setup.repository.js";
 import { SALES_FLOW_KEY } from "../../src/modules/workflows/domain/sales-flow.js";
+import { SprRoutingService } from "../../src/modules/workflows/spr-routing.service.js";
 import type { StockSprRepository } from "../../src/modules/workflows/stock-spr.repository.js";
 import {
   sprDecisionResponseSchema,
@@ -255,15 +256,11 @@ describe("an SPR's own flow (#251, point 1)", () => {
       const theirs = {
         status: 403,
         rule: "not-the-raiser",
-        says: /product manager who raised this SPR/,
+        says: /Only the person who raised this SPR/,
       } as const;
       await expectRefused("OTHER_PM", no, "withdraw", theirs);
       // Support may finish tasks, which is the route's permission, and still not this.
       await expectRefused("SUPPORT", no, "withdraw", theirs);
-      // Another role is not even told that a number does not exist.
-      const unknown = await send("WAREHOUSE", "SPR-20270104-9998", "withdraw");
-      expect(unknown.status).toBe(403);
-      expect(await refusalsOf("SPR-20270104-9998")).toHaveLength(1);
 
       await taken("APPROVER", no, "approve");
       await expectRefused("PRODUCT_MANAGER", no, "withdraw", {
@@ -271,6 +268,47 @@ describe("an SPR's own flow (#251, point 1)", () => {
         rule: "out-of-turn",
         says: /can no longer be withdrawn/,
       });
+    });
+
+    // Who may raise one is a permission, `spr.raise`, and not a role (P-60).
+    it("goes the same way for a raiser of another role, and only they withdraw it", async () => {
+      const raiser = { ...personOf("SUPPORT"), role: "SUPPORT" as const };
+      const no = await submitted({ submittedBy: raiser });
+      await expectRefused("PRODUCT_MANAGER", no, "withdraw", {
+        status: 403,
+        rule: "not-the-raiser",
+        says: /Only the person who raised this SPR/,
+      });
+      await taken("SUPPORT", no, "route");
+      await taken("APPROVER", no, "reject");
+
+      await taken("SUPPORT", no, "withdraw");
+
+      const [submission] = await auditOf(no, "workflows.spr.submitted");
+      expect(submission).toMatchObject({
+        actorUserId: raiser.userId,
+        actorRole: "SUPPORT",
+      });
+      expect(await statusOf(no)).toBe("Withdrawn");
+    });
+
+    it("is never decided by an approver who raised it, and another one decides it", async () => {
+      const raiser = { ...personOf("APPROVER"), role: "APPROVER" as const };
+      const no = await routed({ submittedBy: raiser });
+
+      for (const step of ["approve", "reject"] as const) {
+        expect((await send("APPROVER", no, step)).status, step).toBe(403);
+      }
+      expect(await statusOf(no)).toBe("WithApprovers");
+      const group = await t.app
+        .get(SprRoutingService, { strict: false })
+        .groupOfStock(await read(no));
+      expect(group.approvers.map((approver) => approver.userId)).toEqual([
+        personOf("OTHER_APPROVER").userId,
+      ]);
+
+      await taken("OTHER_APPROVER", no, "approve");
+      expect(await statusOf(no)).toBe("Approved");
     });
 
     it("lets only the person who decided undo it, until it is handed back", async () => {

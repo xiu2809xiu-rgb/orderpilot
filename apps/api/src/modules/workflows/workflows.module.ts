@@ -84,6 +84,7 @@ import { WorkflowsService } from "./workflows.service.js";
     OrderWorkflowRepository,
     SprRecordRepository,
     // An SPR raised from stock, which has a workflow of its own (#251, point 1).
+    // Stateless too, and OrderStatusModule's reader has its own.
     StockSprRepository,
     { provide: SprHandoff, useClass: WorkflowSprHandoff },
     SprTaskService,

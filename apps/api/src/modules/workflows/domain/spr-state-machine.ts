@@ -62,21 +62,20 @@ export interface SprTransitionResult {
   readonly waitingOn: SprWaitingOn | null;
 }
 
-/** `POLICY`: a person, and which person is area 4's policy to say. The service asks it first. */
-const POLICY = "POLICY";
-
 interface SprTransition {
   readonly on: SprCommandType;
   readonly from: readonly SprFlowStatus[];
   readonly to: SprFlowStatus;
-  readonly by: Role | typeof POLICY;
-  /** The one person who may, among those `by` lets try. */
+  /** The one person who may, among those the route and the policy let try. */
   readonly only?: "raiser" | "decider";
 }
 
 /**
  * The SPR's flow as data, and the one place that says what can follow what. A
  * new SPR is the only move not listed: `start` makes it, with no status before it.
+ *
+ * It names no role. Who may try a move is a permission, which the route checks,
+ * and for some moves area 4's policy, which the service asks first.
  */
 const TRANSITIONS: readonly SprTransition[] = [
   // Corrected after a rejection. It goes through the coordinator again.
@@ -84,45 +83,39 @@ const TRANSITIONS: readonly SprTransition[] = [
     on: "SUBMITTED",
     from: ["Rejected"],
     to: "WithCoordinator",
-    by: "PRODUCT_MANAGER",
   },
   {
     on: "ROUTED",
     from: ["WithCoordinator"],
     to: "WithApprovers",
-    by: POLICY,
   },
   // Any one approver decides, and the first decision closes it (ADR 0056).
-  { on: "APPROVED", from: ["WithApprovers"], to: "Approved", by: POLICY },
-  { on: "REJECTED", from: ["WithApprovers"], to: "Rejected", by: POLICY },
+  { on: "APPROVED", from: ["WithApprovers"], to: "Approved" },
+  { on: "REJECTED", from: ["WithApprovers"], to: "Rejected" },
   // Only until someone acts on the decision: a hand-back or a corrected SPR ends it.
   {
     on: "DECISION_UNDONE",
     from: ["Approved", "Rejected"],
     to: "WithApprovers",
-    by: POLICY,
     only: "decider",
   },
-  { on: "HANDED_BACK", from: ["Approved"], to: "HandedBack", by: POLICY },
+  { on: "HANDED_BACK", from: ["Approved"], to: "HandedBack" },
   // The product manager or Support, by permission (assumed, A-51).
   {
     on: "VENDOR_PO_PLACED",
     from: ["HandedBack"],
     to: "Ordered",
-    by: POLICY,
   },
   {
     on: "PLACEMENT_UNDONE",
     from: ["Ordered"],
     to: "HandedBack",
-    by: POLICY,
   },
   // Not once it is approved: the approvers have agreed to the purchase by then.
   {
     on: "WITHDRAWN",
     from: ["WithCoordinator", "WithApprovers", "Rejected"],
     to: "Withdrawn",
-    by: "PRODUCT_MANAGER",
     only: "raiser",
   },
 ];
@@ -164,7 +157,7 @@ export class SprStateMachine {
       null,
       "WithCoordinator",
       { type: "SUBMITTED" },
-      this.personFor("SUBMITTED", actor),
+      personFor("SUBMITTED", actor),
       at,
     );
   }
@@ -176,8 +169,7 @@ export class SprStateMachine {
     actor: OrderActor,
     at: Date,
   ): SprTransitionResult {
-    // Role first, so someone who may not act learns nothing about the SPR.
-    const person = this.personFor(command.type, actor);
+    const person = personFor(command.type, actor);
 
     const transition = TRANSITIONS.find(
       (t) => t.on === command.type && t.from.includes(state.status),
@@ -202,23 +194,15 @@ export class SprStateMachine {
 
     return resultOf(state, transition.to, command, person, at);
   }
-
-  /** Whether this actor may try the move at all, wherever the SPR is. */
-  mayMake(type: SprCommandType, actor: OrderActor): boolean {
-    // Each event has one row, so its first is its only one.
-    const by = TRANSITIONS.find((t) => t.on === type)?.by;
-    return actor.kind === "user" && (by === POLICY || by === actor.role);
-  }
-
-  private personFor(type: SprCommandType, actor: OrderActor): Person {
-    if (actor.kind !== "user" || !this.mayMake(type, actor)) {
-      throw notAllowed(type);
-    }
-    return actor;
-  }
 }
 
 type Person = Extract<OrderActor, { kind: "user" }>;
+
+/** Every move is a person's: the system and the AI make none. */
+function personFor(type: SprCommandType, actor: OrderActor): Person {
+  if (actor.kind !== "user") throw notAllowed(type);
+  return actor;
+}
 
 function notAllowed(type: SprCommandType): DomainError {
   return new DomainError("FORBIDDEN", `You may not make ${type}.`);

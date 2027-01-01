@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { AuditService } from "../../audit/audit.service.js";
-import { ConflictError, DomainError } from "../../common/domain-error.js";
+import { ConflictError } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
 import type { HandoffAnswer } from "../orders/domain/order-handoff.js";
 import type { OrderActor } from "./domain/order-state-machine.js";
@@ -25,8 +25,8 @@ const APPLIED: HandoffAnswer = { effect: "applied" };
  * Either opens the coordinator's task.
  *
  * It runs inside the caller's transaction, so it asks no policy (which throws
- * inside one): the caller's route has checked the permission, and only the role is
- * checked again here. A refusal is not audited, because its row would roll back.
+ * inside one): the caller's route has checked the permission. A refusal is not
+ * audited, because its row would roll back.
  */
 @Injectable()
 export class WorkflowSprHandoff extends SprHandoff {
@@ -45,14 +45,6 @@ export class WorkflowSprHandoff extends SprHandoff {
     const { recordNo, request, ...submission } = fact;
     const { submissionNo, submittedAt, submittedBy } = submission;
     const actor: OrderActor = { kind: "user", ...submittedBy };
-    // Before the read, so that another role learns nothing about the SPR.
-    if (!this.machine.mayMake("SUBMITTED", actor)) {
-      throw new DomainError(
-        "FORBIDDEN",
-        "Only a product manager can submit an SPR.",
-      );
-    }
-
     const stored = await this.sprs.find(recordNo);
     const last = stored?.spr.submissionNo ?? 0;
     if (stored && submissionNo <= last) return NONE;

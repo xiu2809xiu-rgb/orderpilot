@@ -76,6 +76,14 @@ export interface StoredStockSpr {
   readonly spr: StockSpr;
 }
 
+/** An SPR's state without its record, and when its open step is due. */
+export interface StockSprState {
+  readonly recordNo: string;
+  readonly state: SprSnapshot;
+  /** Null once nothing is left to do. */
+  readonly dueAt: Date | null;
+}
+
 /**
  * The SPRs raised from stock: each one's workflow, which is its own, and its
  * record. A move writes both together, under the one version check. The samples'
@@ -107,12 +115,34 @@ export class StockSprRepository {
       id,
       recordNo: row.recordNo,
       version,
-      state: stateSchema.parse({
-        ...z.record(z.string(), z.unknown()).parse(facts),
-        status,
-      }),
+      state: stateOf(status, facts),
       spr: stockSprSchema.parse(row.data),
     };
+  }
+
+  /**
+   * Where these SPRs are, and when the open step of each is due. It reads no
+   * record, so no cost. A number `find` does not know is left out.
+   */
+  async findStates(recordNos: readonly string[]): Promise<StockSprState[]> {
+    const rows = await this.database.client.workflowInstance.findMany({
+      where: {
+        orderRef: { in: [...recordNos] },
+        definition: { key: SPR_FLOW.key },
+      },
+      select: {
+        orderRef: true,
+        status: true,
+        facts: true,
+        // One at most: an SPR waits on one thing at a time.
+        tasks: { where: { status: "OPEN" }, select: { dueAt: true } },
+      },
+    });
+    return rows.map(({ orderRef, status, facts, tasks }) => ({
+      recordNo: orderRef,
+      state: stateOf(status, facts),
+      dueAt: tasks[0]?.dueAt ?? null,
+    }));
   }
 
   /** Stores a new SPR. A number that is taken, by a sample too, is refused. */
@@ -215,6 +245,11 @@ export class StockSprRepository {
 
 function takenBy(recordNo: string): ConflictError {
   return new ConflictError(`The number ${recordNo} is already in use.`);
+}
+
+function stateOf(status: string, facts: Prisma.JsonValue): SprSnapshot {
+  const kept = z.record(z.string(), z.unknown()).parse(facts);
+  return stateSchema.parse({ ...kept, status });
 }
 
 function statusOf(state: SprSnapshot) {

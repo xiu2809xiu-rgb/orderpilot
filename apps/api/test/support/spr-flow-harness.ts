@@ -14,6 +14,7 @@ import {
   type SprSubmitted,
 } from "../../src/modules/workflows/domain/spr-handoff.js";
 import { StockSprRepository } from "../../src/modules/workflows/stock-spr.repository.js";
+import { WorkflowsModule } from "../../src/modules/workflows/workflows.module.js";
 import { UserRepository } from "../../src/users/user.repository.js";
 import { API, call, demoSignIn, passwordSignIn, type Browser } from "./auth.js";
 import { TEST_DEMO_PASSWORD } from "./infrastructure.js";
@@ -77,8 +78,11 @@ export class SprFlowHarness {
   get database(): Database {
     return this.t.app.get(Database);
   }
+  /** The flow's own. `OrderStatusModule` has a second one, for its reader. */
   get sprs(): StockSprRepository {
-    return this.t.app.get(StockSprRepository);
+    return this.t.app
+      .select(WorkflowsModule)
+      .get(StockSprRepository, { strict: true });
   }
 
   as(who: Who): Browser {

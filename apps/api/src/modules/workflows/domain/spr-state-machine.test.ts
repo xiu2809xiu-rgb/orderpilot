@@ -50,8 +50,6 @@ function snapshot(
 interface CommandCase {
   readonly command: SprCommand;
   readonly actor: OrderActor;
-  /** The one role that may try it; null when area 4's policy says who. */
-  readonly role: Role | null;
   /** Every status the event is legal from, with the status it leads to. */
   readonly legal: Partial<Record<SprFlowStatus, SprFlowStatus>>;
 }
@@ -62,55 +60,46 @@ const CASES: readonly CommandCase[] = [
   {
     command: { type: "SUBMITTED" },
     actor: RAISER,
-    role: "PRODUCT_MANAGER",
     legal: { Rejected: "WithCoordinator" },
   },
   {
     command: { type: "ROUTED" },
     actor: COORDINATOR,
-    role: null,
     legal: { WithCoordinator: "WithApprovers" },
   },
   {
     command: { type: "APPROVED" },
     actor: DECIDER,
-    role: null,
     legal: { WithApprovers: "Approved" },
   },
   {
     command: { type: "REJECTED", reason: "Cover is already four months" },
     actor: DECIDER,
-    role: null,
     legal: { WithApprovers: "Rejected" },
   },
   {
     command: { type: "DECISION_UNDONE" },
     actor: DECIDER,
-    role: null,
     legal: { Approved: "WithApprovers", Rejected: "WithApprovers" },
   },
   {
     command: { type: "HANDED_BACK" },
     actor: COORDINATOR,
-    role: null,
     legal: { Approved: "HandedBack" },
   },
   {
     command: { type: "VENDOR_PO_PLACED" },
     actor: RAISER,
-    role: null,
     legal: { HandedBack: "Ordered" },
   },
   {
     command: { type: "PLACEMENT_UNDONE" },
     actor: RAISER,
-    role: null,
     legal: { Ordered: "HandedBack" },
   },
   {
     command: { type: "WITHDRAWN", reason: "Raised for the wrong item" },
     actor: RAISER,
-    role: "PRODUCT_MANAGER",
     legal: {
       WithCoordinator: "Withdrawn",
       WithApprovers: "Withdrawn",
@@ -209,14 +198,12 @@ describe("submitting a new SPR", () => {
     expect(waitingOn).toEqual({ step: "routed", role: "SUPPORT" });
   });
 
-  it.each(ROLES.filter((role) => role !== "PRODUCT_MANAGER"))(
-    "refuses one from %s",
-    (role) => {
-      expect(refusal(() => machine.start(person(role), AT)).code).toBe(
-        "FORBIDDEN",
-      );
-    },
-  );
+  // Who may raise one is a permission, `spr.raise`, which the form's route checks.
+  it.each(ROLES)("takes one from %s, who then stands behind it", (role) => {
+    const { state, event } = machine.start(person(role), AT);
+    expect(state.raisedByUserId).toBe(`user-${role}`);
+    expect(event.actor).toEqual(person(role));
+  });
 
   it("refuses one from the system, because a person raises an SPR and the AI never does", () => {
     expect(refusal(() => machine.start(SYSTEM, AT)).code).toBe("FORBIDDEN");
@@ -224,30 +211,14 @@ describe("submitting a new SPR", () => {
 });
 
 describe("who may make each SPR move", () => {
-  const byRole = CASES.filter((c) => c.role !== null);
-  const byPolicy = CASES.filter((c) => c.role === null);
-
-  it.each(
-    byRole.flatMap((c) =>
-      ROLES.filter((wrong) => wrong !== c.role).map((wrong) => ({
-        ...c,
-        wrong,
-      })),
-    ),
-  )("refuses $command.type by $wrong", ({ wrong, ...c }) => {
-    const state = snapshot(firstLegal(c));
-    expect(
-      refusal(() => machine.apply(state, c.command, person(wrong), AT)).code,
-    ).toBe("FORBIDDEN");
-  });
-
-  it.each(byPolicy)(
-    "lets any role try $command.type, for area 4's policy to judge",
+  it.each(CASES)(
+    "lets any role try $command.type, for the route and the policy to judge",
     (c) => {
       for (const role of ROLES) {
-        expect(machine.mayMake(c.command.type, person(role))).toBe(true);
-        // The same person decided it, whatever their role, so that undo gets past.
+        // The same person raised and decided it, so that the two moves kept for
+        // one person get past.
         const state = snapshot(firstLegal(c), {
+          raisedByUserId: `user-${role}`,
           decidedByUserId: `user-${role}`,
         });
         expect(() =>
@@ -258,7 +229,6 @@ describe("who may make each SPR move", () => {
   );
 
   it.each(CASES)("refuses $command.type by the system", (c) => {
-    expect(machine.mayMake(c.command.type, SYSTEM)).toBe(false);
     expect(
       refusal(() =>
         machine.apply(snapshot(firstLegal(c)), c.command, SYSTEM, AT),
@@ -266,14 +236,9 @@ describe("who may make each SPR move", () => {
     ).toBe("FORBIDDEN");
   });
 
-  it("says no by role before it says anything about the SPR's status", () => {
+  it("refuses the system before it says anything about the SPR's status", () => {
     const error = refusal(() =>
-      machine.apply(
-        snapshot("Ordered"),
-        { type: "SUBMITTED" },
-        person("WAREHOUSE"),
-        AT,
-      ),
+      machine.apply(snapshot("Ordered"), { type: "SUBMITTED" }, SYSTEM, AT),
     );
     expect(error.code).toBe("FORBIDDEN");
     expect(error.message).not.toContain("Ordered");
@@ -388,18 +353,21 @@ describe("a rejected SPR sent again", () => {
 
 describe("withdrawing an SPR", () => {
   it.each(["WithCoordinator", "WithApprovers", "Rejected"] as const)(
-    "refuses a product manager who did not raise it, at %s",
+    "is for the person who raised it alone, whatever anyone's role, at %s",
     (status) => {
-      const colleague = person("PRODUCT_MANAGER", "another-manager");
-      const error = refusal(() =>
+      const withdrawn = (by: OrderActor) =>
         machine.apply(
-          snapshot(status),
+          snapshot(status, { raisedByUserId: "the-raiser" }),
           { type: "WITHDRAWN", reason: "Not needed" },
-          colleague,
+          by,
           AT,
-        ),
-      );
-      expect(error.code).toBe("FORBIDDEN");
+        );
+      for (const role of ROLES) {
+        expect(refusal(() => withdrawn(person(role))).code).toBe("FORBIDDEN");
+        expect(withdrawn(person(role, "the-raiser")).state.status).toBe(
+          "Withdrawn",
+        );
+      }
     },
   );
 });

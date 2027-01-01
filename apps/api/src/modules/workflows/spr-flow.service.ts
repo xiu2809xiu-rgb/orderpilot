@@ -221,7 +221,7 @@ export class SprFlowService {
     { change, details, keep }: MoveWrites = {},
   ): Promise<SprTransitionResult> {
     const { auth, now } = by;
-    const stored = await this.storedFor(recordNo, command.type, by);
+    const stored = await this.storedFor(recordNo);
     const result = await this.decided(stored, command, by);
     // Before the transaction, so that the audit row of a refusal outlives it.
     await this.askPolicy(stored, command.type, by);
@@ -248,23 +248,14 @@ export class SprFlowService {
       return true;
     });
     if (!saved) {
-      const tried = { move: command.type, from };
+      const tried = { move: command.type, from: stored.state.status };
       throw await this.refused(recordNo, tried, by, "CONFLICT", MOVED_FIRST);
     }
     return result;
   }
 
-  /** Role first, so that one which may not act learns nothing, not even whether it exists. */
-  private async storedFor(
-    recordNo: string,
-    move: SprMove,
-    by: SprMoveBy,
-  ): Promise<StoredStockSpr> {
+  private async storedFor(recordNo: string): Promise<StoredStockSpr> {
     const stored = await this.sprs.find(recordNo);
-    const from = stored?.state.status ?? null;
-    if (!this.machine.mayMake(move, actorOf(by.auth))) {
-      throw await this.refused(recordNo, { move, from }, by, "FORBIDDEN");
-    }
     if (!stored) {
       throw new NotFoundError(`Stock purchase requisition ${recordNo}`);
     }
@@ -330,7 +321,7 @@ export class SprFlowService {
    */
   private async refused(
     recordNo: string,
-    { move, from }: { move: SprMove; from: SprFlowStatus | null },
+    { move, from }: { move: SprMove; from: SprFlowStatus },
     by: SprMoveBy,
     code: ErrorCode,
     { rule, message }: SprRefusal = sprRefusalOf(code, move, from),

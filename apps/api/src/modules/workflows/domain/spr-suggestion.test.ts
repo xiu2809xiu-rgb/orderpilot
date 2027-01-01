@@ -40,4 +40,46 @@ describe("SprSuggestion", () => {
     expect(basis?.availableStock).toBe("-10.00");
     expect(basis?.shortfall).toBe("20.00");
   });
+
+  describe("for a target of months of cover", () => {
+    const figures = { runRate3m: "10", availableStock: "4" };
+
+    it("is the target times the run rate, less the available stock", () => {
+      expect(SprSuggestion.forCover(figures, 3)).toBe("26.00");
+      expect(SprSuggestion.forCover(figures, 1)).toBe("6.00");
+    });
+
+    it("is nothing while no target is set", () => {
+      expect(SprSuggestion.forCover(figures, null)).toBeNull();
+    });
+
+    it("is nothing for an item with no sales, also when more is promised than there is", () => {
+      for (const availableStock of ["4", "0", "-20"]) {
+        const unsold = { runRate3m: "0", availableStock };
+        expect(SprSuggestion.forCover(unsold, 3)).toBeNull();
+      }
+    });
+
+    it("is nothing when the stock is at the target or above it", () => {
+      for (const availableStock of ["30", "30.5", "400"]) {
+        const covered = { ...figures, availableStock };
+        expect(SprSuggestion.forCover(covered, 3)).toBeNull();
+      }
+    });
+
+    it("is a whole unit, rounded up, because less would miss the target", () => {
+      const withRate = (runRate3m: string, availableStock = "0") =>
+        SprSuggestion.forCover({ runRate3m, availableStock }, 3);
+      expect(withRate("41.7", "22")).toBe("104.00");
+      expect(withRate("0.1")).toBe("1.00");
+      // The last of the four decimals counts too.
+      expect(withRate("10", "29.9999")).toBe("1.00");
+      expect(withRate("10", "4.5")).toBe("26.00");
+    });
+
+    it("counts what is already promised to orders on top", () => {
+      const short = { ...figures, availableStock: "-20" };
+      expect(SprSuggestion.forCover(short, 3)).toBe("50.00");
+    });
+  });
 });

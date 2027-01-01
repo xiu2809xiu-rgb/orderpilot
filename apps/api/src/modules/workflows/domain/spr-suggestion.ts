@@ -1,4 +1,10 @@
-import { addDecimal, compareDecimal } from "@orderpilot/shared";
+import {
+  addDecimal,
+  compareDecimal,
+  multiplyDecimal,
+  subtractDecimal,
+  type SprBasis,
+} from "@orderpilot/shared";
 
 /** The Business Central figures for one item, plus what the order wants of it. */
 export interface StockFigures {
@@ -49,4 +55,30 @@ export const SprSuggestion = {
     if (compareDecimal(shortfall, "0") <= 0) return null;
     return { ...figures, availableStock, shortfall };
   },
+
+  /**
+   * What to buy so that the available stock covers `targetMonths` at the run
+   * rate, for the SPR form to offer (P-61). Null while no target is set
+   * (`SPR_TARGET_COVER_MONTHS`), for an item that does not sell, and when the
+   * stock covers the target already. Spectra's own formula is not known (A-17).
+   */
+  forCover(
+    figures: Pick<SprBasis, "availableStock" | "runRate3m">,
+    targetMonths: number | null,
+  ): string | null {
+    const { availableStock, runRate3m } = figures;
+    if (targetMonths === null || compareDecimal(runRate3m, "0") <= 0) {
+      return null;
+    }
+    const wanted = multiplyDecimal(String(targetMonths), runRate3m);
+    const missing = subtractDecimal(wanted, availableStock);
+    return compareDecimal(missing, "0") > 0 ? wholeUnitsFor(missing) : null;
+  },
 };
+
+/** A quantity above zero as whole units, rounded up so that it is never too few. */
+function wholeUnitsFor(quantity: string): string {
+  const [whole = "0"] = quantity.split(".");
+  const extra = compareDecimal(quantity, whole) > 0 ? "1" : "0";
+  return addDecimal(whole, extra);
+}

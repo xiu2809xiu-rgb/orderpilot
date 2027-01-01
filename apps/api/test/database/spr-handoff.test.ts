@@ -231,11 +231,6 @@ describe("area 2's SPR handoff, on the test database (#251, point 1)", () => {
     await expect(submit(no, { submissionNo: 3 })).rejects.toThrow(
       "An earlier submission of this SPR is missing, so this one cannot be taken.",
     );
-    const other = { ...productManager, role: "SUPPORT" as const };
-    await expect(submit(no, { submittedBy: other })).rejects.toMatchObject({
-      code: "FORBIDDEN",
-      message: "Only a product manager can submit an SPR.",
-    });
     // The caller writes a refusal's audit row, once its own write is rolled back.
     await expect(auditRows(no)).resolves.toHaveLength(1);
   });

@@ -5,6 +5,7 @@ import type {
   HandoffPerson,
 } from "../../orders/domain/order-handoff.js";
 import {
+  checkAnyRole,
   checkCorrection,
   checkCorrectionOutOfTurn,
   checkFirstSubmission,
@@ -39,9 +40,6 @@ class InMemoryHandoff extends SprHandoff {
   }
 
   protected take(fact: SprSubmitted): HandoffAnswer {
-    if (fact.submittedBy.role !== "PRODUCT_MANAGER") {
-      throw new DomainError("FORBIDDEN", "Only a product manager may.");
-    }
     const kept = this.sprs.get(fact.recordNo);
     if (kept && fact.submissionNo <= kept.submissionNo) return NONE;
     if (fact.submissionNo !== (kept?.submissionNo ?? 0) + 1) {
@@ -121,6 +119,20 @@ describe("the SprHandoff contract's checks bite", () => {
     await expect(checkRefusals(under(new TakesAll()))).rejects.toThrow(
       /a blank reason is refused/,
     );
+  });
+
+  it("fails a class that asks for a role, which is the route's to do", async () => {
+    class ProductManagersOnly extends InMemoryHandoff {
+      protected override take(fact: SprSubmitted): HandoffAnswer {
+        if (fact.submittedBy.role !== "PRODUCT_MANAGER") {
+          throw new DomainError("FORBIDDEN", "Only a product manager may.");
+        }
+        return super.take(fact);
+      }
+    }
+    await expect(
+      checkAnyRole(under(new ProductManagersOnly())),
+    ).rejects.toThrow(/Only a product manager may/);
   });
 
   it("fails a class that takes a late repeat for the correction", async () => {

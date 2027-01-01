@@ -34,15 +34,14 @@ export const MOVED_FIRST: SprRefusal = {
 export function sprRefusalOf(
   code: ErrorCode,
   move: SprMove,
-  status: SprFlowStatus | null,
+  status: SprFlowStatus,
 ): SprRefusal {
   if (code === "FORBIDDEN") {
     // The machine keeps two moves for one person, and no other move is refused so.
     return move === "WITHDRAWN"
       ? {
           rule: "not-the-raiser",
-          message:
-            "Only the product manager who raised this SPR can withdraw it.",
+          message: "Only the person who raised this SPR can withdraw it.",
         }
       : {
           rule: "not-the-decider",

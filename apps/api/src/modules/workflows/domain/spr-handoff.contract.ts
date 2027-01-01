@@ -1,3 +1,4 @@
+import { ROLES } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { DomainError } from "../../../common/domain-error.js";
 import type {
@@ -124,6 +125,16 @@ export async function checkFirstSubmission(
   expect(fact).toEqual(before);
 }
 
+/** Catches a class that asks for a role. The permission, `spr.raise`, is the caller's route to check. */
+export async function checkAnyRole(under: SprHandoffUnderTest): Promise<void> {
+  for (const role of ROLES) {
+    const no = under.freshRecordNo();
+    const by = { ...under.productManager, role };
+    expect(await call(under, sprSubmittedFact(no, by)), role).toEqual(APPLIED);
+    expect(await under.submissionKept(no), role).toBe(1);
+  }
+}
+
 /** Catches a repeat that has an effect, also when it was sent again a minute later. */
 export async function checkRepeat(under: SprHandoffUnderTest): Promise<void> {
   const no = under.freshRecordNo();
@@ -190,10 +201,6 @@ export async function checkRefusals(under: SprHandoffUnderTest): Promise<void> {
     );
     expect(await under.submissionKept(no), `${what} keeps nothing`).toBeNull();
   }
-  const no = under.freshRecordNo();
-  const support = { ...under.productManager, role: "SUPPORT" as const };
-  await refusalOf(under, sprSubmittedFact(no, support), "another role");
-  expect(await under.submissionKept(no)).toBeNull();
 }
 
 /**
@@ -251,6 +258,9 @@ export function describeSprHandoffContract(
   describe(`the SprHandoff contract: ${name}`, () => {
     it("takes a first submission, and does not edit the fact", async () => {
       await checkFirstSubmission(await make());
+    });
+    it("takes one from whoever the caller lets raise it, whatever their role", async () => {
+      await checkAnyRole(await make());
     });
     it("changes nothing when a submission is repeated", async () => {
       await checkRepeat(await make());

@@ -1,6 +1,6 @@
-import type { SPR_STAGES } from "@orderpilot/shared";
+import type { SPR_DECISIONS, SPR_STAGES } from "@orderpilot/shared";
 import type { StepDefinition } from "./sales-flow.js";
-import type { SprFlowStatus } from "./spr-state-machine.js";
+import type { SprFlowStatus, SprSnapshot } from "./spr-state-machine.js";
 
 /** What an SPR waits on, in order. The moves between them are the state machine's. */
 const STEPS: readonly StepDefinition[] = [
@@ -52,11 +52,14 @@ export const SPR_FLOW = {
   config: { steps: STEPS },
 } as const;
 
+export type SprStage = (typeof SPR_STAGES)[number];
+export type SprDecision = (typeof SPR_DECISIONS)[number];
+
 /**
  * What an SPR's page calls each status. A decided SPR is one stage either way:
  * its decision says which. A new status does not compile until it has a stage.
  */
-const STAGE_OF: Readonly<Record<SprFlowStatus, (typeof SPR_STAGES)[number]>> = {
+const STAGE_OF: Readonly<Record<SprFlowStatus, SprStage>> = {
   WithCoordinator: "with-coordinator",
   WithApprovers: "with-approvers",
   Approved: "decided",
@@ -66,6 +69,18 @@ const STAGE_OF: Readonly<Record<SprFlowStatus, (typeof SPR_STAGES)[number]>> = {
   Withdrawn: "withdrawn",
 };
 
-export function sprStageOf(status: SprFlowStatus): (typeof SPR_STAGES)[number] {
+export function sprStageOf(status: SprFlowStatus): SprStage {
   return STAGE_OF[status];
+}
+
+/** How a decided SPR was decided, which its stage leaves out; null while nobody has. */
+export function sprDecisionOf({
+  status,
+  decidedByUserId,
+}: Pick<SprSnapshot, "status" | "decidedByUserId">): SprDecision | null {
+  if (decidedByUserId === null) return null;
+  // One that was decided can be withdrawn only after a rejection.
+  return status === "Rejected" || status === "Withdrawn"
+    ? "rejected"
+    : "approved";
 }
