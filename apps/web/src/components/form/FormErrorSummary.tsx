@@ -8,14 +8,15 @@ import { readFormError } from "./serverErrors";
 /** The form-level error at the top: what no field could show, with its trace id. */
 export function FormErrorSummary() {
   const { t } = useTranslation();
-  const { errors } = useFormState();
+  const { errors, submitCount } = useFormState();
   const error = readFormError(errors);
   const box = useRef<HTMLDivElement>(null);
   const takeFocus = error?.takeFocus ?? false;
 
+  // At every press of Save: the same answer twice would otherwise be silent.
   useEffect(() => {
     if (takeFocus) box.current?.focus();
-  }, [takeFocus, error?.traceId, error?.message]);
+  }, [takeFocus, error?.traceId, error?.message, submitCount]);
 
   if (!error) return null;
   return (

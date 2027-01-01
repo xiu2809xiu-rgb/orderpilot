@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-06
 - **Story:** P-47, the document form (issue 142)
+- **Amended:** 1 Jan 2027 ([#828](https://github.com/xiu2809xiu-rgb/orderpilot/issues/828)): decision 6. What the page fills in by itself is named apart, in `draftOptions.filled`. A line that the form does not hold comes back on a blank one.
 
 ## Context
 

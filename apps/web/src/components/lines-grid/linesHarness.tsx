@@ -168,8 +168,11 @@ export function signInAs(role: Parameters<typeof sessionFor>[0]) {
 
 export function renderGrid(props: HarnessProps = {}) {
   const router = createMemoryRouter(
-    [{ path: "/", element: <Harness {...props} /> }],
+    [
+      { path: "/", element: <Harness {...props} /> },
+      { path: "/elsewhere", element: <main /> },
+    ],
     { initialEntries: ["/"] },
   );
-  return render(<RouterProvider router={router} />);
+  return { router, ...render(<RouterProvider router={router} />) };
 }

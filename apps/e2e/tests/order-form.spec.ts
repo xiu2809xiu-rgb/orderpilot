@@ -187,6 +187,44 @@ test.describe("New order and draft editing", () => {
     });
   });
 
+  test("an order that was left before it was saved comes back, and can be saved", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/orders/new");
+    await fillNewOrder(page, freshPo());
+    const stock = page.getByText(/^[\d,]+ PCS available$/);
+    await expect(stock).toBeVisible();
+
+    await test.step("the question before leaving says that it stays as a draft", async () => {
+      await page
+        .getByRole("link", { name: "Orders", exact: true })
+        .first()
+        .click();
+      const question = page.getByRole("dialog", {
+        name: "Leave without saving?",
+      });
+      await expect(question).toContainText(
+        "They stay as a draft on this device and come back when you open this form again.",
+      );
+      await question.getByRole("button", { name: "Leave this page" }).click();
+      await expect(page).toHaveURL((url) => url.pathname === "/orders");
+    });
+
+    await test.step("it comes back with its stock, and Save stores it", async () => {
+      await page.goto("/orders/new");
+      await expect(page.getByText(/^Draft restored\./)).toBeVisible();
+      await expect(
+        page.getByRole("textbox", { name: "Quantity, line 1" }),
+      ).toHaveValue("2");
+      await expect(stock).toBeVisible();
+      await checkPage(page);
+      await saveButton(page).click();
+      await expect(page).toHaveURL(/\/orders\/SO-\d{8}-\d{4}$/);
+    });
+    await voidDraft(page, new URL(page.url()).pathname.split("/").pop() ?? "");
+  });
+
   test("the note under a line's price shows what the customer last paid, as the server says", async ({
     page,
   }) => {

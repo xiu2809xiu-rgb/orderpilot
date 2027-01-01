@@ -305,6 +305,74 @@ describe("drafts", () => {
     expect(await screen.findByText(/stay as a draft/i)).toBeVisible();
   });
 
+  it("tell the leave prompt that nothing is lost with a field the page fills", async () => {
+    const {
+      user: { id },
+    } = signInAs("SUPPORT");
+    const { router } = renderInRouter(
+      <KitForm creditLimitIs="filled" />,
+      <h1>Elsewhere</h1>,
+    );
+    const user = await typeAndWaitForDraft(id, LABELS.customerPo, "CPO-9");
+    await user.type(box(LABELS.creditLimit), "9000");
+    await act(async () => {
+      await router.navigate("/elsewhere");
+    });
+    expect(await screen.findByText(/stay as a draft/i)).toBeVisible();
+    expect(JSON.stringify(stored(id))).not.toContain("9000");
+  });
+
+  it.each([
+    {
+      tab: "dropped the draft",
+      act: (viewerId: string) => {
+        localStorage.removeItem(draftKey(viewerId, KEY));
+      },
+    },
+    {
+      tab: "wrote its own over it",
+      act: (viewerId: string) => {
+        plant(viewerId, {
+          version: 1,
+          savedAt: new Date().toISOString(),
+          values: { customerPo: "CPO-OTHER" },
+        });
+      },
+    },
+  ])(
+    "tell the leave prompt that it is lost when another tab $tab",
+    async ({ act: inTheOtherTab }) => {
+      const {
+        user: { id },
+      } = signInAs("SUPPORT");
+      const { router } = renderInRouter(<KitForm />, <h1>Elsewhere</h1>);
+      await typeAndWaitForDraft(id, LABELS.customerPo, "CPO-9");
+      inTheOtherTab(id);
+      await act(async () => {
+        await router.navigate("/elsewhere");
+      });
+      expect(await screen.findByText(/will be lost/i)).toBeVisible();
+    },
+  );
+
+  it("tell the leave prompt that text which names no record is lost", async () => {
+    const {
+      user: { id },
+    } = signInAs("SUPPORT");
+    const { router } = renderInRouter(<KitForm />, <h1>Elsewhere</h1>);
+    const user = await typeAndWaitForDraft(id, LABELS.customerPo, "CPO-9");
+    const customer = screen.getByRole("combobox", { name: LABELS.customer });
+    await user.type(customer, "ZZ-999{Enter}");
+    // In the form's words or the lookup's: the key can come before the answer.
+    await waitFor(() => {
+      expect(customer).toBeInvalid();
+    });
+    await act(async () => {
+      await router.navigate("/elsewhere");
+    });
+    expect(await screen.findByText(/will be lost/i)).toBeVisible();
+  });
+
   it("keep a prototype key in storage away from the form", () => {
     const planted: unknown = JSON.parse('{"__proto__": {"polluted": true}}');
     expect(fitsShape(kitDefaults(), planted)).toBe(false);

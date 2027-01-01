@@ -22,21 +22,27 @@ export function makeOrderFormSchema(
   t: TFunction<"orders">,
   priceMasked: boolean,
 ) {
+  // For the values of a line that no cell shows. They are read at the top of
+  // the form, so the words name the line and say what helps.
+  const unseen = {
+    error: (issue: { path?: PropertyKey[] }) =>
+      t("form.errors.line", { line: Number(issue.path?.[1] ?? 0) + 1 }),
+  };
   const line = z.object({
-    lineId: z.string(),
+    lineId: z.string(unseen),
     item: requiredLookup(t("form.errors.item")),
     description: z.string().max(100, t("form.errors.description")),
     quantity: z
       .string()
       .regex(ORDER_QUANTITY_PATTERN, t("form.errors.quantity")),
     unitPrice: priceMasked
-      ? z.string()
+      ? z.string(unseen)
       : z.string().regex(ORDER_PRICE_PATTERN, t("form.errors.unitPrice")),
-    unit: z.string(),
-    availableStock: z.string().nullable(),
+    unit: z.string(unseen),
+    availableStock: z.string(unseen).nullable(),
     // What the customer last paid, shown beside the price as context. Never sent.
     lastPrice: z
-      .union([lastPriceSchema, z.literal("none"), z.literal("unknown")])
+      .union([lastPriceSchema, z.literal("none"), z.literal("unknown")], unseen)
       .nullable()
       .optional(),
   });
