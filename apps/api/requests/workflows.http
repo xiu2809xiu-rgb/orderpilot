@@ -6,6 +6,7 @@
 @baseUrl = http://localhost:3000
 @csrf = paste the op_csrf cookie value here after signing in
 @storedOrderNo = paste the number of an order you submitted here, such as SO-20261226-0001
+@stockSprNo = paste the number of an SPR raised from stock, such as SPR-20270104-0001
 
 ### The caller's own task inbox (a role with an inbox). Filter with ?overdue=true, ?priority=high or ?kind=CONFIRM_PAYMENT.
 GET {{baseUrl}}/api/v1/workflows/tasks?page=1&pageSize=25
@@ -63,6 +64,22 @@ X-CSRF-Token: {{csrf}}
 ### Undo a decision. It answers 404 when there is none to undo.
 POST {{baseUrl}}/api/v1/workflows/sprs/SPR-20261102-0001/undo
 X-CSRF-Token: {{csrf}}
+
+### An SPR raised from stock has a flow of its own (#251, point 1), and its moves are real. A sample's number answers 404 on these three.
+### The coordinator sends it to the approvers. Support only (spr.route). Then approve or reject it with the requests above.
+POST {{baseUrl}}/api/v1/workflows/sprs/{{stockSprNo}}/route
+X-CSRF-Token: {{csrf}}
+
+### The coordinator hands an approved one back to the product manager. Its decision can no longer be undone.
+POST {{baseUrl}}/api/v1/workflows/sprs/{{stockSprNo}}/hand-back
+X-CSRF-Token: {{csrf}}
+
+### Whoever raised it takes it back, with a reason, up to its approval. Anyone else is refused. It cannot be undone.
+POST {{baseUrl}}/api/v1/workflows/sprs/{{stockSprNo}}/withdraw
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "reason": "The customer called it off." }
 
 ### Mark a task in the caller's own inbox as done. Copy an id from the inbox.
 ### Another role's task is refused and audited. An SPR, a payment or a field

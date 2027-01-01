@@ -35,6 +35,7 @@ import type {
   WorkflowsConfirmPayment200,
   WorkflowsConfirmPaymentBody,
   WorkflowsDocumentConfig200,
+  WorkflowsHandBackSpr200,
   WorkflowsHandedToMe200,
   WorkflowsHandedToMeParams,
   WorkflowsInboxReminders200,
@@ -53,13 +54,16 @@ import type {
   WorkflowsReissuePiBody,
   WorkflowsReject200,
   WorkflowsRejectBody,
+  WorkflowsRouteSpr200,
   WorkflowsSlaSettings200,
   WorkflowsSpr200,
   WorkflowsUndoDecision200,
   WorkflowsUndoPayment200,
   WorkflowsUndoSaleApproval200,
   WorkflowsUndoStockCheck200,
-  WorkflowsUndoTask200
+  WorkflowsUndoTask200,
+  WorkflowsWithdrawSpr200,
+  WorkflowsWithdrawSprBody
 } from '../../model';
 
 import { apiMutator } from '../../../mutator.ts';
@@ -2287,6 +2291,291 @@ export function useWorkflowsUndoDecision<TData = Awaited<ReturnType<typeof workf
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getWorkflowsUndoDecisionQueryOptions(recordNo,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary The coordinator sends an SPR raised from stock to the approvers (#251, point 1). Whoever does never decides it. A sample's is not found here. Audited
+ */
+export const workflowsRouteSpr = (
+    recordNo: string,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<WorkflowsRouteSpr200>(
+      {url: `/api/v1/workflows/sprs/${recordNo}/route`, method: 'POST', signal
+    },
+      );
+    }
+
+
+
+
+export const getWorkflowsRouteSprQueryKey = (recordNo: string,) => {
+    return [
+    'POST', `/api/v1/workflows/sprs/${recordNo}/route`
+    ] as const;
+    }
+
+
+export const getWorkflowsRouteSprQueryOptions = <TData = Awaited<ReturnType<typeof workflowsRouteSpr>>, TError = ErrorType<unknown>>(recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsRouteSpr>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWorkflowsRouteSprQueryKey(recordNo);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof workflowsRouteSpr>>> = ({ signal }) => workflowsRouteSpr(recordNo, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: recordNo !== null && recordNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workflowsRouteSpr>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WorkflowsRouteSprQueryResult = NonNullable<Awaited<ReturnType<typeof workflowsRouteSpr>>>
+export type WorkflowsRouteSprQueryError = ErrorType<unknown>
+
+
+/** @summary The coordinator sends an SPR raised from stock to the approvers (#251, point 1). Whoever does never decides it. A sample's is not found here. Audited */
+export function useWorkflowsRouteSpr<TData = Awaited<ReturnType<typeof workflowsRouteSpr>>, TError = ErrorType<unknown>>(
+ recordNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsRouteSpr>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowsRouteSpr>>,
+          TError,
+          Awaited<ReturnType<typeof workflowsRouteSpr>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The coordinator sends an SPR raised from stock to the approvers (#251, point 1). Whoever does never decides it. A sample's is not found here. Audited */
+export function useWorkflowsRouteSpr<TData = Awaited<ReturnType<typeof workflowsRouteSpr>>, TError = ErrorType<unknown>>(
+ recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsRouteSpr>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowsRouteSpr>>,
+          TError,
+          Awaited<ReturnType<typeof workflowsRouteSpr>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The coordinator sends an SPR raised from stock to the approvers (#251, point 1). Whoever does never decides it. A sample's is not found here. Audited */
+export function useWorkflowsRouteSpr<TData = Awaited<ReturnType<typeof workflowsRouteSpr>>, TError = ErrorType<unknown>>(
+ recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsRouteSpr>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The coordinator sends an SPR raised from stock to the approvers (#251, point 1). Whoever does never decides it. A sample's is not found here. Audited */
+export function useWorkflowsRouteSpr<TData = Awaited<ReturnType<typeof workflowsRouteSpr>>, TError = ErrorType<unknown>>(
+ recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsRouteSpr>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWorkflowsRouteSprQueryOptions(recordNo,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary The coordinator hands an approved SPR back to the product manager, for its vendor PO. Its decision can no longer be undone after this. Audited
+ */
+export const workflowsHandBackSpr = (
+    recordNo: string,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<WorkflowsHandBackSpr200>(
+      {url: `/api/v1/workflows/sprs/${recordNo}/hand-back`, method: 'POST', signal
+    },
+      );
+    }
+
+
+
+
+export const getWorkflowsHandBackSprQueryKey = (recordNo: string,) => {
+    return [
+    'POST', `/api/v1/workflows/sprs/${recordNo}/hand-back`
+    ] as const;
+    }
+
+
+export const getWorkflowsHandBackSprQueryOptions = <TData = Awaited<ReturnType<typeof workflowsHandBackSpr>>, TError = ErrorType<unknown>>(recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsHandBackSpr>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWorkflowsHandBackSprQueryKey(recordNo);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof workflowsHandBackSpr>>> = ({ signal }) => workflowsHandBackSpr(recordNo, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: recordNo !== null && recordNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workflowsHandBackSpr>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WorkflowsHandBackSprQueryResult = NonNullable<Awaited<ReturnType<typeof workflowsHandBackSpr>>>
+export type WorkflowsHandBackSprQueryError = ErrorType<unknown>
+
+
+/** @summary The coordinator hands an approved SPR back to the product manager, for its vendor PO. Its decision can no longer be undone after this. Audited */
+export function useWorkflowsHandBackSpr<TData = Awaited<ReturnType<typeof workflowsHandBackSpr>>, TError = ErrorType<unknown>>(
+ recordNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsHandBackSpr>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowsHandBackSpr>>,
+          TError,
+          Awaited<ReturnType<typeof workflowsHandBackSpr>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The coordinator hands an approved SPR back to the product manager, for its vendor PO. Its decision can no longer be undone after this. Audited */
+export function useWorkflowsHandBackSpr<TData = Awaited<ReturnType<typeof workflowsHandBackSpr>>, TError = ErrorType<unknown>>(
+ recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsHandBackSpr>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowsHandBackSpr>>,
+          TError,
+          Awaited<ReturnType<typeof workflowsHandBackSpr>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The coordinator hands an approved SPR back to the product manager, for its vendor PO. Its decision can no longer be undone after this. Audited */
+export function useWorkflowsHandBackSpr<TData = Awaited<ReturnType<typeof workflowsHandBackSpr>>, TError = ErrorType<unknown>>(
+ recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsHandBackSpr>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The coordinator hands an approved SPR back to the product manager, for its vendor PO. Its decision can no longer be undone after this. Audited */
+export function useWorkflowsHandBackSpr<TData = Awaited<ReturnType<typeof workflowsHandBackSpr>>, TError = ErrorType<unknown>>(
+ recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsHandBackSpr>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWorkflowsHandBackSprQueryOptions(recordNo,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Whoever raised an SPR from stock takes it back, with a reason, up to its approval. Cannot be undone. Audited
+ */
+export const workflowsWithdrawSpr = (
+    recordNo: string,
+    workflowsWithdrawSprBody: WorkflowsWithdrawSprBody,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<WorkflowsWithdrawSpr200>(
+      {url: `/api/v1/workflows/sprs/${recordNo}/withdraw`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: workflowsWithdrawSprBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getWorkflowsWithdrawSprQueryKey = (recordNo: string,
+    workflowsWithdrawSprBody?: WorkflowsWithdrawSprBody,) => {
+    return [
+    'POST', `/api/v1/workflows/sprs/${recordNo}/withdraw`, workflowsWithdrawSprBody
+    ] as const;
+    }
+
+
+export const getWorkflowsWithdrawSprQueryOptions = <TData = Awaited<ReturnType<typeof workflowsWithdrawSpr>>, TError = ErrorType<unknown>>(recordNo: string,
+    workflowsWithdrawSprBody: WorkflowsWithdrawSprBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsWithdrawSpr>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWorkflowsWithdrawSprQueryKey(recordNo,workflowsWithdrawSprBody);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof workflowsWithdrawSpr>>> = ({ signal }) => workflowsWithdrawSpr(recordNo,workflowsWithdrawSprBody, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: recordNo !== null && recordNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workflowsWithdrawSpr>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WorkflowsWithdrawSprQueryResult = NonNullable<Awaited<ReturnType<typeof workflowsWithdrawSpr>>>
+export type WorkflowsWithdrawSprQueryError = ErrorType<unknown>
+
+
+/** @summary Whoever raised an SPR from stock takes it back, with a reason, up to its approval. Cannot be undone. Audited */
+export function useWorkflowsWithdrawSpr<TData = Awaited<ReturnType<typeof workflowsWithdrawSpr>>, TError = ErrorType<unknown>>(
+ recordNo: string,
+    workflowsWithdrawSprBody: WorkflowsWithdrawSprBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsWithdrawSpr>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowsWithdrawSpr>>,
+          TError,
+          Awaited<ReturnType<typeof workflowsWithdrawSpr>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whoever raised an SPR from stock takes it back, with a reason, up to its approval. Cannot be undone. Audited */
+export function useWorkflowsWithdrawSpr<TData = Awaited<ReturnType<typeof workflowsWithdrawSpr>>, TError = ErrorType<unknown>>(
+ recordNo: string,
+    workflowsWithdrawSprBody: WorkflowsWithdrawSprBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsWithdrawSpr>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowsWithdrawSpr>>,
+          TError,
+          Awaited<ReturnType<typeof workflowsWithdrawSpr>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whoever raised an SPR from stock takes it back, with a reason, up to its approval. Cannot be undone. Audited */
+export function useWorkflowsWithdrawSpr<TData = Awaited<ReturnType<typeof workflowsWithdrawSpr>>, TError = ErrorType<unknown>>(
+ recordNo: string,
+    workflowsWithdrawSprBody: WorkflowsWithdrawSprBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsWithdrawSpr>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whoever raised an SPR from stock takes it back, with a reason, up to its approval. Cannot be undone. Audited */
+export function useWorkflowsWithdrawSpr<TData = Awaited<ReturnType<typeof workflowsWithdrawSpr>>, TError = ErrorType<unknown>>(
+ recordNo: string,
+    workflowsWithdrawSprBody: WorkflowsWithdrawSprBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsWithdrawSpr>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWorkflowsWithdrawSprQueryOptions(recordNo,workflowsWithdrawSprBody,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

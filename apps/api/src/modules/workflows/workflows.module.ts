@@ -9,8 +9,11 @@ import { MasterDataModule } from "../master-data/master-data.module.js";
 import { OrderDirectoryModule } from "../orders/directory/order-directory.module.js";
 import { CompositeWorkflowReadModel } from "./composite-workflow-read-model.js";
 import { CommandReplayService } from "./command-replay.service.js";
+import { ApprovalOverdueNotifier } from "./domain/approval-overdue-notifier.js";
 import { ApprovalPolicy } from "./domain/approval-policy.js";
+import { SprHandoff } from "./domain/spr-handoff.js";
 import { DocumentConfigRepository } from "./document-config.repository.js";
+import { LogApprovalOverdueNotifier } from "./mock/log-approval-overdue-notifier.js";
 import { MockApprovalPolicy } from "./mock/mock-approval-policy.js";
 import { MockDecisionOverlay } from "./mock/mock-decision-overlay.js";
 import { MockWorkflowActions } from "./mock/mock-workflow-actions.js";
@@ -27,15 +30,19 @@ import { PiRecordRepository } from "./pi-record.repository.js";
 import { RunningPayments } from "./running-payments.js";
 import { RunningTaskActions } from "./running-task-actions.js";
 import { SprApprovalService } from "./spr-approval.service.js";
+import { SprFlowService } from "./spr-flow.service.js";
 import { SprRaiseService } from "./spr-raise.service.js";
 import { SprRecordRepository } from "./spr-record.repository.js";
 import { SprRoutingService } from "./spr-routing.service.js";
+import { SprTaskService } from "./spr-task.service.js";
 import { StockCheckReader } from "./stock-check-reader.js";
+import { StockSprRepository } from "./stock-spr.repository.js";
 import { StoredWorkflowReadModel } from "./stored-workflow-read-model.js";
 import { TaskSlaService } from "./task-sla.service.js";
 import { TaskSweepService } from "./task-sweep.service.js";
 import { WorkflowCheckReporter } from "./workflow-check-reporter.js";
 import { WorkflowOrderHandoff } from "./workflow-order-handoff.js";
+import { WorkflowSprHandoff } from "./workflow-spr-handoff.js";
 import { WorkflowCommandRepository } from "./workflow-command.repository.js";
 import { WorkflowNoticeRepository } from "./workflow-notice.repository.js";
 import { WorkflowSweepJob } from "./workflow-sweep.job.js";
@@ -76,6 +83,12 @@ import { WorkflowsService } from "./workflows.service.js";
     // Stateless, so a second instance beside OrderStatusModule's is harmless.
     OrderWorkflowRepository,
     SprRecordRepository,
+    // An SPR raised from stock, which has a workflow of its own (#251, point 1).
+    // Stateless too, and OrderStatusModule's reader has its own.
+    StockSprRepository,
+    { provide: SprHandoff, useClass: WorkflowSprHandoff },
+    SprTaskService,
+    SprFlowService,
     SprApprovalService,
     SprRaiseService,
     RunningTaskActions,
@@ -104,6 +117,11 @@ import { WorkflowsService } from "./workflows.service.js";
     OrderRecordReader,
     { provide: WorkflowReadModel, useClass: CompositeWorkflowReadModel },
     { provide: ApprovalPolicy, useClass: MockApprovalPolicy },
+    // P-100 swaps this for the mail sender, to Mailpit only (#251, point 3).
+    {
+      provide: ApprovalOverdueNotifier,
+      useClass: LogApprovalOverdueNotifier,
+    },
   ],
   exports: [
     // The state machine and the reader of an order's status.
@@ -111,6 +129,8 @@ import { WorkflowsService } from "./workflows.service.js";
     RecordNumberService,
     WorkflowCheckReporter,
     WorkflowOrderHandoff,
+    // For the SPR form (area 1, P-60), whose module imports this one.
+    SprHandoff,
     // What is on record of an order, for the index of an audit pack (ADR 0131).
     OrderRecordReader,
   ],

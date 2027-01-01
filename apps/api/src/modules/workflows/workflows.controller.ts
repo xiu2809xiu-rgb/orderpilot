@@ -42,6 +42,7 @@ import {
   remindersQuerySchema,
   sprDecisionInputSchema,
   sprParamsSchema,
+  sprWithdrawInputSchema,
   taskParamsSchema,
   tasksQuerySchema,
   type InboxRole,
@@ -56,6 +57,7 @@ import {
   type RemindersQuery,
   type Role,
   type SprDecisionInput,
+  type SprWithdrawInput,
   type TasksQuery,
 } from "@orderpilot/shared";
 import type { Request } from "express";
@@ -82,6 +84,7 @@ import {
   reminderListResponseSchema,
   sprDecisionResponseSchema,
   sprDecisionUndoResponseSchema,
+  sprMoveResponseSchema,
   sprResponseSchema,
   taskActionResponseSchema,
   handedTaskListResponseSchema,
@@ -93,6 +96,7 @@ import {
 import { PiIssueService } from "./pi-issue.service.js";
 import { SalesApprovalService } from "./sales-approval.service.js";
 import { SprApprovalService } from "./spr-approval.service.js";
+import { SprFlowService, type SprMoveBy } from "./spr-flow.service.js";
 import { ShortStockCancelService } from "./short-stock-cancel.service.js";
 import { StockCheckService } from "./stock-check.service.js";
 import { TaskSlaService } from "./task-sla.service.js";
@@ -156,6 +160,10 @@ function infoOf(req: Request): ActionInfo {
   return { ip: req.ip ?? null, traceId: requestIdOf(req) };
 }
 
+function byOf(auth: AuthContext, req: Request): SprMoveBy {
+  return { auth, info: infoOf(req), now: new Date() };
+}
+
 /**
  * The area 2 routes: most answer with typed mock data (`meta.mock`). SPR
  * decisions are real: they go through area 4's policy and the state machine.
@@ -171,6 +179,7 @@ export class WorkflowsController {
     @Inject(WorkflowsService) private readonly workflows: WorkflowsService,
     @Inject(MockWorkflowActions) private readonly actions: MockWorkflowActions,
     @Inject(SprApprovalService) private readonly sprs: SprApprovalService,
+    @Inject(SprFlowService) private readonly sprFlow: SprFlowService,
     @Inject(TaskSlaService) private readonly slas: TaskSlaService,
     @Inject(PiIssueService) private readonly pis: PiIssueService,
     @Inject(SalesApprovalService)
@@ -664,6 +673,71 @@ export class WorkflowsController {
   ) {
     return {
       data: await this.sprs.undo(params.recordNo, auth, infoOf(req), { key }),
+    };
+  }
+
+  @Post("sprs/:recordNo/route")
+  @HttpCode(200)
+  @RequirePermission("spr.route")
+  @recordParam
+  @ApiOperation({
+    summary:
+      "The coordinator sends an SPR raised from stock to the approvers (#251, point 1). Whoever does never decides it. A sample's is not found here. Audited",
+  })
+  @ApiOkResponse({ schema: openApiSchema(sprMoveResponseSchema) })
+  async routeSpr(
+    @Param(new ZodValidationPipe(sprParamsSchema)) params: { recordNo: string },
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.sprFlow.route(params.recordNo, byOf(auth, req)),
+    };
+  }
+
+  @Post("sprs/:recordNo/hand-back")
+  @HttpCode(200)
+  @RequirePermission("spr.route")
+  @recordParam
+  @ApiOperation({
+    summary:
+      "The coordinator hands an approved SPR back to the product manager, for its vendor PO. Its decision can no longer be undone after this. Audited",
+  })
+  @ApiOkResponse({ schema: openApiSchema(sprMoveResponseSchema) })
+  async handBackSpr(
+    @Param(new ZodValidationPipe(sprParamsSchema)) params: { recordNo: string },
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.sprFlow.handBack(params.recordNo, byOf(auth, req)),
+    };
+  }
+
+  @Post("sprs/:recordNo/withdraw")
+  @HttpCode(200)
+  // What a sample's raise is taken back with. Only whoever raised it may.
+  @RequirePermission("tasks.complete")
+  @recordParam
+  @ApiOperation({
+    summary:
+      "Whoever raised an SPR from stock takes it back, with a reason, up to its approval. Cannot be undone. Audited",
+  })
+  @ApiBody({ schema: openApiSchema(sprWithdrawInputSchema) })
+  @ApiOkResponse({ schema: openApiSchema(sprMoveResponseSchema) })
+  async withdrawSpr(
+    @Param(new ZodValidationPipe(sprParamsSchema)) params: { recordNo: string },
+    @Body(new ZodValidationPipe(sprWithdrawInputSchema))
+    body: SprWithdrawInput,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.sprFlow.withdraw(
+        params.recordNo,
+        body.reason,
+        byOf(auth, req),
+      ),
     };
   }
 

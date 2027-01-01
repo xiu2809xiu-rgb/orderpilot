@@ -40,7 +40,13 @@ describe("CompositeWorkflowReadModel", () => {
     const { asked, model } = composite();
     await model.describe(taskOn("SO-0003"), new Date());
     await model.describe(taskOn("SO-20261213-0002"), new Date());
-    expect(asked).toEqual(["samples SO-0003", "stored SO-20261213-0002"]);
+    // An SPR raised from stock has a flow of its own, under its own number.
+    await model.describe(taskOn("SPR-20270104-0001"), new Date());
+    expect(asked).toEqual([
+      "samples SO-0003",
+      "stored SO-20261213-0002",
+      "stored SPR-20270104-0001",
+    ]);
   });
 
   it("does not take a number that only starts like a stored one for one", async () => {

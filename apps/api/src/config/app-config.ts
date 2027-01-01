@@ -150,6 +150,8 @@ export class AppConfig {
     readonly sweepSeconds: number;
     /** True only when SALES_APPROVAL is "on": a sales order waits for an approver before its PI. */
     readonly salesApproval: boolean;
+    /** The months of cover an SPR's suggested quantity aims for; null suggests none (A-17). */
+    readonly sprTargetCoverMonths: number | null;
   };
 
   readonly auditPacks: {
@@ -270,6 +272,7 @@ export class AppConfig {
     this.workflows = {
       sweepSeconds: env.WORKFLOW_SWEEP_SECONDS,
       salesApproval: env.SALES_APPROVAL === "on",
+      sprTargetCoverMonths: env.SPR_TARGET_COVER_MONTHS ?? null,
     };
     this.auditPacks = { papers: env.AUDIT_PACK_PAPERS };
     this.events = { deliveryEnabled: env.EVENT_DELIVERY_ENABLED };

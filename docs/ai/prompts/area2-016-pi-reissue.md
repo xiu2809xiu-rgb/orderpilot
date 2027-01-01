@@ -21,3 +21,14 @@ Issue #251's point 6: "An issued PI or invoice is fixed only by reverse and reis
 ## Not done here
 
 The invoice's credit note, until invoicing exists. The short-stock hold (point 4) waits for Richie's answer on #251.
+
+## Follow-up: #402, on 31 December
+
+Two points from the review of #373. Azri's prompt was "yes start #402, failing tests first".
+
+- **An undo after a reissue left no audit row.** The refusal came from inside the transaction, so it rolled back with it. `PiIssueService.unsend` now reads the PI first and refuses with `already-reissued`. The record keeps its own guard, for a reissue that lands in between.
+- **A finished task got a new completion time.** `setOpen` closed every task of a kind, open or not. It is gone: closing goes through `closeIfOpen`, and `reopen` does the one thing left.
+- **The issue's example does not happen as written.** Sending a PI again opens the Pack task's own row again, so there is no first row to rewrite. Two other paths did rewrite a finished time, and each has a test: a payment undone and then the send undone, and an SPR decision undone after the vendor PO was placed.
+- **Tests first.** The three new tests failed on the old code (no audit row, and two moved times) before anything was fixed.
+
+Not done here: a task closed by an undo is still stored as `DONE`, not `CANCELLED`, and the smaller points at the end of #402 are open.

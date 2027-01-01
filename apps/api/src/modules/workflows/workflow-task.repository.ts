@@ -11,17 +11,25 @@ import {
 import { z } from "zod";
 import { Database } from "../../database/database.js";
 import { Prisma } from "../../generated/prisma/client.js";
+import { SPR_FLOW } from "./domain/spr-flow.js";
 import { scheduleOf } from "./domain/task-schedule.js";
+
+/** Whose step a task is: an order's, or that of an SPR with a flow of its own. */
+export type TaskFlow = "order" | "spr";
 
 export interface OpenTask {
   readonly id: string;
   readonly instanceId: string;
+  readonly flow: TaskFlow;
+  /** The order's number, or the SPR's own on its own flow. */
   readonly orderRef: string;
   readonly kind: TaskKind;
   readonly title: string;
   readonly assigneeRole: Role;
   readonly createdAt: Date;
   readonly dueAt: Date;
+  /** The record it is about, such as the SPR. */
+  readonly recordNo: string | null;
 }
 
 /** Only orders the state machine runs. A seeded sample has no facts, and its due dates are fixtures. */
@@ -62,8 +70,32 @@ function holdsOf(facts: unknown): readonly string[] {
   return parsed.success ? parsed.data.holds : [];
 }
 
-/** Whether a task of this kind can be acted on while its order is in this status, with these facts. */
-function actionableIn(kind: TaskKind, status: string, facts: unknown): boolean {
+/** What a task's workflow says of it, beside the task's own row. */
+const WORKFLOW_OF_TASK = {
+  orderRef: true,
+  status: true,
+  facts: true,
+  definition: { select: { key: true } },
+} as const;
+
+interface TaskWorkflow {
+  readonly status: string;
+  readonly facts: unknown;
+  readonly definition: { readonly key: string };
+}
+
+function flowOf({ definition }: Pick<TaskWorkflow, "definition">): TaskFlow {
+  return definition.key === SPR_FLOW.key ? "spr" : "order";
+}
+
+/**
+ * Whether a task of this kind can be acted on where its order is now. On an
+ * SPR's own flow it always can: nothing holds an SPR, and its task moves with
+ * its status in one transaction.
+ */
+function actionableIn(kind: TaskKind, workflow: TaskWorkflow): boolean {
+  const { status, facts } = workflow;
+  if (flowOf(workflow) === "spr") return true;
   const statuses: readonly string[] | undefined = ACTIONABLE_IN[kind];
   if (statuses && !statuses.includes(status)) return false;
   const hold = NEEDS_HOLD[kind];
@@ -73,6 +105,7 @@ function actionableIn(kind: TaskKind, status: string, facts: unknown): boolean {
 /** One task on an order the state machine runs, read by its id. */
 export interface StoredTask {
   readonly id: string;
+  readonly flow: TaskFlow;
   readonly orderRef: string;
   readonly kind: TaskKind;
   readonly title: string;
@@ -84,6 +117,7 @@ export interface StoredTask {
 /** One of a role's tasks on a running order, and whether it is still to do. */
 export interface RoleTask {
   readonly id: string;
+  readonly flow: TaskFlow;
   readonly orderRef: string;
   readonly kind: TaskKind;
   readonly title: string;
@@ -105,7 +139,22 @@ export interface TaskToOpen {
   readonly dueAt: Date;
 }
 
-/** Tasks on the orders the state machine runs, and the settings that time them. */
+function openedAs(task: TaskToOpen) {
+  return {
+    title: task.title,
+    assigneeRole: task.assigneeRole,
+    recordNo: task.recordNo,
+    status: "OPEN" as const,
+    completedAt: null,
+    createdAt: task.now,
+    dueAt: task.dueAt,
+  };
+}
+
+/**
+ * Tasks on the orders the state machine runs and on the SPRs with a flow of
+ * their own, and the settings that time them.
+ */
 @Injectable()
 export class WorkflowTaskRepository {
   constructor(@Inject(Database) private readonly database: Database) {}
@@ -121,23 +170,25 @@ export class WorkflowTaskRepository {
         assigneeRole: true,
         createdAt: true,
         dueAt: true,
-        instance: { select: { orderRef: true, status: true, facts: true } },
+        recordNo: true,
+        instance: { select: WORKFLOW_OF_TASK },
       },
     });
     return rows.flatMap((row) => {
       const kind = taskKindSchema.safeParse(row.kind);
-      return kind.success &&
-        actionableIn(kind.data, row.instance.status, row.instance.facts)
+      return kind.success && actionableIn(kind.data, row.instance)
         ? [
             {
               id: row.id,
               instanceId: row.instanceId,
+              flow: flowOf(row.instance),
               orderRef: row.instance.orderRef,
               kind: kind.data,
               title: row.title,
               assigneeRole: row.assigneeRole,
               createdAt: row.createdAt,
               dueAt: row.dueAt,
+              recordNo: row.recordNo,
             },
           ]
         : [];
@@ -157,34 +208,36 @@ export class WorkflowTaskRepository {
    */
   async openTask(task: TaskToOpen): Promise<void> {
     const client = this.database.client;
-    const instance = await client.workflowInstance.findFirst({
-      where: { orderRef: task.orderRef },
-      select: { id: true },
-    });
-    if (!instance) throw new Error(`No workflow for ${task.orderRef}`);
+    const instanceId = await this.instanceOf(task.orderRef);
     const existing = await client.workflowTask.findFirst({
-      where: { instanceId: instance.id, kind: task.kind },
+      where: { instanceId, kind: task.kind },
       select: { id: true },
     });
-    const fields = {
-      title: task.title,
-      assigneeRole: task.assigneeRole,
-      recordNo: task.recordNo,
-      status: "OPEN" as const,
-      completedAt: null,
-      createdAt: task.now,
-      dueAt: task.dueAt,
-    };
     if (existing) {
       await client.workflowTask.update({
         where: { id: existing.id },
-        data: fields,
+        data: openedAs(task),
       });
     } else {
-      await client.workflowTask.create({
-        data: { ...fields, instanceId: instance.id, kind: task.kind },
-      });
+      await this.addTask(task);
     }
+  }
+
+  /** Opens a task as a row of its own, beside any earlier one of its kind. */
+  async addTask(task: TaskToOpen): Promise<void> {
+    const instanceId = await this.instanceOf(task.orderRef);
+    await this.database.client.workflowTask.create({
+      data: { ...openedAs(task), instanceId, kind: task.kind },
+    });
+  }
+
+  private async instanceOf(orderRef: string): Promise<string> {
+    const instance = await this.database.client.workflowInstance.findFirst({
+      where: { orderRef },
+      select: { id: true },
+    });
+    if (!instance) throw new Error(`No workflow for ${orderRef}`);
+    return instance.id;
   }
 
   /** When a task of this kind opened now falls due: the stored setting, else the default. */
@@ -209,13 +262,14 @@ export class WorkflowTaskRepository {
         assigneeRole: true,
         recordNo: true,
         status: true,
-        instance: { select: { orderRef: true } },
+        instance: { select: WORKFLOW_OF_TASK },
       },
     });
     const kind = taskKindSchema.safeParse(row?.kind);
     if (!row || !kind.success) return null;
     return {
       id: row.id,
+      flow: flowOf(row.instance),
       orderRef: row.instance.orderRef,
       kind: kind.data,
       title: row.title,
@@ -250,7 +304,7 @@ export class WorkflowTaskRepository {
         status: true,
         createdAt: true,
         dueAt: true,
-        instance: { select: { orderRef: true, status: true, facts: true } },
+        instance: { select: WORKFLOW_OF_TASK },
       },
     });
     return rows.flatMap((row) => {
@@ -259,15 +313,14 @@ export class WorkflowTaskRepository {
       return [
         {
           id: row.id,
+          flow: flowOf(row.instance),
           orderRef: row.instance.orderRef,
           kind: kind.data,
           title: row.title,
           assigneeRole: role,
           createdAt: row.createdAt,
           dueAt: row.dueAt,
-          open:
-            row.status === "OPEN" &&
-            actionableIn(kind.data, row.instance.status, row.instance.facts),
+          open: row.status === "OPEN" && actionableIn(kind.data, row.instance),
         },
       ];
     });
@@ -288,24 +341,32 @@ export class WorkflowTaskRepository {
     });
   }
 
-  /** A finished task is what stops its reminders, so a decision closes it and an undo reopens it. */
-  async setOpen(
-    orderRef: string,
-    kind: TaskKind,
-    open: boolean,
-    now: Date,
-  ): Promise<void> {
+  /** Gives an order's task of this kind back, on its original clock: undoing a decision does. */
+  async reopen(orderRef: string, kind: TaskKind): Promise<void> {
     await this.database.client.workflowTask.updateMany({
       where: { kind, instance: { orderRef } },
-      data: open
-        ? { status: "OPEN", completedAt: null }
-        : { status: "DONE", completedAt: now },
+      data: { status: "OPEN", completedAt: null },
+    });
+  }
+
+  /** The same where each round has a row of its own: only the newest comes back. */
+  async reopenLast(orderRef: string, kind: TaskKind): Promise<void> {
+    const client = this.database.client;
+    const last = await client.workflowTask.findFirst({
+      where: { kind, instance: { orderRef } },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+    if (!last) throw new Error(`${orderRef} never had a ${kind} task`);
+    await client.workflowTask.update({
+      where: { id: last.id },
+      data: { status: "OPEN", completedAt: null },
     });
   }
 
   /**
-   * Closes the open tasks of these kinds on an order. A task already done keeps
-   * its own completion time, unlike `setOpen` (#402).
+   * Closes the open tasks of these kinds on an order, which is what stops their
+   * reminders. A task already done keeps its own completion time (#402).
    */
   async closeIfOpen(
     orderRef: string,

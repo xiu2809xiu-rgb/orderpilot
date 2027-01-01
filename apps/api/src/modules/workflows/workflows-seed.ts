@@ -13,6 +13,7 @@ import {
   STARTER_SALES_STEPS,
 } from "./domain/sales-flow.js";
 import { prepaymentDueOf } from "./domain/payment-gate.js";
+import { SPR_FLOW } from "./domain/spr-flow.js";
 import { scheduleOf } from "./domain/task-schedule.js";
 import { isoAt, mockId } from "./mock/fixtures.js";
 import { MOCK_CURRENT_STEP } from "./mock/mock-flows.js";
@@ -39,6 +40,11 @@ export async function seedWorkflows(client: DbClient): Promise<string> {
         name: "Sales order",
         description: "A starter list of steps. The state machine replaces it.",
         config: { steps: STARTER_SALES_STEPS.map((step) => ({ ...step })) },
+      },
+      {
+        // A migration adds this row too, for a server that is never seeded.
+        ...SPR_FLOW,
+        config: { steps: SPR_FLOW.config.steps.map((step) => ({ ...step })) },
       },
     ],
     skipDuplicates: true,

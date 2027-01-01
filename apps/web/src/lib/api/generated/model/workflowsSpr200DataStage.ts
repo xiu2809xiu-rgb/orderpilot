@@ -11,6 +11,10 @@ export type WorkflowsSpr200DataStage = typeof WorkflowsSpr200DataStage[keyof typ
 
 export const WorkflowsSpr200DataStage = {
   suggested: 'suggested',
+  'with-coordinator': 'with-coordinator',
   'with-approvers': 'with-approvers',
   decided: 'decided',
+  'handed-back': 'handed-back',
+  ordered: 'ordered',
+  withdrawn: 'withdrawn',
 } as const;

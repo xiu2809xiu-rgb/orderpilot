@@ -574,6 +574,9 @@ describe("order transitions (the state machine)", () => {
 
     expect(writers).toEqual([
       "modules/workflows/order-workflow.repository.ts",
+      // Not an order: an SPR raised from stock runs on a flow and a machine of
+      // its own (#251, point 1). It creates only instances of that flow.
+      "modules/workflows/stock-spr.repository.ts",
       "modules/workflows/workflows-seed.ts",
     ]);
   });

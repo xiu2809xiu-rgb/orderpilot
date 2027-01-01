@@ -724,6 +724,34 @@ describe("the SPR approval page", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows only the stock and the sales of an SPR with no order behind it (#251)", async () => {
+    const base = spr(null);
+    server.use(
+      getWorkflowsSprMockHandler({
+        ...base,
+        data: {
+          ...base.data,
+          orderNo: null,
+          basis: { ...base.data.basis, ordered: null, shortfall: null },
+        },
+      }),
+    );
+    open("APPROVER");
+    expect(await screen.findByText("Stock and sales")).toBeInTheDocument();
+    // Each stock figure once, and nothing that speaks of an order.
+    for (const label of [
+      "Qty. on Sales Order",
+      "Qty. on Purch. Order",
+      "Available stock",
+    ]) {
+      expect(screen.getAllByText(label), label).toHaveLength(1);
+    }
+    expect(screen.queryByText("This order")).toBeNull();
+    expect(screen.queryByText("Ordered")).toBeNull();
+    expect(screen.queryByText("Shortfall (suggested quantity)")).toBeNull();
+    expect(screen.queryByText("null")).toBeNull();
+  });
+
   it("shows a decision that was already made, with its comment", async () => {
     server.use(
       getWorkflowsSprMockHandler(spr({ outcome: "approved", by: "Anita Rao" })),

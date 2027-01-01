@@ -27,6 +27,7 @@ import {
   SprRecordRepository,
   type StoredSpr,
 } from "./spr-record.repository.js";
+import { SprFlowService } from "./spr-flow.service.js";
 import { SprRoutingService } from "./spr-routing.service.js";
 import { WorkflowReadModel } from "./workflow-read-model.js";
 import { WorkflowTaskRepository } from "./workflow-task.repository.js";
@@ -60,6 +61,9 @@ function handBackOf(outcome: Outcome): {
  * amount and the requester always come from the SPR's own record, so a request
  * cannot talk its way under a limit. Nothing is passed on: above someone's limit
  * the policy refuses, and another approver decides.
+ *
+ * An SPR with a flow of its own goes to `SprFlowService`. The rest of this
+ * class is the samples', whose SPR belongs to an order, and it goes with them.
  */
 @Injectable()
 export class SprApprovalService {
@@ -75,6 +79,7 @@ export class SprApprovalService {
     private readonly replay: CommandReplayService,
     @Inject(SprRoutingService) private readonly routing: SprRoutingService,
     @Inject(AppConfig) private readonly config: AppConfig,
+    @Inject(SprFlowService) private readonly flow: SprFlowService,
   ) {}
 
   /** Sent again with the same key, it answers as it did the first time and does nothing. */
@@ -95,8 +100,15 @@ export class SprApprovalService {
         body: { comment },
       },
       sprDecisionResultSchema,
-      (keep) =>
-        this.decideOnce(recordNo, outcome, comment, auth, info, now, keep),
+      async (keep) =>
+        (await this.flow.runs(recordNo))
+          ? this.flow.decide(
+              recordNo,
+              { outcome, comment },
+              { auth, info, now },
+              keep,
+            )
+          : this.decideOnce(recordNo, outcome, comment, auth, info, now, keep),
     );
   }
 
@@ -164,7 +176,7 @@ export class SprApprovalService {
       now,
       async () => {
         await this.records.save(spr, { decision });
-        await this.tasks.setOpen(spr.orderRef, "APPROVE_SPR", false, now);
+        await this.tasks.closeIfOpen(spr.orderRef, ["APPROVE_SPR"], now);
         // The decision hands the SPR back to the product manager (Spectra, 5 Nov).
         await this.tasks.openTask({
           orderRef: spr.orderRef,
@@ -207,7 +219,10 @@ export class SprApprovalService {
         body: {},
       },
       sprDecisionUndoResultSchema,
-      (keep) => this.undoOnce(recordNo, auth, info, now, keep),
+      async (keep) =>
+        (await this.flow.runs(recordNo))
+          ? this.flow.undo(recordNo, { auth, info, now }, keep)
+          : this.undoOnce(recordNo, auth, info, now, keep),
     );
   }
 
@@ -253,13 +268,12 @@ export class SprApprovalService {
       now,
       async () => {
         await this.records.save(spr, { decision: null });
-        await this.tasks.setOpen(spr.orderRef, "APPROVE_SPR", true, now);
+        await this.tasks.reopen(spr.orderRef, "APPROVE_SPR");
         // Undone, the decision takes back the task it handed on.
         if (spr.decision) {
-          await this.tasks.setOpen(
+          await this.tasks.closeIfOpen(
             spr.orderRef,
-            handBackOf(spr.decision.outcome).kind,
-            false,
+            [handBackOf(spr.decision.outcome).kind],
             now,
           );
         }

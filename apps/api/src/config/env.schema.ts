@@ -380,6 +380,13 @@ export const envSchema = z
     // a sales order waits for no approver before its PI goes out. "on" makes it
     // wait for one; any other value is refused.
     SALES_APPROVAL: z.enum(["off", "on"]).default("off"),
+    // How many months of sales an SPR's suggested quantity aims for. Spectra
+    // gave the basis, stock and the run rate, and no target (A-17), so without
+    // this nothing is suggested. The upper bound only catches a typing slip.
+    SPR_TARGET_COVER_MONTHS: z.preprocess(
+      unsetWhenEmpty,
+      z.coerce.number().int().min(1).max(24).optional(),
+    ),
     // What Spectra's auditors ask for with each invoice (A-57). An audit pack's
     // index says which of these an invoiced order has not.
     AUDIT_PACK_PAPERS: z.preprocess(

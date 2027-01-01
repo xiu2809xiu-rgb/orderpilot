@@ -32,27 +32,46 @@ export type SprField = z.infer<typeof sprFieldSchema>;
  * The stock figures a pre-fill is worked out from. Available stock is Business Central's
  * Inventory, minus Qty. on Sales Order, plus Qty. on Purch. Order.
  */
-export const sprBasisSchema = z.object({
-  ordered: decimalStringSchema,
-  inventory: decimalStringSchema,
-  qtyOnSalesOrder: decimalStringSchema,
-  qtyOnPurchOrder: decimalStringSchema,
-  availableStock: decimalStringSchema,
-  shortfall: decimalStringSchema,
-  /** Units sold a month, averaged over the last three months (Spectra, 5 Nov). */
-  runRate3m: decimalStringSchema,
-  /** Inventory over the run rate, in months; null when nothing sold. */
-  monthsOfCover: decimalStringSchema.nullable(),
-});
+export const sprBasisSchema = z
+  .object({
+    /** What the order behind it wants; null when no order is behind the SPR (ADR 0049). */
+    ordered: decimalStringSchema.nullable(),
+    inventory: decimalStringSchema,
+    qtyOnSalesOrder: decimalStringSchema,
+    qtyOnPurchOrder: decimalStringSchema,
+    availableStock: decimalStringSchema,
+    /** What that order is short of; null together with `ordered`. */
+    shortfall: decimalStringSchema.nullable(),
+    /** Units sold a month, averaged over the last three months (Spectra, 5 Nov). */
+    runRate3m: decimalStringSchema,
+    /** Inventory over the run rate, in months; null when nothing sold. */
+    monthsOfCover: decimalStringSchema.nullable(),
+  })
+  .refine((basis) => (basis.ordered === null) === (basis.shortfall === null), {
+    error: "Give what was ordered and the shortfall together, or neither",
+    path: ["shortfall"],
+  });
 export type SprBasis = z.infer<typeof sprBasisSchema>;
 
 export const SPR_DECISIONS = ["approved", "rejected"] as const;
 
 /**
- * Where an SPR is: suggested from stock and not raised yet, raised and with the
- * approvers, or decided. Only the product manager raises a suggestion.
+ * Where an SPR is. A sample's belongs to an order and has three of these:
+ * suggested and not raised yet, with the approvers, or decided. An SPR raised
+ * from stock (#251, point 1) is never a suggestion here, and passes through the
+ * coordinator on its way to the approvers and on its way back.
  */
-export const SPR_STAGES = ["suggested", "with-approvers", "decided"] as const;
+export const SPR_STAGES = [
+  "suggested",
+  "with-coordinator",
+  "with-approvers",
+  "decided",
+  /** Approved and back with the product manager, whose vendor PO it waits for. */
+  "handed-back",
+  /** The vendor PO is placed. */
+  "ordered",
+  "withdrawn",
+] as const;
 
 /** An SPR as the server builds it, with its cost and amount in plain form. */
 export const unmaskedSprDetailSchema = z.object({
@@ -161,6 +180,20 @@ export const sprDecisionUndoResultSchema = mockRecordedSchema.extend({
   recordNo: sprNumberSchema,
 });
 export type SprDecisionUndoResult = z.infer<typeof sprDecisionUndoResultSchema>;
+
+/** What a move of an SPR's own flow answers: the coordinator's two, and a withdrawal. */
+export const sprMoveResultSchema = mockRecordedSchema.extend({
+  recordNo: sprNumberSchema,
+  /** Where the SPR is now. */
+  stage: z.enum(SPR_STAGES),
+});
+export type SprMoveResult = z.infer<typeof sprMoveResultSchema>;
+
+/** Whoever raised an SPR says why they take it back. It cannot be undone. */
+export const sprWithdrawInputSchema = z.object({
+  reason: z.string().trim().min(1, "Say why").max(500),
+});
+export type SprWithdrawInput = z.infer<typeof sprWithdrawInputSchema>;
 
 export const paymentResultSchema = mockRecordedSchema.extend({
   orderNo: orderNoSchema,

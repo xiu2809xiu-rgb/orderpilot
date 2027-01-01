@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { pageQuerySchema } from "../envelope.js";
 import { orderSourceSchema } from "../order-source.js";
+import { recordRefSchema } from "../record-number.js";
 import { orderNoSchema } from "./common.js";
 import { taskKindSchema } from "./task-kinds.js";
 
@@ -17,7 +18,10 @@ export const workflowNoticeSchema = z.object({
   kind: z.enum(NOTICE_KINDS),
   /** The screen says what this is about, in the reader's language. */
   taskKind: taskKindSchema,
-  orderNo: orderNoSchema,
+  /** The order it is about; null for an SPR raised from stock, which no order waits on. */
+  orderNo: orderNoSchema.nullable(),
+  /** That SPR, when there is no order. One of the two is always given. */
+  ref: recordRefSchema.nullable(),
   dueAt: z.iso.datetime(),
   sentAt: z.iso.datetime(),
 });

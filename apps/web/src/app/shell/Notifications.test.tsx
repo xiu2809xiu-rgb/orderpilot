@@ -30,6 +30,7 @@ function sent(
     kind: "REMINDER",
     taskKind: "CONFIRM_PAYMENT",
     orderNo: `SO-20261102-00${String(10 + index)}`,
+    ref: null,
     dueAt: "2026-11-03T09:00:00Z",
     sentAt: "2026-11-02T09:00:00Z",
     ...more,
@@ -93,6 +94,31 @@ describe("the bell", () => {
         name: /^Approve SPR for SO-20261102-0011 is overdue/,
       }),
     ).toHaveAttribute("href", "/orders/SO-20261102-0011");
+  });
+
+  it("names an SPR raised from stock by its own number, and opens the SPR", async () => {
+    server.use(
+      http.get(SENT, () =>
+        answer([
+          sent(1, {
+            taskKind: "ROUTE_SPR",
+            orderNo: null,
+            ref: { recordNo: "SPR-20270104-0007", navisionNo: null },
+          }),
+        ]),
+      ),
+    );
+    open("SUPPORT");
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Notifications: 1 reminder",
+      }),
+    );
+    expect(
+      await screen.findByRole("link", {
+        name: /^Send SPR to approvers for SPR-20270104-0007/,
+      }),
+    ).toHaveAttribute("href", "/workflows/sprs/SPR-20270104-0007");
   });
 
   it("never counts a sample: it asks for what was sent about stored orders, and leads to the page that names the rest (#703)", async () => {

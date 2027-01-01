@@ -4,11 +4,26 @@ import type { OrderDirectory } from "../orders/domain/order-directory.js";
 import type { OrderFacts } from "../orders/domain/order-facts.js";
 import { facts } from "../orders/domain/test-facts.js";
 import type { OrderWorkflowRepository } from "./order-workflow.repository.js";
+import type {
+  StockSprRepository,
+  StoredStockSpr,
+} from "./stock-spr.repository.js";
 import { StoredWorkflowReadModel } from "./stored-workflow-read-model.js";
 import type { RoleTask } from "./workflow-task.repository.js";
 
 const STARTED = new Date("2026-12-13T02:30:00.000Z");
 const ORDER = "SO-20261213-0007";
+const SPR = "SPR-20270104-0007";
+const STORED_SPR = {
+  recordNo: SPR,
+  spr: {
+    item: { no: "I-0008", description: "Synthetic power bank" },
+    quantity: "7",
+    amount: "91.91",
+    currencyCode: "USD",
+    basis: { monthsOfCover: "0.5" },
+  },
+} as unknown as StoredStockSpr;
 
 function model(
   options: {
@@ -38,15 +53,19 @@ function model(
     runningSince: (no: string) =>
       Promise.resolve(running.has(no) ? STARTED : null),
   } as unknown as OrderWorkflowRepository;
+  const sprs = {
+    find: (no: string) => Promise.resolve(no === SPR ? STORED_SPR : null),
+  } as unknown as StockSprRepository;
   return {
     asked,
-    read: new StoredWorkflowReadModel(directory, customers, workflows),
+    read: new StoredWorkflowReadModel(directory, customers, workflows, sprs),
   };
 }
 
 function task(patch: Partial<RoleTask> = {}): RoleTask {
   return {
     id: "0190a7c2-0000-7000-8000-000000000001",
+    flow: "order",
     orderRef: ORDER,
     kind: "CHECK_STOCK",
     title: "Check the stock",
@@ -141,5 +160,47 @@ describe("StoredWorkflowReadModel.describe", () => {
     expect(
       await read.describe(task({ orderRef: "SO-20261213-9999" }), STARTED),
     ).toBeNull();
+  });
+
+  it("gives a task of an SPR's own flow the SPR and what it would buy, and no order or customer", async () => {
+    const { read, asked } = model();
+    const row = await read.describe(
+      task({
+        flow: "spr",
+        orderRef: SPR,
+        kind: "ROUTE_SPR",
+        title: "Send the SPR to the approvers",
+        assigneeRole: "SUPPORT",
+      }),
+      new Date("2026-12-15T00:00:00Z"),
+    );
+    expect(row).toEqual({
+      id: "0190a7c2-0000-7000-8000-000000000001",
+      kind: "ROUTE_SPR",
+      title: "Send the SPR to the approvers",
+      assigneeRole: "SUPPORT",
+      orderNo: null,
+      ref: { recordNo: SPR, navisionNo: null },
+      status: "OPEN",
+      createdAt: STARTED.toISOString(),
+      dueAt: "2026-12-14T02:30:00.000Z",
+      overdue: true,
+      amount: "91.91",
+      currencyCode: "USD",
+      priority: "normal",
+      spr: {
+        itemNo: "I-0008",
+        itemDescription: "Synthetic power bank",
+        quantity: "7",
+        monthsOfCover: "0.5",
+      },
+    });
+    expect(asked).toEqual([]);
+  });
+
+  it("answers null for an SPR that is not stored", async () => {
+    const { read } = model();
+    const gone = task({ flow: "spr", orderRef: "SPR-20270104-9999" });
+    expect(await read.describe(gone, STARTED)).toBeNull();
   });
 });

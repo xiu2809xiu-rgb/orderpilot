@@ -795,7 +795,7 @@ describe("reminders and escalations (C-4), with the seeded settings: due in 24 h
           orderNo,
         }),
       ]);
-      const about = samples.data.map((notice) => notice.orderNo);
+      const about = samples.data.map((notice) => notice.orderNo ?? "");
       expect(about).toContain(sample.spr.orderNo);
       expect(about.filter((no) => orderSourceOf(no) !== "sample")).toEqual([]);
       expect(samples.meta.total).toBe(samples.data.length);

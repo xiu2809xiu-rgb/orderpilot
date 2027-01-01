@@ -7,10 +7,12 @@ import type {
   WorkflowNotice,
 } from "@orderpilot/shared";
 import { Database } from "../../database/database.js";
+import type { TaskFlow } from "./workflow-task.repository.js";
 
 /** What a notice needs from its task to be shown. */
 export interface NoticeTask {
   readonly id: string;
+  readonly flow: TaskFlow;
   readonly kind: TaskKind;
   readonly dueAt: Date;
 }
@@ -45,6 +47,16 @@ function sentTo(person: NoticeReader, openTasks: readonly NoticeTask[]) {
       { recipientUserId: null, recipientRole: person.role },
     ],
   };
+}
+
+/** What a notice names: its order, or the SPR when it has a flow of its own. */
+function aboutOf(
+  flow: TaskFlow,
+  number: string,
+): Pick<WorkflowNotice, "orderNo" | "ref"> {
+  return flow === "spr"
+    ? { orderNo: null, ref: { recordNo: number, navisionNo: null } }
+    : { orderNo: number, ref: null };
 }
 
 /** The notices the sweep has really sent. */
@@ -101,7 +113,7 @@ export class WorkflowNoticeRepository {
                 id: row.id,
                 kind: row.kind,
                 taskKind: task.kind,
-                orderNo: row.orderRef,
+                ...aboutOf(task.flow, row.orderRef),
                 dueAt: task.dueAt.toISOString(),
                 sentAt: row.sentAt.toISOString(),
               },

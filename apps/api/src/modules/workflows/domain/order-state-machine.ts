@@ -254,6 +254,9 @@ const TRANSITIONS: readonly Transition[] = [
     to: "Confirmed",
     by: SYSTEM,
   },
+  // For the seeded samples only, from here to the undo of the decision, until
+  // they move off this path. An SPR raised from stock is no order's and has a
+  // machine of its own, `spr-state-machine.ts` (ADR 0136).
   {
     on: "SPR_RAISED",
     from: ["StockChecked"],
@@ -460,6 +463,7 @@ export function currentStepOf(
 export function navisionStatusOf(state: OrderSnapshot): NavisionStatus | null {
   const status = state.status === "OnHold" ? state.resumeTo : state.status;
   switch (status) {
+    // Only a seeded sample waits on an SPR (ADR 0136). The line goes with them (A-36).
     case "AwaitingSpr":
       return "Pending Approval";
     case "AwaitingPayment":

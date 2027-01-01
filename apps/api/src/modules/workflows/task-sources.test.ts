@@ -41,6 +41,7 @@ function task(
 
 const row = (n: number, orderRef: string): RoleTask => ({
   id: idOf(n),
+  flow: "order",
   orderRef,
   kind: "SEND_PI",
   title: "Send the PI",

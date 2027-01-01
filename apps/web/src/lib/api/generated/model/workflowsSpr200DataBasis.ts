@@ -7,8 +7,11 @@
  */
 
 export type WorkflowsSpr200DataBasis = {
-  /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
-  ordered: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{1,15}(\.\d{1,4})?$
+     */
+  ordered: string | null;
   /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
   inventory: string;
   /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
@@ -17,8 +20,11 @@ export type WorkflowsSpr200DataBasis = {
   qtyOnPurchOrder: string;
   /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
   availableStock: string;
-  /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
-  shortfall: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{1,15}(\.\d{1,4})?$
+     */
+  shortfall: string | null;
   /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
   runRate3m: string;
   /**

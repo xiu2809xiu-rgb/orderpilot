@@ -33,9 +33,17 @@ const SENTENCES: Record<
     named: "Raise the SPR for SO-0101",
     unnamed: "Raise the SPR for SO-0101",
   },
+  ROUTE_SPR: {
+    named: "Send the SPR to the approvers",
+    unnamed: "Send the SPR to the approvers",
+  },
   APPROVE_SPR: {
     named: "Approve SPR-20261115-0007",
     unnamed: "Approve SPR-20261115-0007",
+  },
+  HAND_BACK_SPR: {
+    named: "Hand the SPR back to the product manager",
+    unnamed: "Hand the SPR back to the product manager",
   },
   PLACE_VENDOR_PO: {
     named: "Place the vendor PO",

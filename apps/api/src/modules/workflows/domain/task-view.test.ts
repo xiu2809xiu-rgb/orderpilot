@@ -106,9 +106,15 @@ describe("an SPR task's amount, which is a cost (#382)", () => {
     delete task.expectedPayment;
     return task;
   };
-  const SPR_KINDS = ["RAISE_SPR", "APPROVE_SPR", "PLACE_VENDOR_PO"] as const;
+  const SPR_KINDS = [
+    "RAISE_SPR",
+    "ROUTE_SPR",
+    "APPROVE_SPR",
+    "HAND_BACK_SPR",
+    "PLACE_VENDOR_PO",
+  ] as const;
 
-  it("names the three SPR kinds as costs, and every other kind as a price", () => {
+  it("names the five SPR kinds as costs, and every other kind as a price", () => {
     expect([...SPR_TASK_KINDS].sort()).toEqual([...SPR_KINDS].sort());
     for (const kind of TASK_KINDS) {
       expect(TASK_AMOUNT_BASIS[kind], kind).toBe(

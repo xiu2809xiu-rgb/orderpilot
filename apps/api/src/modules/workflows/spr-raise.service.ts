@@ -91,7 +91,7 @@ export class SprRaiseService {
       now,
       async () => {
         await this.records.withdraw(task.orderRef);
-        await this.tasks.setOpen(task.orderRef, "APPROVE_SPR", false, now);
+        await this.tasks.closeIfOpen(task.orderRef, ["APPROVE_SPR"], now);
         await this.tasks.openTask({
           orderRef: task.orderRef,
           kind: "RAISE_SPR",
