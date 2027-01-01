@@ -45,8 +45,8 @@ export function useOrderParts(options: {
         : null,
     [priceMasked, t],
   );
-  // A poll writes the stock and the unit into the form, and neither is the
-  // person's to keep: a poll never writes a draft, and fills both in again.
+  // The unit comes with the stock of a line's item, and the page writes it
+  // where a line holds none, so a draft leaves it out as it does the stock.
   const draftVersion = seeded?.draftVersion;
   const draftOptions = useMemo(() => {
     const base = lineDraftOptions("lines", priceMasked);

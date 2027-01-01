@@ -77,7 +77,7 @@ async function typeNewOrder(user: User) {
 }
 
 describe("an order that was left before it was saved", () => {
-  it("comes back with its stock, and can be saved", async () => {
+  it("comes back, and can be saved as it stands", async () => {
     const user = userEvent.setup();
     const { requests } = fakeServer();
     const first = renderOrders("/orders/new");
@@ -87,7 +87,6 @@ describe("an order that was left before it was saved", () => {
     renderOrders("/orders/new");
     expect(await screen.findByText(/^Draft restored\./)).toBeVisible();
     expect(box("Quantity, line 1")).toHaveValue("2");
-    expect(await screen.findByText(/40 PCS available/)).toBeVisible();
     answerWrite(
       "post",
       "*/api/v1/orders",
@@ -131,9 +130,6 @@ describe("an order that was left before it was saved", () => {
 
     renderOrders(`/orders/${NEW_ORDER_NO}`);
     expect(await screen.findByText(/^Draft restored\./)).toBeVisible();
-    await waitFor(() => {
-      expect(screen.getAllByText(/40 PCS available/)).toHaveLength(2);
-    });
     answerWrite(
       "patch",
       "*/api/v1/orders/:orderNo",
@@ -150,6 +146,21 @@ describe("an order that was left before it was saved", () => {
         { itemNo: "I-0001", quantity: "2", unitPrice: "18.40" },
         { itemNo: "I-0001", quantity: "3", unitPrice: "17.25" },
       ],
+    });
+  });
+
+  it("shows the stock of every line again, of one that was added too", async () => {
+    const user = userEvent.setup();
+    fakeServer();
+    const first = renderOrders(`/orders/${NEW_ORDER_NO}`);
+    await user.click(await screen.findByRole("button", { name: "Add line" }));
+    await fillLine(user, 2, { quantity: "3", price: "17.25" });
+    first.unmount();
+
+    renderOrders(`/orders/${NEW_ORDER_NO}`);
+    await screen.findByText(/^Draft restored\./);
+    await waitFor(() => {
+      expect(screen.getAllByText(/40 PCS available/)).toHaveLength(2);
     });
   });
 });

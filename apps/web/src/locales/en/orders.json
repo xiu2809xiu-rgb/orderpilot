@@ -48,6 +48,7 @@
       "description": "A description has 100 characters at most. Shorten it.",
       "quantity": "Enter a quantity above zero.",
       "unitPrice": "Enter a unit price, for example 12.50.",
+      "line": "Line {{line}} is not complete. Remove it and add it again.",
       "none": "Add at least one line.",
       "tooMany": "An order has 200 lines at most. Remove some lines."
     },
