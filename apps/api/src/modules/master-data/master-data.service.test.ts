@@ -293,6 +293,19 @@ describe("items over the mock", () => {
     );
   });
 
+  it("sorts a number in a name as a number", async () => {
+    const { items } = await service.listItems(
+      { ...everything, search: "TP-Link Switch", sort: "description" },
+      "SUPPORT",
+    );
+    const names = items.map(({ description }) => description);
+    const eight = names.indexOf("TP-Link Gigabit Switch 8-Port");
+    expect(eight).toBeGreaterThanOrEqual(0);
+    expect(names.indexOf("TP-Link Gigabit Switch 24-Port")).toBeGreaterThan(
+      eight,
+    );
+  });
+
   it("will not sort by a price the role cannot see", async () => {
     const plain = await service.listItems(everything, "WAREHOUSE");
     const sorted = await service.listItems(
@@ -328,7 +341,7 @@ describe("how long the stock of the items lasts", () => {
     );
 
   it("says the same in the list and on the item's page", async () => {
-    const rows = new Map((await allItems()).map((row) => [row.no, row.cover]));
+    const rows = new Map((await allItems()).map((row) => [row.no, row]));
     const [first] = dataset.items;
     if (!first) throw new Error("no item");
     for (const [no, state] of [
@@ -337,13 +350,13 @@ describe("how long the stock of the items lasts", () => {
       [stopped.no, "unsold"],
       [fresh.no, "new"],
     ] as const) {
-      const { cover } = await service.item(no, "SUPPORT");
-      expect(cover).toEqual((await covers.coverOf([no])).get(no));
-      expect(cover.state).toBe(state);
-      expect(rows.get(no)).toEqual({
-        state: cover.state,
-        monthsOfCover: cover.monthsOfCover,
-      });
+      const page = await service.item(no, "SUPPORT");
+      const row = rows.get(no);
+      if (!row) throw new Error(`no row of ${no}`);
+      // The whole row: its number, its vendor's name, its stock and the two figures.
+      expect(page).toMatchObject(row);
+      expect(page.cover.state).toBe(state);
+      expect(page.cover).toEqual((await covers.coverOf([no])).get(no));
     }
   });
 
@@ -353,6 +366,18 @@ describe("how long the stock of the items lasts", () => {
     expect(asc[0]?.no).toBe(soldOut.no);
     expect(months).toEqual([...months].sort((a, b) => a - b));
     expect(monthsOf(desc)).toEqual([...months].reverse());
+  });
+
+  it("puts the sooner one first of two that show the same figure", async () => {
+    const rows = await sortedBy("asc");
+    const sales = await covers.coverOf(rows.map(({ no }) => no));
+    const lasting = rows.filter(({ cover }) => cover.monthsOfCover !== null);
+    const exact = lasting.map(
+      ({ no, inventory }) => Number(inventory) / Number(sales.get(no)?.sold3m),
+    );
+    expect(exact).toEqual([...exact].sort((a, b) => a - b));
+    // There are such pairs in the sample.
+    expect(new Set(monthsOf(lasting)).size).toBeLessThan(new Set(exact).size);
   });
 
   it("keeps the items without a figure at the end both ways, by their number", async () => {

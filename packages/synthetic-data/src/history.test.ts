@@ -203,7 +203,9 @@ describe("the 24 months of history", () => {
         );
     expect(orderedIn(stopped.no).length).toBeGreaterThan(3);
     expect(Math.max(...orderedIn(stopped.no))).toBeLessThan(20);
-    for (const at of orderedIn(fresh.no)) expect(at).toBeGreaterThanOrEqual(21);
+    // What was ordered for the new one takes longer to come than it has sold.
+    expect(fresh.leadTimeDays).toBeGreaterThan(92);
+    expect(orderedIn(fresh.no)).toEqual([]);
   });
 
   it("prices a pair's last row at the agreed price and earlier rows at or below it", () => {
