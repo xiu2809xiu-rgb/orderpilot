@@ -91,6 +91,13 @@ export const HELP_ASKED: Readonly<Record<HelpTopicId, readonly string[]>> = {
     "the ai got the qty wrong on a doc, where do i fix it",
     "whats the % next to each field mean, can i trust it",
   ],
+  "look-closer": [
+    "the words on the customer's PO are so tiny, how do I make the page bigger?",
+    "can I zoom into the scanned order to read the part number",
+    "how to see page 2 of the PO",
+    "the PDF has five pages, how do I go to the last one",
+    "how to make the invoice bigger, cannot see the numbers",
+  ],
   "order-from-po": [
     "PO already confirmed, now how make it become order",
     "Can I turn a verified PO file straight into an order?",

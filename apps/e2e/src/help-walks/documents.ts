@@ -72,6 +72,17 @@ export const DOCUMENT_WALKS = {
       ).toBeVisible();
     },
   },
+  "look-closer": {
+    as: "SUPPORT",
+    async go(w) {
+      await thePo(w);
+      await open(w, PO);
+      await w.press("Zoom in");
+      await w.page
+        .getByRole("button", { name: "Zoom 150%, back to 100%" })
+        .click();
+    },
+  },
   "order-from-po": {
     as: "SUPPORT",
     async go(w) {
