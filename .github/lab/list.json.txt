@@ -1,0 +1,122 @@
+[
+ {
+  "id": 1,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 3650,
+  "to": 3653,
+  "put": "!==",
+  "line": 94,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 2,
+  "file": "apps/web/src/features/directions/screens/order/OrderStatus.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx"
+  ],
+  "from": 1949,
+  "to": 1996,
+  "put": "!(sentence && !repeatsStage(sentence, stageLabel))",
+  "line": 55,
+  "what": "choice turned round",
+  "was": "sentence && !repeatsStage(sentence, stageLabel)"
+ },
+ {
+  "id": 3,
+  "file": "apps/web/src/features/directions/screens/order/OrderStatus.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx"
+  ],
+  "from": 1958,
+  "to": 1960,
+  "put": "||",
+  "line": 55,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/features/directions/screens/order/OrderStatus.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx"
+  ],
+  "from": 1949,
+  "to": 1996,
+  "put": "(sentence)",
+  "line": 55,
+  "what": "right half gone",
+  "was": "sentence && !repeatsStage(sentence, stageLabel)"
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/features/directions/screens/order/OrderStatus.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx"
+  ],
+  "from": 1949,
+  "to": 1996,
+  "put": "(!repeatsStage(sentence, stageLabel))",
+  "line": 55,
+  "what": "left half gone",
+  "was": "sentence && !repeatsStage(sentence, stageLabel)"
+ },
+ {
+  "id": 6,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 3341,
+  "to": 3362,
+  "put": "",
+  "line": 87,
+  "what": "the article stays",
+  "was": ".replace(/^the /, \"\")"
+ },
+ {
+  "id": 7,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 3362,
+  "to": 3381,
+  "put": "",
+  "line": 87,
+  "what": "the full stop stays",
+  "was": ".replace(/\\.$/, \"\")"
+ },
+ {
+  "id": 8,
+  "file": "apps/web/src/features/directions/screens/order/statusSentence.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/statusSentence.test.ts",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 3322,
+  "to": 3341,
+  "put": "words",
+  "line": 87,
+  "what": "capitals count",
+  "was": "words.toLowerCase()"
+ }
+]
