@@ -2,6 +2,7 @@
 
 - **Status:** Accepted. Richie reads the brand list once for real part numbers.
 - **Date:** 2026-11-10
+- **Amended:** 1 Jan 2027 ([#156](https://github.com/xiu2809xiu-rgb/orderpilot/issues/156)) by [ADR 0138](0138-how-long-an-items-stock-lasts-is-worked-out-in-one-place.md)): decisions 7 and 8. The list of items reads what each item sold in each month from the history, which is added up once for a data set. The API works the run rate and the cover out from that, and does not pass on the figures of a sample item.
 - **Story:** P-86
 
 ## Context

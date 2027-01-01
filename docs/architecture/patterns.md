@@ -344,6 +344,18 @@ The decision is recorded in [ADR 0117](../adr/0117-a-record-page-leads-with-what
 | One judge of lateness               | `checks/domain/mock-samples.ts`, `master-data/domain/lateness.ts` (API)      | An order's lateness comes from the tracker's functions and a delivery's from one of its own, so two pages cannot disagree |
 | An order until somebody chooses one | `components/common/data-table/useUrlQuery.ts` (`apiParams`)                  | A list asks for its own order only while the address has no sort, so the viewer's choice always wins                      |
 
+## How long an item's stock lasts (#156)
+
+The decision is recorded in [ADR 0138](../adr/0138-how-long-an-items-stock-lasts-is-worked-out-in-one-place.md). The code is under `packages/shared/src/stock-cover.ts`, `apps/api/src/modules/master-data/` and `apps/web/src/features/master-data/`.
+
+| Pattern                    | Where                                                                 | Why                                                                                                                                                    |
+| -------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| One sum for every reader   | `packages/shared/src/stock-cover.ts` (`runRateOf`, `monthsOfCoverOf`) | The sample data and the API divide and round in one place, so a page and an SPR can never differ by a rounding                                         |
+| A domain class per item    | `master-data/domain/stock-cover.ts` (`StockCover`)                    | The months that count, the state, the figure, the day and the part of the filter all follow from one object, which needs no HTTP and no database       |
+| One lookup that others ask | `master-data/stock-cover-lookup.ts` (`StockCoverLookup`)              | The list, the page and area 2 ask one service. It asks the port for the sales once, for one item or for all of them                                    |
+| A failure that says so     | `StockCoverLookup`, the state `unread`                                | Without the sales the rest of an item is still worth showing, so the page opens and says what is not known                                             |
+| A state for each sentence  | `features/master-data/itemLead.ts` (`itemLead`)                       | The server sends the state and the figures, and one function turns them into the page's words. A new state does not compile before it has its sentence |
+
 ## Every dropdown is ours (#728)
 
 The decision is recorded in [ADR 0118](../adr/0118-every-dropdown-is-one-of-our-own-two-menus.md). The paths are under `apps/web`.

@@ -1,0 +1,56 @@
+# ADR 0138: How long an item's stock lasts is worked out in one place, and its page starts with it
+
+- **Status:** Accepted
+- **Date:** 2027-01-01
+- **Story:** [#156](https://github.com/xiu2809xiu-rgb/orderpilot/issues/156) (P-61), its first part. The form that raises an SPR from an item is a later part.
+- **Amends:** [ADR 0051](0051-real-brands-in-the-synthetic-data.md): the list of items reads totals of the sales history now (decision 7), and the API works the cover out from that history, not from the figure that a sample item carries (decision 8). [ADR 0117](0117-a-record-page-leads-with-what-needs-a-look-in-three-layers.md): what an item's page says first (decisions 1 and 2). [ADR 0102](0102-hub-and-spoke-integration.md): one more kind of record that stays in OrderPilot's own set (decision 5).
+
+## Context
+
+- Spectra raises an SPR from stock on hand and the last three months' run rate, and the months of cover are one divided by the other (assumptions A-17 and A-21). OrderPilot showed neither figure. A product manager had to work out what runs out first.
+- An item's page began with what is free to sell: "Short by 36" or "46 available". Available counts the goods on order as if they were there, so an empty shelf could look fine.
+- The sample data kept a run rate and a cover on each item. The cover was worked out from a run rate that was already rounded, so for 5 of the 300 items it was not the cover that the sales give.
+- Area 2 needs the same figures for what an SPR was based on ([#251](https://github.com/xiu2809xiu-rgb/orderpilot/issues/251)).
+
+## Decisions
+
+1. **One sum.** `runRateOf` and `monthsOfCoverOf` in `packages/shared/src/stock-cover.ts`. The run rate is what was sold in three months, divided by three. The months of cover are the stock on hand divided by that. Each is divided once and then rounded to one decimal. The sample data and the API use the two functions, and the form will.
+2. **One place to ask.** `StockCoverLookup`, which the master data module hands on. The list of items, an item's page and area 2 get the same answer from it, for one item or for all of them (`coverOf`). It is worked out when somebody asks, so it is never older than the stock that stands beside it. The sample items still carry both figures, for the SPRs of the samples. They come from the same two functions, and a test compares all 300.
+3. **The last three full months.** The month that runs is left out, because its sales are not all in. It would make every run rate too low and every stock last too long.
+4. **Goods on order are not in the figure.** They are not there yet, and a delivery can be late. The page says how many are on order and that they are not counted.
+5. **No figure where nobody can say.** An item is in one of five states, and only the first two have a figure:
+
+   | State          | When                                                     | What the page says                           |
+   | -------------- | -------------------------------------------------------- | -------------------------------------------- |
+   | It lasts       | It sold in the three months, and some is on hand         | "Stock lasts 1.2 months, until 6 Feb 2027"   |
+   | None is left   | It sold in the three months, and none is on hand         | "No stock left"                              |
+   | It sold none   | No sale in the three months                              | "Nothing sold in the last three full months" |
+   | It is new      | Its first sale ever lies in the three months             | "Too new to say how long stock lasts"        |
+   | It is not read | The sales could not be read. A warning stands in the log | "Not known how long stock lasts"             |
+
+   An item that sold none, or whose sales could not be read, can be empty as well. Its page says "No stock left" too then, because that much is certain. The list still gives it no figure: an item that nobody buys would otherwise stand at its top for ever.
+
+6. **The page of an item starts with that sentence.** Small, under it, stands what it is taken from: on hand, sold in the last three full months, and on order. The page shows no formula and never says what to buy. That belongs to the form, where a person decides.
+7. **What is free to sell stands beside the name:** "Short: 36 available", "Low: 14 available" or "412 available". The orders that are short still say by how much, in the list under it, and the rule behind Short and Low opens with "How Available adds up". So nothing was taken away, and the first card answers one question. With none on hand it reads "247 available, all on order", without the green tick, because a green "247 available" beside "No stock left" would read as a contradiction.
+8. **The list has a column, "Months of stock".** It sorts what runs out first to the top. Items without a figure come last in both directions, and say "No sales", "New" or "Not known" in its place. A filter behind More filters finds those with less than one month, one to three, more than three, or no figure. The list still opens with the short items. On hand waits behind Columns, because one more column does not fit a laptop with the side menu open.
+9. **A low figure has no colour.** Spectra has not said how many months are enough (assumption A-52), so the page does not call one low. Only "No stock left" is amber, because that is a fact.
+10. **Everybody who may read items sees it.** There is no price and no cost in it, so nothing in it is masked.
+11. **The sales are the history of the sample data.** An order that is entered in OrderPilot does not add to them. The help guide says so. With a real Business Central they would be its posted sales, read through the same method of the port (`itemSales`).
+12. **Three sample items are planted,** so that each state but the last can be looked at on any day: one with none left, one that stopped selling four months ago, and one whose first sale was two months ago.
+
+## Consequences
+
+- **The history is read for a list.** ADR 0051 kept it from every list route, because it is large. The list needs only what each item sold in each month. That is added up once for a data set, which is once a day, and then looked up. Measured on a GitHub machine, the adding up took 55 ms, and the first page of Items 23 to 24 ms where it took 22 without the figures (medians).
+- **The page names a day now,** and that day moves with the stock. It is what the stock would do at that pace, not a promise.
+- An item page no longer starts red when the item is short. The mark beside the name is red, and the word Short says it too.
+- A month is taken as a third of the three months, so the day and the figure always agree.
+- On a phone the sentence and the line under it take two lines each. The orders still begin on the first screen.
+
+## Alternatives rejected
+
+- **Show the figure that each sample item carries.** It is out of date as soon as stock moves, and Business Central has no field for it.
+- **Count what is on order.** The figure would promise goods that nobody has seen, and a late delivery would hide an empty shelf.
+- **The last 90 days, or the month that runs as well.** Sales are kept by month. A month that has just begun would make a stock look as if it lasted for years.
+- **A new card for it.** The page was made shorter on purpose (ADR 0117), and a sixth part would stand beside the first instead of in its place.
+- **Red under one month.** It would say that one month is too little, and nobody at Spectra has said that.
+- **Only the run rate on the page.** Somebody would have to divide.
