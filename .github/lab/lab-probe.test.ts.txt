@@ -1,0 +1,43 @@
+import { syntheticDataset } from "@orderpilot/synthetic-data";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { API, call, demoSignIn, type Browser } from "../support/auth.js";
+import { resetTestData } from "../support/reset.js";
+import { createTestApp, type TestApp } from "../support/test-app.js";
+
+// For the lab alone: what an order answers to a day that an ISO date may name and the database has not.
+let t: TestApp;
+let support: Browser;
+beforeAll(async () => {
+  await resetTestData();
+  t = await createTestApp();
+  support = await demoSignIn(t, "SUPPORT");
+});
+afterAll(async () => {
+  await t.close();
+});
+
+it("an order of the year 0", async () => {
+  const { customers, items } = syntheticDataset();
+  const said: string[] = [];
+  for (const [orderDate, shipmentDate] of [
+    ["2027-01-01", null],
+    ["0000-01-01", null],
+    ["2027-01-01", "0000-01-01"],
+    ["0001-01-01", null],
+  ]) {
+    const res = await call(t, support, "post", `${API}/orders`, {
+      csrf: true,
+      body: {
+        customerNo: customers[0]?.no,
+        externalDocumentNo: `LAB-${String(said.length)}`,
+        orderDate,
+        shipmentDate,
+        prepaymentPercent: "100",
+        lines: [{ itemNo: items[0]?.no, quantity: "1", unitPrice: "10.00" }],
+      },
+    });
+    said.push(`${String(orderDate)} ${String(shipmentDate)}: ${String(res.status)} ${res.text.slice(0, 130)}`);
+  }
+  console.log(`PROBE ${said.join("\nPROBE ")}`);
+  expect(said).toHaveLength(4);
+});

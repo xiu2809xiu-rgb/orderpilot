@@ -1,0 +1,26 @@
+import "reflect-metadata";
+import { readFileSync } from "node:fs";
+import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { expect, it } from "vitest";
+import { AppModule } from "../app.module.js";
+import { baseEnv } from "../../test/support/base-env.js";
+import { AppConfig } from "../config/app-config.js";
+import { buildOpenApiDocument } from "./openapi-document.js";
+import { applyRouting } from "./routing.js";
+import { nestOptions } from "./nest-options.js";
+
+// For the lab alone: what `pnpm api:check` compares, without its build, so that a fault in the words or the
+// schemas of a route is noticed in seconds.
+it("the committed API document is the one of these routes", async () => {
+  const app = await NestFactory.create<NestExpressApplication>(
+    AppModule.register(AppConfig.fromEnv(baseEnv({ DEMO_MODE: "true" })), "script"),
+    nestOptions({ preview: true, logger: false }),
+  );
+  applyRouting(app);
+  const document = buildOpenApiDocument(app, "0.0.0");
+  await app.close();
+  const committed = JSON.parse(readFileSync("openapi.json", "utf8")) as { paths: unknown; components: unknown };
+  const { paths, components } = JSON.parse(JSON.stringify(document)) as { paths: unknown; components: unknown };
+  expect({ paths, components }).toEqual({ paths: committed.paths, components: committed.components });
+});

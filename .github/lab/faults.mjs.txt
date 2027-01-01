@@ -1,0 +1,25 @@
+// The deliberate faults that round sprapi2 showed no test for, and the ones of the lines that were written since,
+// as data alone: nothing here writes. Each has the edits that make it, and the set of tests that should notice it.
+const SERVICE = "apps/api/src/modules/sprs/spr-drafts.service.ts";
+const CONTROLLER = "apps/api/src/modules/sprs/sprs.controller.ts";
+const LIVE = "apps/api/src/live/live-tables.ts";
+const api = "api"; // the drafts: unit tests, the repository, the table and the routes
+
+export const FAULTS = {
+  "the-key-is-not-of-the-person": [api, [SERVICE, "        actorUserId: by.user.id,", '        actorUserId: "00000000-0000-4000-8000-00000000000a",']],
+  // In sprapi2 only the cost was handed over, and the schema of what is kept drops it. Here the schema lets it in too.
+  "the-answer-is-kept-with-its-cost": [
+    api,
+    [SERVICE, "const savedSchema = z.object({ recordNo: sprNumberSchema });", "const savedSchema = z.object({ recordNo: sprNumberSchema, unitCost: z.string().optional() });"],
+    [SERVICE, "await keep({ recordNo });", "await keep({ recordNo, unitCost });"],
+  ],
+  "only-the-vendor-sent-is-looked-up": [api, [SERVICE, "      sent.vendorNo ?? draft.stored.vendorNo,", '      sent.vendorNo ?? "V-0001",']],
+  "only-the-item-sent-is-looked-up": [api, [SERVICE, "      sent.itemNo ?? draft.stored.itemNo,", '      sent.itemNo ?? "I-0001",']],
+  // These two were judged by the tests of the live updates alone. Every HTTP test watches what a live route reads.
+  "the-item-page-is-not-told": [api, [LIVE, 'Spr: ["sprs", "master-data"],', 'Spr: ["sprs"],']],
+  "the-list-is-not-told": [api, [LIVE, 'Spr: ["sprs", "master-data"],', 'Spr: ["master-data"],']],
+  "an-event-has-no-address": [api, [CONTROLLER, "  ip: req.ip ?? null,", "  ip: null,"]],
+  "a-draft-given-up-meanwhile-is-called-changed": [api, [SERVICE, "    (await this.repository.findByNo(recordNo))?.requireDraft();\n", ""]],
+  "a-save-that-did-not-happen-answers-200": [api, [SERVICE, "    if (!saved) await this.sayWhyRefused(recordNo);\n", ""]],
+  "a-void-that-did-not-happen-answers-200": [api, [SERVICE, "    if (!done) await this.sayWhyRefused(recordNo);\n", ""]],
+};
