@@ -39,7 +39,7 @@ export class NoteToWriterError extends ValidationFailedError {
 }
 
 /**
- * Sending is switched off here (production with no Mailpit address). A code of
+ * Sending is switched off here (this stack has no test inbox). A code of
  * its own, apart from UPSTREAM_UNAVAILABLE, so the web can tell "try again"
  * from "do not bother". No host, no port and no server text in the message.
  */

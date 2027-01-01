@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-31
+- **Amended:** 1 Jan 2027 ([#812](https://github.com/xiu2809xiu-rgb/orderpilot/issues/812)): the live demo has a Mailpit too, with no port at all, so its page can be read on the server only ([ADR 0086](0086-the-deployment.md), decision 23). The pinned version is v1.35.1 since [#613](https://github.com/xiu2809xiu-rgb/orderpilot/pull/613).
 - **Story:** P-9
 
 ## Context
