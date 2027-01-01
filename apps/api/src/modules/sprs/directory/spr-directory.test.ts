@@ -38,11 +38,23 @@ describe("the SPR directory", () => {
     });
   });
 
-  it("says that an SPR is ordered exactly when it has its purchase order", async () => {
+  it("says that an SPR is ordered exactly when it came with its purchase order", async () => {
     for (const { recordNo, state, purchaseOrderNo } of await toldSprDirectory(
       source,
     ).directory.list())
       expect(purchaseOrderNo !== null, recordNo).toBe(state === "ordered");
+  });
+
+  it("says who asked for it and when, but not of one that is only suggested", async () => {
+    const all = await toldSprDirectory(source).directory.list();
+    for (const { recordNo, state, requestedBy, requestedAt } of all) {
+      const spr = dataset.sprs.find((one) => one.recordNo === recordNo);
+      expect({ requestedBy, requestedAt }, recordNo).toEqual(
+        state === "suggested"
+          ? { requestedBy: null, requestedAt: null }
+          : { requestedBy: spr?.requestedBy, requestedAt: spr?.requestedAt },
+      );
+    }
   });
 
   it("asks where the orders stand once for the whole list, and only for the SPRs that hang on it", async () => {
@@ -71,7 +83,41 @@ describe("the SPR directory", () => {
     expect(shown).toMatchObject({
       state: "with-approvers",
       held: { by: "APPROVER", since: "2026-11-08T09:00:00.000Z" },
+      requestedBy: spr.requestedBy,
+      requestedAt: spr.requestedAt,
     });
+  });
+
+  it("asks whether the vendor PO is placed once, and only for the SPRs that are approved", async () => {
+    const [first, second] = dataset.sprs.filter(
+      ({ status }) => status === "submitted",
+    );
+    if (!first || !second) throw new Error("too few submitted samples");
+    const approved = {
+      status: "SprApproved",
+      resumeTo: null,
+      sprRaised: true,
+      since: new Date("2026-11-08T09:00:00.000Z"),
+    } as const;
+    const { directory, asked, askedPlaced } = toldSprDirectory(
+      source,
+      { [first.orderNo]: approved, [second.orderNo]: approved },
+      [second.orderNo],
+    );
+    const all = await directory.list();
+    const shown = (recordNo: string) =>
+      all.find((spr) => spr.recordNo === recordNo);
+    expect(shown(first.recordNo)).toMatchObject({
+      state: "approved",
+      held: { by: "PRODUCT_MANAGER", since: "2026-11-08T09:00:00.000Z" },
+    });
+    expect(shown(second.recordNo)).toMatchObject({
+      state: "ordered",
+      held: null,
+      purchaseOrderNo: null,
+    });
+    expect(asked).toHaveLength(1);
+    expect(askedPlaced).toEqual([[first.orderNo, second.orderNo]]);
   });
 
   it("keeps to one item when it is asked for one", async () => {
@@ -87,9 +133,12 @@ describe("the SPR directory", () => {
   });
 
   it("asks nothing for an item that no open SPR is for", async () => {
-    const { directory, asked } = toldSprDirectory(source);
+    const { directory, asked, askedPlaced } = toldSprDirectory(source);
     expect(await directory.list({ itemNo: "I-9999" })).toEqual([]);
     await directory.list({ itemNo: sampleWith("approved").itemNo });
     expect(asked).toEqual([]);
+    // And no second question while none of them is approved.
+    await directory.list();
+    expect(askedPlaced).toEqual([]);
   });
 });

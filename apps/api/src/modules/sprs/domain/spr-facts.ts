@@ -19,9 +19,11 @@ export interface SprFacts extends SprStanding {
   readonly quantity: string;
   readonly unitCost: string;
   readonly currencyCode: string;
-  readonly requestedBy: string;
-  readonly requestedAt: string;
+  /** Who asked for it, and when. Null while it is only suggested. */
+  readonly requestedBy: string | null;
+  readonly requestedAt: string | null;
   readonly needBy: string;
+  /** Business Central's number of the purchase order that a sample came with. */
   readonly purchaseOrderNo: string | null;
   /** The order that a sample covers. */
   readonly orderNo: string;

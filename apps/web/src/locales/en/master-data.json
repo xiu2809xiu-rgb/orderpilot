@@ -33,7 +33,7 @@
   "stockRule": {
     "label": "How Short and Low are decided",
     "title": "When an item is Short or Low",
-    "short": "Short: an open order needs more of this item than is Available, and no approved SPR covers the rest. Available can still be above zero.",
+    "short": "Short: an open order needs more of this item than is Available, and Business Central has no purchase order for the rest yet. Available can still be above zero.",
     "low": "Low: Available is under {{count}}, and no open order is short."
   },
   "emptyDescription": "Records appear here once they are read from Business Central.",
@@ -122,8 +122,8 @@
       "qtyOnSalesOrder": "On sales orders",
       "qtyOnPurchOrder": "On purchase orders",
       "availableStock": "Available",
-      "heldOut": "Orders that wait on an SPR ask for {{heldOut}} more. That is not in On sales orders.",
-      "heldOutCounted": "On sales orders counts {{heldOut}} for orders that wait on an SPR."
+      "heldOut": "Orders that no purchase order covers yet ask for {{heldOut}} more. That is not in On sales orders.",
+      "heldOutCounted": "On sales orders counts {{heldOut}} for orders that no purchase order covers yet."
     },
     "purchases": {
       "title_one": "{{count}} open purchase order",
@@ -148,6 +148,7 @@
       "quantity": "Quantity",
       "navisionNo": "Purchase order",
       "line": "for {{order}}, requested by {{person}}, needed by {{date}}",
+      "lineSuggested": "for {{order}}, needed by {{date}}",
       "lineEnd": {
         "open": "{{po}} on order",
         "received": "{{po}} received"

@@ -14,6 +14,7 @@ export interface SprListOptions {
 }
 
 function factsOf(spr: SampleSpr, standing: SprStanding): SprFacts {
+  const asked = standing.state !== "suggested";
   return {
     ...standing,
     recordNo: spr.recordNo,
@@ -23,8 +24,8 @@ function factsOf(spr: SampleSpr, standing: SprStanding): SprFacts {
     quantity: spr.quantity,
     unitCost: spr.unitCost,
     currencyCode: USD,
-    requestedBy: spr.requestedBy,
-    requestedAt: spr.requestedAt,
+    requestedBy: asked ? spr.requestedBy : null,
+    requestedAt: asked ? spr.requestedAt : null,
     needBy: spr.needBy,
     purchaseOrderNo: spr.navisionNo,
     orderNo: spr.orderNo,

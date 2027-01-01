@@ -12,7 +12,7 @@ import { roleSchema } from "./roles.js";
 /**
  * Where an SPR stands, in the order it goes its way. A rejected one is not at
  * its end: it is back with whoever corrects it and raises it again. An ordered
- * one has its purchase order.
+ * one has its vendor PO placed.
  */
 export const SPR_STATES = [
   "suggested",
@@ -75,10 +75,11 @@ export const sprRowSchema = z.object({
   /** The quantity times the unit cost. Masked with the item's cost, which it gives away. */
   amount: maskedFieldSchema,
   currencyCode: z.string().length(3),
-  requestedBy: z.string().min(1),
-  requestedAt: z.iso.datetime(),
+  /** Who asked for it, and when. Null while it is only suggested. */
+  requestedBy: z.string().min(1).nullable(),
+  requestedAt: z.iso.datetime().nullable(),
   needBy: z.iso.date(),
-  /** The purchase order it became. */
+  /** Business Central's number of the purchase order it became. Null until there is one, also after the vendor PO was marked as placed. */
   purchaseOrderNo: z.string().min(1).nullable(),
 });
 export type SprRow = z.infer<typeof sprRowSchema>;

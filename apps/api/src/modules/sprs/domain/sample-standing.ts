@@ -15,19 +15,19 @@ export interface CoveredOrder {
 
 type StandingFacts = Pick<SampleSpr, "status" | "requestedAt">;
 
-/** The team whose move an SPR waits for. */
+/** The team whose move an SPR waits for: an approved one still needs its vendor PO placed. */
 const HOLDER: Readonly<Record<SprState, Role | null>> = {
   suggested: "PRODUCT_MANAGER",
   "with-approvers": "APPROVER",
   rejected: "PRODUCT_MANAGER",
-  approved: null,
+  approved: "PRODUCT_MANAGER",
   ordered: null,
 };
 
 /**
  * Where the SPR of a short order stands, by where the order does. Null says
- * nothing about it: an order on hold is where it was held, and with a cancelled
- * one its SPR stays what it was, and waits for nobody.
+ * nothing about it: an order on hold is where it was held, and only an order
+ * whose SPR nobody raised can be cancelled.
  */
 const STATE_AT: Readonly<Record<OrderStatus, SprState | null>> = {
   Received: "suggested",
@@ -47,6 +47,18 @@ const STATE_AT: Readonly<Record<OrderStatus, SprState | null>> = {
 };
 
 /**
+ * The steps at which somebody has a task for the SPR. Once the order's PI is
+ * out, My tasks shows nobody one any more, and a cancelled order has none.
+ */
+const WAITS_FOR_ITS_SPR: ReadonlySet<OrderStatus> = new Set([
+  "Received",
+  "Confirmed",
+  "StockChecked",
+  "AwaitingSpr",
+  "SprApproved",
+]);
+
+/**
  * False for a sample that the data set has approved: it came with its purchase
  * order, so it is ordered wherever its order stands.
  */
@@ -54,26 +66,43 @@ export const followsItsOrder = (spr: Pick<SampleSpr, "status">): boolean =>
   spr.status !== "approved";
 
 /**
- * Where a sample SPR stands. It has no record of its own: once somebody acts on
- * it, the order it covers moves, and says how far the SPR has got. An order that
- * the machine never ran leaves it where the data set has it.
+ * Where a sample SPR stands. Area 1 stores nothing about it: once somebody acts
+ * on it, the order it covers moves, and says how far the SPR has got. An order
+ * that the machine never ran leaves it where the data set has it.
  */
 export function standingOfSample(
   spr: StandingFacts,
   order?: CoveredOrder,
+  vendorPoPlaced = false,
 ): SprStanding {
   if (!followsItsOrder(spr)) return { state: "ordered", held: null };
   const at = order?.status === "OnHold" ? order.resumeTo : order?.status;
-  const told = at ? STATE_AT[at] : null;
-  const own = spr.status === "submitted" ? "with-approvers" : "suggested";
-  // A rejection sends the order back to the stock check, as if it were new.
-  const state =
-    told === "suggested" && order?.sprRaised ? "rejected" : (told ?? own);
-  const by = at === "Cancelled" ? null : HOLDER[state];
+  const state = stateOf(
+    at ? STATE_AT[at] : null,
+    spr.status === "submitted",
+    order?.sprRaised === true,
+    vendorPoPlaced,
+  );
+  const by = !at || WAITS_FOR_ITS_SPR.has(at) ? HOLDER[state] : null;
   return {
     state,
     held: by && { by, since: laterOf(spr.requestedAt, order?.since) },
   };
+}
+
+function stateOf(
+  told: SprState | null,
+  submitted: boolean,
+  raised: boolean,
+  placed: boolean,
+): SprState {
+  if (told === null) return submitted ? "with-approvers" : "suggested";
+  // A rejection sends the order back to the stock check, as if it were new.
+  if (told === "suggested" && raised) return "rejected";
+  if (told !== "approved") return told;
+  // The stock covered the order after all, so it went on and nobody raised this.
+  if (!submitted && !raised) return "suggested";
+  return placed ? "ordered" : "approved";
 }
 
 /**

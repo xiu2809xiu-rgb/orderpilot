@@ -159,7 +159,7 @@ describe("what is on order for an item, cell by cell", () => {
         purchaseLine({ purchaseOrderNo: "PO-0050" }),
       ],
       sprs: [
-        spr("SPR-0010", {}),
+        spr("SPR-0010", { requestedBy: null }),
         spr("SPR-0011", { state: "with-approvers" }),
         spr("SPR-0012", {
           state: "ordered",
@@ -207,7 +207,7 @@ describe("what is on order for an item, cell by cell", () => {
         "Purchase order",
         "Quantity",
       ],
-      ["SPR-0010", "Suggested", ...rest, "", "100"],
+      ["SPR-0010", "Suggested", "SO-0012", "", "5 Nov 2026", "", "100"],
       ["SPR-0011", "Waiting for approval", ...rest, "", "100"],
       ["SPR-0012", "Ordered", ...rest, "PO-0033 On order", "100"],
       ["SPR-0013", "Ordered", ...rest, "PO-0034 Received", "100"],

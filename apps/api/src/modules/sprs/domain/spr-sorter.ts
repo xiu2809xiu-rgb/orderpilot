@@ -17,6 +17,10 @@ const time = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const byState: Compare = (a, b) =>
   SPR_STATES.indexOf(a.state) - SPR_STATES.indexOf(b.state);
 
+/** One that nobody asked for yet comes before every one that somebody did. */
+const byRequest: Compare = (a, b) =>
+  time(a.requestedAt ?? "", b.requestedAt ?? "");
+
 /**
  * The order of the list until a person sorts it: what waits for somebody comes
  * first, the one that has waited longest on top. What waits for nobody follows,
@@ -27,11 +31,7 @@ const byWaiting: Compare = (a, b) => {
   if (a.held && b.held)
     return time(a.held.since, b.held.since) || text(a.recordNo, b.recordNo);
   if (a.held || b.held) return a.held ? -1 : 1;
-  return (
-    byState(a, b) ||
-    time(b.requestedAt, a.requestedAt) ||
-    text(a.recordNo, b.recordNo)
-  );
+  return byState(a, b) || byRequest(b, a) || text(a.recordNo, b.recordNo);
 };
 
 const COMPARE: Readonly<Record<SprSortColumn, Compare>> = {
@@ -48,7 +48,7 @@ const COMPARE: Readonly<Record<SprSortColumn, Compare>> = {
   vendor: (a, b) =>
     text(a.vendor.name ?? "", b.vendor.name ?? "") ||
     text(a.vendor.no, b.vendor.no),
-  requestedAt: (a, b) => time(a.requestedAt, b.requestedAt),
+  requestedAt: byRequest,
 };
 
 /** Sorts the rows. The ones with the same value in the column stay in the list's own order. */

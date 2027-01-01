@@ -343,6 +343,13 @@ export class OrderWorkflowService {
     return views;
   }
 
+  /** Which of these orders, whose SPR is approved, have their vendor PO placed. */
+  withVendorPoPlaced(
+    orderRefs: readonly string[],
+  ): Promise<ReadonlySet<string>> {
+    return this.repository.withVendorPoPlaced(orderRefs);
+  }
+
   private viewOf(
     orderRef: string,
     stored: StoredOrder,
