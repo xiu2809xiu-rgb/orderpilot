@@ -71,16 +71,28 @@ function trailAt(path: string, role: Role) {
             ],
           },
           {
+            path: "sprs",
+            handle: { crumb: "sprs:title" },
+            children: [
+              { index: true, element: null },
+              {
+                path: ":recordNo",
+                handle: { record: { kind: "spr", param: "recordNo" } },
+                element: null,
+              },
+            ],
+          },
+          {
             path: "workflows",
             handle: { crumb: "workflows:title" },
             children: [
               { index: true, element: null },
               {
                 // The route's own crumb and the record's number are one page.
-                path: "sprs/:recordNo",
+                path: "orders/:orderNo",
                 handle: {
-                  crumb: "workflows:spr.crumb",
-                  record: { kind: "spr", param: "recordNo" },
+                  crumb: "workflows:order.crumb",
+                  record: { kind: "orderSteps", param: "orderNo" },
                 },
                 element: null,
               },
@@ -153,17 +165,29 @@ describe("the trail of the top bar", () => {
     expect(within(nav).queryByText("Master data")).toBeNull();
   });
 
-  it("reads an SPR as My tasks and its number, and says the SPR once", () => {
-    expect(trailAt("/workflows/sprs/SPR-20261115-0003", "SUPPORT")).toEqual([
-      "My tasks",
+  it("reads an SPR as the list it stands in and its number", () => {
+    expect(trailAt("/sprs/SPR-20261115-0003", "SUPPORT")).toEqual([
+      "SPRs",
       "SPR-20261115-0003",
+    ]);
+    const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(nav).getByRole("link", { name: "SPRs" })).toHaveAttribute(
+      "href",
+      "/sprs",
+    );
+  });
+
+  it("reads the steps of an order as My tasks and its number, and says it once", () => {
+    expect(trailAt("/workflows/orders/SO-0078", "SUPPORT")).toEqual([
+      "My tasks",
+      "SO-0078",
     ]);
     const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(within(nav).getByRole("link", { name: "My tasks" })).toHaveAttribute(
       "href",
       "/workflows",
     );
-    expect(within(nav).queryByText("Stock purchase requisition")).toBeNull();
+    expect(within(nav).queryByText("Order")).toBeNull();
   });
 
   it("shows a page of no group by its own name, not a way back to Home", () => {

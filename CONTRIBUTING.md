@@ -194,7 +194,7 @@ pnpm e2e
 ```
 
 - `pnpm e2e` signs in as each of the nine roles, so the default sign-in limit of 20 a minute is too tight for repeated runs. Set `AUTH_RATE_LIMIT_MAX_REQUESTS=1000` in the root `.env` and run `docker compose up -d --wait` again, as CI does. Leave `DEMO_MODE=true`: the tests sign in through the demo route.
-- `E2E_BASE_URL=http://localhost:5173 pnpm e2e` runs them against `pnpm dev` or any other stack instead.
+- `E2E_BASE_URL=http://localhost:5173 pnpm e2e` runs them against `pnpm dev` or any other stack instead. `later-parts.spec.ts` and `document-pages.spec.ts` read files of the built app, so they fail against `pnpm dev`.
 - `pnpm e2e -- -g "Finance"` runs only the tests whose title matches. `pnpm --filter @orderpilot/e2e e2e:report` opens the last report.
 - Never run them against the live demo: they sign in as every role and leave audit events.
 
@@ -345,18 +345,21 @@ If something destructive or irreversible seems necessary, ask Richie first.
 
 `apps/web` exists since P-11. The shadcn components it needs so far are in `apps/web/src/components/ui`.
 
-1. **Look first.** The common components are in `apps/web/src/components/common`: import them from `@/components/common`. In demo mode and in development, `/gallery` shows each one with synthetic data. Which one do I use?
+1. **Look first.** The common components are in `apps/web/src/components/common`: import them from `@/components/common`. The first load and Home name a component's own file instead, and lint says so. In demo mode and in development, `/gallery` shows each one with synthetic data. Which one do I use?
 
    | I need                                           | Use                                                                                                     |
    | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
    | A list with paging, sorting, search, export      | `DataTable`. The page owns the query and fetches; the table never sorts or slices                       |
    | The top of a page, or a titled block             | `PageHeader`, `SectionCard`                                                                             |
+   | The way back from a record to its list           | `BackToList`, above the head of the page                                                                |
    | A page that is not built yet                     | `PlannedPage`                                                                                           |
    | Loading, empty, error, partial, denied           | `LoadingState`, `EmptyState` (give it a next action), `ErrorPanel`, `PartialNotice`, `PermissionDenied` |
    | A whole-route 403, 404 or crash                  | `StatePanel` (page variant), or the existing pages                                                      |
    | A demo or mock label                             | `DemoBadge` ("Mock", "Mock AI", "Synthetic demo data")                                                  |
    | A status, or how sensitive a record is           | `StatusBadge` (a tone plus your own label), `ClassificationBadge`                                       |
+   | Where an SPR stands                              | `SprStateChip`                                                                                          |
    | A value hidden by role                           | `MaskedValue` (pass no value when masked, and a reason)                                                 |
+   | A column of amounts that a role may not see      | `MaskedColumnHeader` at the top, `QuietDash` in its hidden cells, so the reason is said once            |
    | An AI value and its score                        | `ConfidenceBadge` (says "Requires approval" until a person approves)                                    |
    | A link to a record's audit trail                 | `AuditLink` (hides itself without `audit.read`)                                                         |
    | A time, a copyable id                            | `RelativeTime`, `CopyButton`                                                                            |
@@ -487,6 +490,7 @@ const list = useMasterDataItems(params, {
 ```
 
 - **The address.** `useUrlQuery(spec)` keeps search, filters, page, sort and page size in the URL and reads them back on a reload. `spec` is a constant: each filter with the values it allows, a pattern that its text has to hold, or `null` for any text (or a plain list of names). A value the API would refuse falls back to the default. `apiParams` turns the query into the call's parameters.
+- **Samples beside stored records.** When the list's answer says how many of its rows are samples (`meta.samples`), the head counts the stored records, as the menu does, and names the samples beside them. Pass `hasSamples` as well, and it shows no number before both are known.
 - **The search box** says what it finds when you pass `searchPlaceholder`. When the API refuses a short search, pass `searchMin` to `useUrlQuery` and to the page: fewer characters then stay in the box and ask for nothing.
 - **What holds for all the rows,** such as that they only come close to what was searched, goes into `notice={{ text, about }}`: a line over the table that a screen reader hears. `about` names the question they answer, so that the same words are said again for the next one. Pass null while there is nothing to say.
 - **Filters** are declared: `{ id, label, kind, allLabel, options, more }`. Keep the three or four that matter in the bar and mark the rest `more: true`. A `kind: "toggle"` is a yes/no switch, `"lookup"` is a select with a search box for a long list (the value is the Business Central number), and `"range"` is two dates kept as `idFrom` and `idTo`: spread `rangeSpec(id)` into the spec. Every filter id must be in the `useUrlQuery` spec; development throws if one is missing. Applied filters show as chips with Clear all. Give options plain labels, never raw codes.

@@ -1,11 +1,12 @@
 import { Suspense, lazy } from "react";
 import type { RouteObject } from "react-router";
 import { Splash } from "@/app/Splash";
+import { sprPath } from "@/features/sprs/addresses";
+import { movedRoute } from "@/lib/movedRoute";
 import type { RecordHandle } from "@/lib/records";
 
 const RemindersPage = lazy(() => import("./RemindersPage"));
 const OrderStepsPage = lazy(() => import("./OrderStepsPage"));
-const SprApprovalPage = lazy(() => import("./SprApprovalPage"));
 
 function page(
   path: string,
@@ -31,8 +32,7 @@ export const workflowRoutes: RouteObject[] = [
     kind: "orderSteps",
     param: "orderNo",
   }),
-  page("sprs/:recordNo", SprApprovalPage, "workflows:spr.crumb", {
-    kind: "spr",
-    param: "recordNo",
-  }),
+  // The page of an SPR opens from the SPR list (features/sprs). Tasks, the home
+  // page and whatever somebody saved still lead here.
+  movedRoute("sprs/:recordNo", ({ recordNo = "" }) => sprPath(recordNo)),
 ];

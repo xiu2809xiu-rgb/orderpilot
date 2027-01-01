@@ -69,6 +69,8 @@ export interface OrderStatusView {
   readonly open: boolean;
   /** Where a cancelled order stopped, and why; absent on any other. */
   readonly cancelled?: OrderSnapshot["cancelled"];
+  /** Set once its SPR was raised. A rejection sends it back to the stock check, and this tells it from a new one. */
+  readonly sprRaised?: true;
 }
 
 /** What the machine needs to start an order: see `OrderStateMachine.start`. */
@@ -341,6 +343,13 @@ export class OrderWorkflowService {
     return views;
   }
 
+  /** Which of these orders, whose SPR is approved, have their vendor PO placed. */
+  withVendorPoPlaced(
+    orderRefs: readonly string[],
+  ): Promise<ReadonlySet<string>> {
+    return this.repository.withVendorPoPlaced(orderRefs);
+  }
+
   private viewOf(
     orderRef: string,
     stored: StoredOrder,
@@ -359,6 +368,7 @@ export class OrderWorkflowService {
       since: new Date(state.enteredAt),
       open: state.status !== "Closed" && state.status !== "Cancelled",
       ...(state.cancelled ? { cancelled: state.cancelled } : {}),
+      ...(state.sprRaised ? { sprRaised: true } : {}),
     };
   }
 

@@ -5,7 +5,12 @@ import {
 } from "@orderpilot/shared";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { apiParams, useUrlQuery, type TableQuery } from "@/components/common";
+import {
+  apiParams,
+  maskedColumnReason,
+  useUrlQuery,
+  type TableQuery,
+} from "@/components/common";
 import { ListPage, type ListFilter } from "@/components/list-page";
 import {
   masterDataItems,
@@ -15,7 +20,6 @@ import {
 import type { MasterDataItemsParams } from "@/lib/api/generated/model";
 import { ITEM_SORTABLE, itemColumns } from "./itemColumns";
 import { readOnlyActions } from "./listActions";
-import { maskedColumnReason } from "./pieces";
 
 const URL_FILTERS = {
   brand: null,

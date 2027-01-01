@@ -1,12 +1,6 @@
 /* A record page (customer, vendor, item) in three layers (ADR 0117): what
    matters now on one card, the record's one list on another, and what few
    people need behind thin lines. */
-.rec-back {
-  align-self: flex-start;
-  margin-left: -0.5rem;
-  color: var(--muted-foreground);
-}
-
 /* ---- What matters now ---- */
 
 /* The words and the other figure stand side by side while both have room. The

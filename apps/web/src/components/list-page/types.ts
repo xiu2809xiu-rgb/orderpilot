@@ -105,7 +105,13 @@ export type LoadPage<Row> = (
 
 /** What a list page needs from the query hook that fetched it. */
 export interface ListResult<Row> {
-  data?: { data: readonly Row[]; meta: { total: number } } | undefined;
+  data?:
+    | {
+        data: readonly Row[];
+        /** `samples`: how many of the total are samples, where a list shows both (ADR 0036). */
+        meta: { total: number; samples?: number };
+      }
+    | undefined;
   isPending: boolean;
   isError: boolean;
   error: unknown;

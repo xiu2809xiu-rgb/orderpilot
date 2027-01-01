@@ -4,6 +4,7 @@ import { syntheticSourceProvider } from "../../common/synthetic-source.js";
 import { ConnectorsModule } from "../connectors/connectors.module.js";
 import { GovernanceModule } from "../governance/governance.module.js";
 import { OrderDirectoryModule } from "../orders/directory/order-directory.module.js";
+import { SprDirectoryModule } from "../sprs/directory/spr-directory.module.js";
 import { OrderStatusModule } from "../workflows/order-status.module.js";
 import { MASTER_DATA_READER } from "./domain/master-data-reader.js";
 import { MasterDataController } from "./master-data.controller.js";
@@ -27,6 +28,7 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
     ConnectorsModule,
     GovernanceModule,
     OrderStatusModule,
+    SprDirectoryModule,
   ],
   controllers: [MasterDataController],
   providers: [

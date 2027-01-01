@@ -56,6 +56,8 @@ export function ListPage<Row>(props: ListPageProps<Row>) {
   const selectable = bar.some(needsSelection) || operationLog !== undefined;
   const { rowHref } = props;
   const status = tableStatusOf(list);
+  const meta = list.data?.meta;
+  const samples = meta?.samples ?? 0;
   const withMenu =
     inMenu.length > 0 || rowHref !== undefined || hasRowMenuItems();
   // New is the page's one primary button, in the head as on the Orders
@@ -84,8 +86,14 @@ export function ListPage<Row>(props: ListPageProps<Row>) {
         {...(props.headingLevel ? { headingLevel: props.headingLevel } : {})}
         {...(props.description ? { description: props.description } : {})}
         {...(props.demo ? { meta: <DemoBadge kind={props.demo} /> } : {})}
-        {...(list.data ? { total: list.data.meta.total } : {})}
-        waiting={status === "loading" ? "total" : undefined}
+        {...(meta ? { total: meta.total - samples, samples } : {})}
+        waiting={
+          status === "loading"
+            ? props.hasSamples
+              ? "samples"
+              : "total"
+            : undefined
+        }
         {...(creating
           ? {
               primaryAction: {
@@ -104,7 +112,7 @@ export function ListPage<Row>(props: ListPageProps<Row>) {
         caption={props.caption}
         columns={props.columns}
         rows={rows}
-        total={list.data?.meta.total ?? 0}
+        total={meta?.total ?? 0}
         query={query}
         onQueryChange={changeQuery}
         rowKey={rowKey}

@@ -50,7 +50,6 @@ describe("ConnectorMasterDataReader over the offline connector", () => {
   it("keeps the app-owned kinds on the synthetic source", async () => {
     expect(await reader.salesOrders()).toEqual(await old.salesOrders());
     expect(await reader.purchaseOrders()).toEqual(await old.purchaseOrders());
-    expect(await reader.sprs()).toEqual(await old.sprs());
     expect(await reader.lastAgreedPrices(customerNo, itemNos)).toEqual(
       await old.lastAgreedPrices(customerNo, itemNos),
     );
@@ -92,17 +91,16 @@ describe("one look at the source per call", () => {
       calls.n += 1;
       return dataset;
     });
-    const calls8: [string, () => Promise<unknown>][] = [
+    const reads: [string, () => Promise<unknown>][] = [
       ["items", () => reader.items()],
       ["customers", () => reader.customers()],
       ["vendors", () => reader.vendors()],
       ["vendorBankAccounts", () => reader.vendorBankAccounts(vendorNo)],
       ["salesOrders", () => reader.salesOrders()],
       ["purchaseOrders", () => reader.purchaseOrders()],
-      ["sprs", () => reader.sprs()],
       ["lastAgreedPrices", () => reader.lastAgreedPrices(customerNo, itemNos)],
     ];
-    for (const [name, call] of calls8) {
+    for (const [name, call] of reads) {
       calls.n = 0;
       await call();
       expect(calls.n, name).toBe(1);
@@ -158,6 +156,6 @@ describe("a connector failure", () => {
   });
 
   it("does not touch the kinds the app owns", async () => {
-    expect(await reader.sprs()).toEqual(await old.sprs());
+    expect(await reader.purchaseOrders()).toEqual(await old.purchaseOrders());
   });
 });

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import type { ItemDetail } from "@orderpilot/shared";
-import { DemoBadge, PageHeader } from "@/components/common";
+import { BackToList, DemoBadge, PageHeader } from "@/components/common";
 import { Fold } from "@/components/parts/Fold";
 import { useMasterDataItem } from "@/lib/api/generated/endpoints/master-data/master-data";
 import { itemFacts } from "./itemFacts";
@@ -13,7 +13,7 @@ import { NextDelivery } from "./NextDelivery";
 import { KeyFacts } from "./pieces";
 import { RecordFolds } from "./RecordFolds";
 import { RecordNumber } from "./RecordNumber";
-import { BackToList, RecordSheet, RecordState } from "./RecordState";
+import { RecordSheet, RecordState } from "./RecordState";
 import { StockSum } from "./StockSum";
 
 function ItemRecord({ item }: { item: ItemDetail }) {

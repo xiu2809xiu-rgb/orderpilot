@@ -1,5 +1,7 @@
 // The common components. Import from "@/components/common" and never copy one
-// into an area: if it is missing something, extend it here.
+// into an area: if it is missing something, extend it here. Only the files of
+// the first load and of Home name a component's own file instead, since this one
+// brings all of them along (docs/architecture/patterns.md).
 export { AuditLink } from "./AuditLink";
 export {
   ClassificationBadge,
@@ -43,8 +45,13 @@ export type {
   TableSort,
   ToggleFilter,
 } from "./data-table/types";
+export { BackToList } from "./BackToList";
 export { DemoBadge, type DemoBadgeKind } from "./DemoBadge";
+export { MaskedColumnHeader } from "./MaskedColumnHeader";
+export { MaskedMoney } from "./MaskedMoney";
 export { MaskedValue, type MaskReason } from "./MaskedValue";
+export { QuietDash } from "./QuietDash";
+export { amountOf, maskedColumnReason } from "./maskedAmounts";
 export { OperationLog, type OperationLogRow } from "./OperationLog";
 export { Money } from "./Money";
 export { PageHeader } from "./PageHeader";
@@ -70,6 +77,7 @@ export { PlannedPage } from "./PlannedPage";
 export { formatRelative, RelativeTime } from "./RelativeTime";
 export { ScrollRegion } from "./ScrollRegion";
 export { SectionCard } from "./SectionCard";
+export { SprStateChip } from "./SprStateChip";
 export { StatePanel } from "./StatePanel";
 export {
   EmptyState,

@@ -2,7 +2,7 @@ import type { TrackerOrder } from "@orderpilot/shared";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { Money } from "@/components/common";
+import { Money } from "@/components/common/Money";
 import { Button } from "@/components/ui/button";
 import { Amount } from "../orders/Amount";
 import { BlockPart } from "./BlockPart";

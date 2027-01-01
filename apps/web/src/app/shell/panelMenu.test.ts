@@ -57,6 +57,7 @@ describe("the panel menu in detail", () => {
           "home",
           "workflows.myTasks",
           ORDERS_ENTRY_ID,
+          "sprs.sprs",
           "documents.documents",
           "exceptions.exceptions",
         ],
@@ -88,6 +89,21 @@ describe("the panel menu in detail", () => {
     }
     expect(isRowCurrent(orders, at("/"))).toBe(false);
     expect(isRowCurrent(orders, at("/exceptions"))).toBe(false);
+  });
+
+  it("keeps SPRs current on the whole list and on one SPR, though the approver's entry opens those that wait", () => {
+    const groups = panelMenu(sessionFor("APPROVER"));
+    for (const [pathname, search] of [
+      ["/sprs", "?state=with-approvers"],
+      ["/sprs", ""],
+      ["/sprs", "?state=ordered&page=2"],
+      ["/sprs/SPR-20261220-9001", ""],
+    ] as const) {
+      expect(
+        currentRow(groups, at(pathname, search))?.entry.id,
+        pathname + search,
+      ).toBe("sprs.sprs");
+    }
   });
 
   it("names the group of the page a person is on, and none for a page outside the menu", () => {
