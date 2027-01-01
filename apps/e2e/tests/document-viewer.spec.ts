@@ -376,9 +376,7 @@ test.describe("on a laptop", () => {
           Math.round,
         );
       });
-    const kept = await placeOf(
-      viewer.getByRole("img", { name: "Drawing page 1" }),
-    );
+    const kept = await placeOf(viewer.getByLabel("Drawing page 1"));
     letGo();
     await expectPageAt(page, 1);
     expect(await placeOf(paperIn(viewer))).toEqual(kept);

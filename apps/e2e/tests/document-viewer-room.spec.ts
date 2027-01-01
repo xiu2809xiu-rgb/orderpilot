@@ -39,8 +39,11 @@ const READABLE = 384;
 /** From this width of the viewer on, in px, the small pages stand beside the page (28.5rem in useRoom.ts, less a pixel for how a browser rounds). */
 const ROOM_FOR_SMALL = 455;
 
-/** What a frame that scrolls leaves of the app's page on a laptop, in px (5.75rem in pdf.css). */
+/** What a frame that scrolls leaves of the app's page on a laptop, in px (the row of its controls and 3.75rem in pdf.css). */
 const AROUND_THE_FRAME = 92;
+
+/** What of it is under the frame, in px, with the row of the controls at the top of the screen. */
+const UNDER_THE_FRAME = 16;
 
 /** How the viewer and the fields stand, and what of its controls lies under something else. All of it is read at one moment. */
 function arrangement(page: Page) {
@@ -95,6 +98,12 @@ function arrangement(page: Page) {
 const toTheTop = (viewer: Locator) =>
   viewer.evaluate((element) => {
     element.scrollIntoView({ block: "start" });
+  });
+
+/** Goes down the screen until this has come up whole from its foot. */
+const downTo = (part: Locator) =>
+  part.evaluate((element) => {
+    element.scrollIntoView({ block: "end" });
   });
 
 /** How the page in the frame overflows it, and the room that its scroll bar takes, in px. */
@@ -321,6 +330,7 @@ for (const { hand, touch } of [
       const sight = await sightAtRest(page);
       expect((await arrangement(page)).fieldsBeside).toBe(true);
       expect((await frameOf(viewer)).down).toBeGreaterThan(0);
+      expect(sight.within.bottom).toBeCloseTo(UNDER_THE_FRAME, 0);
       expect(isWhole(sight)).toBe(true);
     });
   });
@@ -373,7 +383,8 @@ for (const { place, use } of [
       page,
     }) => {
       const viewer = await openRead(page, orderOfThreeShapes());
-      await smallPage(viewer, 2).scrollIntoViewIfNeeded();
+      // From further down a lying page would be off the screen, which brings it back then.
+      await downTo(smallPage(viewer, 2));
       const all = [
         // The room that the page stands in: what is under it stays too, and a longer row of small pages.
         viewer.locator(".dx-paper-place"),
@@ -409,9 +420,7 @@ test.describe("with the small pages under the page", () => {
     await smallPage(viewer, 3).tap();
     await expect(pageOf(viewer, 3, 3)).toBeVisible();
     await expectPageAt(page, 1);
-    await smallPage(viewer, 3).evaluate((button) => {
-      button.scrollIntoView({ block: "end" });
-    });
+    await downTo(smallPage(viewer, 3));
     await sightAtRest(page);
     expect(await showsThePaper(page)).toBe(true);
   }
@@ -465,9 +474,7 @@ test.describe("with the small pages under the page", () => {
     const { viewer, letGo } = await openWithout(page, "pages");
     const fields = page.getByRole("group", { name: "Fields found" });
     await expect(fields).toBeVisible();
-    await expect(
-      viewer.getByRole("img", { name: "Drawing page 1" }),
-    ).toBeVisible();
+    await expect(viewer.getByLabel("Drawing page 1")).toBeVisible();
     await untilQuiet(page, {
       but: (request) => request.url().endsWith("/pages"),
     });
