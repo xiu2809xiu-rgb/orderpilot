@@ -710,6 +710,7 @@ The decision is recorded in [ADR 0133](../adr/0133-spark-searches-a-persons-docu
 | A question taken apart by small readers             | `mock-question/`: `kinds.ts`, `dates.ts`, `numbers.ts`, `names.ts`, `states.ts` | Each marks the words that it understood and leaves the rest to the next, so a month is never searched for as a company                                           |
 | What nobody understood is said                      | `mock-question/left-over.ts`, `spark-mock-found.ts`                             | The words that are left unmarked are what no search followed. The answer names them, so no list of such words has to be kept, and none can be forgotten          |
 | Right answers written before the rules              | `apps/api/eval/spark/questions/finding.ts`                                      | Questions and wordings that stood before the Mock AI's rules show how far those carry, and not how well they were fitted                                         |
+| Questions built from parts                          | `mock-question/built-questions.test.ts`                                         | Each part says one thing, so the test knows what is right for more than 2,000 questions. Most of what was wrong was wrong where two parts meet                   |
 
 ## The Documents page (#524)
 
