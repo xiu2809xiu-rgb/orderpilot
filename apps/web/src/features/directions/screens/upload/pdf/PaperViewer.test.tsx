@@ -120,9 +120,13 @@ describe("the zoom of a page", () => {
     const user = userEvent.setup();
     mountView();
     await drawn();
+    // Halfway, so that each of the three would change it.
+    await user.click(zoomIn());
     await user.click(canvas());
-    await user.keyboard("{Control>}+-0{/Control}");
-    expect(zoom()).toBe(1);
+    for (const key of ["+", "-", "0"]) {
+      await user.keyboard(`{Control>}${key}{/Control}`);
+      expect(zoom()).toBe(1.5);
+    }
   });
 
   it("keeps the drawing, and what lies on it, while the larger one is drawn, and draws it once however fast a person presses", async () => {
