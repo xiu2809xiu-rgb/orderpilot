@@ -7,6 +7,7 @@ import type { DraftCaller } from "./draft-caller.js";
 import type { DraftOrderReader } from "./draft-order.reader.js";
 import type { DraftRepository, StoredDraft } from "./draft.repository.js";
 import { DraftsService } from "./drafts.service.js";
+import type { ShortItem } from "./domain/revision-request.js";
 import { DraftViews } from "./draft-views.js";
 import type { Database } from "../../database/database.js";
 import type { UserRepository } from "../../users/user.repository.js";
@@ -51,8 +52,10 @@ const row = (id: string, subjectNo: string): StoredDraft =>
   }) as unknown as StoredDraft;
 
 function serviceWith(rows: StoredDraft[], refused: string[]) {
-  const canOpen = vi.fn((orderNo: string) =>
-    Promise.resolve(!refused.includes(orderNo)),
+  const open = vi.fn((orderNo: string) =>
+    Promise.resolve(
+      refused.includes(orderNo) ? null : { orderNo, short: [] as ShortItem[] },
+    ),
   );
   const repository = {
     list: vi.fn(() => Promise.resolve({ items: rows, total: rows.length })),
@@ -60,7 +63,7 @@ function serviceWith(rows: StoredDraft[], refused: string[]) {
   const namesByIds = vi.fn((ids: readonly string[]) =>
     Promise.resolve(new Map(ids.map((id) => [id, `Person ${id}`]))),
   );
-  const orders = { canOpen } as unknown as DraftOrderReader;
+  const orders = { open } as unknown as DraftOrderReader;
   const auditor = {} as unknown as DraftAuditor;
   const service = new DraftsService(
     repository as unknown as DraftRepository,
@@ -71,7 +74,7 @@ function serviceWith(rows: StoredDraft[], refused: string[]) {
     new DraftViews({ namesByIds } as unknown as UserRepository),
     {} as unknown as Database,
   );
-  return { service, canOpen, namesByIds };
+  return { service, open, namesByIds };
 }
 
 describe("DraftsService.list without an order number", () => {
@@ -82,10 +85,32 @@ describe("DraftsService.list without an order number", () => {
       row("d-3", "SO-1"),
       row("d-4", "SO-3"),
     ];
-    const { service, canOpen } = serviceWith(rows, ["SO-2"]);
+    const { service, open } = serviceWith(rows, ["SO-2"]);
     const { items } = await service.list(caller, { page: 1, pageSize: 20 });
     expect(items.map((d) => d.id)).toEqual(["d-1", "d-3", "d-4"]);
-    expect(canOpen).toHaveBeenCalledTimes(3);
+    expect(open).toHaveBeenCalledTimes(3);
+  });
+
+  it("holds each request against the quantities of its own order", async () => {
+    const line = "Dock (I-1): you ordered 10, we can supply 6";
+    const rows = ["SO-1", "SO-2"].map((orderNo, n) => ({
+      ...row(`d-${String(n)}`, orderNo),
+      kind: "CUSTOMER_REVISE_PO" as const,
+      body: `- ${line}`,
+    }));
+    const { service, open } = serviceWith(rows, []);
+    const dock = { itemNo: "I-1", description: "Dock", ordered: "10" };
+    open.mockImplementation((orderNo) =>
+      Promise.resolve({
+        orderNo,
+        short: [{ ...dock, available: orderNo === "SO-1" ? "6" : "8" }],
+      }),
+    );
+    const { items } = await service.list(caller, { page: 1, pageSize: 20 });
+    expect(items.map((draft) => draft.quantitiesNow)).toEqual([
+      null,
+      [line.replace("6", "8")],
+    ]);
   });
 });
 

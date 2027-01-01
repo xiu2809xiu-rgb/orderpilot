@@ -5,6 +5,7 @@ import {
   type SampleScreenState,
 } from "@orderpilot/synthetic-data";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NotFoundError } from "../../common/domain-error.js";
 import type { ReportedOrderStatus } from "../checks/domain/order-status-reader.js";
 import type { OrdersService } from "../orders/orders.service.js";
 import type { WorkflowOrderStatusReader } from "../workflows/workflow-order-status-reader.js";
@@ -149,26 +150,78 @@ describe("what the reader tells a draft about an order", () => {
     },
   );
 
-  it("gives what is there of a line that is short, and never less than nothing", async () => {
-    const line = (shortBy: string | null) => ({
-      itemNo: "I-0001",
-      description: "27 inch monitor",
-      quantity: "10",
+  it("gives what we have of an item, once for all its lines", async () => {
+    const line = (
+      itemNo: string,
+      quantity: string,
+      shortBy: string | null,
+    ) => ({
+      itemNo,
+      description: `Item ${itemNo}`,
+      quantity,
       shortBy,
+      unitPrice: { masked: false, value: "125.00" },
     });
-    const lines = [line(null), line("4"), line("12")];
     const { read } = readerOf(
-      detail({ lines: lines as unknown as SalesOrderDetail["lines"] }),
+      detail({
+        lines: [
+          line("I-0001", "30.00", "10.00"),
+          line("I-0002", "4.00", null),
+          line("I-0001", "80.00", "10.00"),
+        ] as unknown as SalesOrderDetail["lines"],
+      }),
     );
-    expect((await read()).lines.map((one) => one.availableQuantity)).toEqual([
-      null,
-      "6.00",
-      "0",
+    const { lines, short } = await read();
+    expect(lines).toEqual([
+      { itemNo: "I-0001", description: "Item I-0001", quantity: "30.00" },
+      { itemNo: "I-0002", description: "Item I-0002", quantity: "4.00" },
+      { itemNo: "I-0001", description: "Item I-0001", quantity: "80.00" },
+    ]);
+    expect(short).toEqual([
+      {
+        itemNo: "I-0001",
+        description: "Item I-0001",
+        ordered: "110.00",
+        available: "100.00",
+      },
     ]);
   });
 
   it("gives a sample that is not in the set no state either", async () => {
     const { told } = readerOf(detail({ orderNo: "SO-9999", source: "sample" }));
     expect((await told()).status).toBeNull();
+  });
+});
+
+describe("the order of a draft that is there already", () => {
+  const openWith = (one: () => Promise<SalesOrderDetail>) => {
+    const statusOf = vi.fn(() => Promise.resolve(null));
+    const reader = new DraftOrderReader(
+      { one } as unknown as OrdersService,
+      { statusOf } as unknown as WorkflowOrderStatusReader,
+      () => dataset,
+    );
+    return { order: reader.open("SO-20261230-0001", "SUPPORT"), statusOf };
+  };
+
+  it("is what the draft may know of it, and no workflow is asked where it stands", async () => {
+    const { order, statusOf } = openWith(() => Promise.resolve(detail({})));
+    expect(await order).toEqual({
+      orderNo: "SO-20261230-0001",
+      customerNo: "C-0001",
+      customerName: "Synthetic Trading Pte Ltd",
+      customerPoReference: "PO-IN-4100",
+      orderDate: "2026-12-20",
+      lines: [],
+      short: [],
+    });
+    expect(statusOf).not.toHaveBeenCalled();
+  });
+
+  it("is null when the person cannot open it, and any other fault is a fault", async () => {
+    const gone = openWith(() => Promise.reject(new NotFoundError("Order")));
+    expect(await gone.order).toBeNull();
+    const broken = openWith(() => Promise.reject(new Error("no database")));
+    await expect(broken.order).rejects.toThrow("no database");
   });
 });

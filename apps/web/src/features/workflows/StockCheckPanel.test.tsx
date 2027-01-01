@@ -5,6 +5,8 @@ import i18n from "@/i18n";
 import { useToastStore } from "@/components/common/toast";
 import {
   getWorkflowsCheckStockMockHandler,
+  getWorkflowsMyTasksMockHandler,
+  getWorkflowsMyTasksResponseMock,
   getWorkflowsOrderFlowMockHandler,
   getWorkflowsOrderFlowResponseMock,
   getWorkflowsUndoStockCheckMockHandler,
@@ -37,7 +39,11 @@ const LINES = [
 ];
 
 /** A stored order the state machine runs, with its stock check open or answered. */
-function flow(stockCoversOrder: boolean | null, withCheck = true) {
+function flow(
+  stockCoversOrder: boolean | null,
+  withCheck = true,
+  lines = LINES,
+) {
   return getWorkflowsOrderFlowResponseMock({
     meta: { mock: false },
     data: {
@@ -66,7 +72,7 @@ function flow(stockCoversOrder: boolean | null, withCheck = true) {
       stockCheck: withCheck
         ? {
             stockCoversOrder,
-            lines: LINES,
+            lines,
             cancellable: stockCoversOrder === false,
           }
         : null,
@@ -90,6 +96,36 @@ const RESULT = {
   next: "REQUEST_PO_REVISION" as const,
 };
 
+/** The person's open tasks: none, or the one to ask for a revised PO. */
+function tasks(open: boolean) {
+  const data = open
+    ? [
+        {
+          id: "00000000-0000-4000-8000-000000000041",
+          kind: "REQUEST_PO_REVISION" as const,
+          title: "Ask the customer to revise the PO",
+          assigneeRole: "SUPPORT" as const,
+          orderNo: ORDER,
+          ref: null,
+          status: "OPEN" as const,
+          createdAt: "2026-12-15T01:00:00Z",
+          dueAt: "2026-12-16T01:00:00Z",
+          overdue: false,
+        },
+      ]
+    : [];
+  return getWorkflowsMyTasksResponseMock({
+    data,
+    meta: {
+      page: 1,
+      pageSize: 50,
+      total: data.length,
+      samples: 0,
+      mock: false,
+    },
+  });
+}
+
 describe("the stock check on an order's steps page (#251, point 4)", () => {
   beforeAll(async () => {
     await i18n.loadNamespaces("workflows");
@@ -112,6 +148,33 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
     expect(screen.getByText("Less than ordered")).toBeInTheDocument();
     expect(screen.getByText("Not in master data")).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("counts an item's stock once for all of its lines", async () => {
+    const line = (lineNo: number, itemNo: string, quantity: string) => ({
+      lineNo,
+      itemNo,
+      description: `Line ${String(lineNo)}`,
+      quantity,
+      availableStock: "100",
+    });
+    server.use(
+      getWorkflowsOrderFlowMockHandler(
+        flow(null, true, [
+          // Each has less than 100, and the two together more.
+          line(1, "I-0001", "30.000"),
+          line(2, "I-0002", "100.000"),
+          line(3, "I-0001", "80.000"),
+        ]),
+      ),
+    );
+    openOrder("PRODUCT_MANAGER");
+    const row = async (name: string) =>
+      (await screen.findByText(name)).closest("tr");
+    const words = "Less than the 110 ordered in all";
+    expect(await row("Line 1")).toHaveTextContent(words);
+    expect(await row("Line 3")).toHaveTextContent(words);
+    expect(await row("Line 2")).not.toHaveTextContent("Less than");
   });
 
   it("records a short answer, says the order is held, offers Undo, and moves focus to the answer", async () => {
@@ -223,6 +286,63 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
         /the stock covers the order\. Support checks and sends the PI next/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("offers Support the request for a revised PO before the cancel, while it is their task (#228)", async () => {
+    let open = true;
+    let answered = 0;
+    server.use(
+      getWorkflowsOrderFlowMockHandler(flow(false)),
+      http.get("*/api/v1/workflows/tasks", () => {
+        answered += 1;
+        return HttpResponse.json(tasks(open));
+      }),
+    );
+    const { container, unmount } = openOrder("SUPPORT");
+    const ask = await screen.findByRole("link", {
+      name: "Ask for a revised PO",
+    });
+    expect(ask).toHaveAttribute(
+      "href",
+      `/orders/${ORDER}?tab=messages&ask=revised-po`,
+    );
+    const cancel = screen.getByRole("button", { name: "Cancel order" });
+    expect(
+      ask.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(await axeViolations(container)).toEqual([]);
+    unmount();
+
+    // Once they have asked, only the cancel is left.
+    open = false;
+    answered = 0;
+    openOrder("SUPPORT");
+    expect(
+      await screen.findByRole("button", { name: "Cancel order" }),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(answered).toBe(1);
+    });
+    // Longer than it takes to draw the link once the tasks are here.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(
+      screen.queryByRole("link", { name: "Ask for a revised PO" }),
+    ).toBeNull();
+  });
+
+  it("offers the request to nobody else", async () => {
+    server.use(
+      getWorkflowsOrderFlowMockHandler(flow(false)),
+      getWorkflowsMyTasksMockHandler(tasks(true)),
+    );
+    openOrder("PRODUCT_MANAGER");
+    expect(
+      await screen.findByText(/the stock is short\. The order is held/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Ask for a revised PO" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
   });
 
   it("says when someone already answered, with the trace id, and a retry shows the answer", async () => {

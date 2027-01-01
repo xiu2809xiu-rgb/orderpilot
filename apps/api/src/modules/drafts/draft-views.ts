@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { Draft } from "@orderpilot/shared";
 import { UserRepository } from "../../users/user.repository.js";
+import type { DraftOrder } from "./domain/draft-order.js";
 import { draftOf, peopleOf, type PersonNames } from "./draft.mapper.js";
 import type { StoredDraft } from "./draft.repository.js";
 
@@ -12,13 +13,19 @@ import type { StoredDraft } from "./draft.repository.js";
 export class DraftViews {
   constructor(@Inject(UserRepository) private readonly users: UserRepository) {}
 
-  async many(rows: readonly StoredDraft[]): Promise<Draft[]> {
+  /** `orders` holds the order of each row that is about one, by its number. */
+  async many(
+    rows: readonly StoredDraft[],
+    orders: ReadonlyMap<string, DraftOrder>,
+  ): Promise<Draft[]> {
     const names = await this.namesFor(rows);
-    return rows.map((row) => draftOf(row, names));
+    return rows.map((row) =>
+      draftOf(row, names, orders.get(row.subjectNo) ?? null),
+    );
   }
 
-  async one(row: StoredDraft): Promise<Draft> {
-    return draftOf(row, await this.namesFor([row]));
+  async one(row: StoredDraft, order: DraftOrder | null): Promise<Draft> {
+    return draftOf(row, await this.namesFor([row]), order);
   }
 
   /**

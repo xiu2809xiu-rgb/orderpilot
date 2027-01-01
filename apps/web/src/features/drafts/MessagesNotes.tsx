@@ -21,6 +21,8 @@ export function MessagesNotes({
   rights,
   sendingEnabled,
   headingRef,
+  offersRequest,
+  hasTask,
   onNew,
   onRevise,
 }: {
@@ -28,6 +30,10 @@ export function MessagesNotes({
   rights: DraftRights;
   sendingEnabled: boolean;
   headingRef: Ref<HTMLHeadingElement>;
+  /** Whether a short order is offered the request: none has today's quantities, and no task offers it. */
+  offersRequest: boolean;
+  /** Asking for a revised PO is this person's open task. */
+  hasTask: boolean;
   onNew: () => void;
   onRevise: () => void;
 }) {
@@ -61,7 +67,7 @@ export function MessagesNotes({
           {t("new")}
         </Button>
       ) : null}
-      {rights.create && detail?.shortage ? (
+      {rights.create && offersRequest && detail?.shortage ? (
         <div className="fs-14 flex flex-wrap items-center gap-x-s2 gap-y-1 rounded-md border border-warning/40 bg-warning-surface p-s2">
           <p className="flex items-start gap-2">
             <TriangleAlert
@@ -81,7 +87,9 @@ export function MessagesNotes({
         </div>
       ) : null}
       {sendingEnabled ? null : (
-        <p className="fs-14 max-w-[72ch]">{t("sendingOff")}</p>
+        <p className="fs-14 max-w-[72ch]">
+          {t(hasTask ? "sendingOffWithTask" : "sendingOff")}
+        </p>
       )}
       {rights.edit && rights.send ? null : (
         <p className="fs-14 max-w-[72ch] text-muted-foreground">

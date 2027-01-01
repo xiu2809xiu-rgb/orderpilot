@@ -484,32 +484,63 @@ describe("the task inbox", () => {
     ).toHaveAttribute("href", "/workflows/orders/SO-0009");
   });
 
-  it.each([
-    ["PRODUCT_MANAGER", "CHECK_STOCK", "Check the stock"],
-    ["SUPPORT", "REQUEST_PO_REVISION", "Ask the customer to revise the PO"],
-  ] as const)(
-    "opens the order's steps page from %s's %s task",
-    async (role, kind, title) => {
-      server.use(
-        getWorkflowsMyTasksMockHandler(
-          page([
-            {
-              ...TASK,
-              id: "00000000-0000-4000-8000-000000000031",
-              kind,
-              title,
-              assigneeRole: role,
-              orderNo: "SO-20261215-0003",
-            },
-          ]),
-        ),
-      );
-      open(role);
-      expect(
-        await screen.findByRole("link", { name: /Open order/ }),
-      ).toHaveAttribute("href", "/workflows/orders/SO-20261215-0003");
-    },
-  );
+  it("opens the order's steps page from the product manager's stock check", async () => {
+    server.use(
+      getWorkflowsMyTasksMockHandler(
+        page([
+          {
+            ...TASK,
+            id: "00000000-0000-4000-8000-000000000031",
+            kind: "CHECK_STOCK",
+            title: "Check the stock",
+            assigneeRole: "PRODUCT_MANAGER",
+            orderNo: "SO-20261215-0003",
+          },
+        ]),
+      ),
+    );
+    open("PRODUCT_MANAGER");
+    expect(
+      await screen.findByRole("link", { name: /Open order/ }),
+    ).toHaveAttribute("href", "/workflows/orders/SO-20261215-0003");
+  });
+
+  it("opens the message itself from Support's task to ask for a revised PO (#228)", async () => {
+    server.use(
+      getWorkflowsMyTasksMockHandler(
+        page([
+          {
+            ...TASK,
+            id: "00000000-0000-4000-8000-000000000032",
+            kind: "REQUEST_PO_REVISION",
+            title: "Ask the customer to revise the PO",
+            assigneeRole: "SUPPORT",
+            orderNo: "SO-20261215-0003",
+          },
+        ]),
+      ),
+    );
+    const view = open("SUPPORT");
+    expect(
+      await screen.findByRole("link", { name: "Ask for a revised PO" }),
+    ).toHaveAttribute(
+      "href",
+      "/orders/SO-20261215-0003?tab=messages&ask=revised-po",
+    );
+    expect(screen.queryByRole("link", { name: /Open order/ })).toBeNull();
+    view.unmount();
+
+    // Who may not write one still gets to the page where the order is cancelled.
+    renderWorkflowPage(<WorkflowsPage />, {
+      role: "SUPPORT",
+      route: "/workflows",
+      path: "/workflows",
+      without: ["drafts.edit"],
+    });
+    expect(
+      await screen.findByRole("link", { name: /Open order/ }),
+    ).toHaveAttribute("href", "/workflows/orders/SO-20261215-0003");
+  });
 
   it("gives the warehouse big touch targets", async () => {
     server.use(getWorkflowsMyTasksMockHandler(page([TASK])));

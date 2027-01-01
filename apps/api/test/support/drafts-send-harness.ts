@@ -8,6 +8,7 @@ import {
 import { syntheticDataset } from "@orderpilot/synthetic-data";
 import type { TestingModuleBuilder } from "@nestjs/testing";
 import { Database } from "../../src/database/database.js";
+import { WRITE_STATUS } from "../../src/modules/drafts/domain/by-hand.js";
 import { API, auditEvents, call, demoSignIn, type Browser } from "./auth.js";
 import { FakeSmtpServer } from "./fake-smtp-server.js";
 import { resetTestData } from "./reset.js";
@@ -114,7 +115,14 @@ export async function startSendHarness(
         },
       });
       if (res.status !== 201) throw new Error(`create: ${res.text}`);
-      return draftResponseSchema.parse(res.body).data;
+      const draft = draftResponseSchema.parse(res.body).data;
+      // The starter of an update holds a note to its writer, and no send lets
+      // one through. A status takes its place, and the draft keeps its version.
+      const body = draft.body.replace(WRITE_STATUS, "Your order ships soon.");
+      if (body !== draft.body) {
+        await db().draft.update({ where: { id: draft.id }, data: { body } });
+      }
+      return { ...draft, body };
     },
     send: (id, body, role = "SUPPORT", requestId) =>
       call(t, browser(role), "post", `${DRAFTS}/${id}/send`, {

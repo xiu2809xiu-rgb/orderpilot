@@ -14,6 +14,9 @@ export function stepsHref(orderNo: string): string {
   return `/workflows/orders/${encodeURIComponent(orderNo)}`;
 }
 
+/** What `ask` says in the address of an order that asks for that message. */
+export const REVISED_PO = "revised-po";
+
 /** An SPR's own page, where it is read and decided. */
 export function sprHref(recordNo: string): string {
   return `/workflows/sprs/${encodeURIComponent(recordNo)}`;
@@ -28,6 +31,10 @@ export function sprHref(recordNo: string): string {
 export function useOrderLinks() {
   const session = useSessionStore((state) => state.session);
   const orders = hasPermission(session, "orders.read");
+  const writes =
+    orders &&
+    hasPermission(session, "drafts.read") &&
+    hasPermission(session, "drafts.edit");
   return useMemo(
     () => ({
       order: (orderNo: string): string =>
@@ -35,7 +42,14 @@ export function useOrderLinks() {
       /** The orders at one step: `?step=` takes the tracker's step id. No link for a role that may not read Orders: there is nothing else to send it to. */
       step: (stepId: string): string | null =>
         orders ? `/orders?step=${stepId}` : null,
+      /**
+       * The request for a revised PO, among the order's messages. No link for a
+       * role that may not write one. Following it stores nothing: the tab asks
+       * who writes the first version.
+       */
+      revisedPo: (orderNo: string): string | null =>
+        writes ? `${orderHref(orderNo)}?tab=messages&ask=${REVISED_PO}` : null,
     }),
-    [orders],
+    [orders, writes],
   );
 }

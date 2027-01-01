@@ -1,6 +1,8 @@
 import {
+  compareDecimal,
   draftResponseSchema,
   errorEnvelopeSchema,
+  formatQuantity,
   type Draft,
 } from "@orderpilot/shared";
 import { syntheticDataset } from "@orderpilot/synthetic-data";
@@ -118,7 +120,7 @@ describe("an AI draft with the Mock AI", () => {
       ai: {
         provider: "mock",
         mock: true,
-        promptVersion: "draft-message.v2",
+        promptVersion: "draft-message.v3",
       },
     });
     expect(draft.ai?.traceId.startsWith(`${requestId}:`)).toBe(true);
@@ -175,7 +177,7 @@ describe("an AI draft with the Mock AI", () => {
     });
   });
 
-  it("lists the quantity available for each short line of a revise-PO request", async () => {
+  it("says what we can supply of a short sample order in a revise-PO request", async () => {
     // A short order whose gap no approved SPR covers, so the order reader reports it.
     const short = orders.find(
       (order) =>
@@ -188,8 +190,15 @@ describe("an AI draft with the Mock AI", () => {
     expect(res.status, res.text).toBe(201);
     const draft = draftResponseSchema.parse(res.body).data;
     expect(draft.kind).toBe("CUSTOMER_REVISE_PO");
-    // Written as on our screens: the subtraction itself gives "293.00".
-    expect(draft.body).toMatch(/: you ordered [\d,]+, we can supply [\d,]+$/mu);
+    const {
+      itemNo = "",
+      ordered = "",
+      availableStock = "",
+    } = short.stockShortfall ?? {};
+    expect(compareDecimal(availableStock, "0")).toBe(1);
+    expect(draft.body).toContain(
+      ` (${itemNo}): you ordered ${formatQuantity(ordered)}, we can supply ${formatQuantity(availableStock)}\n`,
+    );
   });
 
   it("is 404 for an unknown order, and 409 at five open drafts before any model is asked", async () => {
@@ -273,10 +282,10 @@ describe("what the model is given", () => {
   });
 
   it("is the order's facts in a fenced block and fixed instructions, with no tools and no price", async () => {
-    const order = orders.find((o) => o.stockShortfall !== null) ?? freshOrder();
+    const order = freshOrder();
     const res = await call(t, support, "post", D, {
       csrf: true,
-      body: aiBody(order.header.no, "CUSTOMER_REVISE_PO"),
+      body: aiBody(order.header.no),
     });
     expect(res.status, res.text).toBe(201);
     const request = provider.requests.at(-1);

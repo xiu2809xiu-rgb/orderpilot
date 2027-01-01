@@ -24,5 +24,7 @@ export type WorkflowsMyTasksParams = {
   overdue?: WorkflowsMyTasksOverdue;
   kind?: WorkflowsMyTasksKind;
   priority?: WorkflowsMyTasksPriority;
+  /** @pattern ^[A-Za-z0-9-]{1,30}$ */
+  orderNo?: string;
   source?: WorkflowsMyTasksSource;
 };

@@ -22,6 +22,13 @@ describe("the lists a table belongs to", () => {
     expect([
       ...listsOf(["SalesOrder", "SalesOrderLine", "AuditEvent", "Draft"]),
     ]).toEqual(["orders", "workflows", "master-data", "drafts"]);
+    expect([...listsOf(["Draft", "SalesOrderLine", "Document"])]).toEqual([
+      "drafts",
+      "orders",
+      "workflows",
+      "master-data",
+      "documents",
+    ]);
   });
 
   it("are none for what every change writes, so no page is told twice", () => {
