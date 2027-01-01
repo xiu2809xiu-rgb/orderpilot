@@ -5,6 +5,7 @@
 - **Amended:** 27 Dec 2026 ([#724](https://github.com/xiu2809xiu-rgb/orderpilot/issues/724)) by [ADR 0115](0115-settings-is-a-card-of-sections-and-a-note-stands-where-it-matters.md): decision 16. The profile card holds the picture's buttons too, the 64 px avatar is the picture that waits for review, and one sentence, not two, is drawn only in a demo session.
 - **Amended:** 27 Dec 2026 ([#725](https://github.com/xiu2809xiu-rgb/orderpilot/issues/725)): decision 12. The ring on the profile card is a plain disc in the card's colour with a thin edge, no longer glass. It sits at 90 percent across and 10 percent down, as the dot in the side panel does: at 82 and 18 percent it stood against the initials and lay on the widest pairs. Decision 14: what opens is still a glass pill, but no dot is glass now.
 - **Amended:** 1 Jan 2027 ([#689](https://github.com/xiu2809xiu-rgb/orderpilot/issues/689)): the context, two words of decision 12 and the consequence on rights. The repository has been public since [ADR 0083](0083-the-repository-is-public-again.md) and the designer was not asked, so the picker was compared with the supplied script. Nothing in it had to change.
+- **Amended:** 1 Jan 2027 ([#822](https://github.com/xiu2809xiu-rgb/orderpilot/issues/822)) by [ADR 0139](0139-the-first-page-comes-before-what-is-fetched-ahead.md): decision 15. The menu and the pill are fetched ahead once the first page is there, and then at an idle moment.
 - **Story:** [#385](https://github.com/xiu2809xiu-rgb/orderpilot/issues/385)
 
 ## Context

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question.
 - **Date:** 2026-11-21
+- **Amended:** 1 Jan 2027 ([#822](https://github.com/xiu2809xiu-rgb/orderpilot/issues/822)) by [ADR 0139](0139-the-first-page-comes-before-what-is-fetched-ahead.md): decision 5. The orb is prepared once the first page is there. Before that a pointer or the focus on the Spark button prepares nothing, and a press brings the orb with the panel.
 - **Story:** [#326](https://github.com/xiu2809xiu-rgb/orderpilot/issues/326)
 
 ## Context

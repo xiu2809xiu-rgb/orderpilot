@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
+- **Amended:** 1 Jan 2027 ([#822](https://github.com/xiu2809xiu-rgb/orderpilot/issues/822)) by [ADR 0139](0139-the-first-page-comes-before-what-is-fetched-ahead.md): decisions 3 and 4. What is fetched ahead waits for the first page, and then for an idle moment. A press, hover or focus before that still fetches it at once.
 - **Story:** P-78, room in the entry bundle (issue 178)
 
 ## Context
