@@ -1,4 +1,4 @@
-import { checkPage, expect, signInAs, test } from "../src/index.js";
+import { checkPage, expect, signInAs, test, untilQuiet } from "../src/index.js";
 
 // Issue #376: the shell scrolls inside its main panel, so a page that is too
 // wide for it leaves the document as wide as the window. The page check measured
@@ -42,21 +42,25 @@ test("the page check does not wait for what changed in a closed fold", async ({
 }) => {
   await signInAs(page, "SUPPORT");
   await page.goto("/settings");
+  await untilQuiet(page);
   const inside = page.locator("main details:not([open]) > summary + *").first();
-  await expect(inside).toBeAttached();
-  const listed = await inside.evaluate(async (element) => {
-    const margin = () => getComputedStyle(element).marginTop;
-    // Asked for twice, as the page's own code and axe do: a style that nobody
-    // read before has nothing to change from.
-    margin();
-    element.style.marginTop = "1px";
-    margin();
-    await new Promise((drawn) =>
-      requestAnimationFrame(() => requestAnimationFrame(drawn)),
-    );
-    return element.getAnimations().map(({ playState }) => playState);
+  await inside.evaluate((element) => {
+    // In a closed fold the browser works out a style only when it is asked for
+    // one. On the page of an item that came after the window had its new size.
+    const read = () => getComputedStyle(element).marginTop;
+    read();
+    window.addEventListener("resize", () => {
+      element.style.marginTop = `${String(window.innerWidth)}px`;
+      read();
+    });
   });
-  // What the browser does, without which the next line would show nothing.
-  expect(listed).toEqual(["finished"]);
   await checkPage(page);
+  // It is listed to the end, or the check above had nothing to get past.
+  await expect
+    .poll(() =>
+      inside.evaluate((element) =>
+        element.getAnimations().map(({ playState }) => playState),
+      ),
+    )
+    .toEqual(["finished"]);
 });
