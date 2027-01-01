@@ -113,7 +113,7 @@ test.describe("on a laptop", () => {
 
     await test.step("+ makes it larger, step by step, inside its frame", async () => {
       await zoomIn.focus();
-      const before = await paperSight(page);
+      const before = await sightAtRest(page);
       expect(before.spare).toBeGreaterThan(AROUND_THE_FRAME);
       for (const zoom of [1.5, 2, 3, 4]) {
         await page.keyboard.press("+");

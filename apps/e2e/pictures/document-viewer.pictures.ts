@@ -1,13 +1,17 @@
 import type { Locator, Page } from "@playwright/test";
 import {
+  chooseField,
   demoPaper,
   expect,
   expectPageAt,
   longOrder,
+  paperIn,
   paperSight,
   putInCabinet,
+  sightAtRest,
   signInAs,
   untilQuiet,
+  viewerOf,
 } from "../src/index.js";
 import { madePdf } from "../src/made-pdf.js";
 import { test } from "../src/picture.js";
@@ -15,9 +19,6 @@ import { test } from "../src/picture.js";
 // A paper of a person's own in the viewer (P-93, #231): the review page with its
 // two lines over the fields, the page made larger with a chosen field on it, how
 // it was read, a paper of more pages, and one whose type nobody has decided.
-
-const viewerOf = (page: Page) =>
-  page.getByRole("region", { name: /^The pages of / });
 
 /** Reads a paper of a new sign-in, which has ten uploads an hour of its own, and opens it. */
 async function open(
@@ -89,10 +90,7 @@ for (const { size, use } of [
 
       if (size === "390") await toTheTop(viewer);
       await zoomTo(page, viewer, 2, 2);
-      await page
-        .getByRole("group", { name: "Fields found" })
-        .getByRole("button", { name: /^PO number/ })
-        .click();
+      await chooseField(page, /^PO number/);
       await expect(viewer.locator('[data-selected="true"]')).toBeInViewport();
       await picture(`viewer-3-field-at-200-${size}`);
       await zoomTo(page, viewer, 2, 4);
@@ -114,7 +112,7 @@ for (const { size, use } of [
       await expectPageAt(page, 1.5);
       await withItsSmallPages(page);
       await picture(`viewer-6-by-the-keys-${size}`);
-      await viewer.locator('[data-slot="page-frame"]').focus();
+      await paperIn(viewer).focus();
       await picture(`viewer-12-the-frame-has-the-focus-${size}`);
     });
 
@@ -181,3 +179,42 @@ for (const { size, use } of [
     });
   });
 }
+
+// How the parts stand hangs on the room, and a laptop's window is low: the page
+// scrolls in its frame at 100 % there, and a field at its foot comes into view.
+for (const { size, viewport } of [
+  { size: "1366", viewport: { width: 1366, height: 657 } },
+  { size: "1100", viewport: { width: 1100, height: 900 } },
+]) {
+  test.describe(size, () => {
+    test.use({ viewport });
+
+    test("a field at the foot of a page", async ({ page, picture }) => {
+      await open(
+        page,
+        await demoPaper("po-letter-so-0119.pdf", "order by letter.pdf"),
+      );
+      await chooseField(page, /^Buyer contact/);
+      await expect
+        .poll(async () => (await sightAtRest(page)).chosen)
+        .toBe(true);
+      await picture(`viewer-13-at-the-foot-${size}`);
+    });
+  });
+}
+
+test.describe("844", () => {
+  test.use({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 2,
+  });
+
+  test("a phone on its side", async ({ page, picture }) => {
+    const viewer = await open(page, longOrder(6));
+    await toTheTop(viewer);
+    await zoomTo(page, viewer, 1, 1.5);
+    await picture("viewer-14-on-its-side-844");
+  });
+});
