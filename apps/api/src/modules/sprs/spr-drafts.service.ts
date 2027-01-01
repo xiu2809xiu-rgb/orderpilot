@@ -153,7 +153,7 @@ export class SprDraftsService {
       });
       return true;
     });
-    if (!saved) throw await this.whyRefused(recordNo);
+    if (!saved) await this.sayWhyRefused(recordNo);
     return this.sprs.one(recordNo, by.user.role);
   }
 
@@ -171,7 +171,7 @@ export class SprDraftsService {
       });
       return true;
     });
-    if (!done) throw await this.whyRefused(recordNo);
+    if (!done) await this.sayWhyRefused(recordNo);
     return this.sprs.one(recordNo, by.user.role);
   }
 
@@ -189,15 +189,9 @@ export class SprDraftsService {
   }
 
   /** The guarded write said no: somebody voided the draft in that moment, or saved it first. */
-  private async whyRefused(recordNo: string): Promise<ConflictError> {
-    const now = await this.repository.findByNo(recordNo);
-    try {
-      now?.requireDraft();
-    } catch (error) {
-      if (error instanceof ConflictError) return error;
-      throw error;
-    }
-    return new ConflictError(STALE);
+  private async sayWhyRefused(recordNo: string): Promise<never> {
+    (await this.repository.findByNo(recordNo))?.requireDraft();
+    throw new ConflictError(STALE);
   }
 
   /**

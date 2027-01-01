@@ -509,6 +509,22 @@ describe("the drafts of SPRs over HTTP", () => {
       }
       expect(await storedCount()).toBe(before + 1);
     });
+
+    it("counts a key for one person: with the same one, somebody else starts a draft of their own", async () => {
+      const permissions = t.app.get(RolePermissionRepository, {
+        strict: false,
+      });
+      const key = freshKey();
+      const mine = detail(await start("PRODUCT_MANAGER", body(), key));
+      await permissions.grant("SUPPORT", "spr.raise");
+      try {
+        const theirs = await start("SUPPORT", body(), key);
+        expect(theirs.status, theirs.text).toBe(201);
+        expect(detail(theirs).recordNo).not.toBe(mine.recordNo);
+      } finally {
+        await permissions.revoke("SUPPORT", "spr.raise");
+      }
+    });
   });
 
   describe("the numbers", () => {
@@ -820,8 +836,10 @@ describe("the drafts of SPRs over HTTP", () => {
           changes: { reason: "Ordered twice", version: { from: 2, to: 3 } },
         },
       ]);
-      for (const event of events)
+      for (const event of events) {
         expect(event.actor).toMatchObject({ role: "PRODUCT_MANAGER" });
+        expect(event.ip).toMatch(/127\.0\.0\.1$|^::1$/);
+      }
       // Each leads back to the request that wrote it.
       expect(events.at(-1)?.traceId).toBe(last.headers["x-request-id"]);
       expect(new Set(events.map(({ traceId }) => traceId)).size).toBe(3);

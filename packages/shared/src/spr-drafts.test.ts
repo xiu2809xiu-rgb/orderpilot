@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { multiplyDecimal } from "./money.js";
 import {
-  SPR_REASON_MAX_LENGTH,
   createSprSchema,
   patchSprSchema,
   voidSprSchema,
@@ -111,8 +110,19 @@ describe("what a draft of an SPR may hold", () => {
     expect(answer.error?.issues).toHaveLength(1);
   });
 
-  it("takes the longest reason without the spaces around it, and no longer one", () => {
-    const longest = "x".repeat(SPR_REASON_MAX_LENGTH);
+  it("says what is wrong with a day", () => {
+    const wordsFor = (needBy: string) =>
+      createSprSchema
+        .safeParse({ ...draft, needBy })
+        .error?.issues.map(({ message }) => message);
+    expect(wordsFor("2027-02-29")).toEqual([
+      "Use a day that exists, such as 2027-02-01.",
+    ]);
+    expect(wordsFor("1999-12-31")).toEqual(["Use a day from 2000-01-01 on."]);
+  });
+
+  it("takes a reason of 500 characters without the spaces around it, and no longer one", () => {
+    const longest = "x".repeat(500);
     expect(
       createSprSchema.parse({ ...draft, reason: `  ${longest}\n` }).reason,
     ).toBe(longest);
@@ -126,8 +136,16 @@ describe("what a draft of an SPR may hold", () => {
 
 describe("a change of a draft", () => {
   it("is what was sent, and the version that was read", () => {
-    const change = { version: 3, needBy: null, reason: "" };
+    const change = { version: 1, needBy: null, reason: "" };
     expect(patchSprSchema.parse(change)).toEqual(change);
+  });
+
+  it("says so when nothing was sent", () => {
+    expect(
+      patchSprSchema
+        .safeParse({ version: 3 })
+        .error?.issues.map(({ message }) => message),
+    ).toEqual(["Send at least one field to change"]);
   });
 
   it.each([
@@ -144,15 +162,17 @@ describe("a change of a draft", () => {
 
 describe("giving a draft up", () => {
   it("needs a reason and the version that was read", () => {
-    const given = { version: 2, reason: "Ordered twice" };
+    const given = { version: 1, reason: "x".repeat(500) };
     expect(
-      voidSprSchema.parse({ ...given, reason: " Ordered twice " }),
+      voidSprSchema.parse({ ...given, reason: ` ${given.reason} ` }),
     ).toEqual(given);
+    expect(voidSprSchema.parse({ ...given, reason: "x" }).reason).toBe("x");
     for (const wrong of [
-      { version: 2 },
+      { version: 1 },
       { ...given, reason: "  " },
-      { ...given, reason: "x".repeat(SPR_REASON_MAX_LENGTH + 1) },
+      { ...given, reason: `${given.reason}x` },
       { reason: given.reason },
+      { ...given, version: 0 },
       { ...given, version: 1.5 },
     ])
       expect(voidSprSchema.safeParse(wrong).success).toBe(false);

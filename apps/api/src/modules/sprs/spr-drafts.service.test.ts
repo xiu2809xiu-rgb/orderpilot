@@ -150,14 +150,14 @@ function build(
       },
     } as unknown as AuditService,
     {
-      find: () => {
-        step("item");
+      find: (no: string) => {
+        step(`item ${no}`);
         return Promise.resolve(told.item === undefined ? item : told.item);
       },
     } as unknown as ItemToBuyLookup,
     {
-      find: () => {
-        step("vendor");
+      find: (no: string) => {
+        step(`vendor ${no}`);
         return Promise.resolve(
           told.vendor === undefined
             ? { no: "V-0001", name: "Synthetic Vendor Pte Ltd" }
@@ -182,8 +182,8 @@ describe("starting a draft", () => {
     const { service, steps } = build();
     await service.create(body, by, "key-1");
     expect(steps).toEqual([
-      "item outside",
-      "vendor outside",
+      "item I-0001 outside",
+      "vendor V-0001 outside",
       "number inside",
       "insert inside",
       "keep inside",
@@ -257,14 +257,31 @@ describe("changing a draft", () => {
     const changed = build({ stored: storedDraft() });
     await changed.service.update(NO, { version: 1, quantity: "20" }, by);
     expect(changed.steps).toEqual([
-      "item outside",
-      "vendor outside",
+      "item I-0001 outside",
+      "vendor V-0001 outside",
       "save inside",
       "audit inside",
     ]);
     const given = build({ stored: storedDraft() });
     await given.service.voidDraft(NO, { version: 1, reason: "Twice" }, by);
     expect(given.steps).toEqual(["void inside", "audit inside"]);
+  });
+
+  it("looks up what the draft will have once it is saved: what is sent, and else what it had", async () => {
+    const ofAnother = () =>
+      build({ stored: storedDraft({ itemNo: "I-0007", vendorNo: "V-0009" }) });
+    const neither = ofAnother();
+    await neither.service.update(NO, { version: 1, quantity: "20" }, by);
+    const both = ofAnother();
+    await both.service.update(
+      NO,
+      { version: 1, itemNo: "I-0001", vendorNo: "V-0001" },
+      by,
+    );
+    expect([neither, both].map(({ steps }) => steps.slice(0, 2))).toEqual([
+      ["item I-0007 outside", "vendor V-0009 outside"],
+      ["item I-0001 outside", "vendor V-0001 outside"],
+    ]);
   });
 
   it("is refused once Business Central has the vendor no more, whatever else it changes", async () => {
