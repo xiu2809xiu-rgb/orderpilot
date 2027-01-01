@@ -95,6 +95,7 @@ describe("the connectors routes over the synthetic source", () => {
       "purchaseOrders",
       "sprs",
       "lastAgreedPrices",
+      "itemSales",
     ]);
   });
 
@@ -247,6 +248,7 @@ describe("the connectors routes over Business Central (the adapter over the mock
       purchaseOrders: "synthetic",
       sprs: "synthetic",
       lastAgreedPrices: "synthetic",
+      itemSales: "synthetic",
     });
   });
 

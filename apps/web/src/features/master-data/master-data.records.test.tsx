@@ -161,7 +161,7 @@ describe("stock words", () => {
     expect(screen.queryByText("Inventory")).toBeNull();
   });
 
-  it("uses them in the list's columns, where the mark and its figure come before what is on hand", async () => {
+  it("uses them in the list's columns, where the mark and its figure come before how long it lasts", async () => {
     await load();
     server.use(
       getMasterDataFiltersMockHandler(filters),
@@ -176,7 +176,7 @@ describe("stock words", () => {
     expect(heads.slice(at, at + 3)).toEqual([
       "Availability",
       "Available",
-      "On hand",
+      "Months of stock",
     ]);
     expect(heads).not.toContain("Stock");
   });

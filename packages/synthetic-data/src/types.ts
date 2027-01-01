@@ -105,7 +105,7 @@ export interface Item {
    * figure, not a Business Central field; the history adds up to it.
    */
   runRate3m: DecimalString;
-  /** Inventory over `runRate3m`, in months; null when nothing sold. */
+  /** How many months the inventory lasts at that pace; null when nothing sold, and for a new item. */
   monthsOfCover: DecimalString | null;
 }
 

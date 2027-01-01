@@ -1,6 +1,7 @@
 import {
   ITEM_AVAILABILITIES,
   ITEM_CATEGORY_CODES,
+  STOCK_COVER_BANDS,
   type ItemRow,
 } from "@orderpilot/shared";
 import { useMemo, useState } from "react";
@@ -26,6 +27,7 @@ const URL_FILTERS = {
   category: ITEM_CATEGORY_CODES,
   vendor: null,
   availability: ITEM_AVAILABILITIES,
+  cover: STOCK_COVER_BANDS,
 };
 
 const SHORT_FIRST = { columnId: "availability", direction: "asc" } as const;
@@ -111,6 +113,16 @@ export default function ItemsPage() {
         options: (options?.vendors ?? []).map((vendor) => ({
           value: vendor.no,
           label: vendor.name,
+        })),
+      },
+      {
+        id: "cover",
+        label: t("items.filters.cover"),
+        allLabel: t("items.filters.allCover"),
+        more: true,
+        options: STOCK_COVER_BANDS.map((band) => ({
+          value: band,
+          label: t(`items.cover.${band}`),
         })),
       },
     ],

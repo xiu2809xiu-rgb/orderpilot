@@ -320,7 +320,7 @@ describe("the items list", () => {
       "Description",
       "Availability",
       "Available",
-      "On hand",
+      "Months of stock",
       "Part number",
       "Price",
     ]);
@@ -333,7 +333,7 @@ describe("the items list", () => {
       "no asc",
       "description asc",
       "availableStock asc",
-      "inventory asc",
+      "monthsOfCover asc",
       "unitPrice asc",
     ]);
   });
@@ -344,15 +344,15 @@ describe("the items list", () => {
     renderAt("/master-data/items");
     await screen.findByText("Synthetic switch I-0004");
     const heads =
-      "No.,Description,Availability,Available,On hand,Part number,Price";
+      "No.,Description,Availability,Available,Months of stock,Part number,Price";
     const words =
-      "I-0004,Synthetic switch I-0004,Short,46,120,PN-I-0004,USD 250.00";
+      "I-0004,Synthetic switch I-0004,Short,46,1.2,PN-I-0004,USD 250.00";
     expect(await csvOfTheList()).toEqual([heads, words]);
 
     const columns = itemColumns(i18n.getFixedT("en", "master-data"), false);
     expect(toCsv(columns, [row("I-0004", "short")]).split("\r\n")).toEqual([
-      `${heads},Vendor,Brand,Category,On sales orders,On purchase orders`,
-      `${words},V-0001 Synthetic Vendor One,Synthetic Brand,Networking,80,6`,
+      `${heads},Vendor,Brand,Category,On hand,On sales orders,On purchase orders`,
+      `${words},V-0001 Synthetic Vendor One,Synthetic Brand,Networking,120,80,6`,
     ]);
     const unitPrice = hidden("item.unitPrice", "price");
     expect(
@@ -365,6 +365,7 @@ describe("the items list", () => {
       "vendor",
       "brand",
       "category",
+      "inventory",
       "qtyOnSalesOrder",
       "qtyOnPurchOrder",
     ]);
@@ -372,11 +373,138 @@ describe("the items list", () => {
       "no",
       "description",
       "availableStock",
-      "inventory",
+      "monthsOfCover",
       "unitPrice",
       "brand",
+      "inventory",
       "qtyOnSalesOrder",
       "qtyOnPurchOrder",
     ]);
+  });
+
+  /** An item with none on hand, so that all it has is on order. */
+  const allOnOrder = (no: string, availability: "short" | "low" | "ok") => ({
+    ...row(no, availability),
+    inventory: "0",
+    qtyOnPurchOrder: "126",
+  });
+
+  it("does not tick off an item with none on hand: the mark says that it is on order, in the file too", async () => {
+    await load();
+    answer("items", [
+      allOnOrder("I-0004", "short"),
+      allOnOrder("I-0005", "low"),
+      allOnOrder("I-0006", "ok"),
+      { ...allOnOrder("I-0007", "ok"), inventory: "1" },
+    ]);
+    renderAt("/master-data/items");
+    await screen.findByText("Synthetic switch I-0006");
+    const at = heads().indexOf("Availability");
+    const marks = screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((line) => must(within(line).getAllByRole("cell")[at]))
+      .map(({ textContent, firstElementChild }) => [
+        textContent,
+        firstElementChild?.getAttribute("data-family"),
+      ]);
+    expect(marks).toEqual([
+      ["Short", "blocked"],
+      ["Low", "waiting"],
+      ["On order", "neutral"],
+      ["OK", "ready"],
+    ]);
+    const [, ...lines] = await csvOfTheList();
+    expect(lines.map((line) => line.split(",")[at])).toEqual([
+      "Short",
+      "Low",
+      "On order",
+      "OK",
+    ]);
+  });
+
+  it("says so on a phone too, in the row's first cell, and finds such an item under OK", async () => {
+    onAPhone();
+    await load();
+    const user = userEvent.setup();
+    const asked = answer("items", [allOnOrder("I-0006", "ok")]);
+    renderAt("/master-data/items");
+    const link = await screen.findByRole("link", { name: "I-0006" });
+    const first = must(link.closest("td"));
+    expect(within(first).getByText("On order")).toHaveAttribute(
+      "data-family",
+      "neutral",
+    );
+    await user.click(screen.getByRole("combobox", { name: "Availability" }));
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["Any availability", "Short", "Low", "OK"]);
+    await user.click(screen.getByRole("option", { name: "OK" }));
+    await waitFor(() => {
+      expect(asked.at(-1)?.get("availability")).toBe("ok");
+    });
+  });
+
+  it("says in a word why an item has no months of stock, in the file too", async () => {
+    await load();
+    answer("items", [
+      ...(
+        [
+          ["I-0001", "unsold"],
+          ["I-0002", "new"],
+          ["I-0003", "unread"],
+        ] as const
+      ).map(([no, state]) => ({
+        ...row(no, "ok"),
+        cover: { state, monthsOfCover: null },
+      })),
+      { ...row("I-0005", "ok"), cover: { state: "out", monthsOfCover: "0.0" } },
+    ]);
+    renderAt("/master-data/items");
+    await screen.findByText("Synthetic switch I-0001");
+    const at = heads().indexOf("Months of stock");
+    // A figure stands to the right, as in every other column of numbers.
+    expect(screen.getAllByRole("columnheader")[at]).toHaveClass("text-right");
+    const words = screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((line) => within(line).getAllByRole("cell")[at]?.textContent);
+    expect(words).toEqual(["No sales", "New", "Not known", "0.0"]);
+    const [, ...lines] = await csvOfTheList();
+    expect(lines.map((line) => line.split(",")[at])).toEqual([
+      "No sales",
+      "New",
+      "Not known",
+      "0",
+    ]);
+  });
+
+  it("narrows by how long the stock lasts, behind More filters", async () => {
+    await load();
+    const user = userEvent.setup();
+    const asked = answer("items", [row("I-0004", "short")]);
+    renderAt("/master-data/items");
+    await screen.findByText("Synthetic switch I-0004");
+    expect(
+      screen.queryByRole("combobox", { name: "Months of stock" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More filters" }));
+    const choice = await screen.findByRole("combobox", {
+      name: "Months of stock",
+    });
+    await user.click(choice);
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual([
+      "Any months of stock",
+      "Less than 1 month",
+      "1 to 3 months",
+      "More than 3 months",
+      "Not known",
+    ]);
+    await user.click(screen.getByRole("option", { name: "Not known" }));
+    await waitFor(() => {
+      expect(asked.at(-1)?.get("cover")).toBe("unknown");
+    });
   });
 });

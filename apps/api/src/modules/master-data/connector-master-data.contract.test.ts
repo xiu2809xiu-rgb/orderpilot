@@ -21,6 +21,7 @@ import { toldStatusReader } from "../workflows/testing/told-status-reader.contra
 import { ConnectorMasterDataReader } from "./connector-master-data-reader.js";
 import { MasterDataService } from "./master-data.service.js";
 import { MockBusinessCentralMasterData } from "./mock-business-central-master-data.js";
+import { StockCoverLookup } from "./stock-cover-lookup.js";
 import { StockLookup } from "./stock-lookup.js";
 
 /*
@@ -44,13 +45,15 @@ function stack(
     connector,
     new MockBusinessCentralMasterData(() => mock.dataset),
   );
+  const clock = new FakeClock(Date.parse(`${mock.dataset.asOf}T04:00:00.000Z`));
   return {
     service: new MasterDataService(
       reader,
       new SampleOrderSource(() => mock.dataset),
-      new FakeClock(Date.parse(`${mock.dataset.asOf}T04:00:00.000Z`)),
+      clock,
       toldStatusReader().reader,
       toldSprDirectory(() => mock.dataset).directory,
+      new StockCoverLookup(reader, clock),
     ),
     stock: new StockLookup(reader),
   };

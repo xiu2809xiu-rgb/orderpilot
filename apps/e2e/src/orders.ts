@@ -92,6 +92,16 @@ export async function submitNewOrder(
   return draft.orderNo;
 }
 
+/** The same for `quantity` of one item, at a price that keeps its total small. */
+export const submitOrderFor = (
+  itemNo: string,
+  quantity: string,
+): Promise<string> =>
+  submitNewOrder({
+    ...newPo(),
+    lines: [{ itemNo, quantity, unitPrice: "1.00" }],
+  });
+
 /** The customer sends the first PO of an order again, with `quantity` of its item. */
 export async function revisePo(
   orderNo: string,

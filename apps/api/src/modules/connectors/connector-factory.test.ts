@@ -113,6 +113,7 @@ describe("ConnectorsModule", () => {
       "purchase orders",
       "SPRs",
       "last agreed prices",
+      "the units each item sold",
     ]) {
       expect(STILL_SYNTHETIC_WARNING).toContain(kind);
     }

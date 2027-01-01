@@ -10,7 +10,7 @@ import {
   type MaskReason,
 } from "@/components/common";
 import { formatQuantity } from "@/lib/format";
-import { AvailabilityBadge } from "./pieces";
+import { AvailabilityBadge, stockMark } from "./pieces";
 import { StockRule } from "./StockRule";
 
 export const ITEM_SORTABLE = [
@@ -21,6 +21,7 @@ export const ITEM_SORTABLE = [
   "qtyOnSalesOrder",
   "qtyOnPurchOrder",
   "availableStock",
+  "monthsOfCover",
   "unitPrice",
 ] as const;
 
@@ -85,8 +86,8 @@ export function itemColumns(
           <StockRule />
         </span>
       ),
-      cell: (row) => <AvailabilityBadge availability={row.availability} />,
-      exportValue: (row) => t(`availability.${row.availability}`),
+      cell: (row) => <AvailabilityBadge item={row} />,
+      exportValue: (row) => t(`availability.${stockMark(row)}`),
     },
     {
       id: "availableStock",
@@ -96,7 +97,22 @@ export function itemColumns(
       kind: "number",
       sortable: true,
     },
-    quantity("inventory", t("items.columns.inventory")),
+    {
+      id: "monthsOfCover",
+      header: t("items.columns.monthsOfCover"),
+      cell: ({ cover }) =>
+        cover.monthsOfCover ?? (
+          <span className="text-muted-foreground">
+            {t(`items.noFigure.${cover.state}`)}
+          </span>
+        ),
+      exportValue: ({ cover }) =>
+        cover.monthsOfCover === null
+          ? t(`items.noFigure.${cover.state}`)
+          : Number(cover.monthsOfCover),
+      kind: "number",
+      sortable: true,
+    },
     {
       id: "partNumber",
       header: t("items.columns.partNumber"),
@@ -154,6 +170,10 @@ export function itemColumns(
       defaultHidden: true,
     },
     // Shown on request: Available already nets them.
+    {
+      ...quantity("inventory", t("items.columns.inventory")),
+      defaultHidden: true,
+    },
     {
       ...quantity("qtyOnSalesOrder", t("items.columns.qtyOnSalesOrder")),
       defaultHidden: true,

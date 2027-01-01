@@ -18,6 +18,11 @@ import {
 function shapeOf(container: HTMLElement) {
   const head = must(container.querySelector(".ph-head"));
   return {
+    // The name, its number, how it stands and where it comes from. What only a
+    // screen reader gets takes no room.
+    title: must(head.querySelector(".ph-title")).querySelectorAll(
+      ":scope > :not(.sr-only)",
+    ).length,
     line: head.querySelector(".dx-page-intro") !== null,
     // Without a button there is no box for them either: it would keep a gap.
     buttons: head.querySelector(".dx-page-actions")?.childElementCount ?? null,
@@ -57,7 +62,12 @@ describe("a record's page waits in the shape it will have", () => {
       "SUPPORT",
     );
     expect(before).toEqual(after);
-    expect(before).toMatchObject({ buttons: 2, line: false, folds: 1 });
+    expect(before).toMatchObject({
+      title: 3,
+      buttons: 2,
+      line: false,
+      folds: 1,
+    });
   });
 
   it("for a customer, with the audit pack alone for a role that may not", async () => {
@@ -104,7 +114,7 @@ describe("a record's page waits in the shape it will have", () => {
     expect(before.buttons).toBeNull();
   });
 
-  it("for an item with something on its way, with the line under its name", async () => {
+  it("for an item with something on its way, with its mark and the line under its name", async () => {
     const { before, after } = await bothOf(
       "/master-data/items/I-0004",
       "master-data/items/I-0004",
@@ -112,7 +122,12 @@ describe("a record's page waits in the shape it will have", () => {
       "SUPPORT",
     );
     expect(before).toEqual(after);
-    expect(before).toMatchObject({ buttons: null, line: true, folds: 3 });
+    expect(before).toMatchObject({
+      title: 4,
+      buttons: null,
+      line: true,
+      folds: 3,
+    });
   });
 
   it("names the page only once it has come", async () => {

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { ItemDetail } from "@orderpilot/shared";
+import { LOW_STOCK_THRESHOLD, type ItemDetail } from "@orderpilot/shared";
 import { Fold } from "@/components/parts/Fold";
 import { formatQuantity } from "@/lib/format";
 import "./record.css";
@@ -45,9 +45,13 @@ export function StockSum({ item }: { item: ItemDetail }) {
             )}
           </p>
         ) : null}
-        {item.availability === "short" ? (
-          <p className="rec-quiet">{t("stockRule.short")}</p>
-        ) : null}
+        {item.availability === "ok" ? null : (
+          <p className="rec-quiet">
+            {t(`stockRule.${item.availability}`, {
+              count: LOW_STOCK_THRESHOLD,
+            })}
+          </p>
+        )}
       </div>
     </Fold>
   );

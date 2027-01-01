@@ -49,6 +49,7 @@ function item(
     qtyOnPurchOrder: "146",
     availableStock: "1020",
     availability: "ok",
+    cover: { state: "lasts", monthsOfCover: "2.4" },
     unitPrice: price,
     // What must never reach the model.
     vendorNo: "V-SECRET-0001",

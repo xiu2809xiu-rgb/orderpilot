@@ -8,6 +8,8 @@ import "./record.css";
 export interface RecordShape {
   /** A line under the name. */
   line?: boolean;
+  /** A badge beside the name that says how it stands. */
+  state?: boolean;
   /** How many buttons it has of its own. */
   buttons?: number;
   /** The lines that the sentence of its first card takes on a phone. */
@@ -63,6 +65,7 @@ function Row() {
  */
 export function RecordSkeleton({
   line,
+  state,
   buttons = 0,
   sentence,
   note,
@@ -84,6 +87,7 @@ export function RecordSkeleton({
         <div className="ph-title">
           <Skeleton className="h-8 w-72 max-w-full" />
           <Skeleton className="h-6 w-20 pointer-coarse:h-11" />
+          {state ? <Skeleton className="h-6 w-28" /> : null}
           <Skeleton className="h-6 w-44" />
         </div>
         {line ? (

@@ -87,6 +87,7 @@ export const itemRow = (no: string, description: string) => ({
   qtyOnPurchOrder: "0",
   availableStock: "10.00",
   availability: "ok" as const,
+  cover: { state: "lasts" as const, monthsOfCover: "1.2" },
   unitPrice: price,
   vendorNo: "V-0001",
   vendorName: "Synthetic Vendor",

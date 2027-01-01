@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  itemSales,
   lastAgreedPricesFor,
   type SampleOrder,
   type SyntheticDataset,
@@ -16,6 +17,7 @@ import type {
   MasterDataCustomer,
   MasterDataItem,
   MasterDataItemCard,
+  MasterDataItemSales,
   MasterDataLastPrice,
   MasterDataPurchaseOrder,
   MasterDataReader,
@@ -212,6 +214,35 @@ export class MockBusinessCentralMasterData implements MasterDataReader {
   ): Promise<readonly MasterDataLastPrice[]> {
     return Promise.resolve(
       lastAgreedPricesFor(this.source(), customerNo, itemNos),
+    );
+  }
+
+  /** From the 24 months of history, which the orders entered here never join. */
+  itemSales(
+    itemNos: readonly string[],
+    months: readonly string[],
+  ): Promise<readonly MasterDataItemSales[]> {
+    const held = itemSales(this.source());
+    const missing = months.filter((month) => !held.months.includes(month));
+    if (missing.length > 0) {
+      return Promise.reject(
+        new Error(`The sales history does not hold ${missing.join(", ")}`),
+      );
+    }
+    const asked = months.map((month) => held.months.indexOf(month));
+    return Promise.resolve(
+      distinctInOrder(itemNos).flatMap((itemNo) => {
+        const units = held.unitsOf.get(itemNo);
+        if (units === undefined) return [];
+        const first = units.findIndex((sold) => sold > 0);
+        return [
+          {
+            itemNo,
+            units: asked.map((at) => String(units[at] ?? 0)),
+            firstSoldIn: held.months[first] ?? null,
+          },
+        ];
+      }),
     );
   }
 }

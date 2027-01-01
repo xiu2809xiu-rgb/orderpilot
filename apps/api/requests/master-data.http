@@ -13,7 +13,8 @@ Content-Type: application/json
 GET {{baseUrl}}/api/v1/master-data/filters
 
 ### Items, a page at a time. Sort by no, description, brand, inventory,
-### qtyOnSalesOrder, qtyOnPurchOrder, availableStock, availability (short first) or unitPrice.
+### qtyOnSalesOrder, qtyOnPurchOrder, availableStock, availability (short first),
+### monthsOfCover (what runs out first) or unitPrice.
 GET {{baseUrl}}/api/v1/master-data/items?page=1&pageSize=25&sort=availableStock&direction=asc
 
 ### Search covers the number, the description and the part number, and the
@@ -23,13 +24,15 @@ GET {{baseUrl}}/api/v1/master-data/items?search=monitor
 GET {{baseUrl}}/api/v1/master-data/items?search=V-0002
 
 ### Filters: brand, category (COMPONENTS, PERIPHERALS, PCS,
-### ENTERPRISE, SECURITY, NETWORKING), vendor and
-### availability (short, low, ok).
+### ENTERPRISE, SECURITY, NETWORKING), vendor, availability (short, low, ok) and
+### cover, the months that the stock lasts (under-1, 1-to-3, over-3, unknown).
 GET {{baseUrl}}/api/v1/master-data/items?availability=short
 ###
 GET {{baseUrl}}/api/v1/master-data/items?category=SECURITY&vendor=V-0002
+###
+GET {{baseUrl}}/api/v1/master-data/items?cover=under-1&sort=monthsOfCover&direction=asc
 
-### One item: stock, open orders, open purchase orders and SPRs.
+### One item: stock, how long it lasts, open orders, open purchase orders and SPRs.
 GET {{baseUrl}}/api/v1/master-data/items/I-0004
 
 ### An unknown number answers the 404 envelope.

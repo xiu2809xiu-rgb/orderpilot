@@ -93,7 +93,7 @@ async function expectToGoOn(list: Locator, rows = "[role=option]") {
 async function openColumns(page: Page, how: "click" | "tap") {
   await page.getByRole("button", { name: /^Columns/ })[how]();
   const list = page.getByRole("list", { name: "Show and order columns" });
-  await expect(list.getByRole("listitem")).toHaveCount(11);
+  await expect(list.getByRole("listitem")).toHaveCount(12);
   await untilQuiet(page);
   return list;
 }
@@ -317,7 +317,7 @@ test.describe("a dropdown on a laptop", () => {
     expect((await boxOf(second)).right - place.right).toBeLessThanOrEqual(16);
   });
 
-  test("shows the eleven columns of the items at once", async ({ page }) => {
+  test("shows the twelve columns of the items at once", async ({ page }) => {
     await openItems(page);
     const list = await openColumns(page, "click");
     expect(

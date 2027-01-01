@@ -252,9 +252,9 @@
       "fromStep": "vendorPo",
       "toStep": "goodsReceived",
       "unit": "days",
-      "n": 2298,
+      "n": 2292,
       "p25": 49,
-      "median": 72,
+      "median": 71,
       "p75": 121,
       "note": "Days from the vendor PO to the goods being received, over the 24 months of receipts in the history.",
       "byVendor": [
@@ -341,9 +341,9 @@
         {
           "vendorNo": "V-0011",
           "vendorName": "Draymar Storage Ltd",
-          "n": 154,
-          "p25": 86,
-          "median": 135,
+          "n": 148,
+          "p25": 85.8,
+          "median": 130,
           "p75": 164
         },
         {

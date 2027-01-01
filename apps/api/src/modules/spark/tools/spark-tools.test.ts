@@ -46,6 +46,7 @@ const itemRow = (no: string): ItemRow => ({
   qtyOnPurchOrder: "146",
   availableStock: "1020",
   availability: "ok",
+  cover: { state: "lasts", monthsOfCover: "2.4" },
   unitPrice: hidden,
   vendorNo: "V-0001",
   vendorName: "A Vendor",

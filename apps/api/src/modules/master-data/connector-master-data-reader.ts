@@ -6,6 +6,7 @@ import type {
   MasterDataCustomer,
   MasterDataItem,
   MasterDataItemCard,
+  MasterDataItemSales,
   MasterDataLastPrice,
   MasterDataPurchaseOrder,
   MasterDataReader,
@@ -20,10 +21,10 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
  * vendors, vendor bank accounts and stock) come through the connector, so a
  * different system is a different connector and no consumer changes.
  *
- * Sales orders, purchase orders and last agreed prices are OrderPilot's own
- * concepts (SPR links, shortfall, overdue, a price a customer last paid).
- * They stay on the synthetic source until the stories that own them replace
- * them, so the source is a hybrid by design.
+ * Sales orders, purchase orders, last agreed prices and what an item sold are
+ * OrderPilot's own concepts (SPR links, shortfall, overdue, a price a customer
+ * last paid, a run rate). They stay on the synthetic source until the stories
+ * that own them replace them, so the source is a hybrid by design.
  */
 @Injectable()
 export class ConnectorMasterDataReader implements MasterDataReader {
@@ -95,5 +96,12 @@ export class ConnectorMasterDataReader implements MasterDataReader {
     itemNos: readonly string[],
   ): Promise<readonly MasterDataLastPrice[]> {
     return this.appOwned.lastAgreedPrices(customerNo, itemNos);
+  }
+
+  itemSales(
+    itemNos: readonly string[],
+    months: readonly string[],
+  ): Promise<readonly MasterDataItemSales[]> {
+    return this.appOwned.itemSales(itemNos, months);
   }
 }

@@ -10,7 +10,7 @@ import { ItemOrders } from "./ItemOrders";
 import { ItemSupply } from "./ItemSupply";
 import { LeadCard } from "./LeadCard";
 import { NextDelivery } from "./NextDelivery";
-import { KeyFacts } from "./pieces";
+import { AvailableNow, KeyFacts } from "./pieces";
 import { RecordFolds } from "./RecordFolds";
 import { RecordNumber } from "./RecordNumber";
 import { RecordSheet, RecordState } from "./RecordState";
@@ -27,6 +27,7 @@ function ItemRecord({ item }: { item: ItemDetail }) {
         meta={
           <>
             <RecordNumber no={item.no} label={t("item.numberLabel")} />
+            <AvailableNow item={item} />
             <DemoBadge kind="mockBusinessCentral" />
           </>
         }
@@ -47,9 +48,9 @@ function ItemRecord({ item }: { item: ItemDetail }) {
 }
 
 /**
- * One item in three layers: whether it is short and when more arrives, then
- * the orders that need it in one list, then how its stock adds up, what is on
- * order and its price, folded away.
+ * One item in three layers: how long its stock lasts and when more arrives,
+ * then the orders that need it in one list, then how its stock adds up, what is
+ * on order and its price, folded away. Whether it is short stands by its name.
  */
 export default function ItemDetailPage() {
   const { t } = useTranslation("master-data");
@@ -60,8 +61,9 @@ export default function ItemDetailPage() {
       query={query}
       shape={{
         line: true,
-        sentence: 1,
-        note: 0,
+        state: true,
+        sentence: 2,
+        note: 2,
         under: "note",
         rows: 1,
         folds: 3,

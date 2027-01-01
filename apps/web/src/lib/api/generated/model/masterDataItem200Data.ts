@@ -7,6 +7,7 @@
  */
 import type { MasterDataItem200DataAvailability } from './masterDataItem200DataAvailability.ts';
 import type { MasterDataItem200DataCategory } from './masterDataItem200DataCategory.ts';
+import type { MasterDataItem200DataCover } from './masterDataItem200DataCover.ts';
 import type { MasterDataItem200DataOrderLinesItem } from './masterDataItem200DataOrderLinesItem.ts';
 import type { MasterDataItem200DataPurchaseLinesItem } from './masterDataItem200DataPurchaseLinesItem.ts';
 import type { MasterDataItem200DataSalesOrderBreakdown } from './masterDataItem200DataSalesOrderBreakdown.ts';
@@ -35,6 +36,7 @@ export type MasterDataItem200Data = {
   /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
   availableStock: string;
   availability: MasterDataItem200DataAvailability;
+  cover: MasterDataItem200DataCover;
   unitPrice: MasterDataItem200DataUnitPrice;
   /** @minLength 1 */
   vendorNo: string;

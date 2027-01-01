@@ -126,6 +126,14 @@ describe("the help guide", () => {
   });
 });
 
+describe("the page on the stock of an item", () => {
+  it("says that Available includes what is on order, and where to see what is on hand", () => {
+    const [, available, onHand] = helpTopic("item-stock")?.steps ?? [];
+    expect(available).toBe("Read **Available**. It includes what is on order.");
+    expect(onHand).toMatch(/^Press the item's number to see what is on hand\./);
+  });
+});
+
 describe("isHelpForRole", () => {
   it("is everybody's page, or one of the roles that it names", () => {
     expect(isHelpForRole({ roles: "everyone" }, "WAREHOUSE")).toBe(true);

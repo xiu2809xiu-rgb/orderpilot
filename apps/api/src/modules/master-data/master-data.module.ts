@@ -12,6 +12,7 @@ import { MasterDataService } from "./master-data.service.js";
 import { CustomerLookup } from "./customer-lookup.js";
 import { ItemLookup } from "./item-lookup.js";
 import { PoMasterLists } from "./po-master-lists.js";
+import { StockCoverLookup } from "./stock-cover-lookup.js";
 import { StockLookup } from "./stock-lookup.js";
 import { VendorLookup } from "./vendor-lookup.js";
 import { ConnectorMasterDataReader } from "./connector-master-data-reader.js";
@@ -38,6 +39,7 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
     { provide: Clock, useClass: SystemClock },
     MasterDataService,
     StockLookup,
+    StockCoverLookup,
     CustomerLookup,
     ItemLookup,
     VendorLookup,
@@ -46,6 +48,8 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
   // MasterDataService only reads, and masks by role; Spark's stock tool calls it.
   exports: [
     StockLookup,
+    // The run rate and the months of cover of any item, for area 2's SPRs (#251).
+    StockCoverLookup,
     CustomerLookup,
     ItemLookup,
     // Finds a vendor by number, and hands its bank details to area 4 without showing them (#633).

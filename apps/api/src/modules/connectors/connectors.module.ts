@@ -18,7 +18,7 @@ import {
 
 /** What the Business Central source still reads from the synthetic set, said once at start. */
 export const STILL_SYNTHETIC_WARNING =
-  "MASTER_DATA_SOURCE=business-central: items, customers, vendors, vendor bank accounts and stock come from Business Central, but sales orders, purchase orders, SPRs and last agreed prices are still synthetic.";
+  "MASTER_DATA_SOURCE=business-central: items, customers, vendors, vendor bank accounts and stock come from Business Central, but sales orders, purchase orders, SPRs, last agreed prices and the units each item sold are still synthetic.";
 
 export function connectorSettingsOf(config: AppConfig): ConnectorSettings {
   const { source, businessCentral } = config.masterData;

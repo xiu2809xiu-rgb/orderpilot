@@ -450,8 +450,9 @@ export const envSchema = z
     SPARK_QUESTIONS_PER_DAY: boundedInt(1, 100_000, 100),
 
     // Where items, customers, vendors, vendor bank accounts and stock come
-    // from (P-20). Sales orders, purchase orders, SPRs and agreed prices stay
-    // on the synthetic source in both, and production refuses the second.
+    // from (P-20). Sales orders, purchase orders, SPRs, agreed prices and the
+    // units each item sold stay on the synthetic source in both, and production
+    // refuses the second.
     MASTER_DATA_SOURCE: z.preprocess(
       unsetWhenEmpty,
       z.enum(MASTER_DATA_SOURCES).default("synthetic"),
@@ -615,7 +616,7 @@ function requireBusinessCentralSettings(
   if (env.APP_ENV === "production") {
     add(
       "MASTER_DATA_SOURCE",
-      "Production cannot use business-central yet: sales orders, purchase orders, SPRs and agreed prices would still be synthetic beside real records",
+      "Production cannot use business-central yet: sales orders, purchase orders, SPRs, agreed prices and the units each item sold would still be synthetic beside real records",
     );
   }
   const need = (name: keyof Env): void => {

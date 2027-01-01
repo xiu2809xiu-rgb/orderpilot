@@ -23,16 +23,17 @@ export { SeededRandom, hashUnit } from "./random.js";
 export { COUNTRY_NAMES, addressOf, taxIdOf, taxIdLength } from "./places.js";
 export { availableStock } from "./stock.js";
 export {
+  itemSales,
   lastAgreedPrice,
   lastAgreedPricesFor,
   monthlySales,
   salesHistory,
-  stockCover,
 } from "./history.js";
 export type {
   HistoryGrouping,
   HistoryLine,
   HistoryReceipt,
+  ItemSales,
   LastAgreedPrice,
   SalesHistory,
 } from "./history.js";

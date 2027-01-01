@@ -1,5 +1,6 @@
 import { createSyntheticDataset } from "@orderpilot/synthetic-data";
 import { describe, expect, it } from "vitest";
+import { FakeClock } from "../connectors/testing/fake-runtime.contract.js";
 import type { OrderDirectory } from "../orders/domain/order-directory.js";
 import type { OrderFacts } from "../orders/domain/order-facts.js";
 import { facts } from "../orders/domain/test-facts.js";
@@ -12,11 +13,13 @@ import {
 } from "./domain/order-mapping.js";
 import { MasterDataService } from "./master-data.service.js";
 import { MockBusinessCentralMasterData } from "./mock-business-central-master-data.js";
-import { SystemClock } from "../../common/clock.js";
+import { StockCoverLookup } from "./stock-cover-lookup.js";
 
 const dataset = createSyntheticDataset();
 const reader = new MockBusinessCentralMasterData(() => dataset);
 const samples = new SampleOrderSource(() => dataset);
+const clock = new FakeClock(Date.parse(`${dataset.asOf}T04:00:00.000Z`));
+const covers = new StockCoverLookup(reader, clock);
 
 const customer = dataset.customers[0];
 const item = dataset.items[0];
@@ -28,6 +31,14 @@ describe("master data asks the directory", () => {
     const reported = await reader.salesOrders();
     expect(asked).toHaveLength(120);
     expect(asked).toEqual(reported);
+  });
+
+  it("says of all 300 items how long the stock lasts, as the samples' SPRs have it", async () => {
+    const facts = await covers.coverOf(dataset.items.map(({ no }) => no));
+    expect(facts.size).toBe(300);
+    for (const { no, runRate3m, monthsOfCover } of dataset.items) {
+      expect(facts.get(no), no).toMatchObject({ runRate3m, monthsOfCover });
+    }
   });
 
   it("lists samples always, and stored orders only once submitted", () => {
@@ -74,16 +85,18 @@ describe("master data asks the directory", () => {
         stored("SO-20261108-0002", "draft"),
         stored("SO-20261108-0003", "void"),
       ]),
-      new SystemClock(),
+      clock,
       toldStatusReader().reader,
       toldSprDirectory(() => dataset).directory,
+      covers,
     );
     const without = new MasterDataService(
       reader,
       directory([]),
-      new SystemClock(),
+      clock,
       toldStatusReader().reader,
       toldSprDirectory(() => dataset).directory,
+      covers,
     );
 
     it("shows a submitted order among a customer's orders, and no draft or void one", async () => {

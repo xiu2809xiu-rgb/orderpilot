@@ -29,6 +29,7 @@ export {
   shortOrderToPack,
   storeNewDraft,
   submitNewOrder,
+  submitOrderFor,
 } from "./orders.js";
 export {
   APART_MS,

@@ -17,6 +17,7 @@ import {
 } from "../workflows/testing/told-status-reader.contract.js";
 import { MasterDataService } from "./master-data.service.js";
 import { MockBusinessCentralMasterData } from "./mock-business-central-master-data.js";
+import { StockCoverLookup } from "./stock-cover-lookup.js";
 
 const dataset = createSyntheticDataset();
 const samples = new SampleOrderSource(() => dataset);
@@ -55,13 +56,16 @@ function over(
       Promise.resolve(orders.find(({ orderNo }) => orderNo === no) ?? null),
   };
   const { reader, asked } = toldStatusReader(held, fails);
+  const masterData = new MockBusinessCentralMasterData(() => dataset);
+  const clock = new FakeClock(Date.parse(`${dataset.asOf}T04:00:00.000Z`));
   return {
     service: new MasterDataService(
-      new MockBusinessCentralMasterData(() => dataset),
+      masterData,
       directory,
-      new FakeClock(Date.parse(`${dataset.asOf}T04:00:00.000Z`)),
+      clock,
       reader,
       toldSprDirectory(() => dataset).directory,
+      new StockCoverLookup(masterData, clock),
     ),
     asked,
   };
@@ -152,6 +156,28 @@ describe("an order entered here, by where the workflow has it (#773)", () => {
     for (const status of ["Received", "Packing", "Cancelled"] as const) {
       const { service } = over([order()], { [ORDER]: { status } });
       expect(await figures(service)).toEqual(before);
+    }
+  });
+
+  it("is in what open orders need of the item, beside Business Central's figure, until it has left", async () => {
+    const needs = async (service: MasterDataService) => {
+      const { qtyOnSalesOrder, salesOrderBreakdown } = await service.item(
+        item.no,
+        "SUPPORT",
+      );
+      const { listed, heldOut } = salesOrderBreakdown;
+      return { figure: qtyOnSalesOrder, listed: Number(listed), heldOut };
+    };
+    const before = await needs(over([]).service);
+    for (const [status, more] of [
+      ["Received", 3],
+      ["Cancelled", 0],
+    ] as const) {
+      const { service } = over([order()], { [ORDER]: { status } });
+      expect(await needs(service), status).toEqual({
+        ...before,
+        listed: before.listed + more,
+      });
     }
   });
 

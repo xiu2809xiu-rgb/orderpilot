@@ -8,6 +8,11 @@ import { mockEnvelope, mockPageEnvelope } from "./checks.js";
 import { maskedFieldSchema } from "./governance/masking.js";
 import { decimalStringSchema } from "./money.js";
 import { sprStateSchema } from "./sprs.js";
+import {
+  stockCoverBandSchema,
+  stockCoverSchema,
+  stockCoverSummarySchema,
+} from "./stock-cover.js";
 
 /** A number in the path or a filter: `I-0001`, `C-0001`, `V-0001`. */
 export const navisionNoSchema = z
@@ -78,6 +83,8 @@ export const ITEM_SORT_COLUMNS = [
   "availableStock",
   // Ascending is short, then low, then OK.
   "availability",
+  // Ascending is what runs out first. An item without a figure is last either way.
+  "monthsOfCover",
   "unitPrice",
 ] as const;
 
@@ -89,6 +96,8 @@ export const itemQuerySchema = z.object({
   category: z.enum(ITEM_CATEGORY_CODES).optional(),
   vendor: navisionNoSchema.optional(),
   availability: itemAvailabilitySchema.optional(),
+  /** How long the stock lasts, by the months that the list shows. */
+  cover: stockCoverBandSchema.optional(),
   sort: z.enum(ITEM_SORT_COLUMNS).optional(),
   direction,
 });
@@ -107,6 +116,8 @@ export const itemRowSchema = z.object({
   /** Inventory minus Qty. on Sales Order plus Qty. on Purch. Order. */
   availableStock: decimalStringSchema,
   availability: itemAvailabilitySchema,
+  /** How long the stock on hand lasts (ADR 0138). */
+  cover: stockCoverSummarySchema,
   /** The selling price. Masked for roles that do not quote it. */
   unitPrice: maskedFieldSchema,
   vendorNo: z.string().min(1),
@@ -176,16 +187,19 @@ export const itemSprSchema = z.object({
 });
 
 export const itemDetailSchema = itemRowSchema.extend({
+  /** The same figure as in the list, with the day and what it stands on. */
+  cover: stockCoverSchema,
   vendorItemNo: z.string().min(1),
   /** Masked for roles that do not work with cost. */
   unitCost: maskedFieldSchema,
   /** The orders the item is short for first, then the late ones, then by shipment date. */
   orderLines: z.array(itemOrderLineSchema),
   /**
-   * How Qty. on Sales Order is made up: `listed` is the open lines that count
-   * towards it, and equals it. Held-out lines are apart, in `heldOut`.
-   * That is so only while `heldOutCounted` is false. When it is true the
-   * source counts every open line, so `listed` plus `heldOut` is the figure.
+   * What the open lines above ask for: `heldOut` is the held-out ones, and
+   * `listed` all the others. For the orders that Business Central has,
+   * `listed` is Qty. on Sales Order, or `listed` plus `heldOut` is when
+   * `heldOutCounted` is true, because that source counts every open line. An
+   * order entered in OrderPilot is in `listed` too, and not in that figure.
    */
   salesOrderBreakdown: z.object({
     listed: decimalStringSchema,
