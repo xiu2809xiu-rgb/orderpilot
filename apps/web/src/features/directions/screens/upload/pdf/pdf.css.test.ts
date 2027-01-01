@@ -53,11 +53,29 @@ describe("the page's fade", () => {
   });
 });
 
-describe("the page made larger, in its frame", () => {
+describe("the page in its frame", () => {
+  const beside = () =>
+    block(css, "@container paper-columns (min-width: 57rem) {").inside;
+
   it("leaves the frame as wide as its place, though it may only be so tall", () => {
     expect(block(css, ".dx-paper-frame {").inside).toMatch(
       /^\s*width:\s*100%;/u,
     );
+  });
+
+  it("scrolls down beside the fields at 100 %, and never to the side, as the page is no wider than the bar leaves it", () => {
+    expect(block(css, ".dx-paper {").inside).toMatch(/^\s*width:\s*100%;/u);
+    const frame = block(beside(), ".dx-paper-frame {").inside;
+    expect(frame).toMatch(/max-height:\s*var\(--viewer-tall\)/u);
+    expect(frame).toMatch(/overflow:\s*hidden auto/u);
+  });
+
+  it("asks the columns for their room, and not the window", () => {
+    expect(block(css, ".dx-paper-columns {").inside).toMatch(
+      /container:\s*paper-columns \/ inline-size/u,
+    );
+    expect(beside()).toMatch(/grid-template-columns:/u);
+    expect(beside()).toMatch(/position:\s*sticky/u);
   });
 
   it("keeps a drag past its side from being the browser's way back, and lets one past its top or its foot go on", () => {

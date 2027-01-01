@@ -36,6 +36,23 @@ describe("the buttons of the zoom", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Zoom 150%");
   });
 
+  it("says nothing before the first change, and leaves a change to the figure while that has the focus", async () => {
+    const user = userEvent.setup();
+    render(<Stateful />);
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+    await user.click(button("Zoom in"));
+    await user.click(button("Zoom in"));
+    expect(status).toHaveTextContent("Zoom 200%");
+    expect(status).not.toHaveAttribute("aria-live");
+    // The figure has a new name now, and it has the focus: that is read.
+    await user.click(button("Zoom 200%, back to 100%"));
+    expect(button("Zoom 100%")).toHaveFocus();
+    expect(status).toHaveAttribute("aria-live", "off");
+    await user.tab();
+    expect(status).not.toHaveAttribute("aria-live");
+  });
+
   it("says which key does the same as each button", () => {
     render(<Stateful />);
     expect(

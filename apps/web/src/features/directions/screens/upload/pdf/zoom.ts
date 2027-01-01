@@ -47,6 +47,12 @@ export interface PagePoint {
   readonly y: number;
 }
 
+/** A stretch of the screen, from one height to another. */
+export interface Stretch {
+  readonly top: number;
+  readonly bottom: number;
+}
+
 type Box = Pick<DOMRect, "left" | "top" | "width" | "height">;
 
 const middleOf = (box: Box): PagePoint => ({
@@ -54,10 +60,10 @@ const middleOf = (box: Box): PagePoint => ({
   y: box.top + box.height / 2,
 });
 
-/** The part of the frame that is on the screen, or the whole frame when none of it is. */
-function partOnScreen(frame: Box, windowHeight: number): Box {
-  const top = Math.max(frame.top, 0);
-  const bottom = Math.min(frame.top + frame.height, windowHeight);
+/** The part of the frame that is in what the screen shows of the app's page, or the whole frame when none of it is. */
+function partOnScreen(frame: Box, shown: Stretch): Box {
+  const top = Math.max(frame.top, shown.top);
+  const bottom = Math.min(frame.top + frame.height, shown.bottom);
   if (bottom <= top) return frame;
   return { left: frame.left, width: frame.width, top, height: bottom - top };
 }
@@ -69,10 +75,10 @@ function partOnScreen(frame: Box, windowHeight: number): Box {
  */
 export function pointInView(
   { page, frame, chosen }: { page: Box; frame: Box; chosen: Box | null },
-  windowHeight: number,
+  shown: Stretch,
 ): PagePoint | null {
   if (page.width <= 0 || page.height <= 0) return null;
-  const part = partOnScreen(frame, windowHeight);
+  const part = partOnScreen(frame, shown);
   const box = chosen && middleOf(chosen);
   const seen =
     box &&
@@ -94,9 +100,9 @@ export function pointInView(
 export function scrollToMiddle(
   point: PagePoint,
   { page, frame }: { page: Pick<Box, "width" | "height">; frame: Box },
-  windowHeight: number,
+  shown: Stretch,
 ): { left: number; top: number } {
-  const middle = middleOf(partOnScreen(frame, windowHeight));
+  const middle = middleOf(partOnScreen(frame, shown));
   return {
     left: point.x * page.width - (middle.x - frame.left),
     top: point.y * page.height - (middle.y - frame.top),

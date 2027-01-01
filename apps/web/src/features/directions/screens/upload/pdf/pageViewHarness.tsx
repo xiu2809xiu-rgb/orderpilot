@@ -90,14 +90,17 @@ export function letCanvasesCopy() {
   } as unknown as CanvasRenderingContext2D);
 }
 
-/** A window that answers each media query by its words. */
-export function windowThat(matches: (query: string) => boolean) {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: matches(query),
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
+/** A width that has room for the small pages beside the page, in px: 28.5rem. */
+export const WIDE = 456;
+
+/** Gives the viewer a width, which jsdom has not, and its frame another. Undo it with `vi.restoreAllMocks()`. */
+export function widthsAre({ viewer = 0, frame = 0 }) {
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+    function (this: HTMLElement) {
+      if (this.classList.contains("dx-viewer")) return viewer;
+      return this.dataset.slot === "page-frame" ? frame : 0;
+    },
+  );
 }
 
 /** Waits until the page on screen has been drawn. */

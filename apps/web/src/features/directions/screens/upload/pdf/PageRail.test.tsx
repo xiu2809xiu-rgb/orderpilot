@@ -138,6 +138,19 @@ describe("choosing a page by its small picture", () => {
     expect(radio(2)).toHaveFocus();
   });
 
+  it.each(["ctrlKey", "altKey", "metaKey"])(
+    "leaves each of its keys to the browser while the %s is held: back, forward, or the ends of the page",
+    (held) => {
+      const turned = vi.fn();
+      render(<Stateful count={5} start={3} turned={turned} />);
+      const own = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"];
+      const goesOn = (key: string) =>
+        fireEvent.keyDown(radio(3), { key, [held]: true });
+      expect([...own, "Home", "End"].filter(goesOn)).toHaveLength(6);
+      expect(turned).not.toHaveBeenCalled();
+    },
+  );
+
   it("keeps its keys from scrolling as well, at either end too, and no others", () => {
     render(<Stateful count={2} />);
     /** Whether the browser still does what it does with a key. */
@@ -207,6 +220,25 @@ describe("drawing the small pages", () => {
       expect(drawnOnes()).toEqual([1, 2, 3]);
     });
     expect(fakePdf.cleanups).toBe(3);
+  });
+
+  it("draws them anew for another document, and shows none of the one before until then", async () => {
+    const first = await opened(2);
+    const view = render(<Stateful count={2} pdf={first} />);
+    await waitFor(() => {
+      expect(drawnOnes()).toEqual([1, 2]);
+    });
+    fakePdf.holdRenders = true;
+    view.rerender(<Stateful count={2} pdf={await opened(2)} />);
+    await waitFor(() => {
+      expect(fakePdf.renders).toHaveLength(3);
+    });
+    expect(drawnOnes()).toEqual([]);
+    expect(pictures()[1]).toMatchObject({ width: 0, height: 0 });
+    fakePdf.renders[2]?.finish();
+    await waitFor(() => {
+      expect(drawnOnes()).toEqual([1]);
+    });
   });
 
   it("goes on after one that fails, which keeps its number and still turns the page", async () => {

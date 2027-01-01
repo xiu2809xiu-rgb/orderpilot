@@ -7,14 +7,15 @@ import {
   type RefObject,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useMediaQuery } from "@/lib/useMediaQuery";
+import { cn } from "@/lib/utils";
 import { bringTopBack } from "./bringTopBack";
 import { PageCanvas } from "./PageCanvas";
 import { PageControls } from "./PageControls";
+import { PageCover } from "./PageCover";
 import { PageFailure } from "./PageFailure";
 import { PageRail } from "./PageRail";
 import {
-  BESIDE,
+  tallestOf,
   type PageNote,
   type PaperFile,
   type PaperPage,
@@ -34,6 +35,7 @@ import { ZoomControls } from "./ZoomControls";
  */
 export function PaperBody({
   viewer,
+  beside,
   name,
   pages,
   page,
@@ -43,6 +45,8 @@ export function PaperBody({
   note,
 }: {
   viewer: RefObject<HTMLElement | null>;
+  /** The small pages have room beside the page. */
+  beside: boolean;
   name: string;
   pages: readonly PaperPage[];
   /** The one on the screen. */
@@ -57,7 +61,6 @@ export function PaperBody({
   const sheet = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const noteId = useId();
-  const beside = useMediaQuery(BESIDE);
   const width = useStableWidth(sheet);
   const { pageNo } = page;
   const ready =
@@ -72,29 +75,39 @@ export function PaperBody({
     width,
     keep: true,
   });
-  const failure =
-    file.kind === "pdf" && file.state.status === "failed"
-      ? { error: file.state.error }
-      : drawing.failed
-        ? { error: drawing.error }
-        : null;
+  const unopened = file.kind === "pdf" && file.state.status === "failed";
+  const failed =
+    file.kind === "pdf" && (unopened || drawing.failed)
+      ? {
+          error:
+            file.state.status === "failed" ? file.state.error : drawing.error,
+          retry: file.retry,
+        }
+      : null;
   const drawn =
     file.kind === "picture" ? file.bytes !== undefined : drawing.drawn;
-  const { zoom, move } = useZoom({
-    viewer,
-    frame,
-    sheet,
-    off: failure !== null,
-  });
-
-  // The small pages wait until a page of this document stands on the screen: that one goes first.
-  const [started, setStarted] = useState<PdfReady>();
-  if (ready && drawing.drawn && started !== ready) setStarted(ready);
 
   // Another page starts at its top. How far to the side a person looks stays.
   useLayoutEffect(() => {
     if (frame.current) frame.current.scrollTop = 0;
   }, [pageNo]);
+
+  const { zoom, move } = useZoom({
+    viewer,
+    frame,
+    sheet,
+    off: failed !== null,
+  });
+
+  // The small pages wait until a page of this document stands on the screen: that one goes first.
+  const [started, setStarted] = useState<PdfReady>();
+  if (ready && drawing.drawn && started !== ready) setStarted(ready);
+  const opened = ready !== undefined && started === ready;
+
+  // The page that a person knows without being told: the first one, and one
+  // they turned to by its small picture, which says its own number.
+  const [heard, setHeard] = useState<number | null>(pageNo);
+  if (heard !== null && heard !== pageNo) setHeard(null);
 
   // On the screen too, when the person turns it: beside the small pages, which
   // stay, the top of a tall page can be far above. Under a finger nothing moves.
@@ -103,46 +116,51 @@ export function PaperBody({
     onPage(next);
   };
 
+  // Its key keeps it, with its drawings and the focus, when it changes sides.
   const rail =
     pages.length > 1 ? (
       <PageRail
+        key="rail"
         pages={pages}
         current={pageNo}
-        onPage={turn}
-        pdf={started === ready ? ready : undefined}
+        onPage={(next) => {
+          setHeard(next);
+          turn(next);
+        }}
+        pdf={opened ? ready : undefined}
         beside={beside}
       />
     ) : null;
 
   return (
     <>
-      <div className="flex items-center justify-between gap-s2">
-        <PageControls page={pageNo} total={pages.length} onPage={turn} />
-        {failure ? null : <ZoomControls zoom={zoom} onMove={move} />}
+      <div className="flex flex-wrap items-center justify-between gap-s2">
+        <PageControls
+          page={pageNo}
+          total={pages.length}
+          onPage={turn}
+          quiet={heard === pageNo}
+        />
+        {failed ? null : <ZoomControls zoom={zoom} onMove={move} />}
       </div>
-      <div className="flex max-lg:flex-col max-lg:gap-s2">
+      <div className={cn("flex", !beside && "flex-col gap-s2")}>
         {beside ? rail : null}
-        <div className="min-w-0 flex-1">
+        <div key="page" className={cn("min-w-0", beside && "flex-1")}>
           <PaperFrame
             frame={frame}
             sheet={sheet}
             page={page}
+            tallest={tallestOf(pages)}
             zoom={zoom}
-            label={t("pageView.enlarged", { page: pageNo })}
+            label={t("pageView.frame", { page: pageNo })}
             drawn={drawn}
-            hidden={failure !== null}
-            cover={
-              drawn ? null : (
-                <div
-                  role="status"
-                  className="dx-pdf-sheet dx-pdf-skeleton dx-shimmer grid place-items-center rounded-(--radius-control)"
-                >
-                  <span className="fs-14">
-                    {t("pageView.drawing", { page: pageNo })}
-                  </span>
-                </div>
-              )
+            failure={
+              failed ? (
+                <PageFailure error={failed.error} onRetry={failed.retry} />
+              ) : null
             }
+            // Once a page has been there, the row over it says which one comes next.
+            cover={drawn ? null : <PageCover page={pageNo} news={!opened} />}
           >
             {file.kind === "picture" ? (
               file.bytes ? (
@@ -153,7 +171,7 @@ export function PaperBody({
                   mediaType={file.mediaType}
                 />
               ) : null
-            ) : failure ? null : (
+            ) : failed ? null : (
               <PageCanvas
                 canvas={canvas}
                 name={name}
@@ -164,13 +182,10 @@ export function PaperBody({
             )}
             {drawn ? layer : null}
           </PaperFrame>
-          {failure && file.kind === "pdf" ? (
-            <PageFailure error={failure.error} onRetry={file.retry} />
-          ) : null}
         </div>
         {beside ? null : rail}
       </div>
-      {failure ? null : (
+      {failed ? null : (
         <p
           id={noteId}
           className={note.shown ? "fs-14 text-muted-foreground" : "sr-only"}

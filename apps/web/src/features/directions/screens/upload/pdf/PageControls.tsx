@@ -8,23 +8,31 @@ import { Button } from "@/components/ui/button";
  * disabled: a disabled button drops focus, and a person pressing Next with the
  * keyboard on the last page would lose their place. On a phone the two leave:
  * the row has no room for them beside the zoom, and the small pages stand right
- * under the page there.
+ * under the page there. Which page it is is read out when it changes, for the
+ * focus stays on the button, unless the person has heard it already.
  */
 export function PageControls({
   page,
   total,
   onPage,
+  quiet = false,
 }: {
   page: number;
   total: number;
   onPage: (page: number) => void;
+  /** What turned to this page has said so itself. */
+  quiet?: boolean;
 }) {
   const { t } = useTranslation("directions-intake");
   const atStart = page <= 1;
   const atEnd = page >= total;
   return (
     <div className="flex min-w-0 items-center gap-s1">
-      <p role="status" className="fs-14 numeral text-muted-foreground">
+      <p
+        role="status"
+        aria-live={quiet ? "off" : undefined}
+        className="fs-14 numeral text-muted-foreground"
+      >
         {t("pageView.status", { page, total })}
       </p>
       {total > 1 ? (

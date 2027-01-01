@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations } from "@/test/axe";
@@ -16,12 +16,15 @@ import {
   pageRenders,
   sheet,
   smallRenders,
-  windowThat,
+  WIDE,
+  widthsAre,
 } from "./pageViewHarness";
+import { WIDTH_SETTLE_MS } from "./useStableWidth";
 
 loadPageViewWords();
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -56,7 +59,7 @@ describe("the zoom of a page", () => {
     await user.click(zoomIn());
     expect(zoom()).toBe(1.5);
     expect(frame().style.aspectRatio).toBe("595.28 / 841.89");
-    const region = screen.getByRole("region", { name: "Page 1, enlarged" });
+    const region = screen.getByRole("region", { name: "Page 1" });
     expect(region).toBe(frame());
     expect(region).toHaveAttribute("data-zoomed", "true");
     expect(region).toHaveAttribute("tabindex", "0");
@@ -107,6 +110,16 @@ describe("the zoom of a page", () => {
     expect(zoomIn()).toHaveFocus();
   });
 
+  it("lets a person type its keys in a text that lies on the page", async () => {
+    const user = userEvent.setup();
+    mountView({ layer: () => <input aria-label="A note" /> });
+    await drawn();
+    const note = screen.getByRole("textbox", { name: "A note" });
+    await user.type(note, "+1-0=");
+    expect(note).toHaveValue("+1-0=");
+    expect(zoom()).toBe(1);
+  });
+
   it("keeps the browser from doing anything else with its keys, and with no others", async () => {
     mountView();
     await drawn();
@@ -131,14 +144,26 @@ describe("the zoom of a page", () => {
 
   it("keeps the drawing, and what lies on it, while the larger one is drawn, and draws it once however fast a person presses", async () => {
     letCanvasesCopy();
-    const user = userEvent.setup();
     mountView({ layer: () => <p data-testid="layer" /> });
     await drawn();
     fakePdf.holdRenders = true;
-    await user.click(zoomIn());
-    FakeResizeObserver.resize(720);
-    await user.click(zoomIn());
-    FakeResizeObserver.resize(960);
+    // The two presses and the widths that follow lie within one wait, as the clock stands still.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    fireEvent.click(zoomIn());
+    act(() => {
+      FakeResizeObserver.resize(720);
+      vi.advanceTimersByTime(WIDTH_SETTLE_MS - 1);
+    });
+    fireEvent.click(zoomIn());
+    act(() => {
+      FakeResizeObserver.resize(960);
+      vi.advanceTimersByTime(WIDTH_SETTLE_MS - 1);
+    });
+    expect(pageRenders()).toHaveLength(1);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    vi.useRealTimers();
     await waitFor(() => {
       expect(pageRenders()).toHaveLength(2);
     });
@@ -167,9 +192,7 @@ describe("the zoom of a page", () => {
     await screen.findByText("Page 2 of 2");
     expect(zoom()).toBe(1.5);
     expect([frame().scrollLeft, frame().scrollTop]).toEqual([30, 0]);
-    expect(
-      screen.getByRole("region", { name: "Page 2, enlarged" }),
-    ).toBeVisible();
+    expect(screen.getByRole("region", { name: "Page 2" })).toBeVisible();
   });
 
   it("works the same on a photo or a scan, which has one page and no small ones", async () => {
@@ -195,9 +218,9 @@ describe("the zoom of a page", () => {
     expect(picture).toHaveAttribute("draggable", "false");
     await user.click(zoomIn());
     expect(zoom()).toBe(1.5);
-    expect(
-      screen.getByRole("region", { name: "Page 1, enlarged" }),
-    ).toContainElement(picture);
+    expect(screen.getByRole("region", { name: "Page 1" })).toContainElement(
+      picture,
+    );
     expect(screen.queryByRole("radiogroup")).toBeNull();
   });
 
@@ -231,7 +254,6 @@ describe("the zoom of a page", () => {
 describe("the place of a paper on its way", () => {
   const place = () => screen.getByRole("status", { name: /^Drawing page/u });
   const keepsRoom = () => place().previousElementSibling !== null;
-  const WIDE = (query: string) => query.includes("min-width: 64rem");
 
   it("is as tall as a page, and says which one is coming", () => {
     const view = mountView({ page: 3, total: 6 });
@@ -241,11 +263,12 @@ describe("the place of a paper on its way", () => {
   });
 
   it("keeps room for the small pages where they will stand beside the page, and only when there will be some", () => {
+    widthsAre({ viewer: WIDE - 1 });
     const narrow = mountView({ total: 6 });
     expect(keepsRoom()).toBe(false);
     narrow.unmount();
 
-    windowThat(WIDE);
+    widthsAre({ viewer: WIDE });
     for (const [total, room] of [
       [6, true],
       [2, true],
@@ -355,7 +378,7 @@ describe("what a person looks at while the page grows", () => {
 });
 
 describe("the small pages", () => {
-  it("stand under the page in a narrow window, and before it in a wide one, in the order of the tab key too", async () => {
+  it("stand under the page where there is little room, and before it where there is more, in the order of the tab key too", async () => {
     pagesOf(3);
     const narrow = mountView();
     await drawn();
@@ -369,7 +392,7 @@ describe("the small pages", () => {
     );
     narrow.unmount();
 
-    windowThat((query) => query.includes("min-width: 64rem"));
+    widthsAre({ viewer: WIDE });
     mountView();
     await drawn();
     expect(after()).toBeFalsy();
@@ -391,7 +414,7 @@ describe("the small pages", () => {
     expect(moves).toEqual([]);
     narrow.unmount();
 
-    windowThat((query) => query.includes("min-width: 64rem"));
+    widthsAre({ viewer: WIDE });
     mountView();
     await drawn();
     await user.click(screen.getByRole("radio", { name: "Page 3" }));
@@ -405,7 +428,7 @@ describe("the small pages", () => {
   it("leave the screen alone when a field on another page turned it", async () => {
     pagesOf(3);
     layOut({ top: -500 });
-    windowThat((query) => query.includes("min-width: 64rem"));
+    widthsAre({ viewer: WIDE });
     const moves = screenMoves();
     const view = mountView({ page: 1 });
     await drawn();
@@ -424,6 +447,49 @@ describe("the small pages", () => {
     await waitFor(() => {
       expect(pageRenders().at(-1)?.pageNo).toBe(3);
     });
+  });
+
+  it("are said once, by the small page or the button that turned to them, and not again while they are drawn", async () => {
+    pagesOf(4);
+    const user = userEvent.setup();
+    const press = (name: string) =>
+      user.click(screen.getByRole("button", { name }));
+    const choose = (page: number) =>
+      user.click(screen.getByRole("radio", { name: `Page ${String(page)}` }));
+    /** Which page it is, over the page, and whether that is read out by itself. */
+    const row = (page: number) =>
+      screen.findByText(`Page ${String(page)} of 4`).then((words) => ({
+        role: words.getAttribute("role"),
+        live: words.getAttribute("aria-live"),
+      }));
+    const aloud = { role: "status", live: null };
+    const silent = { role: "status", live: "off" };
+    mountView();
+    await drawn();
+    // What stands there from the start is no news.
+    expect(await row(1)).toEqual(silent);
+    fakePdf.holdRenders = true;
+    await press("Next page");
+    expect(await row(2)).toEqual(aloud);
+    expect(
+      (await screen.findByText("Drawing page 2")).closest('[role="status"]'),
+    ).toBeNull();
+    await choose(3);
+    expect(await row(3)).toEqual(silent);
+    await press("Next page");
+    expect(await row(4)).toEqual(aloud);
+    await press("Previous page");
+    expect(await row(3)).toEqual(aloud);
+  });
+
+  it("are said over the page when a field that somebody chose turned to them", async () => {
+    pagesOf(3);
+    const view = mountView({ page: 1 });
+    await drawn();
+    view.turnTo(2);
+    expect(await screen.findByText("Page 2 of 3")).not.toHaveAttribute(
+      "aria-live",
+    );
   });
 
   it("are not there for one page", async () => {

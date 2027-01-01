@@ -308,7 +308,7 @@
       "label": "Pages",
       "page": "Page {{page}}"
     },
-    "enlarged": "Page {{page}}, enlarged",
+    "frame": "Page {{page}}",
     "drawing": "Drawing page {{page}}",
     "canvasLabel": "Page {{page}} of {{name}}",
     "found_one": "{{count}} piece of text was found on this page by the server's checks.",
@@ -370,6 +370,7 @@
     "list": {
       "label": "Fields found",
       "toCheck": "To check ({{count}})",
+      "checked": "Checked ({{count}})",
       "sure": "The rest ({{count}})"
     },
     "row": {

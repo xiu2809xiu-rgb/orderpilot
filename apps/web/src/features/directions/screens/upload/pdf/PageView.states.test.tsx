@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { adoptSession } from "@/lib/api/adopt-session";
+import { getDocumentsPagesQueryKey } from "@/lib/api/generated/endpoints/documents/documents";
 import { queryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
 import { fakePdf } from "@/test/fakePdfjs";
@@ -13,6 +14,7 @@ import {
   serveFile,
   servePages,
   signInAsSupport,
+  STORED_ID,
 } from "../uploadHarness";
 import {
   canvas,
@@ -112,6 +114,33 @@ describe("when the page cannot be drawn", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await drawn();
     expect(file.count).toBe(1);
+  });
+
+  it("keeps the page that is drawn when its pages are asked for again and that fails", async () => {
+    const { client } = mountView();
+    await drawn();
+    const standing = canvas();
+    server.use(
+      http.get("*/api/v1/documents/:id/pages", () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "INTERNAL_ERROR",
+              message: "server words",
+              details: [],
+              traceId: "trace-pages-again",
+            },
+          },
+          { status: 500 },
+        ),
+      ),
+    );
+    const pages = { queryKey: getDocumentsPagesQueryKey(STORED_ID) };
+    await act(() => client.refetchQueries(pages));
+    expect(client.getQueryState(pages.queryKey)?.status).toBe("error");
+    expect(canvas()).toBe(standing);
+    expect(sheet()).toHaveAttribute("data-drawn", "true");
+    expect(screen.queryByText("This page could not be drawn")).toBeNull();
   });
 
   it("says this browser could not open a file pdf.js refuses, with no trace id, and opens the kept bytes again on Try again", async () => {

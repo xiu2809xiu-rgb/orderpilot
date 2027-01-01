@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
+import "./pdf/pdf.css";
 
 /**
- * The paper on the left, and on the right what there is to decide about it.
- * On a wide screen the paper stays in view while the right side scrolls. It
- * stands right under the top bar: no progress card sticks over it here, as one
- * does in the scripted review, and `--review-bar` says so to what is brought
- * into view (upload.css). On a phone the one column is as wide as the screen
- * leaves it, and not as wide as the row of small pages in it.
+ * The paper, and what there is to decide about it: beside each other where a
+ * page that can be read has room there, and one under the other where it has
+ * none, as on a phone. That is the room of the two themselves and not of the
+ * window, which the side menu takes from (pdf.css). Beside it the paper stays in
+ * view while the other side scrolls.
  */
 export function PaperColumns({
   paper,
@@ -16,9 +16,11 @@ export function PaperColumns({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-1 items-start gap-6 [--review-bar:0px] lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
-      <div className="lg:sticky lg:top-3">{paper}</div>
-      {children}
+    <div className="dx-paper-columns">
+      <div className="dx-paper-grid">
+        <div className="dx-paper-side">{paper}</div>
+        {children}
+      </div>
     </div>
   );
 }

@@ -1,14 +1,18 @@
 import { Minus, Plus } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { formatPercent } from "@/lib/format";
+import { useHasChanged } from "../useHasChanged";
 import { LARGEST, WHOLE, type Zoom, type ZoomMove } from "./zoom";
 
 /**
  * Smaller, how large the page stands, and larger. The figure is a button too:
  * it takes the page back to its whole width. At either end a button is
  * aria-disabled and does nothing, instead of disabled: a disabled button drops
- * focus, and a person who zooms with the keyboard would lose their place.
+ * focus, and a person who zooms with the keyboard would lose their place. Each
+ * change is read out once: by the figure while it has the focus, as its own name
+ * changes, and by the status under it otherwise.
  */
 export function ZoomControls({
   zoom,
@@ -19,6 +23,8 @@ export function ZoomControls({
 }) {
   const { t } = useTranslation("directions-intake");
   const percent = formatPercent(zoom);
+  const changed = useHasChanged(percent);
+  const [onFigure, setOnFigure] = useState(false);
   const whole = zoom === WHOLE;
   const largest = zoom === LARGEST;
   return (
@@ -54,6 +60,12 @@ export function ZoomControls({
         onClick={() => {
           if (!whole) onMove("whole");
         }}
+        onFocus={() => {
+          setOnFigure(true);
+        }}
+        onBlur={() => {
+          setOnFigure(false);
+        }}
         className="numeral min-w-14 px-1"
       >
         {percent}
@@ -71,8 +83,12 @@ export function ZoomControls({
       >
         <Plus aria-hidden="true" />
       </Button>
-      <span role="status" className="sr-only">
-        {t("pageView.zoom.level", { percent })}
+      <span
+        role="status"
+        aria-live={onFigure ? "off" : undefined}
+        className="sr-only"
+      >
+        {changed ? t("pageView.zoom.level", { percent }) : null}
       </span>
     </div>
   );

@@ -1,5 +1,8 @@
 import { useEffect, useState, type RefObject } from "react";
-import type { RenderTask } from "pdfjs-dist/legacy/build/pdf.mjs";
+import type {
+  PDFDocumentProxy,
+  RenderTask,
+} from "pdfjs-dist/legacy/build/pdf.mjs";
 import { canvasScale } from "./canvasScale";
 import type { InTurn } from "./inTurn";
 import type { PaperPage, PdfReady } from "./paper";
@@ -10,7 +13,9 @@ export const SMALL_WIDTH = 56;
 /**
  * Draws a page small, once, when its turn comes. True when it is drawn. A
  * failure is silent: the number under the empty page still turns to it, and
- * the page itself then says what is wrong.
+ * the page itself then says what is wrong. The canvas gives its pixels back
+ * when it is for another page or another document, so that it never shows the
+ * old one, and when it goes.
  */
 export function useSmallDrawing(
   canvas: RefObject<HTMLCanvasElement | null>,
@@ -20,19 +25,22 @@ export function useSmallDrawing(
     turns,
   }: { pdf: PdfReady | undefined; page: PaperPage; turns: InTurn },
 ): boolean {
-  const [drawn, setDrawn] = useState(false);
+  const [drawn, setDrawn] = useState<{
+    pdf: PDFDocumentProxy;
+    pageNo: number;
+  } | null>(null);
   const { pageNo, widthPt, heightPt } = page;
   const pdf = ready?.pdf;
   const lib = ready?.lib;
 
   useEffect(() => {
-    if (!pdf || !lib) return;
+    const element = canvas.current;
+    if (!pdf || !lib || !element) return;
     const stop = new AbortController();
     const gone = () => stop.signal.aborted;
     let render: RenderTask | undefined;
     turns(async () => {
-      const element = canvas.current;
-      if (gone() || !element) return;
+      if (gone()) return;
       const source = await pdf.getPage(pageNo);
       if (gone()) return;
       const viewport = source.getViewport({
@@ -47,13 +55,15 @@ export function useSmallDrawing(
       render = lib.drawPage(source, element, viewport);
       await render.promise;
       source.cleanup();
-      if (!gone()) setDrawn(true);
+      if (!gone()) setDrawn({ pdf, pageNo });
     });
     return () => {
       stop.abort();
       render?.cancel();
+      element.width = 0;
+      element.height = 0;
     };
   }, [canvas, pdf, lib, pageNo, widthPt, heightPt, turns]);
 
-  return drawn;
+  return drawn !== null && drawn.pdf === pdf && drawn.pageNo === pageNo;
 }

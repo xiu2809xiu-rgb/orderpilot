@@ -4,11 +4,13 @@ import { PageFailure } from "./PageFailure";
 import type { PageNote, PaperFile, PaperPage } from "./paper";
 import { PaperBody } from "./PaperBody";
 import { PaperWait } from "./PaperWait";
+import { useRoom } from "./useRoom";
 
 /**
  * A paper on the screen, a page at a time: turn the page, or make it larger,
  * by hand or by keys. It does not know where the paper comes from: who shows
  * it hands over its pages and its file, and gets the wait and the failure too.
+ * It arranges itself by the room it is given, and not by the window.
  */
 export function PaperViewer({
   name,
@@ -40,6 +42,7 @@ export function PaperViewer({
 }) {
   const { t } = useTranslation("directions-intake");
   const viewer = useRef<HTMLElement>(null);
+  const { beside } = useRoom(viewer);
   const page = pages?.find((candidate) => candidate.pageNo === pageNo);
   return (
     <section
@@ -55,6 +58,7 @@ export function PaperViewer({
         <>
           <PaperBody
             viewer={viewer}
+            beside={beside}
             name={name}
             pages={pages}
             page={page}
@@ -66,7 +70,7 @@ export function PaperViewer({
           {children}
         </>
       ) : (
-        <PaperWait page={pageNo} total={total ?? 1} />
+        <PaperWait page={pageNo} total={total ?? 1} beside={beside} />
       )}
     </section>
   );

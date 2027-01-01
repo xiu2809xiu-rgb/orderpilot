@@ -7,29 +7,38 @@
   background-color: var(--paper-white);
 }
 
-/* How tall a part of the viewer that scrolls may be. Where one thing scrolls
-   inside another, a person has to see the inner one whole. */
+/* How much of the app's page the screen shows (--main-tall, which useRoom.ts
+   measures), and how tall a part of the viewer that scrolls may be. Where one
+   thing scrolls inside another, a person has to see the inner one whole. The
+   sum is the window without the top bar, for a viewer outside the app's page. */
 .dx-viewer {
-  --viewer-tall: 70dvh;
+  --shown: var(--main-tall, calc(100dvh - 4.25rem));
+  --viewer-tall: max(8rem, min(70dvh, calc(var(--shown) - 3rem)));
 }
 
-/* Beside the fields that is the window without the top bar, the page's own
-   padding and the row of the viewer's controls: 10rem with the room under it. */
+/* On a wide screen that is all of it but the page's own padding, the place where
+   the paper stays, the row of its controls and a little under it. */
 @media (min-width: 64rem) {
   .dx-viewer {
-    --viewer-tall: calc(100dvh - 10rem);
+    --viewer-tall: max(10rem, calc(var(--shown) - 5.75rem));
   }
 }
 
-/* The paper in its frame. The room is what 100 % is as wide as, so that a scroll
-   bar in the frame takes nothing from the page. The frame says that it fills the
-   room, or a browser would make one that may only be so tall as narrow as a page
-   of that height. Brought back onto the screen, it leaves room over it for the
-   row of the controls. */
+/* The paper in its frame. The room is what every size of the page is counted
+   from: the small pages and the fields have taken theirs already. */
 .dx-paper-room {
   container-type: inline-size;
 }
 
+/* As tall as the tallest page of the paper stands in it, so that what is under
+   and beside the page stays where it is when a shorter one comes. */
+.dx-paper-place {
+  min-height: calc(var(--tallest) * 100cqw);
+}
+
+/* The frame says that it fills the room, or a browser would make one that may
+   only be so tall as narrow as a page of that height. Brought back onto the
+   screen, it leaves room over it for the row of the controls. */
 .dx-paper-frame {
   width: 100%;
   overflow: hidden;
@@ -37,13 +46,18 @@
   scroll-margin-top: 4rem;
 }
 
-/* A new size is there at once, for what a person looked at is brought back into
-   the frame by measuring the page right after it grew. Where less motion is
-   asked for, index.css gives every change a moment, and the page would still
-   have its old size in it. */
+/* At 100 % the page is as wide as the frame leaves it: a scroll bar beside it
+   never makes one under it. A new size is there at once, for what a person
+   looked at is brought back into the frame by measuring the page right after it
+   grew. Where less motion is asked for, index.css gives every change a moment,
+   and the page would still have its old size in it. */
 .dx-paper {
-  width: calc(var(--zoom, 1) * 100cqw);
+  width: 100%;
   transition-property: none;
+}
+
+.dx-paper-place[data-zoomed="true"] {
+  min-height: min(calc(var(--tallest) * 100cqw), var(--viewer-tall));
 }
 
 .dx-paper-frame[data-zoomed="true"] {
@@ -52,6 +66,53 @@
   /* A drag past the left or right edge must not become the browser's "back".
      Past the top or bottom it goes on to the page around it, on purpose. */
   overscroll-behavior-x: contain;
+}
+
+.dx-paper-frame[data-zoomed="true"] > .dx-paper {
+  width: calc(var(--zoom) * 100cqw);
+}
+
+/* The paper, and what there is to decide about it, which takes 27rem at most.
+   No progress card sticks over what is brought into view here, as one does in
+   the scripted review: --review-bar says so to upload.css. */
+.dx-paper-columns {
+  container: paper-columns / inline-size;
+}
+
+.dx-paper-grid {
+  --review-bar: 0px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+/* They stand beside each other from where the page gets 24rem, with its small
+   pages (4.5) and the gap (1.5). The paper stays in view then, and a page that
+   is taller than the screen scrolls in its frame: a field that somebody chooses
+   in the list could not come into sight otherwise. */
+@container paper-columns (min-width: 57rem) {
+  .dx-paper-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+  }
+
+  .dx-paper-side {
+    position: sticky;
+    top: 0.75rem;
+  }
+
+  .dx-paper-place {
+    min-height: min(calc(var(--tallest) * 100cqw), var(--viewer-tall));
+  }
+
+  .dx-paper-frame {
+    max-height: var(--viewer-tall);
+    overflow: hidden auto;
+  }
+
+  .dx-paper-wait {
+    max-height: var(--viewer-tall);
+  }
 }
 
 .dx-pdf-outline {

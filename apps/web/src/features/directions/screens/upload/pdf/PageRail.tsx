@@ -5,9 +5,14 @@ import { inTurn } from "./inTurn";
 import type { PaperPage, PdfReady } from "./paper";
 import { SmallPage } from "./SmallPage";
 
-/** The page that a key goes to from page `at`, or null for a key that is not the rail's. */
-function pageOfKey(key: string, at: number, last: number): number | null {
-  switch (key) {
+/** The page that a key goes to from page `at`, or null for a key that is not the rail's: with Ctrl, Alt or the Command key held it is the browser's. */
+function pageOfKey(
+  event: KeyboardEvent,
+  at: number,
+  last: number,
+): number | null {
+  if (event.ctrlKey || event.metaKey || event.altKey) return null;
+  switch (event.key) {
     case "ArrowRight":
     case "ArrowDown":
       return Math.min(last, at + 1);
@@ -37,9 +42,9 @@ function toReach(
 }
 
 /**
- * The pages of a paper, small, beside the page on a wide screen and in a row
- * under it on a narrow one. Beside it they are never taller than the page or
- * the window, and stay on the screen while a person moves down a tall page. It
+ * The pages of a paper, small, beside the page where there is room and in a row
+ * under it where there is none. Beside it they are never taller than its place
+ * or the screen, and stay in sight while a person moves down a tall page. It
  * is one radio group: one tab stop however many pages there are, and the arrow
  * keys, Home and End turn the page. It ends at the first and the last page
  * instead of going round, as pages have an order.
@@ -62,8 +67,9 @@ export function PageRail({
   const { t } = useTranslation("directions-intake");
   const rail = useRef<HTMLDivElement>(null);
   const [turns] = useState(inTurn);
-  // The page on the screen stays in view in the rail. Only the rail scrolls:
-  // scrollIntoView would move the page under the person's hands as well.
+  // The page on the screen stays in view in the rail, which scrolls down beside
+  // the page and sideways under it. Only the rail scrolls: scrollIntoView would
+  // move the page under the person's hands as well.
   useEffect(() => {
     const box = rail.current;
     const page = box?.querySelector(`[data-page="${String(current)}"]`);
@@ -78,10 +84,10 @@ export function PageRail({
       { start: one.left, end: one.right },
       { start: all.left, end: all.right },
     );
-  }, [current]);
+  }, [current, beside]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, page: number) => {
-    const next = pageOfKey(event.key, page, pages.length);
+    const next = pageOfKey(event, page, pages.length);
     if (next === null) return;
     event.preventDefault();
     if (next === page) return;
@@ -96,8 +102,8 @@ export function PageRail({
   };
 
   return (
-    // Its own pages do not count for its height: it is as tall as the page
-    // beside it, which is what `100%` means to the rail in it.
+    // Its own pages do not count for its height: it is as tall as the place of
+    // the page beside it, which is what `100%` means to the rail in it.
     <div className={cn("min-w-0", beside && "w-18 shrink-0 contain-size")}>
       <div
         ref={rail}

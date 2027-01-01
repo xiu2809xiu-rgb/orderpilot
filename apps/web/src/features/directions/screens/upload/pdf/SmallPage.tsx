@@ -8,9 +8,10 @@ import { useSmallDrawing } from "./useSmallDrawing";
 /**
  * One page of the rail: a small picture of it over its number, as a radio. The
  * picture is drawn once it comes into view and its turn has come; until then,
- * and if it cannot be drawn, a white page stands there with its number. The
- * page on the screen has a thicker edge and a darker number, so it is never
- * marked by colour alone.
+ * and if it cannot be drawn, a white page stands there with its number. Of a
+ * very long page it shows the top, so that it takes no more room than two
+ * others. The page on the screen has a thicker edge and a darker number, so it
+ * is never marked by colour alone.
  */
 export function SmallPage({
   page,
@@ -52,7 +53,7 @@ export function SmallPage({
         ref={canvas}
         aria-hidden="true"
         data-drawn={drawn}
-        className="dx-pdf-sheet w-full rounded-sm ring-1 ring-border group-hover:ring-(color:--border-strong) group-aria-checked:ring-2 group-aria-checked:ring-primary"
+        className="dx-pdf-sheet max-h-28 w-full rounded-sm object-cover object-top ring-1 ring-border group-hover:ring-(color:--border-strong) group-aria-checked:ring-2 group-aria-checked:ring-primary"
         style={{
           aspectRatio: `${String(page.widthPt)} / ${String(page.heightPt)}`,
         }}

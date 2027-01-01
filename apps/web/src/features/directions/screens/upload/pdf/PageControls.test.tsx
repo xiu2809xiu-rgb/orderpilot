@@ -23,6 +23,18 @@ describe("moving through the pages", () => {
     expect(status).toHaveTextContent("Page 1 of 3");
   });
 
+  it("says nothing by itself when what turned the page has said so", () => {
+    const view = render(
+      <PageControls page={2} total={3} onPage={() => undefined} />,
+    );
+    expect(screen.getByRole("status")).not.toHaveAttribute("aria-live");
+    view.rerender(
+      <PageControls page={3} total={3} onPage={() => undefined} quiet />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Page 3 of 3");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "off");
+  });
+
   it("works from the keyboard, and the status follows", async () => {
     const user = userEvent.setup();
     render(<Stateful total={3} />);

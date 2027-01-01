@@ -31,5 +31,11 @@ export interface PageNote {
   readonly shown: boolean;
 }
 
-/** The window is wide enough for the small pages to stand beside the page (Tailwind's `lg`). */
-export const BESIDE = "(min-width: 64rem)";
+/**
+ * How many times as tall as it is wide the tallest page is, for the room that
+ * every page of the paper gets. 0 for one page: there is none to turn to.
+ */
+export const tallestOf = (pages: readonly PaperPage[]): number =>
+  pages.length > 1
+    ? Math.max(...pages.map(({ widthPt, heightPt }) => heightPt / widthPt))
+    : 0;
