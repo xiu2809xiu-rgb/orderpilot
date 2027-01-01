@@ -109,7 +109,7 @@ test("Support finds a paper by its number and by a mistyped part, and a row open
       .click();
     const answer = await ask(page, "Which documents have part SYN-B3?");
     await expect(
-      answer.getByText("Nothing matches SYN-B3 exactly.", { exact: true }),
+      answer.getByText("I found no document for SYN-B3.", { exact: true }),
     ).toBeVisible();
     await expect(
       answer.getByText("This one only comes close.", { exact: true }),
@@ -187,7 +187,7 @@ test("somebody who uploads nothing is led to the papers of the order with that P
   const answer = await ask(page, "The packing list for PO-BD-4380");
   await expect(
     answer.getByText(
-      "Order SO-0041 has that PO number, and its papers are on its Documents tab.",
+      "Order SO-0041 has that PO number, and any papers it has are on its Documents tab.",
       { exact: true },
     ),
   ).toBeVisible();

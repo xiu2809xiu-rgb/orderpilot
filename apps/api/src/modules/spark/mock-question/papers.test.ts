@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { askedIn, wantedIn } from "../testing/spark-asked.contract.js";
+
+// Each reader has its own tests beside it. These hold what becomes of a search.
+
+const INVOICE = "SALES_INVOICE";
+const LIST = "PACKING_LIST";
+
+describe("what becomes of what is found", () => {
+  it("is a list, when papers are asked for", () => {
+    for (const question of [
+      "Show me my uploads",
+      "What have I uploaded?",
+      "Find the invoice from Quillon",
+      "my latest uploads",
+      "PO 4500123",
+      "Show me the customer POs in November",
+      "the vendor's invoices in my uploads",
+      "documents with part number HX-MK-750B",
+      // What narrows them chooses one, and not the day it came in.
+      "find the Quillon PO I just uploaded",
+      "Show me the confirmed invoice that I uploaded",
+      // Here "last" belongs to the month.
+      "Find last December's invoice from Quillon",
+      "What is the latest news on the invoice from Quillon?",
+    ]) {
+      expect(askedIn(question)?.then, question).toBe("list");
+    }
+    // And here to the POs, so the invoice is not the last one.
+    expect(wantedIn("Find the last POs and the invoice")?.searches).toEqual([
+      { filters: { type: "CUSTOMER_PO" }, then: "list" },
+      { filters: { type: INVOICE }, then: "list" },
+    ]);
+  });
+
+  it("is read when the newest one is meant, whatever else narrows it", () => {
+    for (const [question, filters] of [
+      ["What is in my latest upload?", {}],
+      ["What does the document I uploaded say?", {}],
+      [
+        "Read the last invoice from Quillon",
+        { search: "Quillon", type: INVOICE },
+      ],
+      // The words of a name do not stand between.
+      [
+        "the latest Quillon Trading invoice",
+        { search: "Quillon Trading", type: INVOICE },
+      ],
+      [
+        "find my last Barrow & Sons Trading waybill",
+        { search: "Barrow & Sons Trading", type: "AWB" },
+      ],
+    ] as const) {
+      expect(askedIn(question), question).toMatchObject({
+        filters,
+        then: "read-newest",
+      });
+    }
+  });
+
+  it("is offered when the newest one is to be opened", () => {
+    for (const [question, filters] of [
+      ["Open my latest upload", {}],
+      ["Open the latest upload", {}],
+      ["Open the last packing list", { type: LIST }],
+      [
+        "please open the last invoice from Quillon",
+        { search: "Quillon", type: INVOICE },
+      ],
+    ] as const) {
+      expect(askedIn(question), question).toMatchObject({
+        filters,
+        then: "offer-newest",
+      });
+    }
+  });
+
+  it("is read when what stands on it is asked, if there is only one", () => {
+    for (const question of [
+      "What does the packing list for PO 4500123 say?",
+      "What is on PK-5512?",
+      "Read the invoice from Quillon",
+      "Summarise PK-5512",
+      "What is the total on the invoice from Quillon?",
+    ]) {
+      expect(askedIn(question)?.then, question).toBe("read-only-one");
+    }
+  });
+
+  it("has the page that was named", () => {
+    for (const question of [
+      "Show me page 2 of PK-5512",
+      "Show me page 2, PK-5512",
+    ]) {
+      expect(askedIn(question), question).toMatchObject({
+        filters: { search: "PK-5512" },
+        then: "read-only-one",
+        page: 2,
+      });
+    }
+    expect(askedIn("my newest packing list page 2")).toMatchObject({
+      filters: { type: LIST },
+      then: "read-newest",
+      page: 2,
+    });
+    expect(askedIn("Show me PK-5512")).not.toHaveProperty("page");
+  });
+});

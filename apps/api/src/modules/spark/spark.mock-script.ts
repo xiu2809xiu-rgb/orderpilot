@@ -20,9 +20,10 @@ import {
   stockSentenceOf,
   unfenced,
 } from "./spark-mock-answers.js";
-import { todayIn } from "./spark-mock-dates.js";
-import { foundSentenceOf } from "./spark-mock-found.js";
+import { todayIn } from "./mock-question/dates.js";
+import { foundSentencesOf } from "./spark-mock-found.js";
 import { helpSentenceOf } from "./spark-mock-help.js";
+import { canLookForAny, PaperSearches } from "./spark-mock-looks.js";
 import {
   SPARK_CANNOT_OPEN,
   SPARK_CANNOT_OPEN_WITH_UPLOADS,
@@ -30,8 +31,7 @@ import {
   openTargetOf,
   type OpenTarget,
 } from "./spark-mock-open.js";
-import { canLookFor, PaperLooks } from "./spark-mock-order-papers.js";
-import { papersAskedOf, type PapersAsked } from "./spark-mock-papers.js";
+import { papersAskedOf, type PapersWanted } from "./mock-question/papers.js";
 import {
   askedOfAnItem,
   asksToAct,
@@ -95,25 +95,24 @@ function papersToOpen(
   target: OpenTarget,
   offered: ReadonlySet<string>,
   today: string | null,
-): PapersAsked | null {
+): PapersWanted | null {
   const papers = papersAskedOf(question, today);
-  if (papers === null || !canLookFor(papers, offered)) return null;
-  if (papers.order === undefined && !offered.has(FIND_DOCUMENTS)) return null;
+  if (papers === null || !canLookForAny(papers, offered)) return null;
   if (target.kind !== "place") return papers;
-  const isNarrowed = Object.keys(papers.filters).length > 0;
+  const isNarrowed = papers.searches.every(
+    ({ filters }) => Object.keys(filters).length > 0,
+  );
   return isNarrowed && CALLED_LIKE_PAPERS.has(target.input.place)
     ? papers
     : null;
 }
-
-/** What was asked of the uploads, for a result that came although the question names none. */
-const JUST_THE_LIST: PapersAsked = { filters: {}, then: "list", time: "none" };
 
 /** The sentence for what a tool returned. Anything but our own tools reads as nothing. */
 function sentenceFor(
   result: AiToolResultPart,
   question: string,
   offered: ReadonlySet<string>,
+  today: string | null,
 ): string {
   const data = unfenced(result.output);
   switch (result.name) {
@@ -124,13 +123,15 @@ function sentenceFor(
     case GET_ORDER:
       return orderSentenceOf(data);
     case FIND_DOCUMENTS:
-      return foundSentenceOf(data, JUST_THE_LIST);
+      // The question named no papers, so the list says what there is.
+      return foundSentencesOf(data, { filters: {}, then: "list" }).join(" ");
     case GET_DOCUMENT:
       return documentSentenceOf(data);
     case SEARCH_HELP:
       return helpSentenceOf(data, {
         toAct: asksToAct(question),
         uploads: offered.has(FIND_DOCUMENTS),
+        forPapers: papersAskedOf(question, today) !== null,
       });
     case OFFER_TO_OPEN:
       return openSentenceOf(data);
@@ -151,8 +152,10 @@ export const sparkMockScript: MockScript = (context) => {
   const offered = new Set(context.request.tools.map((tool) => tool.name));
   const uploads = offered.has(FIND_DOCUMENTS);
   const today = todayIn(context.request.instructions);
-  const last = context.toolResults.at(-1);
-  if (last?.isError === true) return mockText(SPARK_REFUSED_REPLY);
+  const { toolResults } = context;
+  if (toolResults.some(({ isError }) => isError)) {
+    return mockText(SPARK_REFUSED_REPLY);
+  }
 
   const opening = offered.has(OFFER_TO_OPEN) ? openTargetOf(question) : null;
   const papers =
@@ -160,12 +163,14 @@ export const sparkMockScript: MockScript = (context) => {
       ? papersFor(question, offered, today)
       : papersToOpen(question, opening, offered, today);
   if (papers !== null) {
-    const looks = new PaperLooks(context.toolResults, papers, offered);
-    const next = looks.next();
-    return next === null ? mockText(looks.sentence()) : mockToolCalls([next]);
+    const looks = new PaperSearches(toolResults, papers, offered);
+    return looks.next.length === 0
+      ? mockText(looks.text())
+      : mockToolCalls(looks.next);
   }
+  const last = toolResults.at(-1);
   if (last !== undefined) {
-    return mockText(sentenceFor(last, question, offered));
+    return mockText(sentenceFor(last, question, offered, today));
   }
   if (opening?.kind === "unknown") {
     return mockText(

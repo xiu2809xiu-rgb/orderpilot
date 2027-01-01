@@ -8,9 +8,13 @@ import {
   SPARK_UNREADABLE_REPLY,
   unfenced,
 } from "./spark-mock-answers.js";
-import { callAfterFound, foundSentenceOf } from "./spark-mock-found.js";
+import {
+  callAfterFound,
+  foundSentencesOf,
+  wordsFor,
+} from "./spark-mock-found.js";
 import { openSentenceOf } from "./spark-mock-open.js";
-import type { PapersAsked } from "./spark-mock-papers.js";
+import type { PapersAsked } from "./mock-question/papers.js";
 import { FIND_DOCUMENTS } from "./tools/find-documents.tool.js";
 import { FIND_ORDERS } from "./tools/find-orders.tool.js";
 import { GET_DOCUMENT } from "./tools/get-document.tool.js";
@@ -19,23 +23,23 @@ import { foundResultSchema } from "./tools/spark-found-results.js";
 import { openResultSchema } from "./tools/spark-open-results.js";
 import { ordersResultSchema } from "./tools/spark-tool-results.js";
 
-// What the offline mock does for a question on papers, one look after the other
-// (ADR 0133). A person's own uploads come first. The papers of an order are not
-// among them: they stand on the Documents tab of its page. So where a question
-// names an order and no upload matches, the mock offers to open that tab.
+// What the offline mock does for one search, one look after the other (ADR
+// 0133). A person's own uploads come first. The papers of an order are not among
+// them: they stand on the Documents tab of its page. So where a question names
+// an order and no upload matches, the mock offers to open that tab.
 
 /** For a role that uploads nothing, asked for a paper of no order. */
 export const SPARK_NO_UPLOADS =
   "Your role does not upload documents, so I have none of yours to look through. Give me an order number or a PO number, and I can offer to open the papers of that order.";
-const NO_SUCH_PO = "No order has that PO number";
 
-/** Whether there is anything to look at, or to say, for a person with these tools. */
+/** Whether these tools can look for it. A role that uploads nothing has only the papers of an order. */
 export const canLookFor = (
   { order }: PapersAsked,
   offered: ReadonlySet<string>,
 ): boolean =>
   offered.has(FIND_DOCUMENTS) ||
-  offered.has(order?.by === "order" ? OFFER_TO_OPEN : FIND_ORDERS);
+  (order !== undefined &&
+    offered.has(order.by === "order" ? OFFER_TO_OPEN : FIND_ORDERS));
 
 /** What a search for a PO number came to: the order that has it, several, or none. */
 type Fit =
@@ -61,7 +65,22 @@ function fitOf(orders: unknown): Fit {
     : { kind: "several", exact };
 }
 
-/** How far the looks for the papers of one question have come, by the results so far. */
+/** A number without its marks and its "PO": "PO-BD-4380" and "bd 4380" are the same. */
+const bare = (number: string): string =>
+  number
+    .toUpperCase()
+    .replace(/[^\p{L}\p{N}]/gu, "")
+    .replace(/^PO/, "");
+
+type Results = MockScriptContext["toolResults"];
+
+/** What a search is asked among: with others beside it, each names its own number. */
+export interface LooksWith {
+  readonly offered: ReadonlySet<string>;
+  readonly isOnly: boolean;
+}
+
+/** How far the looks for one search have come, by the results so far. */
 export class PaperLooks {
   private readonly uploads: unknown;
   private readonly orders: unknown;
@@ -69,23 +88,37 @@ export class PaperLooks {
   private readonly fit: Fit;
   /** An upload holds what was asked for, and does not only come close. */
   private readonly matches: boolean;
+  /** There were uploads to look through. */
+  private readonly looked: boolean;
+  private readonly refused: boolean;
 
   constructor(
-    private readonly results: MockScriptContext["toolResults"],
-    private readonly papers: PapersAsked,
-    private readonly offered: ReadonlySet<string>,
+    private readonly asked: PapersAsked,
+    private readonly context: LooksWith,
+    private readonly results: Results = [],
   ) {
     this.uploads = this.resultOf(FIND_DOCUMENTS);
     this.orders = this.resultOf(FIND_ORDERS);
     this.offer = this.resultOf(OFFER_TO_OPEN);
-    this.fit = this.asked(FIND_ORDERS) ? fitOf(this.orders) : { kind: "none" };
+    this.fit = this.has(FIND_ORDERS) ? fitOf(this.orders) : { kind: "none" };
     const found = foundResultSchema.safeParse(this.uploads).data;
     this.matches = found?.found === true && !found.close;
+    this.refused = found?.found === false && "refused" in found;
+    this.looked =
+      found?.found === true ||
+      (found !== undefined &&
+        "lookedThrough" in found &&
+        found.lookedThrough > 0);
+  }
+
+  /** The same looks once the last one that was asked for has its result. */
+  after(result: Results[number]): PaperLooks {
+    return new PaperLooks(this.asked, this.context, [...this.results, result]);
   }
 
   /** The next look, or null when there is nothing left to look at. */
   next(): MockToolCallScript | null {
-    const { filters, order, orderFirst = false } = this.papers;
+    const { filters, order, orderFirst = false } = this.asked;
     const toOrders =
       order?.by === "po" && this.canAsk(FIND_ORDERS)
         ? { name: FIND_ORDERS, input: { search: order.no } }
@@ -97,7 +130,7 @@ export class PaperLooks {
     }
     if (this.matches) {
       return this.results.at(-1)?.name === FIND_DOCUMENTS
-        ? callAfterFound(this.uploads, this.papers)
+        ? callAfterFound(this.uploads, this.asked)
         : null;
     }
     if (toOrders !== null) return toOrders;
@@ -115,33 +148,40 @@ export class PaperLooks {
       : null;
   }
 
-  /** What is said once there is nothing left to look at. */
-  sentence(): string {
-    const { order, orderFirst = false } = this.papers;
-    if (this.fit.kind === "unreadable") return SPARK_UNREADABLE_REPLY;
+  /** Whether the answer is on papers, so that what was left out of the search belongs to it. */
+  get isOnPapers(): boolean {
+    const isOfTheOrder =
+      this.asked.orderFirst === true && this.fit.kind !== "none";
+    return !isOfTheOrder && (this.looked || this.fit.kind !== "none");
+  }
+
+  /** What is said once there is nothing left to look at, each sentence by itself. */
+  sentences(): readonly string[] {
+    const { order, orderFirst = false } = this.asked;
+    if (this.fit.kind === "unreadable") return [SPARK_UNREADABLE_REPLY];
     if (orderFirst && this.fit.kind !== "none") {
-      return ordersSentenceOf(this.orders);
+      return [ordersSentenceOf(this.orders)];
     }
     if (this.matches) {
       const said = this.ofTheUpload();
-      return orderFirst ? `${NO_SUCH_PO}. ${said}` : said;
+      return orderFirst ? [`${this.noSuchPo}.`, ...said] : said;
     }
     if (order === undefined) {
-      return this.asked(FIND_DOCUMENTS)
-        ? foundSentenceOf(this.uploads, this.papers)
-        : SPARK_NO_UPLOADS;
+      return this.has(FIND_DOCUMENTS)
+        ? foundSentencesOf(this.uploads, this.asked)
+        : [SPARK_NO_UPLOADS];
     }
     return order.by === "po"
       ? this.ofThePo(order.no)
       : this.ofTheOrder(order.no);
   }
 
-  private asked(tool: string): boolean {
+  private has(tool: string): boolean {
     return this.results.some(({ name }) => name === tool);
   }
 
   private canAsk(tool: string): boolean {
-    return this.offered.has(tool) && !this.asked(tool);
+    return this.context.offered.has(tool) && !this.has(tool);
   }
 
   private resultOf(tool: string): unknown {
@@ -149,66 +189,90 @@ export class PaperLooks {
     return result === undefined ? undefined : unfenced(result.output);
   }
 
+  private get thatPo(): string {
+    return this.context.isOnly
+      ? "that PO number"
+      : `the PO number ${this.asked.order?.no ?? ""}`;
+  }
+
+  private get noSuchPo(): string {
+    return `No order has ${this.thatPo}`;
+  }
+
   /** The list is the answer, or the one upload that was read or offered after it. */
-  private ofTheUpload(): string {
+  private ofTheUpload(): readonly string[] {
     switch (this.results.at(-1)?.name) {
       case GET_DOCUMENT:
-        return documentSentenceOf(this.resultOf(GET_DOCUMENT));
+        return [documentSentenceOf(this.resultOf(GET_DOCUMENT))];
       case OFFER_TO_OPEN:
-        return openSentenceOf(this.offer);
+        return [openSentenceOf(this.offer)];
       default:
-        return foundSentenceOf(this.uploads, this.papers);
+        return foundSentencesOf(this.uploads, this.asked);
     }
   }
 
-  private ofThePo(no: string): string {
+  private ofThePo(no: string): readonly string[] {
     const { fit } = this;
     if (fit.kind === "one") {
-      const how = fit.exact ? "that PO number" : `${no} in its PO number`;
+      const how = fit.exact ? this.thatPo : `${no} in its PO number`;
       // Asked what stands on it, the order's own figures are part of the answer.
       const facts =
-        this.papers.then === "read-only-one"
-          ? `${ordersSentenceOf(this.orders)}\n\n`
-          : "";
-      return this.andUploads(
-        `${facts}Order ${fit.orderNo} has ${how}, and its papers are on its Documents tab.`,
-      );
+        this.asked.then === "read-only-one"
+          ? [ordersSentenceOf(this.orders)]
+          : [];
+      return [
+        ...facts,
+        `Order ${fit.orderNo} has ${how}, and any papers it has are on its Documents tab.`,
+        ...this.noUpload(),
+      ];
     }
     if (fit.kind === "several") {
-      const how = fit.exact ? "that PO number" : `${no} in their PO number`;
-      return this.andUploads(
-        `Several orders have ${how}. Tell me which one by its order number.`,
-      );
+      const how = fit.exact ? this.thatPo : `${no} in their PO number`;
+      return [
+        `Several orders have ${how}.`,
+        "Tell me which one by its order number.",
+        ...this.noUpload(),
+      ];
     }
-    return this.afterUploads(NO_SUCH_PO);
+    return this.afterUploads(this.noSuchPo);
   }
 
-  private ofTheOrder(no: string): string {
+  private ofTheOrder(no: string): readonly string[] {
     const { data: offer } = openResultSchema.safeParse(this.offer);
     if (offer?.offered === true) {
-      return this.andUploads(
-        `The papers of order ${no} are on its Documents tab.`,
-      );
+      return [
+        `Any papers of order ${no} are on its Documents tab.`,
+        ...this.noUpload(),
+      ];
     }
     return offer?.reason === "not_found"
       ? this.afterUploads("There is no order with that number")
-      : openSentenceOf(this.offer);
+      : [openSentenceOf(this.offer)];
   }
 
   /** With the order found, the uploads are worth a few words, and none when there are none. */
-  private andUploads(ofTheOrder: string): string {
-    const { data: result } = foundResultSchema.safeParse(this.uploads);
-    const looked =
-      result !== undefined &&
-      (result.found || (!("refused" in result) && result.lookedThrough > 0));
-    if (!looked) return ofTheOrder;
-    return `${ofTheOrder} None of your uploads matches${result.found ? " exactly" : ""}.`;
+  private noUpload(): readonly string[] {
+    return this.looked
+      ? [`I found no ${wordsFor(this.asked)} among your uploads.`]
+      : [];
   }
 
-  /** With no such order, what the uploads came to is the answer. */
-  private afterUploads(noOrder: string): string {
-    return this.asked(FIND_DOCUMENTS)
-      ? `${foundSentenceOf(this.uploads, this.papers)} ${noOrder} either.`
-      : `${noOrder}.`;
+  /**
+   * With no such order, what the uploads came to is the answer. "Either" says
+   * that the number is on none of them, which only a search for it alone can tell.
+   */
+  private afterUploads(noOrder: string): readonly string[] {
+    if (!this.has(FIND_DOCUMENTS)) return [`${noOrder}.`];
+    const { filters, order } = this.asked;
+    const { search = "" } = filters;
+    const isAlone =
+      !this.refused &&
+      order !== undefined &&
+      Object.keys(filters).length === 1 &&
+      bare(search) === bare(order.no);
+    return [
+      ...foundSentencesOf(this.uploads, this.asked),
+      isAlone ? `${noOrder} either.` : `${noOrder}.`,
+    ];
   }
 }

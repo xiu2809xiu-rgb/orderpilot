@@ -1,0 +1,268 @@
+import { describe, expect, it } from "vitest";
+import {
+  askedIn,
+  expectLeftOut,
+  expectNone,
+  expectSearches,
+} from "../testing/spark-asked.contract.js";
+
+const INVOICE = "SALES_INVOICE";
+const LIST = "PACKING_LIST";
+const PO = "CUSTOMER_PO";
+
+/** Whether what each question is searched by was only taken for a company. */
+function expectGuessed(guessed: boolean, questions: readonly string[]): void {
+  for (const question of questions) {
+    expect(askedIn(question)?.filters.search, question).toBeDefined();
+    expect(askedIn(question)?.guessed ?? false, question).toBe(guessed);
+  }
+}
+
+describe("the company", () => {
+  it("stands after from, for, of or by, in capitals or not", () => {
+    expectSearches([
+      [
+        "Which invoices came from Quillon Trading Pte Ltd?",
+        { search: "Quillon Trading Pte Ltd", type: INVOICE },
+      ],
+      [
+        "invoices from Selvaran Trading (Pvt) Ltd in my uploads",
+        { search: "Selvaran Trading Pvt Ltd", type: INVOICE },
+      ],
+      ["any documents from quillon", { search: "quillon" }],
+      ["documents from our vendor Halvorn", { search: "Halvorn" }],
+      [
+        "documents from accounts@halvorn.example",
+        { search: "accounts@halvorn.example" },
+      ],
+      [
+        "documents from Halvorn waiting for review",
+        { search: "Halvorn", state: "needs_review" },
+      ],
+      [
+        "Show the POs of Barrow & Sons, please",
+        { search: "Barrow & Sons", type: PO },
+      ],
+      [
+        "invoices from Barrow and Sons",
+        { search: "Barrow and Sons", type: INVOICE },
+      ],
+    ]);
+  });
+
+  it("ends at a comma, and before a word that goes on with something else", () => {
+    const ofQuillon = { search: "Quillon", type: INVOICE } as const;
+    expectSearches([
+      ["Find the invoices from Quillon, Priya asked for them", ofQuillon],
+      ["the invoices from Quillon about Halvorn", ofQuillon],
+      ["the invoices from Quillon, Dhaka", ofQuillon],
+      // No company in the lists has a longer name, and a whole sentence is none.
+      [
+        "the invoices from Aldor Brenn Corvale Dunmar Estrel Fenwik Gald",
+        { search: "Aldor Brenn Corvale Dunmar Estrel Fenwik", type: INVOICE },
+      ],
+    ]);
+    // No paper is from both, so the other one is named in the answer.
+    expectLeftOut([
+      ["Find the invoices from Quillon, Priya asked for them"],
+      ["the invoices from Quillon about Halvorn", "Halvorn"],
+      ["the invoices from Quillon, Dhaka", "Dhaka"],
+      [
+        "the invoices from Aldor Brenn Corvale Dunmar Estrel Fenwik Gald",
+        "Gald",
+      ],
+    ]);
+  });
+
+  it("may be said after what it is to us, with a comma or without one", () => {
+    expectSearches([
+      [
+        "the PO from the customer, Quillon Trading",
+        { search: "Quillon Trading", type: PO },
+      ],
+      [
+        "The invoice I was looking for, Halvorn's",
+        { search: "Halvorn", type: INVOICE },
+      ],
+    ]);
+  });
+
+  it("stands after another word only when it is written with a capital", () => {
+    expectSearches([
+      ["my documents with Quillon on them", { search: "Quillon" }],
+      ["Which of my documents mention Halvorn?", { search: "Halvorn" }],
+    ]);
+    // Prices are no company, and no search can find them.
+    expectNone(["my documents with prices"]);
+  });
+
+  it("stands before the kind, as an owner or not", () => {
+    expectSearches([
+      ["Quillon's packing list", { search: "Quillon", type: LIST }],
+      [
+        "Quillon Trading's packing lists",
+        { search: "Quillon Trading", type: LIST },
+      ],
+      ["Send me Quillon's packing list", { search: "Quillon", type: LIST }],
+      ["Show me Halvorn invoices", { search: "Halvorn", type: INVOICE }],
+      ["quillon invoices", { search: "quillon", type: INVOICE }],
+      ["find quillon invoices", { search: "quillon", type: INVOICE }],
+      ["the quillon invoice", { search: "quillon", type: INVOICE }],
+      [
+        "do we have any quillon trading packing lists?",
+        { search: "quillon trading", type: LIST },
+      ],
+      [
+        "show me quillon trading's latest invoices",
+        { search: "quillon trading", type: INVOICE },
+      ],
+      [
+        "Did somebody reread quillon's invoices?",
+        { search: "quillon", type: INVOICE },
+      ],
+      [
+        "Find Quillon Trading's latest invoices",
+        { search: "Quillon Trading", type: INVOICE },
+      ],
+      [
+        "Show me the Barrow & Sons packing lists",
+        { search: "Barrow & Sons", type: LIST },
+      ],
+    ]);
+    expectNone(["Find Quillon and invoices"]);
+  });
+
+  it("stands behind the kind with a capital, when it is said to have sent it, or alone", () => {
+    expectSearches([
+      [
+        "the invoice Quillon Trading gave us",
+        { search: "Quillon Trading", type: INVOICE },
+      ],
+      [
+        "Show me the PO Barrow & Sons raised",
+        { search: "Barrow & Sons", type: PO },
+      ],
+      ["Did Quillon send an invoice?", { search: "Quillon", type: INVOICE }],
+      ["my invoices Quillon", { search: "Quillon", type: INVOICE }],
+      [
+        "invoices Quillon December",
+        {
+          search: "Quillon",
+          type: INVOICE,
+          documentDateFrom: "2026-12-01",
+          documentDateTo: "2026-12-31",
+        },
+      ],
+    ]);
+  });
+
+  it("stands after 'to' only behind a word of sending, or the kind itself", () => {
+    const ofQuillon = { search: "Quillon", type: INVOICE } as const;
+    expectSearches([
+      ["Which invoices were sent to Quillon?", ofQuillon],
+      ["the invoice we issued to Quillon", ofQuillon],
+      ["invoices to Quillon", ofQuillon],
+    ]);
+    expectNone([
+      "Which invoices are posted to Business Central?",
+      "What papers does a shipment to India need?",
+    ]);
+  });
+
+  it("is not a word that only describes the papers, or that no verb of a search comes before", () => {
+    expectNone([
+      "find duplicate invoices",
+      "Show me all the signed packing lists",
+      "find the stamped PO",
+      "which matching documents are there",
+      "differences between documents",
+      "Will this app save invoices?",
+      "Which shipments are missing their AWB?",
+      // Nobody of them has a name.
+      "my documents from customers",
+    ]);
+  });
+
+  it("is looked for beside a number, when it has a capital and is no reason to ask", () => {
+    const ofThePo = { search: "PO 4500123", type: LIST } as const;
+    expectSearches([
+      [
+        "the invoice for PO 4500123 from Quillon",
+        { search: "PO 4500123 Quillon", type: INVOICE },
+      ],
+      // The number has said which one, so this is who wants it.
+      ["the packing list for PO 4500123 for Priya", ofThePo],
+      ["quillon packing list for PO 4500123", ofThePo],
+    ]);
+    expectLeftOut([
+      ["the packing list for PO 4500123 for Priya", "Priya"],
+      ["quillon packing list for PO 4500123", "quillon"],
+    ]);
+  });
+
+  it("is the one whose place is surer, when two are named for one paper", () => {
+    expectSearches([
+      ["a PO from Quillon for Dubai", { search: "Quillon", type: PO }],
+    ]);
+    expectLeftOut([["a PO from Quillon for Dubai", "Dubai"]]);
+  });
+
+  it("is cut to what the search takes", () => {
+    const long = `Aaa${"b".repeat(120)}`;
+    expect(askedIn(`invoices from ${long}`)?.filters.search).toBe(
+      long.slice(0, 100),
+    );
+  });
+});
+
+describe("a word that is only taken for a company", () => {
+  it("is one in small letters, or a country, and the search says so", () => {
+    expectGuessed(true, [
+      "any documents from quillon",
+      "quillon invoices",
+      "show me quillon trading's latest invoices",
+      "the PI halvorn sent us",
+      "Which POs are for monitors?",
+      "POs from India",
+      "FIND THE QUILLON INVOICES",
+    ]);
+    expectGuessed(false, [
+      "any documents from Quillon",
+      "Quillon's invoices",
+      "documents from our vendor Halvorn",
+    ]);
+  });
+
+  it("stands straight behind from, for or of, and behind nothing that leads to a reason", () => {
+    expectSearches([
+      ["invoices of quillon", { search: "quillon", type: INVOICE }],
+      ["invoices sent by quillon", { search: "quillon", type: INVOICE }],
+      [
+        "invoices from barrow and sons",
+        { search: "barrow and sons", type: INVOICE },
+      ],
+      // An article, an owner or "by" alone lead to what somebody wants it for, or by when.
+      ["my invoices for the auditors", { type: INVOICE }],
+      ["my invoices for my report", { type: INVOICE }],
+      ["my invoices by noon", { type: INVOICE }],
+    ]);
+  });
+
+  it("gives way to a company with a capital, and is named in the answer", () => {
+    expectSearches([
+      ["Quillon invoices for laptops", { search: "Quillon", type: INVOICE }],
+    ]);
+    expectLeftOut([["Quillon invoices for laptops", "laptops"]]);
+  });
+
+  it("is not guessed where the words around it say more than it can explain", () => {
+    expectSearches([
+      ["invoices for laptops", { search: "laptops", type: INVOICE }],
+    ]);
+    expectNone([
+      "the quillon invoice with keyboards",
+      "invoices for laptops with keyboards",
+      "awb for the sri lanka shipments",
+    ]);
+  });
+});

@@ -1,4 +1,5 @@
 import { cannotReply, SPARK_UNREADABLE_REPLY } from "./spark-mock-answers.js";
+import { SPARK_NO_UPLOADS } from "./spark-mock-order-papers.js";
 import { helpResultSchema, type HelpPage } from "./tools/spark-help-results.js";
 
 // What the offline mock says once search_help has answered: the page of the
@@ -38,6 +39,8 @@ export interface HelpAsked {
   readonly toAct: boolean;
   /** The person was offered the tools that read their uploads. */
   readonly uploads: boolean;
+  /** The question asks for papers, and no page of the guide can have them. */
+  readonly forPapers: boolean;
 }
 
 /** The sentence for what the guide has, from the tool's result alone. */
@@ -45,6 +48,9 @@ export function helpSentenceOf(data: unknown, asked: HelpAsked): string {
   const parsed = helpResultSchema.safeParse(data);
   if (!parsed.success) return SPARK_UNREADABLE_REPLY;
   const { covered, words, pages } = parsed.data;
+  if (!covered && words.length === 0 && asked.forPapers && !asked.uploads) {
+    return SPARK_NO_UPLOADS;
+  }
   const first = pages.at(0);
   const parts = asked.toAct ? [SPARK_CANNOT_ACT] : [];
   if (words.length > 0) {

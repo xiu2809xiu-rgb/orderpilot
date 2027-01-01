@@ -1,21 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { sparkInstructions } from "./domain/spark-instructions.js";
-import { datesIn, todayIn } from "./spark-mock-dates.js";
-import { wordsOf } from "./spark-mock-words.js";
+import { sparkInstructions } from "../domain/spark-instructions.js";
+import { TODAY } from "../testing/spark-asked.contract.js";
+import { timesIn, todayIn } from "./dates.js";
+import { wordsOf } from "./words.js";
 
-/** The first and the last day that a sentence names, or null. An open end is "". */
-function daysIn(sentence: string, today: string | null = "2027-01-01") {
-  const { days } = datesIn(wordsOf(sentence), today);
-  return (
-    days && [days.documentDateFrom ?? "", days.documentDateTo ?? ""].join(" ")
-  );
+/** The first and the last day of the first time that can be placed, or null. An open end is "". */
+function daysIn(sentence: string, today: string | null = TODAY) {
+  const days = timesIn(wordsOf(sentence), today).find(
+    (time) => time.days !== null,
+  )?.days;
+  return days
+    ? [days.documentDateFrom ?? "", days.documentDateTo ?? ""].join(" ")
+    : null;
 }
 
-/** The words that were taken for a time. */
-function timeWordsIn(sentence: string, today: string | null = "2027-01-01") {
+/** The words of every time that is named. */
+function timeWordsIn(sentence: string, today: string | null = TODAY) {
   const words = wordsOf(sentence);
-  const { used } = datesIn(words, today);
-  return [...used].map((at) => words[at]?.low).join(" ");
+  return timesIn(words, today)
+    .map(({ at, next }) =>
+      words
+        .slice(at, next)
+        .map(({ low }) => low)
+        .join(" "),
+    )
+    .join(" | ");
 }
 
 const DECEMBER = "2026-12-01 2026-12-31";
@@ -75,6 +84,34 @@ describe("a day", () => {
       ["from yesterday", "2026-12-31"],
     ] as const) {
       expect(daysIn(written), written).toBe(`${day} ${day}`);
+    }
+  });
+
+  it("is read without its year, or with two digits of it", () => {
+    for (const [written, day] of [
+      ["dated 2/12", "2026-12-02"],
+      ["on 2.12.", "2026-12-02"],
+      ["dated 2/12/26", "2026-12-02"],
+      ["of 2.12.26", "2026-12-02"],
+      ["2 Dec 26", "2026-12-02"],
+      ["12-12-2026", "2026-12-12"],
+      ["12-Dec-2026", "2026-12-12"],
+      ["2-Dec-26", "2026-12-02"],
+    ] as const) {
+      expect(daysIn(written), written).toBe(`${day} ${day}`);
+    }
+    expect(daysIn("from 12/2026")).toBe(DECEMBER);
+    expect(daysIn("of 2026-12")).toBe(DECEMBER);
+    // A number of a paper is none of them.
+    for (const written of ["INV-0001", "PO 2/12", "3-5 cartons", "24/7"]) {
+      expect(timeWordsIn(written), written).toBe("");
+    }
+  });
+
+  it("is a time all the same when no calendar has it, or when it may be two of them", () => {
+    for (const written of ["dated 32/12", "of 32/12/2026", "dated 12/26"]) {
+      expect(daysIn(written), written).toBeNull();
+      expect(timeWordsIn(written), written).toBe(written);
     }
   });
 
@@ -145,6 +182,30 @@ describe("an end that stays open", () => {
   });
 });
 
+describe("the end of a time without its year", () => {
+  it("is the nearest one: it may be still to come, and it may just be over", () => {
+    for (const [said, today, days] of [
+      ["until 31 December", "2026-12-20", " 2026-12-31"],
+      ["until 31 December", "2027-01-01", " 2026-12-31"],
+      ["by 5 January", "2026-12-20", " 2027-01-05"],
+      ["up to 5 January", "2027-01-01", " 2027-01-05"],
+      ["before 5 January", "2027-01-01", " 2027-01-04"],
+      ["until January", "2026-12-20", " 2027-01-31"],
+      ["until March", "2026-12-20", " 2027-03-31"],
+      ["until October", "2026-12-20", " 2026-10-31"],
+      ["by 5 January 2026", "2027-01-01", " 2026-01-05"],
+    ] as const) {
+      expect(daysIn(said, today), `${said}, asked on ${today}`).toBe(days);
+    }
+  });
+
+  it("is not asked for by a start, because what begins in the future holds nothing yet", () => {
+    expect(daysIn("since 31 December", "2026-12-20")).toBe("2025-12-31 ");
+    expect(daysIn("from 20 December on", "2027-01-01")).toBe("2026-12-20 ");
+    expect(daysIn("from 20 December onwards")).toBe("2026-12-20 ");
+  });
+});
+
 describe("two times that are joined", () => {
   it("runs from the first to the last of them, whatever joins them", () => {
     for (const said of [
@@ -160,6 +221,19 @@ describe("two times that are joined", () => {
     }
     expect(daysIn("in October and November")).toBe("2026-10-01 2026-11-30");
     expect(daysIn("from 14 to 14 December")).toBe("2026-12-14 2026-12-14");
+  });
+
+  it("is no span when somebody names two months with others between them", () => {
+    for (const said of [
+      "in October and December",
+      "from December and October",
+    ]) {
+      expect(daysIn(said), said).toBeNull();
+      expect(timeWordsIn(said), said).toBe(said.toLowerCase());
+    }
+    expect(daysIn("between October and December")).toBe(
+      "2026-10-01 2026-12-31",
+    );
   });
 
   it("begins with the latest start that has begun, and ends with the next end after it", () => {
@@ -240,20 +314,27 @@ describe("the words that speak of a time", () => {
 
   it("are named, and nothing is placed, when the rules cannot follow them", () => {
     for (const [said, words] of [
-      ["invoices of the last quarter", "quarter"],
-      ["what came in recently", "recently"],
-      ["three days ago", "days ago"],
-      ["in Q4", "q4"],
-      ["invoices from Monday", "monday"],
+      ["invoices of the last quarter", "of the last quarter"],
+      ["what came in recently", "in recently"],
+      ["three days ago", "three days ago"],
+      ["in Q4", "in q4"],
+      ["invoices from Monday", "from monday"],
     ] as const) {
       expect(daysIn(said), said).toBeNull();
       expect(timeWordsIn(said), said).toBe(words);
     }
   });
 
+  it("are those of two times, when one is placed and the other is only said of it", () => {
+    expect(daysIn("the first week of December")).toBe(DECEMBER);
+    expect(timeWordsIn("the first week of December")).toBe(
+      "the first week | of december",
+    );
+  });
+
   it("are not placed either when nobody said which day it is", () => {
     expect(daysIn("in December 2026", null)).toBeNull();
-    expect(timeWordsIn("in December 2026", null)).toBe("december");
+    expect(timeWordsIn("in December", null)).toBe("in december");
     expect(timeWordsIn("May I see them", null)).toBe("");
   });
 

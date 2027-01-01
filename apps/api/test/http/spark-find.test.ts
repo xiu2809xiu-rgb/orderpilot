@@ -302,10 +302,10 @@ describe("asked for papers, the Mock AI", () => {
     ],
     ["Any documents from Quilon?", "Quilon", "", OF_THE_PO],
   ])(
-    "says of %j that nothing matches exactly, and lists what comes close",
+    "says of %j what it did not find, and lists what comes close",
     async (question, search, more, names) => {
       const answer = await ask(me, question);
-      expect(answer.text).toBe(`Nothing matches ${search} exactly.${more}`);
+      expect(answer.text).toBe(`I found no document for ${search}.${more}`);
       const papers = papersUnder(answer);
       expect(namesUnder(answer).sort()).toEqual([...names].sort());
       expect(papers.every(({ close }) => close)).toBe(true);
@@ -320,6 +320,51 @@ describe("asked for papers, the Mock AI", () => {
       expect(page.data.map(({ id }) => id)).toEqual(papers.map(({ id }) => id));
     },
   );
+
+  it("does not say that a number is on no upload when a paper of another kind has it", async () => {
+    const visitor = await visitorWith(t, [
+      {
+        fileName: "the po itself.pdf",
+        type: "CUSTOMER_PO",
+        fields: { poNumber: "PO-4500123", customerName: QUILLON },
+      },
+      {
+        fileName: "of another po.pdf",
+        type: "PACKING_LIST",
+        fields: { packingListNumber: "PK-5513", poNumber: "PO-4500132" },
+      },
+    ]);
+    const answer = await ask(visitor, "The packing list for PO 4500123");
+    expect(answer.text).toBe(
+      "I found no packing list for PO 4500123. No order has that PO number.",
+    );
+    expect(papersUnder(answer)).toMatchObject([
+      { name: "of another po.pdf", close: true },
+    ]);
+  });
+
+  it("makes one search for each of two papers, and lists what both of them found", async () => {
+    const answer = await ask(
+      me,
+      "The packing lists for PO 4500123 and PO 7700412",
+    );
+    expect(answer.text).toBe(
+      "I found this packing list for PO 4500123. I found this packing list for PO 7700412.",
+    );
+    expect(answer.steps).toEqual([
+      { tool: "find_documents", status: "ran" },
+      { tool: "find_documents", status: "ran" },
+    ]);
+    expect(namesUnder(answer)).toEqual(["scan-0032.pdf", "barrow.pdf"]);
+  });
+
+  it("names what it left out of a search, and lists the rest", async () => {
+    const answer = await ask(me, "Which invoices from Quillon are overdue?");
+    expect(answer.text).toBe(
+      'I found this invoice for Quillon. I left "overdue" out of the search.',
+    );
+    expect(namesUnder(answer)).toEqual(["december.pdf"]);
+  });
 
   it("lists the newest five of more, and the button opens them all by every filter together", async () => {
     const visitor = await visitorWith(t, [
@@ -354,16 +399,14 @@ describe("asked for papers, the Mock AI", () => {
   it("says why nothing was found, and where to look", async () => {
     const answer = await ask(me, "The packing list for PO 9999999");
     expect(answer.text).toBe(
-      "I found no packing list for PO 9999999 among the uploads I can look through. Some are still being read. Some still need their type confirmed, so I cannot search those by number, company or date. No order has that PO number either.",
+      "I found no packing list for PO 9999999 among the uploads I can look through. Some are still being read. Some still need their type confirmed, so I cannot search those by number, company or date. No order has that PO number.",
     );
     expect(answer.sources).toEqual([]);
     expect(answer.opens).toEqual([{ place: "documents" }]);
 
     const nobody = await visitorWith(t, []);
     const none = await ask(nobody, "The packing list for PO 9999999");
-    expect(none.text).toBe(
-      `${NO_UPLOAD_AT_ALL} No order has that PO number either.`,
-    );
+    expect(none.text).toBe(`${NO_UPLOAD_AT_ALL} No order has that PO number.`);
     expect(none.sources).toEqual([]);
     expect(none.opens).toEqual([{ place: "upload" }]);
   });
@@ -451,20 +494,34 @@ describe("asked for papers, the Mock AI", () => {
 
   // No upload, so the search for uploads cannot find it. Its page lists it.
   it.each([
-    ["The packing list for PO-BD-4380", "has that PO number"],
-    ["the packing list for po bd 4380", "has that PO number"],
-    ["Find P.O. BD-4380", "has that PO number"],
-    ["Which documents are for PO 4380?", "has 4380 in its PO number"],
+    [
+      "The packing list for PO-BD-4380",
+      "has that PO number",
+      "packing list for PO-BD-4380",
+    ],
+    [
+      "the packing list for po bd 4380",
+      "has that PO number",
+      "packing list for PO bd 4380",
+    ],
+    ["Find P.O. BD-4380", "has that PO number", "document for PO BD-4380"],
+    [
+      "Which documents are for PO 4380?",
+      "has 4380 in its PO number",
+      "document for PO 4380",
+    ],
   ])(
     "offers the papers of the order that %j is about, to a person with uploads and to one without",
-    async (question, how) => {
-      const offer = `Order ${ORDER_NO} ${how}, and its papers are on its Documents tab.`;
+    async (question, how, paper) => {
+      const offer = `Order ${ORDER_NO} ${how}, and any papers it has are on its Documents tab.`;
       const looks = [
         { tool: "find_orders", status: "ran" },
         { tool: "offer_to_open", status: "ran" },
       ];
       const mine = await ask(me, question);
-      expect(mine.text).toBe(`${offer} None of your uploads matches.`);
+      expect(mine.text).toBe(
+        `${offer} I found no ${paper} among your uploads.`,
+      );
       expect(mine.steps).toEqual([
         { tool: "find_documents", status: "ran" },
         ...looks,
@@ -494,19 +551,29 @@ describe("asked for papers, the Mock AI", () => {
     ]) {
       const answer = await ask({ browser }, question);
       expect(answer.text, question).toBe(
-        `The papers of order ${ORDER_NO} are on its Documents tab.`,
+        `Any papers of order ${ORDER_NO} are on its Documents tab.`,
       );
       expect(answer.opens, question).toEqual([ITS_PAPERS]);
     }
     for (const [question, text] of [
       ["The papers of SO-9999", "There is no order with that number."],
       ["The packing list for PO 9999999", "No order has that PO number."],
-      ["Which uploads do I have?", SPARK_NO_UPLOADS],
     ] as const) {
       const answer = await ask({ browser }, question);
       expect(answer.text, question).toBe(text);
       expect(answer.opens, question).toEqual([]);
     }
+  });
+
+  it("asks the guide first for somebody who uploads nothing, and says whose papers it can offer when no page answers", async () => {
+    const browser = await demoSignIn(t, "WAREHOUSE");
+    const looked = [{ tool: "search_help", status: "ran" }];
+    const none = await ask({ browser }, "Invoices from Halvorn in December");
+    expect(none.text).toBe(SPARK_NO_UPLOADS);
+    expect(none.steps).toEqual(looked);
+    const page = await ask({ browser }, "documents that wait for review");
+    expect(page.steps).toEqual(looked);
+    expect(page.text).toContain("**Find a document you uploaded**");
   });
 });
 

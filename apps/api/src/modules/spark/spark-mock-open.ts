@@ -4,8 +4,8 @@ import type {
   SparkSettingsSection,
 } from "@orderpilot/shared";
 import { SPARK_UNREADABLE_REPLY } from "./spark-mock-answers.js";
-import { kindsIn } from "./spark-mock-kinds.js";
-import { wordsOf } from "./spark-mock-words.js";
+import { kindsIn } from "./mock-question/kinds.js";
+import { sentenceOf, wordsOf } from "./mock-question/words.js";
 import {
   openResultSchema,
   type OpenRefusal,
@@ -34,7 +34,7 @@ const ORDER_TAB = /\b(lines|documents|checks|messages|activity|versions)\b/i;
 function tabIn(named: string): string | undefined {
   const tab = ORDER_TAB.exec(named)?.[1]?.toLowerCase();
   if (tab !== undefined) return tab;
-  const papers = kindsIn({ words: wordsOf(named), used: new Set() });
+  const papers = kindsIn(sentenceOf(wordsOf(named)));
   return papers.length > 0 ? "documents" : undefined;
 }
 const UPLOAD_ID =

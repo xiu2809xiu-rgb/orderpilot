@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCapitalised, sentencesOf, wordsOf } from "./spark-mock-words.js";
+import { sentencesOf, wordsOf } from "./words.js";
 
 const lowOf = (sentence: string) => wordsOf(sentence).map(({ low }) => low);
 
@@ -23,9 +23,20 @@ describe("the sentences of a question", () => {
     for (const whole of [
       "Find PO No. 4500123 from Quillon Pte. Ltd. please",
       "the P.O. of the B.L. for scan_0032.pdf",
+      "the invoices of Dec. 2026",
     ]) {
       expect(sentencesOf(whole)).toEqual([whole]);
     }
+  });
+
+  it("goes on with what was said when the next one only takes something away", () => {
+    expect(sentencesOf("Show me the POs. Only those from Quillon.")).toEqual([
+      "Show me the POs, Only those from Quillon.",
+    ]);
+    expect(sentencesOf("My documents. But not the invoices. Thanks!")).toEqual([
+      "My documents, But not the invoices.",
+      "Thanks!",
+    ]);
   });
 
   it("has none when nothing was asked", () => {
@@ -58,6 +69,30 @@ describe("the words of a sentence", () => {
     expect(lowOf("24/7 and/or a.b.c.d")).toEqual(["24/7", "and/or", "abcd"]);
   });
 
+  it("compares a word as it is meant, and keeps it as it was typed", () => {
+    expect(wordsOf("cant invocies")).toMatchObject([
+      { typed: "cant", low: "can't" },
+      { typed: "invocies", low: "invoices" },
+    ]);
+  });
+
+  it("parts a kind from the number behind its sign, and the two words of 'packing-list'", () => {
+    expect(lowOf("Invoice#88020 and packing-lists, purchase-order")).toEqual([
+      "invoice",
+      "88020",
+      "and",
+      "packing",
+      "lists",
+      "purchase",
+      "order",
+    ]);
+    // A PO number is written like this in one word.
+    expect(lowOf("PO#4500123 P.O.#4500123")).toEqual([
+      "po#4500123",
+      "p.o.#4500123",
+    ]);
+  });
+
   it("tells an owner from a plural, with either apostrophe", () => {
     const [quillon, halvorn, lists, dont] = wordsOf(
       "Quillon's Halvorn\u2019s lists don\u2019t",
@@ -76,14 +111,17 @@ describe("the words of a sentence", () => {
       "one",
       "Pvt",
     ]);
+    // Some people leave a blank before it.
+    expect(endsIn("Quillon , I lost it ?")).toEqual(["Quillon", "it"]);
   });
 
   it("reads each dash that stands alone as one word, which ends nothing", () => {
     expect(wordsOf("PO-4500123 \u2014 December")[1]).toEqual({
-      typed: "-",
+      typed: "\u2014",
       low: "-",
       owner: null,
       ends: false,
+      capital: false,
     });
     expect(lowOf("1 - 15 \u2013 20 \u2014 December")).toEqual([
       "1",
@@ -100,10 +138,14 @@ describe("the words of a sentence", () => {
     expect(wordsOf("  ... ?! ")).toEqual([]);
   });
 
-  it("sees a capital in any alphabet", () => {
-    const [ostrel, lower, digit] = wordsOf("\u00d6strel quillon 4500123");
-    expect(
-      [ostrel, lower, digit].map((word) => word && isCapitalised(word)),
-    ).toEqual([true, false, false]);
+  it("sees a capital in any alphabet, and none in a sentence that has no small letter", () => {
+    const capitalsIn = (sentence: string) =>
+      wordsOf(sentence).flatMap(({ typed, capital }) =>
+        capital ? [typed] : [],
+      );
+    expect(capitalsIn("\u00d6strel quillon 4500123")).toEqual(["\u00d6strel"]);
+    expect(capitalsIn("FIND THE QUILLON INVOICES")).toEqual([]);
+    // Two words say too little to tell.
+    expect(capitalsIn("QUILLON INVOICES")).toEqual(["QUILLON", "INVOICES"]);
   });
 });

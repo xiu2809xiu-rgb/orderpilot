@@ -1,0 +1,241 @@
+import type { DocumentSearch } from "@orderpilot/shared";
+import { describe, expect, it } from "vitest";
+import {
+  askedIn,
+  expectNone,
+  expectSearches,
+} from "../testing/spark-asked.contract.js";
+
+const INVOICE = "SALES_INVOICE";
+const LIST = "PACKING_LIST";
+const PO = "CUSTOMER_PO";
+
+describe("the ways to ask", () => {
+  it("are a question, a wish, a verb, or the papers themselves", () => {
+    for (const question of [
+      "Do we have packing lists from Quillon?",
+      "got any packing lists from Quillon",
+      "I need the packing lists from Quillon",
+      "I need Quillon packing lists",
+      "We're looking for the packing lists from Quillon",
+      "I'd like to see the packing lists from Quillon",
+      "May I see the packing lists from Quillon?",
+      "May I have the packing lists from Quillon?",
+      "Can you please find the packing lists from Quillon",
+      "please email us the packing lists from Quillon",
+      "forward me the packing lists from Quillon",
+      "Could you print me the packing lists from Quillon?",
+      "can help me find the packing lists from Quillon",
+      "Do you still have the packing lists from Quillon?",
+      "how many packing lists from Quillon do I have",
+      "there should be packing lists from Quillon",
+      "packing lists from Quillon",
+      "all the latest packing lists from Quillon",
+      "I uploaded the packing lists from Quillon, show them to me",
+    ]) {
+      expectSearches([[question, { search: "Quillon", type: LIST }]]);
+    }
+  });
+
+  it("are none of these when somebody only speaks of papers", () => {
+    expectNone([
+      "I got the packing lists from Quillon",
+      "We checked the packing lists from Quillon",
+      "They want the packing lists from Quillon",
+      "I asked Priya to find the packing lists from Quillon",
+      "The customer sent the invoice twice",
+      "The PO is already confirmed",
+      "PO already confirmed",
+      "I have sent our purchase order to the supplier",
+    ]);
+  });
+});
+
+describe("a question about one paper", () => {
+  const DATED: DocumentSearch = {
+    type: PO,
+    documentDateFrom: "2026-12-18",
+    documentDateTo: "2026-12-18",
+  };
+
+  it.each<[string, DocumentSearch]>([
+    ["What is the total on my latest upload?", {}],
+    ["Summarise my latest upload", {}],
+    ["Does my last upload have a PO number?", {}],
+    ["How many pages has the file I uploaded?", {}],
+    ["What did the AI find in the last document?", {}],
+    ["I'd like to see the newest upload", {}],
+    ["the latest packing list", { type: LIST }],
+    ["What does the last PO say about delivery?", { type: PO }],
+    // What stands on it is no kind of its own.
+    ["What is the PO number on my last invoice?", { type: INVOICE }],
+    // What is asked of it does not choose it.
+    ["What needs checking on my last upload?", {}],
+    ["Is my last upload confirmed?", {}],
+    [
+      "What is the total of the invoice I uploaded yesterday?",
+      { type: INVOICE },
+    ],
+    [
+      "What is in my last confirmed invoice?",
+      { type: INVOICE, state: "confirmed" },
+    ],
+    [
+      "What is in my last unconfirmed invoice?",
+      { type: INVOICE, state: "needs_review" },
+    ],
+  ])("reads the newest: %s", (question, filters) => {
+    expect(askedIn(question)?.then).toBe("read-newest");
+    expectSearches([[question, filters]]);
+  });
+
+  it.each<[string, DocumentSearch]>([
+    ["What type is my upload?", {}],
+    ["What is the status of my invoice?", { type: INVOICE }],
+    ["What is the PO number of PK-5512?", { search: "PK-5512" }],
+    ["What type is scan_0032.pdf?", { search: "scan_0032.pdf" }],
+    ["What is the total on the PO of 18 December?", DATED],
+    ["Summarise the PO of 18 December", DATED],
+  ])("reads it if there is only one: %s", (question, filters) => {
+    expect(askedIn(question)?.then).toBe("read-only-one");
+    expectSearches([[question, filters]]);
+  });
+
+  // Spark read the newest upload for all of these before it could search.
+  it("is understood in every way that it was before", () => {
+    const one = [
+      "my upload",
+      "the latest upload",
+      "my last document",
+      "my most recent file",
+      "the document I just uploaded",
+      "the document I uploaded yesterday",
+      "the file we uploaded this morning",
+      "the last uploaded file",
+    ];
+    const ways = [
+      "What is in it?",
+      "What does it say?",
+      "Show me it",
+      "Read it",
+      "Tell me about it",
+      "Explain it",
+      "Has it been read?",
+      "What is the total on it?",
+      "What fields are in it?",
+      "Who is the customer on it?",
+      "I want to know what is in it",
+      "Could you summarise it?",
+      "it",
+    ];
+    for (const paper of one) {
+      for (const way of ways) {
+        expectSearches([[way.replace(/\bit\b/, paper), {}]]);
+      }
+    }
+  });
+
+  it("is left to the guide when it asks how the app treats it", () => {
+    expectNone([
+      "Who can see my upload?",
+      "What happens to my upload?",
+      "What does the AI do with my document?",
+      "What is my upload limit?",
+      "What type of document should I upload?",
+      "What does confirmed mean on my documents?",
+      "What is on the documents page?",
+      "Explain my upload page",
+      "Explain the packing list",
+      "I uploaded the invoice, but it read none of the fields",
+    ]);
+  });
+});
+
+describe("a question that asks for no paper", () => {
+  it("is about the app, or a task that the guide has", () => {
+    expectNone([
+      "How do I upload a packing list?",
+      "Can I upload invoices from Quillon?",
+      "I need to print the packing list for PO 4500123",
+      "I need to produce an invoice for PO 4500123",
+      "Where do I have to send the invoice from Quillon?",
+      "I want to upload the packing list for PO 4500123",
+    ]);
+    // "How many" is not how a thing is done.
+    expectSearches([
+      [
+        "How many invoices do I have from Quillon?",
+        { search: "Quillon", type: INVOICE },
+      ],
+    ]);
+  });
+
+  it("is about what Spark can do, or what somebody has to do", () => {
+    expectNone([
+      "Do you read scans?",
+      "Can you read my invoices?",
+      "What can you do with my documents?",
+      "Can Spark translate the invoice 88020?",
+      "Can you approve the PO from Quillon?",
+      "Do I need to check every document?",
+      "must I check all my invoices again?",
+      "Do we need an invoice for India?",
+      "Translate the invoice 88020",
+    ]);
+    // With the paper itself named, they ask for it as well.
+    expectSearches([
+      ["Can you check invoice 88020?", { search: "88020", type: INVOICE }],
+      [
+        "Do I need to check the PO from Quillon?",
+        { search: "Quillon", type: PO },
+      ],
+      ["Do you have any invoices?", { type: INVOICE }],
+    ]);
+  });
+
+  it("is about an upload with which something is the matter", () => {
+    expectNone([
+      "I uploaded the wrong invoice from Quillon",
+      "Why was my upload refused?",
+      "My last document is stuck",
+      "My upload failed",
+      "the upload that failed",
+      "Delete PK-5512",
+    ]);
+  });
+
+  it("is about an order by its own number, or what its own record tells", () => {
+    expectNone([
+      "SO-0051",
+      "Where is SO-0051?",
+      "What is the total on the invoice of SO-0051?",
+      "Has the invoice for SO-0051 been paid?",
+      "Which customer is the packing list of SO-0051 for?",
+    ]);
+  });
+
+  it("says what papers of any kind are for, and not which they are", () => {
+    expectNone([
+      "the papers for the auditors",
+      "the documents for the audit in March",
+    ]);
+    expectSearches([
+      ["the invoices for the auditors", { type: INVOICE }],
+      ["my documents for the meeting", {}],
+      ["I need the documents for the meeting", {}],
+    ]);
+  });
+
+  it("names nothing that could be looked for", () => {
+    expectNone([
+      "What is a packing list?",
+      "Is there a packing list?",
+      "invoices",
+      "Which of my uploads has this part number on it?",
+      "Is the invoice from December confirmed by Finance?",
+      "Which POs came in twice today?",
+      // The search takes no single letter.
+      "find the PO from B",
+    ]);
+  });
+});

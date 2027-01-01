@@ -1,7 +1,7 @@
 import { helpTermsIn } from "@orderpilot/shared";
 import type { MockToolCallScript } from "../ai/providers/mock-scripts.js";
-import { canLookFor } from "./spark-mock-order-papers.js";
-import { papersAskedOf, type PapersAsked } from "./spark-mock-papers.js";
+import { canLookForAny } from "./spark-mock-looks.js";
+import { papersAskedOf, type PapersWanted } from "./mock-question/papers.js";
 import { CHECK_STOCK } from "./tools/check-stock.tool.js";
 import { FIND_ORDERS } from "./tools/find-orders.tool.js";
 import { GET_DOCUMENT } from "./tools/get-document.tool.js";
@@ -24,7 +24,7 @@ const ASKS_WHERE_IT_IS =
 
 /** An order to do something: "Cancel SO-0006", "please send the PI". */
 const ASKS_TO_ACT =
-  /^\s*(?:(?:please|pls|just|now|then|and|so|hi|hey|hello|ok|okay|spark|can you|could you|would you|will you)[\s,]+)*(?:add|approve|arrange|assign|book|buy|cancel|change|clear|confirm|correct|create|delete|disable|download|draft|edit|email|enable|enter|erase|export|fix|issue|mail|make|mark|move|pack|pay|place|post|print|purchase|raise|reissue|reject|release|remove|reopen|reply|reset|reverse|send|set|ship|submit|switch|turn|undo|update|upload|void|write)\b/i;
+  /^\s*(?:(?:please|pls|just|now|then|and|so|hi|hey|hello|ok|okay|spark|can you|could you|would you|will you)[\s,]+)*(?:add|approve|arrange|assign|book|buy|cancel|change|clear|confirm|correct|create|delete|disable|download|draft|edit|email|enable|enter|erase|export|fix|generate|issue|mail|make|mark|move|pack|pay|place|post|prepare|print|produce|purchase|raise|reissue|reject|release|remove|reopen|reply|reset|reverse|send|set|ship|submit|switch|turn|undo|update|upload|void|write)\b/i;
 
 const ORDER_NO = /\bSO-[0-9-]{3,20}\b/i;
 const ITEM_NO = /\bI-\d{4}\b/i;
@@ -41,7 +41,7 @@ const SENDS_TO_ME =
  * and "SO-0051, update?" for news.
  */
 const ASKS_FOR_IT =
-  /^\s*(?:\w+\s*\?|(?:issue|print|release|ship)\s+(?:dates?|days?)\b|purchase\s+(?:orders?|prices?|costs?)\b|pack\s+(?:sizes?|lists?)\b|e?-?mail\s+address)/i;
+  /^\s*(?:\w+\s*\?|(?:issue|print|release|ship)\s+(?:dates?|days?)\b|purchase[\s-]?(?:orders?|prices?|costs?)\b|pack\s+(?:sizes?|lists?)\b|e?-?mail\s+address)/i;
 
 const isOrder = (part: string): boolean =>
   ASKS_TO_ACT.test(part) && !ASKS_FOR_IT.test(part);
@@ -94,18 +94,20 @@ export function papersFor(
   question: string,
   offered: ReadonlySet<string>,
   today: string | null,
-): PapersAsked | null {
+): PapersWanted | null {
   const papers = papersAskedOf(question, today);
-  if (papers === null || !canLookFor(papers, offered)) return null;
+  if (papers === null || !canLookForAny(papers, offered)) return null;
+  const { searches } = papers;
   if (SENDS_TO_ME.test(question)) return papers;
-  const { order, filters } = papers;
   const wantsToSeeOne =
     ASKS_WHERE_IT_IS.test(question) &&
-    filters.search !== undefined &&
+    searches.some(({ filters }) => filters.search !== undefined) &&
     !asksToAct(question);
   if (asksForATask(question) && !wantsToSeeOne) return null;
   // "The invoice of SO-0051" asks for a paper of it, and not for the order.
-  const ofAnOrder = order !== undefined && !ITEM_NO.test(question);
+  const ofAnOrder =
+    searches.some(({ order }) => order !== undefined) &&
+    !ITEM_NO.test(question);
   return ofAnOrder || lookupFor(question, offered) === null ? papers : null;
 }
 

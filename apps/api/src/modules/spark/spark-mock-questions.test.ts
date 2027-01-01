@@ -1,6 +1,6 @@
 import { HELP_ASKED, HELP_TOPICS } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
-import { PaperLooks } from "./spark-mock-order-papers.js";
+import { PaperSearches } from "./spark-mock-looks.js";
 import {
   askedOfAnItem,
   asksToAct,
@@ -29,7 +29,7 @@ const callOf = (
   const papers = papersFor(question, offered, today);
   return papers === null
     ? callFor(question, offered)
-    : new PaperLooks([], papers, offered).next();
+    : (new PaperSearches([], papers, offered).next[0] ?? null);
 };
 const toolOf = (question: string, offered = EVERY): string | undefined =>
   callOf(question, offered)?.name;
@@ -88,6 +88,9 @@ describe("the tool the mock asks for", () => {
       "Can you approve the orders of C-0003?",
       "Hey Spark, delete my latest upload",
       "OK, now ship SO-0006",
+      "Generate a proforma invoice for SO-0041",
+      "Please prepare the packing list for PO 4500123",
+      "Produce the invoice of SO-0006",
     ]) {
       expect(asksToAct(question), question).toBe(true);
       expect(toolOf(question), question).toBe("search_help");
@@ -287,12 +290,12 @@ describe("the tool the mock asks for", () => {
     }
   });
 
-  it("looks at nothing for a role that uploads nothing, when no order is named", () => {
+  it("asks the guide first for a role that uploads nothing, when no order is named", () => {
     for (const question of [
       "What is in my latest upload?",
       "Invoices from Halvorn in December",
     ]) {
-      expect(callOf(question, WITHOUT_UPLOADS), question).toBeNull();
+      expect(toolOf(question, WITHOUT_UPLOADS), question).toBe("search_help");
     }
   });
 

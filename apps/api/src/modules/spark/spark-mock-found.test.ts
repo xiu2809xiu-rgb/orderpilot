@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { PapersAsked } from "./mock-question/papers.js";
 import { SPARK_UNREADABLE_REPLY } from "./spark-mock-answers.js";
-import { callAfterFound, foundSentenceOf } from "./spark-mock-found.js";
-import type { PapersAsked } from "./spark-mock-papers.js";
+import {
+  callAfterFound,
+  foundSentencesOf,
+  leftOutSentencesOf,
+} from "./spark-mock-found.js";
 import { findOf, PAPER_ID, paperWith } from "./testing/spark-paper.contract.js";
 import {
   foundOutputOf,
@@ -15,7 +19,7 @@ type Answer = Parameters<typeof foundOutputOf>[0];
 const askedFor = (
   filters: Filters,
   over: Partial<PapersAsked> = {},
-): PapersAsked => ({ filters, then: "list", time: "none", ...over });
+): PapersAsked => ({ filters, then: "list", ...over });
 
 /** What the mock says of what the search answered, through the tool's own result. */
 const said = (
@@ -23,10 +27,10 @@ const said = (
   filters: Filters,
   over: Partial<PapersAsked> = {},
 ): string =>
-  foundSentenceOf(
+  foundSentencesOf(
     foundOutputOf(answer, filters).result,
     askedFor(filters, over),
-  );
+  ).join(" ");
 
 const one = findOf([paperWith()]);
 const two = findOf([paperWith(), paperWith({ id: "another" })]);
@@ -139,19 +143,44 @@ describe("what the mock says of what it found", () => {
     expect(said(one, {})).toBe("This is the one upload I can look through.");
   });
 
-  it("says first that nothing matches exactly when they only come close", () => {
+  // The number may be on a paper of another kind or state, so it is not said to be on none.
+  it("names all that was looked for when the papers only come close, and claims no more than that", () => {
     const close = findOf([paperWith()], { close: true });
-    expect(said(close, { search: "HX-MK-705B", type: "SALES_INVOICE" })).toBe(
-      "Nothing matches HX-MK-705B exactly.",
-    );
+    for (const [filters, words] of [
+      [
+        { search: "HX-MK-705B", type: "SALES_INVOICE" },
+        "I found no invoice for HX-MK-705B.",
+      ],
+      [
+        {
+          search: "PO 4500123",
+          type: "PACKING_LIST",
+          documentDateFrom: "2026-12-01",
+          documentDateTo: "2026-12-31",
+        },
+        "I found no packing list for PO 4500123 dated in December 2026.",
+      ],
+      [
+        { search: "PO 4500123", state: "confirmed" },
+        "I found no confirmed document for PO 4500123.",
+      ],
+      [{ search: "PO 4500123" }, "I found no document for PO 4500123."],
+    ] as const) {
+      expect(said(close, filters)).toBe(words);
+    }
   });
 
-  it("says what it could not follow of the time", () => {
-    expect(said(two, { search: "Quillon" }, { time: "unclear" })).toBe(
-      "I found these documents for Quillon. I could not tell which dates you mean, so I left them out.",
+  it("says where it looked for a word that it only took for a company", () => {
+    const filters = { search: "monitors", type: "CUSTOMER_PO" } as const;
+    const asCompany = { guessed: true } as const;
+    expect(said(nothing(), filters, asCompany)).toBe(
+      'I found no PO with "monitors" in its number, company or part numbers among the uploads I can look through.',
     );
-    expect(said(two, {}, { time: "upload-day" })).toBe(
-      "These are your uploads, the newest first. I can search by the date printed on a paper, not by the day it came in.",
+    expect(said(one, filters, asCompany)).toBe(
+      'I found this PO with "monitors" in its number, company or part numbers.',
+    );
+    expect(said(two, filters, asCompany)).toBe(
+      'I found these POs with "monitors" in their number, company or part numbers.',
     );
   });
 
@@ -250,8 +279,44 @@ describe("what the mock says when it found nothing", () => {
 
   it("says that it cannot read a result that is not the tool's", () => {
     for (const odd of [undefined, {}, { found: true }, "text"]) {
-      expect(foundSentenceOf(odd, askedFor({}))).toBe(SPARK_UNREADABLE_REPLY);
+      expect(foundSentencesOf(odd, askedFor({}))).toEqual([
+        SPARK_UNREADABLE_REPLY,
+      ]);
     }
+  });
+});
+
+describe("what the mock says that it left out", () => {
+  it("is nothing when every word was followed", () => {
+    expect(leftOutSentencesOf({ time: "none", leftOut: [] })).toEqual([]);
+  });
+
+  it("is what it could not follow of the time", () => {
+    expect(leftOutSentencesOf({ time: "unclear", leftOut: [] })).toEqual([
+      "I could not tell which dates you mean, so I left them out.",
+    ]);
+    expect(leftOutSentencesOf({ time: "upload-day", leftOut: [] })).toEqual([
+      "I can search by the date printed on a paper, not by the day it came in.",
+    ]);
+  });
+
+  it("is every other word that no search can follow, as the person typed it", () => {
+    for (const [leftOut, words] of [
+      [["overdue"], 'I left "overdue" out of the search.'],
+      [
+        ["Overdue", "over 50,000 USD"],
+        'I left "Overdue" and "over 50,000 USD" out of the search.',
+      ],
+      [
+        ["urgent", "signed", "by the bank"],
+        'I left "urgent", "signed" and "by the bank" out of the search.',
+      ],
+    ] as const) {
+      expect(leftOutSentencesOf({ time: "none", leftOut })).toEqual([words]);
+    }
+    expect(
+      leftOutSentencesOf({ time: "unclear", leftOut: ["overdue"] }),
+    ).toHaveLength(2);
   });
 });
 

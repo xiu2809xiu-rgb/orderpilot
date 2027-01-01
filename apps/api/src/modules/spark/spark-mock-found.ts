@@ -4,7 +4,7 @@ import type {
 } from "@orderpilot/shared";
 import type { MockToolCallScript } from "../ai/providers/mock-scripts.js";
 import { SPARK_UNREADABLE_REPLY } from "./spark-mock-answers.js";
-import type { PapersAsked } from "./spark-mock-papers.js";
+import type { PapersAsked, PapersWanted } from "./mock-question/papers.js";
 import { GET_DOCUMENT } from "./tools/get-document.tool.js";
 import { OFFER_TO_OPEN } from "./tools/offer-to-open.tool.js";
 import { foundResultSchema } from "./tools/spark-found-results.js";
@@ -64,12 +64,21 @@ function datedWords({
     : ` dated from ${inWords(from)} to ${inWords(to)}`;
 }
 
+/** "For Quillon". A word that was only taken for a company may be none, so it is said what was searched. */
+function aboutWords({ filters, guessed }: PapersAsked, many: boolean): string {
+  const { search } = filters;
+  if (search === undefined) return "";
+  return guessed === true
+    ? ` with "${search}" in ${many ? "their" : "its"} number, company or part numbers`
+    : ` for ${search}`;
+}
+
 /** What was looked for: "packing list for PO 4500123 dated in December 2026". */
-function wordsFor(filters: DocumentSearch, many: boolean): string {
-  const { search, type, state } = filters;
+export function wordsFor(asked: PapersAsked, many = false): string {
+  const { filters } = asked;
+  const { type, state } = filters;
   const name = (type === undefined ? ANY : NAMES[type])[many ? 1 : 0];
-  const about = search === undefined ? "" : ` for ${search}`;
-  const paper = `${name}${about}${datedWords(filters)}`;
+  const paper = `${name}${aboutWords(asked, many)}${datedWords(filters)}`;
   switch (state) {
     case "confirmed":
       return `confirmed ${paper}`;
@@ -84,12 +93,26 @@ function wordsFor(filters: DocumentSearch, many: boolean): string {
   }
 }
 
-const TIME_WORDS: Readonly<Record<PapersAsked["time"], string>> = {
+const TIME_WORDS: Readonly<Record<PapersWanted["time"], string>> = {
   none: "",
-  unclear: " I could not tell which dates you mean, so I left them out.",
+  unclear: "I could not tell which dates you mean, so I left them out.",
   "upload-day":
-    " I can search by the date printed on a paper, not by the day it came in.",
+    "I can search by the date printed on a paper, not by the day it came in.",
 };
+const listed = new Intl.ListFormat("en-GB");
+
+/** What a question said and no search can follow, in the person's own words, so that nobody takes a list for more than it is. */
+export const leftOutSentencesOf = ({
+  time,
+  leftOut,
+}: Omit<PapersWanted, "searches">): readonly string[] => [
+  ...(time === "none" ? [] : [TIME_WORDS[time]]),
+  ...(leftOut.length === 0
+    ? []
+    : [
+        `I left ${listed.format(leftOut.map((words) => `"${words}"`))} out of the search.`,
+      ]),
+];
 
 /** Why something may be missing from what was looked through. */
 function whatIsNotKnownYet(
@@ -99,58 +122,64 @@ function whatIsNotKnownYet(
     readonly typeNotConfirmed: number;
   },
   { search, documentDateFrom, documentDateTo }: DocumentSearch,
-): string {
+): readonly string[] {
   const only = nothing.lookedThrough === 1;
   const reading =
     nothing.beingRead === 0
-      ? ""
-      : only
-        ? " It is still being read."
-        : " Some are still being read.";
+      ? []
+      : [only ? "It is still being read." : "Some are still being read."];
   // The kind and the state of a paper are known without a person.
   const asksWhatIsFiled =
     (search ?? documentDateFrom ?? documentDateTo) !== undefined;
   if (nothing.typeNotConfirmed === 0 || !asksWhatIsFiled) return reading;
-  const waits = only
-    ? " Its type still needs confirming, so I cannot search it by number, company or date."
-    : " Some still need their type confirmed, so I cannot search those by number, company or date.";
-  return `${reading}${waits}`;
+  return [
+    ...reading,
+    only
+      ? "Its type still needs confirming, so I cannot search it by number, company or date."
+      : "Some still need their type confirmed, so I cannot search those by number, company or date.",
+  ];
 }
 
-/** The sentence for what find_documents returned. */
-export function foundSentenceOf(data: unknown, asked: PapersAsked): string {
+/** What is said of what find_documents returned, each sentence by itself. */
+export function foundSentencesOf(
+  data: unknown,
+  asked: PapersAsked,
+): readonly string[] {
   const parsed = foundResultSchema.safeParse(data);
-  if (!parsed.success) return SPARK_UNREADABLE_REPLY;
+  if (!parsed.success) return [SPARK_UNREADABLE_REPLY];
   const result = parsed.data;
-  const { filters, then, time } = asked;
+  const { filters, then } = asked;
   if (!result.found) {
     if ("refused" in result || result.lookedThrough === 0) {
-      return result.message;
+      return [result.message];
     }
-    const where =
-      result.lookedThrough === 1
-        ? ". I can look through only one upload."
-        : " among the uploads I can look through.";
-    return `I found no ${wordsFor(filters, false)}${where}${whatIsNotKnownYet(result, filters)}`;
+    const none = `I found no ${wordsFor(asked)}`;
+    return [
+      ...(result.lookedThrough === 1
+        ? [`${none}.`, "I can look through only one upload."]
+        : [`${none} among the uploads I can look through.`]),
+      ...whatIsNotKnownYet(result, filters),
+    ];
   }
   const { matched, close, documents } = result;
+  // The app says above the list that these only come close.
+  if (close) return [`I found no ${wordsFor(asked)}.`];
   const many = matched > 1;
-  if (close) return `Nothing matches ${filters.search ?? "that"} exactly.`;
   const which =
     then === "read-only-one" && many
-      ? " Tell me which one by its number, and I can read it."
-      : "";
+      ? ["Tell me which one by its number, and I can read it."]
+      : [];
   const more = matched > documents.length;
   if (Object.keys(filters).length === 0) {
     const all = many
       ? `These are your ${more ? "newest uploads" : "uploads, the newest first"}.`
       : "This is the one upload I can look through.";
-    return `${all}${TIME_WORDS[time]}${which}`;
+    return [all, ...which];
   }
   const found = more
-    ? `These are the newest ${wordsFor(filters, true)}.`
-    : `I found ${many ? "these" : "this"} ${wordsFor(filters, many)}.`;
-  return `${found}${TIME_WORDS[time]}${which}`;
+    ? `These are the newest ${wordsFor(asked, true)}.`
+    : `I found ${many ? "these" : "this"} ${wordsFor(asked, many)}.`;
+  return [found, ...which];
 }
 
 /** What comes after a search: the newest of what was found, or the only one, is read or offered. Null when the list is the answer. */

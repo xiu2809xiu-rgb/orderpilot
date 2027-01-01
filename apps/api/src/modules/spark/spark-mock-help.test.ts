@@ -7,20 +7,23 @@ import {
 } from "./spark-mock-answers.js";
 import {
   helpSentenceOf,
+  type HelpAsked,
   SPARK_CANNOT_ACT,
   SPARK_ONLY_CLOSE,
 } from "./spark-mock-help.js";
+import { SPARK_NO_UPLOADS } from "./spark-mock-order-papers.js";
 import { findHelp, helpResultOf } from "./tools/spark-help-results.js";
 
+const ASKED: HelpAsked = { toAct: false, uploads: false, forPapers: false };
 /** What the mock says of what the guide really has on a question. */
 const said = (
   question: string,
   role: Role = "SUPPORT",
-  asked: { toAct?: boolean; uploads?: boolean } = {},
+  asked: Partial<HelpAsked> = {},
 ): string =>
   helpSentenceOf(helpResultOf(findHelp(question), role), {
-    toAct: asked.toAct ?? false,
-    uploads: asked.uploads ?? false,
+    ...ASKED,
+    ...asked,
   });
 
 const page = {
@@ -35,7 +38,7 @@ const page = {
 const saidOf = (changed: Partial<typeof page> | Record<string, unknown>) =>
   helpSentenceOf(
     { covered: true, words: [], pages: [{ ...page, ...changed }] },
-    { toAct: false, uploads: false },
+    ASKED,
   );
 
 describe("the mock's words for a page of the guide", () => {
@@ -107,6 +110,23 @@ describe("the mock's words for a page of the guide", () => {
     );
   });
 
+  it("says to a role that uploads nothing whose papers it can offer, when papers are asked for and no page answers", () => {
+    const question = "Invoices from Halvorn in December";
+    const forPapers = { forPapers: true };
+    expect(said(question, "WAREHOUSE", forPapers)).toBe(SPARK_NO_UPLOADS);
+    // What the guide does have comes first: a page, or what a word means.
+    expect(
+      said("documents that wait for review", "WAREHOUSE", forPapers),
+    ).toContain("**Find a document you uploaded**");
+    expect(said("What is an SPR?", "WAREHOUSE", forPapers)).toMatch(
+      /^\*\*SPR\*\*/,
+    );
+    expect(said(question, "WAREHOUSE")).not.toBe(SPARK_NO_UPLOADS);
+    expect(said(question, "SUPPORT", { ...forPapers, uploads: true })).not.toBe(
+      SPARK_NO_UPLOADS,
+    );
+  });
+
   it("says first that it does nothing itself when it was told to act", () => {
     const text = said("Cancel an order", "SUPPORT", { toAct: true });
     expect(text.startsWith(`${SPARK_CANNOT_ACT}\n\n**Cancel an order**`)).toBe(
@@ -119,7 +139,7 @@ describe("the mock's words for a page of the guide", () => {
 
   it("says that it cannot read a result that is not the tool's", () => {
     for (const odd of [undefined, {}, { covered: true, pages: [] }, "text"]) {
-      expect(helpSentenceOf(odd, { toAct: true, uploads: true })).toBe(
+      expect(helpSentenceOf(odd, { ...ASKED, toAct: true })).toBe(
         SPARK_UNREADABLE_REPLY,
       );
     }

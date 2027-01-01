@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import {
+  askedIn,
+  expectLeftOut,
+  expectNone,
+  expectSearches,
+} from "../testing/spark-asked.contract.js";
+
+const INVOICE = "SALES_INVOICE";
+const PO = "CUSTOMER_PO";
+
+describe("how it stands with a paper", () => {
+  it("is what still waits for a check, what was confirmed, what failed and what is being read", () => {
+    expectSearches([
+      ["Which documents need checking?", { state: "needs_review" }],
+      ["documents waiting for review", { state: "needs_review" }],
+      [
+        "Which invoices are not confirmed yet?",
+        { type: INVOICE, state: "needs_review" },
+      ],
+      ["which PO havent confirm yet", { type: PO, state: "needs_review" }],
+      ["my unconfirmed POs", { type: PO, state: "needs_review" }],
+      [
+        "Which invoices from December need checking?",
+        {
+          type: INVOICE,
+          state: "needs_review",
+          documentDateFrom: "2026-12-01",
+          documentDateTo: "2026-12-31",
+        },
+      ],
+      ["Which POs are confirmed?", { type: PO, state: "confirmed" }],
+      ["Which of my uploads failed?", { state: "failed" }],
+      ["documents which have failed", { state: "failed" }],
+      ["Which documents are being read?", { state: "reading" }],
+      ["find documents by status needs review", { state: "needs_review" }],
+      ["documents with the status confirmed", { state: "confirmed" }],
+      [
+        "confirmed packing lists from Quillon",
+        { search: "Quillon", type: "PACKING_LIST", state: "confirmed" },
+      ],
+    ]);
+  });
+
+  it("turns on the place of the word: 'need the confirmed' is not 'need to be confirmed'", () => {
+    expectSearches([
+      ["I need the confirmed POs", { type: PO, state: "confirmed" }],
+      [
+        "The POs need to be confirmed, show them to me",
+        { type: PO, state: "needs_review" },
+      ],
+      ["I need to see the confirmed POs", { type: PO, state: "confirmed" }],
+      [
+        "Which POs still have to be checked?",
+        { type: PO, state: "needs_review" },
+      ],
+      ["any POs left to confirm?", { type: PO, state: "needs_review" }],
+      // What somebody checks is a reason to ask, and no state.
+      ["I need to check my invoices", { type: INVOICE }],
+    ]);
+  });
+
+  it("is one search for each, when two are asked for", () => {
+    expectSearches([
+      [
+        "which files are still processing and did any of them fail?",
+        { state: "reading" },
+        { state: "failed" },
+      ],
+    ]);
+  });
+
+  it("is only the PO's, where it stands straight before it", () => {
+    expectSearches([
+      [
+        "the packing list for the confirmed PO 4500123",
+        { search: "PO 4500123", type: "PACKING_LIST" },
+      ],
+    ]);
+    expectLeftOut([
+      ["the packing list for the confirmed PO 4500123", "confirmed"],
+      // And no search tells which ones the AI has read.
+      ["Which documents from Quillon have been read?", "read"],
+    ]);
+  });
+
+  it("is the question itself when one paper is asked about, and then no filter", () => {
+    expect(askedIn("Has PO 4500123 been confirmed?")).toMatchObject({
+      filters: { search: "PO 4500123" },
+      then: "read-only-one",
+    });
+    expect(askedIn("Is the invoice from Quillon confirmed?")).toMatchObject({
+      filters: { search: "Quillon", type: INVOICE },
+      then: "read-only-one",
+    });
+    expect(askedIn("The PO from Quillon, is it checked?")).toMatchObject({
+      filters: { search: "Quillon", type: PO },
+      then: "read-only-one",
+    });
+    // Several are asked for again.
+    expect(askedIn("Are any invoices from Quillon confirmed?")).toMatchObject({
+      filters: { search: "Quillon", type: INVOICE, state: "confirmed" },
+      then: "list",
+    });
+    expect(
+      askedIn("Have I got any invoices that are not confirmed?"),
+    ).toMatchObject({
+      filters: { type: INVOICE, state: "needs_review" },
+      then: "list",
+    });
+  });
+});
+
+describe("a 'not' in a question", () => {
+  it("is for the guide, unless it turns round a word of a check", () => {
+    expectNone([
+      "Which uploads are not from Quillon?",
+      "documents without a PO number",
+      "POs that have no invoice yet",
+      "everything except invoices",
+      "the PO from Quillon instead of the invoice",
+      "documents other than invoices",
+      "invoices that don't match their PO",
+      "confirmed invoices only, not the ones I still need to check",
+      "Why is the invoice from Quillon missing?",
+    ]);
+    expectSearches([
+      ["Which documents no longer need checking?", { state: "confirmed" }],
+      ["docs that aren't confirmed", { state: "needs_review" }],
+    ]);
+  });
+
+  it("denies nothing where somebody only asks or complains that way", () => {
+    const ofQuillon = { search: "Quillon", type: INVOICE } as const;
+    expectSearches([
+      ["Don't we have an invoice from Quillon?", ofQuillon],
+      ["Didn't I upload an invoice from Quillon?", ofQuillon],
+      ["I cannot find the invoice from Quillon", ofQuillon],
+      ["Find the invoice from Quillon, not sure which one", ofQuillon],
+      ["No, I need the invoice from Quillon", ofQuillon],
+      ["Is there an invoice from Quillon or not?", ofQuillon],
+      ["Show me the invoice from Quillon instead", ofQuillon],
+      ["But I need the invoice from Quillon", ofQuillon],
+    ]);
+  });
+});

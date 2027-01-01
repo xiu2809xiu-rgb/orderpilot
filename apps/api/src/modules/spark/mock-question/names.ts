@@ -1,0 +1,322 @@
+import type { KindAt } from "./kinds.js";
+import { isHowMany, type NumberAt } from "./numbers.js";
+import {
+  DETERMINERS,
+  isOpenAt,
+  lowAt,
+  PARTIES,
+  setOf,
+  use,
+  type Sentence,
+} from "./words.js";
+
+// The companies a question names, as the offline mock reads it. A word with a
+// capital is one where a company can stand. A word in small letters is only
+// guessed to be one, because people type "invoices from quillon", and then the
+// answer says what was searched and never that the paper is not there.
+
+export interface NameAt {
+  readonly at: number;
+  readonly next: number;
+  readonly text: string;
+  /** How sure its place is, the surest first: of two that are not joined, the surer one is looked for. */
+  readonly rank: number;
+  readonly guessed: boolean;
+}
+/** A word behind "for" is as often what somebody wants a paper for, and "the stamped PO" is no company's. */
+export const LEAST_SURE = 3;
+
+/** Something of the trade or of a question, and so not the beginning of a company's name. */
+const NOT_A_NAME = setOf(
+  "order orders item items product products goods stock shipment shipments shipping delivery payment payments price prices amount total approval approvals review checking confirmation audit auditor auditors customs warehouse finance support logistics management manager approver approvers team boss staff colleague admin sales purchase export import air sea example reference free work job task tasks today yesterday tomorrow morning afternoon evening tonight day week month quarter year time dates page pages tablet phone computer email mail mailbox outlook whatsapp inbox folder drive desktop laptop zip excel erp type types kind kinds status state older newer later bigger smaller send sends sent emailed mailed forwarded shared line lines quantity overdue late unpaid paid old oldest open draft missing duplicate wrong final original revised amended signed scanned printed empty blank other another several few more same different next first second third previous earlier current urgent whole full half commercial tax pieces pcs units cartons boxes usd sgd confirmed unconfirmed checked unchecked reviewed unreviewed unread pending failed waiting awaiting needing outstanding important big biggest small smallest large largest digital electronic matching unmatched related similar incoming outgoing complete incomplete processed attached linked internal external official customer customers vendor vendors supplier suppliers buyer buyers client clients company companies cancelled canceled approved rejected closed between among above below over under after before during through within outside inside behind beside near since until against across along around beyond per than like unlike",
+);
+
+/** Words of a company's name that are often typed in small letters: "Quillon trading pte ltd". */
+const OF_A_COMPANY = setOf(
+  "trading technology technologies systems solutions components computers electronics devices enterprise enterprises international distribution distributors group holdings industries logistics supplies services pte pvt ltd limited llc llp inc corp corporation co company plc gmbh sdn bhd fze fzco",
+);
+/** A company may have one of them in its name, and most have not: "the POs from India". */
+const PLACES = setOf(
+  "india indian sri lanka lankan bangladesh bangladeshi pakistan pakistani nepal nepali nepalese maldives maldivian uae emirates dubai vietnam vietnamese indonesia indonesian malaysia malaysian singapore singaporean middle east south asia asian colombo dhaka mumbai chennai delhi karachi lahore kathmandu hanoi jakarta sharjah",
+);
+/** "Barrow and Sons" is one company, and "Quillon and Barrow" are two. */
+const AFTER_AND = setOf(
+  "sons son co company brothers bros partners associates",
+);
+/** No company in the lists has a name of more words. */
+const NAME_WORDS_MAX = 6;
+
+const mayBeName = (sentence: Sentence, at: number): boolean => {
+  const low = lowAt(sentence, at);
+  return isOpenAt(sentence, at) && !NOT_A_NAME.has(low) && !isHowMany(low);
+};
+const isWrittenAt = (sentence: Sentence, at: number): boolean =>
+  sentence.words[at]?.capital === true && mayBeName(sentence, at);
+
+/** The place after a name that begins at `start`, at a comma at the latest. */
+function endOfWritten(sentence: Sentence, start: number): number {
+  const { words, used } = sentence;
+  const isPart = (at: number): boolean =>
+    isWrittenAt(sentence, at) ||
+    (!used.has(at) && OF_A_COMPANY.has(lowAt(sentence, at)));
+  let end = start + 1;
+  while (end - start < NAME_WORDS_MAX && words[end - 1]?.ends !== true) {
+    const [link, then] = [lowAt(sentence, end), lowAt(sentence, end + 1)];
+    const isLinked =
+      (/^(?:&|of)$/.test(link) && isWrittenAt(sentence, end + 1)) ||
+      (/^(?:and|&)$/.test(link) && AFTER_AND.has(then));
+    if (!isLinked && !isPart(end)) break;
+    end += isLinked ? 2 : 1;
+  }
+  return end;
+}
+
+/** Without an article or a word of the trade in it, and not across a comma. */
+function endOfGuessed(sentence: Sentence, start: number): number {
+  let end = start + 1;
+  while (sentence.words[end - 1]?.ends !== true) {
+    const isAndSons =
+      lowAt(sentence, end) === "and" && AFTER_AND.has(lowAt(sentence, end + 1));
+    if (!isAndSons && !mayBeName(sentence, end)) break;
+    end += isAndSons ? 2 : 1;
+  }
+  return end;
+}
+
+/** "Did somebody reread quillon's invoices?": the owner is the last word, with what goes on with it. */
+function startOfOwner(sentence: Sentence, at: number, next: number): number {
+  let start = next - 1;
+  while (start > at && OF_A_COMPANY.has(lowAt(sentence, start))) start -= 1;
+  return start;
+}
+
+const ARTICLES = setOf("the a an my our your his her their this that");
+const BESIDES = setOf(
+  "for by with about on at via mention mentions mentioning contain contains containing naming called named has have under against regarding concerning",
+);
+/** What a company does with a paper of its own. */
+const SENDS = setOf(
+  "send sends sent give gives gave issue issues issued make makes made raise raises raised write writes wrote email emailed forward forwarded ship shipped",
+);
+/** "Sent to Quillon" and "the invoice to Quillon", and neither "posted to Business Central" nor "a shipment to India". */
+const TAKES_TO = setOf(
+  "send sent ship shipped deliver delivered issue issued address addressed bill billed invoiced email emailed mailed forward forwarded sold made belong belongs belonging",
+);
+const STANDS_BETWEEN = setOf("latest last newest recent new -");
+const IS_DONE = /^(?:un)?(?:check|confirm|review)ed$/;
+
+/** The place of the word that leads to a name, past "our customer" and "the". */
+function leadOf(sentence: Sentence, at: number): number {
+  const isPast = (low: string): boolean =>
+    PARTIES.has(low) || ARTICLES.has(low);
+  let lead = at - 1;
+  while (isPast(lowAt(sentence, lead))) lead -= 1;
+  return lead;
+}
+
+/** Whether a kind of paper comes next: "Quillon's latest invoice". */
+function isBeforeKind(
+  sentence: Sentence,
+  kinds: readonly KindAt[],
+  next: number,
+  isPast: (at: number) => boolean = () => false,
+): boolean {
+  const isKind = (place: number): boolean =>
+    kinds.some((kind) => kind.at === place);
+  let at = next;
+  while (
+    STANDS_BETWEEN.has(lowAt(sentence, at)) ||
+    IS_DONE.test(lowAt(sentence, at)) ||
+    // "Quillon's December PO"
+    (sentence.used.has(at) && !isKind(at)) ||
+    isPast(at)
+  ) {
+    at += 1;
+  }
+  return isKind(at);
+}
+
+/** How sure it is that a name stands from `at` to `next`, the surest first, or null when none can. */
+function rankOf(
+  sentence: Sentence,
+  kinds: readonly KindAt[],
+  numbers: readonly NumberAt[],
+  at: number,
+  next: number,
+): number | null {
+  const { words, used, silent } = sentence;
+  const lead = leadOf(sentence, at);
+  const low = lowAt(sentence, lead);
+  if (/^(?:from|of)$/.test(low)) return 1;
+  // By its capital alone the first word of a sentence is no name.
+  const isOwner = (words[next - 1]?.owner ?? null) !== null;
+  const isMore = at > 0 || next > 1 || isOwner;
+  const isSaidOfKind = (place: number): boolean =>
+    isOpenAt(sentence, place) && words[place]?.capital !== true;
+  if (isMore && isBeforeKind(sentence, kinds, next, isSaidOfKind)) return 2;
+  const isBehindKind = kinds.some((kind) => kind.next === at);
+  const isWhole =
+    words[next] === undefined ||
+    used.has(next) ||
+    silent.has(next) ||
+    words[next - 1]?.ends === true;
+  if (isBehindKind && isWhole) return 2;
+  // "Did Quillon send a PO?" and "does Quillon have an invoice?"
+  const does = lowAt(sentence, next);
+  if (kinds.length > 0 && (SENDS.has(does) || /^ha(?:ve|s|d)$/.test(does))) {
+    return 2;
+  }
+  // "PO 4500123 for Priya" says who wants it: the number has said which one.
+  if (low === "for" && numbers.some((one) => one.next === lead)) return null;
+  if (BESIDES.has(low)) return LEAST_SURE;
+  const isSent =
+    low === "to" &&
+    (kinds.some((kind) => kind.next === lead) ||
+      [lead - 1, lead - 2].some((one) => TAKES_TO.has(lowAt(sentence, one))));
+  return isSent ? 2 : null;
+}
+
+/** "Quillon" in "Quillon's", and every other word as it was typed. */
+function nameOf(
+  { words }: Sentence,
+  at: number,
+  next: number,
+): Pick<NameAt, "at" | "next" | "text"> {
+  const own = words.slice(at, next);
+  const text = own
+    .map(({ typed, owner }, index) =>
+      index === own.length - 1 ? (owner ?? typed) : typed,
+    )
+    .join(" ");
+  return { at, next, text };
+}
+
+type Ranked = Omit<NameAt, "rank"> & { readonly rank: number | null };
+
+/** Whether only a comma or an "and" stands between two names. */
+function areJoined(
+  sentence: Sentence,
+  one: Ranked | undefined,
+  two: Ranked | undefined,
+): boolean {
+  if (one === undefined || two === undefined) return false;
+  return one.next === two.at
+    ? sentence.words[one.next - 1]?.ends === true
+    : one.next === two.at - 1 &&
+        /^(?:and|or|&)$/.test(lowAt(sentence, one.next));
+}
+
+/** "Quillon and Barrow", "Quillon, Barrow or Selvaran": what makes one of them a name makes them all. */
+function joined(
+  sentence: Sentence,
+  runs: readonly Ranked[],
+): readonly NameAt[] {
+  const names: NameAt[] = [];
+  for (const [index, run] of runs.entries()) {
+    const last = names.at(-1);
+    const next = runs.slice(index + 1).find((one) => one.rank !== null);
+    // "Quillon, Dhaka" is one company and where it is.
+    const isItsPlace = run.guessed && last?.guessed === false;
+    const isSecond = areJoined(sentence, last, run) && !isItsPlace;
+    const before = isSecond ? last?.rank : undefined;
+    const isFirst = areJoined(sentence, run, runs[index + 1]);
+    const after = isFirst ? next?.rank : undefined;
+    const rank = run.rank ?? before ?? after ?? null;
+    if (rank !== null) names.push({ ...run, rank });
+  }
+  for (const { at, next } of names) use(sentence, at, next);
+  return names;
+}
+
+/** The companies that are written with a capital, in their order. */
+export function namesIn(
+  sentence: Sentence,
+  kinds: readonly KindAt[],
+  numbers: readonly NumberAt[],
+): readonly NameAt[] {
+  const runs: Ranked[] = [];
+  let at = 0;
+  while (at < sentence.words.length) {
+    const next = isWrittenAt(sentence, at)
+      ? endOfWritten(sentence, at)
+      : at + 1;
+    if (isWrittenAt(sentence, at)) {
+      const rank = rankOf(sentence, kinds, numbers, at, next);
+      const guessed = sentence.words
+        .slice(at, next)
+        .every(({ low }) => PLACES.has(low));
+      runs.push({ ...nameOf(sentence, at, next), rank, guessed });
+    }
+    at = next;
+  }
+  return joined(sentence, runs);
+}
+
+const SEARCHES = setOf(
+  "find show list get got give search look see any there have need want fetch locate open which where",
+);
+
+/** How sure a place for a name in small letters is. Behind an article there is none: "for the meeting". */
+function guessOf(
+  sentence: Sentence,
+  kinds: readonly KindAt[],
+  isAsked: boolean,
+  { at, next }: Pick<NameAt, "at" | "next">,
+): number | null {
+  const isOwner = (sentence.words[next - 1]?.owner ?? null) !== null;
+  // "The PI halvorn sent us"
+  const isSender = kinds.some((kind) => kind.next === at);
+  if (isSender && SENDS.has(lowAt(sentence, next))) return 1;
+  // "The stamped PO" is one that somebody stamped.
+  const isBefore =
+    isBeforeKind(sentence, kinds, next) &&
+    !lowAt(sentence, next - 1).endsWith("ed");
+  if (isBefore && isOwner) return 1;
+  const isParty = PARTIES.has(lowAt(sentence, at - 1));
+  const lead = isParty ? leadOf(sentence, at) : at - 1;
+  const low = lowAt(sentence, lead);
+  if (/^(?:from|of)$/.test(low)) return 1;
+  if (low === "by" && SENDS.has(lowAt(sentence, lead - 1))) return 1;
+  if (isBefore && isAsked) return ARTICLES.has(low) ? LEAST_SURE : 2;
+  return low === "for" ? LEAST_SURE : null;
+}
+
+/**
+ * The words in small letters that may be a company: straight behind "from", "of"
+ * or "for", or straight before the kind. The last is the one way to ask that
+ * says so little that nothing else may be unexplained.
+ */
+export function guessedIn(
+  sentence: Sentence,
+  kinds: readonly KindAt[],
+): readonly NameAt[] {
+  const { words } = sentence;
+  // "Find quillon invoices" and "the quillon invoice", and not "will this app save invoices"
+  const first = words.findIndex(({ low }) => !DETERMINERS.has(low));
+  const isAsked =
+    words.some(({ low }) => SEARCHES.has(low)) ||
+    (mayBeName(sentence, first) &&
+      isBeforeKind(sentence, kinds, endOfGuessed(sentence, first)));
+  const runs: Ranked[] = [];
+  let at = 0;
+  while (at < words.length) {
+    if (!mayBeName(sentence, at)) {
+      at += 1;
+      continue;
+    }
+    const next = endOfGuessed(sentence, at);
+    const isOwner = (words[next - 1]?.owner ?? null) !== null;
+    const start = isOwner ? startOfOwner(sentence, at, next) : at;
+    const rank = guessOf(sentence, kinds, isAsked, { at: start, next });
+    runs.push({ ...nameOf(sentence, start, next), rank, guessed: true });
+    at = next;
+  }
+  const isUnsure = runs.every(
+    ({ rank }) => rank === null || rank === LEAST_SURE,
+  );
+  const open = [...words.keys()].filter((one) => isOpenAt(sentence, one));
+  const explained = runs.filter(({ rank }) => rank !== null);
+  const isMore =
+    open.length > explained.reduce((sum, one) => sum + one.next - one.at, 0);
+  return isUnsure && isMore ? [] : joined(sentence, runs);
+}
