@@ -1,4 +1,4 @@
-import type { Page, Request } from "@playwright/test";
+import type { Page, Request, Route } from "@playwright/test";
 import { apiPath, authRoutes } from "@orderpilot/shared";
 import { endSession } from "../src/ended-sessions.js";
 import { checkPage, expect, signInAs, test, untilQuiet } from "../src/index.js";
@@ -22,15 +22,19 @@ const AHEAD = [
   "sheet",
 ];
 
-/** Holds back what the page asks for at such an address, until the test lets it come. */
-async function hold(page: Page, address: string): Promise<() => void> {
+/** Holds back what the page asks for at such an address, until the test lets it have the answer. */
+async function hold(
+  page: Page,
+  address: string,
+  answer = (route: Route) => route.continue(),
+): Promise<() => void> {
   let letItCome: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
     letItCome = resolve;
   });
   await page.route(address, async (route) => {
     await held;
-    await route.continue();
+    await answer(route);
   });
   return letItCome;
 }
@@ -214,10 +218,12 @@ test.describe("while Home is on its way", () => {
   test("a Home that does not load holds nothing back", async ({ page }) => {
     await signInAs(page, "SUPPORT");
     const files = filesOf(page);
-    await page.route(addressOf(HOME), (route) =>
+    const sayItIsGone = await hold(page, addressOf(HOME), (route) =>
       route.fulfill({ status: 404 }),
     );
     await page.goto("/");
+    await expect(placeholder(page)).toBeVisible();
+    sayItIsGone();
     await expect(
       page.getByRole("heading", { name: "Something went wrong" }),
     ).toBeVisible();
