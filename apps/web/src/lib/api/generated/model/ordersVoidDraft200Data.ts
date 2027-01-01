@@ -8,6 +8,7 @@
 import type { OrdersVoidDraft200DataAmount } from './ordersVoidDraft200DataAmount.ts';
 import type { OrdersVoidDraft200DataCaptureState } from './ordersVoidDraft200DataCaptureState.ts';
 import type { OrdersVoidDraft200DataLinesItem } from './ordersVoidDraft200DataLinesItem.ts';
+import type { OrdersVoidDraft200DataPoRevision } from './ordersVoidDraft200DataPoRevision.ts';
 import type { OrdersVoidDraft200DataShortage } from './ordersVoidDraft200DataShortage.ts';
 import type { OrdersVoidDraft200DataSource } from './ordersVoidDraft200DataSource.ts';
 import type { OrdersVoidDraft200DataWorkflowOwnerRole } from './ordersVoidDraft200DataWorkflowOwnerRole.ts';
@@ -67,5 +68,7 @@ export type OrdersVoidDraft200Data = {
      * @nullable
      */
   poVersionNo: number | null;
+  /** @nullable */
+  poRevision: OrdersVoidDraft200DataPoRevision;
   lines: OrdersVoidDraft200DataLinesItem[];
 };

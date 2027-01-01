@@ -9111,6 +9111,11 @@
                           "minimum": 1,
                           "maximum": 9007199254740991
                         },
+                        "poRevision": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": ["open", "pi-sent", "on-hold", "finished"]
+                        },
                         "lines": {
                           "type": "array",
                           "items": {
@@ -9262,6 +9267,7 @@
                         "navisionNo",
                         "version",
                         "poVersionNo",
+                        "poRevision",
                         "lines"
                       ],
                       "additionalProperties": false
@@ -10149,6 +10155,11 @@
                           "minimum": 1,
                           "maximum": 9007199254740991
                         },
+                        "poRevision": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": ["open", "pi-sent", "on-hold", "finished"]
+                        },
                         "lines": {
                           "type": "array",
                           "items": {
@@ -10300,6 +10311,7 @@
                         "navisionNo",
                         "version",
                         "poVersionNo",
+                        "poRevision",
                         "lines"
                       ],
                       "additionalProperties": false
@@ -10560,6 +10572,11 @@
                           "minimum": 1,
                           "maximum": 9007199254740991
                         },
+                        "poRevision": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": ["open", "pi-sent", "on-hold", "finished"]
+                        },
                         "lines": {
                           "type": "array",
                           "items": {
@@ -10711,6 +10728,7 @@
                         "navisionNo",
                         "version",
                         "poVersionNo",
+                        "poRevision",
                         "lines"
                       ],
                       "additionalProperties": false
@@ -10926,6 +10944,11 @@
                           "minimum": 1,
                           "maximum": 9007199254740991
                         },
+                        "poRevision": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": ["open", "pi-sent", "on-hold", "finished"]
+                        },
                         "lines": {
                           "type": "array",
                           "items": {
@@ -11077,6 +11100,7 @@
                         "navisionNo",
                         "version",
                         "poVersionNo",
+                        "poRevision",
                         "lines"
                       ],
                       "additionalProperties": false
@@ -11287,6 +11311,11 @@
                           "minimum": 1,
                           "maximum": 9007199254740991
                         },
+                        "poRevision": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": ["open", "pi-sent", "on-hold", "finished"]
+                        },
                         "lines": {
                           "type": "array",
                           "items": {
@@ -11438,6 +11467,7 @@
                         "navisionNo",
                         "version",
                         "poVersionNo",
+                        "poRevision",
                         "lines"
                       ],
                       "additionalProperties": false
@@ -12184,6 +12214,11 @@
                               "minimum": 1,
                               "maximum": 9007199254740991
                             },
+                            "poRevision": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["open", "pi-sent", "on-hold", "finished"]
+                            },
                             "lines": {
                               "type": "array",
                               "items": {
@@ -12335,6 +12370,7 @@
                             "navisionNo",
                             "version",
                             "poVersionNo",
+                            "poRevision",
                             "lines"
                           ],
                           "additionalProperties": false

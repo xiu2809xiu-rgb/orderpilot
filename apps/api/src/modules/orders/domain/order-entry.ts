@@ -1,4 +1,8 @@
-import type { Role, SalesOrderShortage } from "@orderpilot/shared";
+import type {
+  PoRevisionState,
+  Role,
+  SalesOrderShortage,
+} from "@orderpilot/shared";
 import type { OrderFacts } from "./order-facts.js";
 
 /**
@@ -15,4 +19,6 @@ export interface OrderEntry {
    * before the overlay and on every other order.
    */
   readonly workflowOwnerRole?: Role | null;
+  /** Whether that workflow takes another PO version of it, overlaid with its label. */
+  readonly poRevision?: PoRevisionState | undefined;
 }

@@ -724,6 +724,42 @@ describe("area 2's order handoff, stock check and short-stock hold (#251, points
         });
       });
 
+      it("has the Orders API say whether the order takes another PO version, just as the confirmation answers", async () => {
+        const order = await submitted();
+        const revision = async () =>
+          detail(await get("SUPPORT", `${O}/${order.orderNo}`)).poRevision;
+        expect(await revision()).toBe("open");
+
+        await check("PRODUCT_MANAGER", order.orderNo, false);
+        expect(await revision()).toBe("open");
+        const revised = await confirmPo(order, "3");
+        expect(revised.status, revised.text).toBe(201);
+
+        await check("PRODUCT_MANAGER", order.orderNo, true);
+        expect(await revision()).toBe("open");
+        const pi = (await tasksOf(order.orderNo)).find(
+          (task) => task.kind === "SEND_PI" && task.status === "OPEN",
+        );
+        const sent = await send(
+          "SUPPORT",
+          `${W}/tasks/${String(pi?.id)}/complete`,
+        );
+        expect(sent.status, sent.text).toBe(200);
+
+        expect(await revision()).toBe("pi-sent");
+        const late = await send(
+          "SUPPORT",
+          `${O}/${order.orderNo}/po-versions`,
+          {
+            ...bodyOf(order.externalDocumentNo, "2"),
+            confirmed: true,
+            expectedPoVersionNo: 2,
+          },
+        );
+        expect(late.status, late.text).toBe(409);
+        expect(errorOf(late).message).toBe(PI_GONE);
+      });
+
       it("still has no flow for a stored order that is only a draft", async () => {
         const made = await send(
           "SUPPORT",

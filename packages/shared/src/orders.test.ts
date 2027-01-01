@@ -86,6 +86,7 @@ describe("the orders responses", () => {
       navisionNo: null,
       version: null,
       poVersionNo: null,
+      poRevision: null,
       lines: [
         {
           lineNo: 1,
@@ -107,6 +108,7 @@ describe("the orders responses", () => {
       prepaymentPercent: "30",
       navisionNo: null,
       version: null,
+      poRevision: "open",
       lines: [],
     };
     expect(salesOrderDetailSchema.safeParse(detail).success).toBe(false);
@@ -116,6 +118,26 @@ describe("the orders responses", () => {
     expect(
       salesOrderDetailSchema.safeParse({ ...detail, poVersionNo: 2 }).success,
     ).toBe(true);
+  });
+  it.each([
+    ["open", true],
+    ["pi-sent", true],
+    ["on-hold", true],
+    ["finished", true],
+    [null, true],
+    ["closed", false],
+    [undefined, false],
+  ])("takes %s as what stands in the way of a PO version: %s", (state, ok) => {
+    const detail = {
+      ...row,
+      prepaymentPercent: "30",
+      navisionNo: null,
+      version: 1,
+      poVersionNo: 1,
+      poRevision: state,
+      lines: [],
+    };
+    expect(salesOrderDetailSchema.safeParse(detail).success).toBe(ok);
   });
   it("refuses an unknown source", () => {
     expect(

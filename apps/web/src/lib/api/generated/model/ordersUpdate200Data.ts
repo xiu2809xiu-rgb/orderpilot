@@ -8,6 +8,7 @@
 import type { OrdersUpdate200DataAmount } from './ordersUpdate200DataAmount.ts';
 import type { OrdersUpdate200DataCaptureState } from './ordersUpdate200DataCaptureState.ts';
 import type { OrdersUpdate200DataLinesItem } from './ordersUpdate200DataLinesItem.ts';
+import type { OrdersUpdate200DataPoRevision } from './ordersUpdate200DataPoRevision.ts';
 import type { OrdersUpdate200DataShortage } from './ordersUpdate200DataShortage.ts';
 import type { OrdersUpdate200DataSource } from './ordersUpdate200DataSource.ts';
 import type { OrdersUpdate200DataWorkflowOwnerRole } from './ordersUpdate200DataWorkflowOwnerRole.ts';
@@ -67,5 +68,7 @@ export type OrdersUpdate200Data = {
      * @nullable
      */
   poVersionNo: number | null;
+  /** @nullable */
+  poRevision: OrdersUpdate200DataPoRevision;
   lines: OrdersUpdate200DataLinesItem[];
 };

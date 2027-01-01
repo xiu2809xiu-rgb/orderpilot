@@ -8,6 +8,7 @@
 import type { PoVersionsConfirm201DataOrderAmount } from './poVersionsConfirm201DataOrderAmount.ts';
 import type { PoVersionsConfirm201DataOrderCaptureState } from './poVersionsConfirm201DataOrderCaptureState.ts';
 import type { PoVersionsConfirm201DataOrderLinesItem } from './poVersionsConfirm201DataOrderLinesItem.ts';
+import type { PoVersionsConfirm201DataOrderPoRevision } from './poVersionsConfirm201DataOrderPoRevision.ts';
 import type { PoVersionsConfirm201DataOrderShortage } from './poVersionsConfirm201DataOrderShortage.ts';
 import type { PoVersionsConfirm201DataOrderSource } from './poVersionsConfirm201DataOrderSource.ts';
 import type { PoVersionsConfirm201DataOrderWorkflowOwnerRole } from './poVersionsConfirm201DataOrderWorkflowOwnerRole.ts';
@@ -67,5 +68,7 @@ export type PoVersionsConfirm201DataOrder = {
      * @nullable
      */
   poVersionNo: number | null;
+  /** @nullable */
+  poRevision: PoVersionsConfirm201DataOrderPoRevision;
   lines: PoVersionsConfirm201DataOrderLinesItem[];
 };

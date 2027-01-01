@@ -46,6 +46,8 @@ export function submittedDetail(
     navisionNo: null,
     version: 4,
     poVersionNo: 2,
+    // As the API has it: an order with no PO version takes none.
+    poRevision: over.poVersionNo === null ? null : "open",
     lines: [],
     ...over,
   };

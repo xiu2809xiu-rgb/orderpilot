@@ -61,7 +61,17 @@ const reader: Pick<WorkflowOrderStatusReader, "statusOf" | "standingOf"> = {
           const label = labels.get(no);
           return label === undefined
             ? []
-            : [[no, { label, heldBy: null, goodsLeft: "to-pack" }]];
+            : [
+                [
+                  no,
+                  {
+                    label,
+                    heldBy: null,
+                    goodsLeft: "to-pack",
+                    poRevision: "open",
+                  },
+                ],
+              ];
         }),
       ),
     ),

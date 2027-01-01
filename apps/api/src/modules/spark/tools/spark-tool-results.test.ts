@@ -82,6 +82,7 @@ function orderDetail(lines: number, description = "Monitor"): SalesOrderDetail {
     navisionNo: "NAV-SECRET-REF",
     version: 4,
     poVersionNo: null,
+    poRevision: null,
     lines: Array.from({ length: lines }, (_, index) => ({
       lineNo: index + 1,
       itemNo: "I-0025",

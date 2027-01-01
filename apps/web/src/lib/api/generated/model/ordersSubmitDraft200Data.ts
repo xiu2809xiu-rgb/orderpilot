@@ -8,6 +8,7 @@
 import type { OrdersSubmitDraft200DataAmount } from './ordersSubmitDraft200DataAmount.ts';
 import type { OrdersSubmitDraft200DataCaptureState } from './ordersSubmitDraft200DataCaptureState.ts';
 import type { OrdersSubmitDraft200DataLinesItem } from './ordersSubmitDraft200DataLinesItem.ts';
+import type { OrdersSubmitDraft200DataPoRevision } from './ordersSubmitDraft200DataPoRevision.ts';
 import type { OrdersSubmitDraft200DataShortage } from './ordersSubmitDraft200DataShortage.ts';
 import type { OrdersSubmitDraft200DataSource } from './ordersSubmitDraft200DataSource.ts';
 import type { OrdersSubmitDraft200DataWorkflowOwnerRole } from './ordersSubmitDraft200DataWorkflowOwnerRole.ts';
@@ -67,5 +68,7 @@ export type OrdersSubmitDraft200Data = {
      * @nullable
      */
   poVersionNo: number | null;
+  /** @nullable */
+  poRevision: OrdersSubmitDraft200DataPoRevision;
   lines: OrdersSubmitDraft200DataLinesItem[];
 };

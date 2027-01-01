@@ -90,6 +90,20 @@ export const salesOrderRowSchema = z.object({
 });
 export type SalesOrderRow = z.infer<typeof salesOrderRowSchema>;
 
+/**
+ * Whether a submitted order takes another PO version, or what stands in the
+ * way: its PI has gone out, something other than short stock holds it, or it is
+ * finished.
+ */
+export const PO_REVISION_STATES = [
+  "open",
+  "pi-sent",
+  "on-hold",
+  "finished",
+] as const;
+export const poRevisionStateSchema = z.enum(PO_REVISION_STATES);
+export type PoRevisionState = z.infer<typeof poRevisionStateSchema>;
+
 export const salesOrderLineSchema = z.object({
   lineNo: z.int().min(1),
   itemNo: z.string().min(1),
@@ -113,6 +127,11 @@ export const salesOrderDetailSchema = salesOrderRowSchema.extend({
    * order: only a submitted order has a PO version (ADR 0074).
    */
   poVersionNo: z.int().min(1).nullable(),
+  /**
+   * Whether the order takes another PO version now, by the rule that also
+   * answers the confirmation. Null wherever `poVersionNo` is null.
+   */
+  poRevision: poRevisionStateSchema.nullable(),
   lines: z.array(salesOrderLineSchema),
 });
 export type SalesOrderDetail = z.infer<typeof salesOrderDetailSchema>;

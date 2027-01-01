@@ -4,7 +4,7 @@ import type { UserEvent } from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { vi } from "vitest";
-import type { CheckOutcome } from "@orderpilot/shared";
+import type { CheckOutcome, PoRevisionState } from "@orderpilot/shared";
 import { Toaster } from "@/components/common/Toaster";
 import i18n from "@/i18n";
 import { createQueryClient } from "@/lib/query";
@@ -90,6 +90,8 @@ export interface OrderSpec {
   workflowOwner?: "SUPPORT" | "PRODUCT_MANAGER" | "FINANCE";
   /** The PO version a submitted order is at; 1 when it is not said. */
   poVersionNo?: number;
+  /** Whether a submitted order takes another PO version; it does when it is not said. */
+  poRevision?: PoRevisionState;
   /** How many items are short, when `shortBy` is set. The first is I-0190. */
   shortItems?: number;
 }
@@ -287,6 +289,8 @@ function detailOf(spec: OrderSpec, masked: boolean) {
     version: null,
     // Only a submitted order has a PO version, as the API says.
     poVersionNo: spec.entered === "submitted" ? (spec.poVersionNo ?? 1) : null,
+    poRevision:
+      spec.entered === "submitted" ? (spec.poRevision ?? "open") : null,
     lines: [line(1, "169.19", "83"), line(2, "553.93", "20")],
   };
 }

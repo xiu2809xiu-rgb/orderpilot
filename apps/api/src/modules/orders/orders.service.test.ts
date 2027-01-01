@@ -246,6 +246,51 @@ describe("the orders service", () => {
     expect(seen).toEqual([3, null, null, null]);
   });
 
+  it("says whether a submitted order takes another PO version, as its workflow has it, and nothing of any other", async () => {
+    const kinds = [
+      submitted("SO-20261108-0010"),
+      submitted("SO-20261108-0011"),
+      submitted("SO-20261108-0012"),
+      // No workflow runs this one, so nothing stands in the way.
+      submitted("SO-20261108-0013"),
+      facts({ orderNo: "SO-20261108-0014", captureState: "draft" }),
+      facts({
+        orderNo: "SO-20261108-0015",
+        captureState: "void",
+        poVersionNo: 1,
+      }),
+      waitingSample,
+    ];
+    const { svc } = service(
+      kinds,
+      {},
+      {},
+      {
+        "SO-20261108-0010": { status: "Confirmed" },
+        "SO-20261108-0011": { status: "AwaitingPayment" },
+        "SO-20261108-0012": {
+          status: "OnHold",
+          holds: ["check:r1"],
+          resumeTo: "Confirmed",
+        },
+      },
+    );
+    const seen = await Promise.all(
+      kinds.map(
+        async (kind) => (await svc.one(kind.orderNo, "SUPPORT")).poRevision,
+      ),
+    );
+    expect(seen).toEqual([
+      "open",
+      "pi-sent",
+      "on-hold",
+      "open",
+      null,
+      null,
+      null,
+    ]);
+  });
+
   it("raises not found for an order nobody has", async () => {
     const { svc } = service([], {});
     await expect(svc.one("SO-20990101-0001", "SUPPORT")).rejects.toBeInstanceOf(

@@ -5,7 +5,7 @@ import { toldStatusReader } from "./testing/told-status-reader.contract.js";
 const ORDER = "SO-20261108-0001";
 
 describe("where an order stands, for the pages of area 1", () => {
-  it("names the state, the team that holds it and what is left to do with its goods", async () => {
+  it("names the state, the team that holds it, what is left to do with its goods and whether it takes another PO version", async () => {
     const { reader } = toldStatusReader({
       [ORDER]: { status: "AwaitingPayment", ownerRole: "FINANCE" },
       "SO-20261108-0002": { status: "Packing", ownerRole: "SUPPORT" },
@@ -19,11 +19,13 @@ describe("where an order stands, for the pages of area 1", () => {
         label: "Waiting for payment",
         heldBy: "FINANCE",
         goodsLeft: "to-pack",
+        poRevision: "pi-sent",
       },
       "SO-20261108-0002": {
         label: "Packing",
         heldBy: "SUPPORT",
         goodsLeft: "to-ship",
+        poRevision: "pi-sent",
       },
     });
   });
@@ -36,6 +38,7 @@ describe("where an order stands, for the pages of area 1", () => {
         label: status,
         heldBy: null,
         goodsLeft: "none",
+        poRevision: "finished",
       });
       const report = (await reader.statusOfMany([ORDER])).get(ORDER);
       expect(report).toMatchObject({ ownerRole: "SUPPORT", open: false });

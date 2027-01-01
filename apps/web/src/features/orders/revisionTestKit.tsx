@@ -38,6 +38,8 @@ export function submittedOrder(
     prepaymentPercent: "30.00",
     version: 4,
     poVersionNo: 1,
+    // As the API has it: an order with no PO version takes none.
+    poRevision: over.poVersionNo === null ? null : "open",
     workflowStatus: null,
     workflowOwnerRole: null,
     ...over,

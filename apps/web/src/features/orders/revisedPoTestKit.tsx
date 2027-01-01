@@ -4,10 +4,11 @@ import { render, screen, waitFor } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 import { expect } from "vitest";
-import type { Role } from "@orderpilot/shared";
+import type { Role, SalesOrderDetail } from "@orderpilot/shared";
 import { CrumbProvider } from "@/app/shell/pageCrumb";
 import { Toaster } from "@/components/common";
 import i18n from "@/i18n";
+import { getOrdersOneQueryKey } from "@/lib/api/generated/endpoints/orders/orders";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
 import { orderRoutes } from "./routes";
@@ -34,17 +35,34 @@ export async function loadRevisedPo() {
   await import("./RevisedPoPage");
 }
 
-/** The address as the app would open it, signed in as `role`. The pages around it are named only. */
-export function renderRevisedPo(path = ADDRESS, role: Role = "SUPPORT") {
+/**
+ * The address as the app would open it, signed in as `role`. The pages around it
+ * are named only. `kept` is the order as a page before this one read it, a
+ * moment ago, so the app would not ask for it again by itself.
+ */
+export function renderRevisedPo(
+  path = ADDRESS,
+  role: Role = "SUPPORT",
+  kept: SalesOrderDetail | null = null,
+) {
   useSessionStore.setState({ status: "active", session: sessionFor(role) });
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
   });
+  if (kept) {
+    client.setQueryData(getOrdersOneQueryKey(kept.orderNo), { data: kept });
+  }
   const router = createMemoryRouter(
     [
       {
         path: "/orders",
-        element: <Outlet />,
+        // As in the shell, the toasts stand inside the router: one may hold a link.
+        element: (
+          <>
+            <Outlet />
+            <Toaster />
+          </>
+        ),
         children: [
           { path: ":orderNo", element: <p>{ORDER_PAGE}</p> },
           ...orderRoutes.filter(({ path }) => path?.endsWith("/revised-po")),
@@ -56,7 +74,6 @@ export function renderRevisedPo(path = ADDRESS, role: Role = "SUPPORT") {
   const view = render(
     <QueryClientProvider client={client}>
       <CrumbProvider>
-        <Toaster />
         <RouterProvider router={router} />
       </CrumbProvider>
     </QueryClientProvider>,
@@ -82,9 +99,14 @@ export async function typeQuantity(user: User, value: string) {
   });
 }
 
-/** Types another quantity, and opens the panel that says what would change. */
-export async function compareQuantity(user: User, value = "5") {
-  await typeQuantity(user, value);
+/** Opens the panel that says what would change. */
+export async function compare(user: User) {
   await user.click(await compareButton());
   return screen.findByRole("region", { name: /^What changes with PO version/ });
+}
+
+/** Types another quantity, and opens the panel. */
+export async function compareQuantity(user: User, value = "5") {
+  await typeQuantity(user, value);
+  return compare(user);
 }

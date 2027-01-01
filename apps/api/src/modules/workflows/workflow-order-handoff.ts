@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { OrderStatus } from "@orderpilot/shared";
+import type { PoRevisionState } from "@orderpilot/shared";
 import { ConflictError } from "../../common/domain-error.js";
 import {
   OrderHandoff,
@@ -10,6 +10,7 @@ import {
 } from "../orders/domain/order-handoff.js";
 import type { OrderActor } from "./domain/order-state-machine.js";
 import { prepaymentDueOf } from "./domain/payment-gate.js";
+import { poRevisionOf } from "./domain/po-revision.js";
 import { OrderWorkflowService } from "./order-workflow.service.js";
 import { StockCheckService } from "./stock-check.service.js";
 import { WorkflowTaskRepository } from "./workflow-task.repository.js";
@@ -29,15 +30,14 @@ function handoffFor(person: HandoffPerson): OrderActor {
   };
 }
 
-/** Statuses after the PI went out, which a new PO version may no longer change. */
-const AFTER_THE_PI: readonly OrderStatus[] = [
-  "AwaitingPayment",
-  "Paid",
-  "Packing",
-  "Invoiced",
-  "Released",
-  "AwaitingShippingDocuments",
-];
+/** Why a new PO version cannot change the order now, in words for whoever confirmed it. */
+const REFUSALS: Readonly<Record<Exclude<PoRevisionState, "open">, string>> = {
+  finished: "This order is finished, so a new PO version cannot change it.",
+  "pi-sent":
+    "The PI has gone out. Reverse and reissue it before confirming a new PO version.",
+  "on-hold":
+    "The order is on hold. Clear its hold before confirming a new PO version.",
+};
 
 /** The steps a revised PO undoes, whose open tasks close before the stock check opens again. */
 const BEFORE_THE_PI = [
@@ -102,8 +102,8 @@ export class WorkflowOrderHandoff extends OrderHandoff {
     const state = await this.workflow.snapshotOf(fact.orderNo);
     if (!state) return NONE;
     if ((state.poVersionNo ?? 1) === fact.poVersionNo) return NONE;
-    const refusal = refusalOf(state.status, state.resumeTo, state.holds);
-    if (refusal) throw new ConflictError(refusal);
+    const revision = poRevisionOf(state);
+    if (revision !== "open") throw new ConflictError(REFUSALS[revision]);
     const now = fact.confirmedAt;
     const dueAt = await this.tasks.dueFor("CHECK_STOCK", now);
     await this.workflow.apply(
@@ -124,23 +124,4 @@ export class WorkflowOrderHandoff extends OrderHandoff {
     );
     return APPLIED;
   }
-}
-
-/** Why a new PO version cannot change the order now, in words for whoever confirmed it. */
-function refusalOf(
-  status: OrderStatus,
-  resumeTo: OrderStatus | null,
-  holds: readonly string[],
-): string | null {
-  const where = status === "OnHold" ? resumeTo : status;
-  if (where === "Closed" || where === "Cancelled") {
-    return "This order is finished, so a new PO version cannot change it.";
-  }
-  if (where !== null && AFTER_THE_PI.includes(where)) {
-    return "The PI has gone out. Reverse and reissue it before confirming a new PO version.";
-  }
-  if (status === "OnHold" && !(holds.length === 1 && holds[0] === "stock")) {
-    return "The order is on hold. Clear its hold before confirming a new PO version.";
-  }
-  return null;
 }

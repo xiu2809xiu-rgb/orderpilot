@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 import type { Permission, Role, SalesOrderDetail } from "@orderpilot/shared";
 import { Toaster } from "@/components/common";
 import { FLOW } from "@/features/directions/screens/orders/ordersTestKit";
@@ -45,6 +45,7 @@ export function draftDetail(
     navisionNo: null,
     version: 3,
     poVersionNo: null,
+    poRevision: null,
     lines: [
       {
         lineNo: 1,
@@ -292,15 +293,25 @@ export function renderOrders(
   const client = clientWith(retry);
   const router = createMemoryRouter(
     [
-      { path: "/orders", element: <p>{LIST_PAGE}</p> },
-      { path: "/orders/new", element: <NewOrderPage /> },
-      { path: "/orders/:orderNo", element: <DraftOrderPage /> },
+      {
+        // As in the shell, the toasts stand inside the router: one may hold a link.
+        element: (
+          <>
+            <Toaster />
+            <Outlet />
+          </>
+        ),
+        children: [
+          { path: "/orders", element: <p>{LIST_PAGE}</p> },
+          { path: "/orders/new", element: <NewOrderPage /> },
+          { path: "/orders/:orderNo", element: <DraftOrderPage /> },
+        ],
+      },
     ],
     { initialEntries: [path] },
   );
   const view = render(
     <QueryClientProvider client={client}>
-      <Toaster />
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );

@@ -200,6 +200,7 @@ describe("get_order", () => {
     navisionNo: null,
     version: null,
     poVersionNo: null,
+    poRevision: null,
     lines: [],
   });
 
@@ -342,6 +343,7 @@ function detailFor(orderNo: string): SalesOrderDetail {
     navisionNo: null,
     version: null,
     poVersionNo: null,
+    poRevision: null,
     lines: [],
   };
 }

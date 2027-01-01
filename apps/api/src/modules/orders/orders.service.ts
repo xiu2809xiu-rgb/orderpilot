@@ -140,6 +140,7 @@ export class OrdersService {
         ...entry,
         facts: inItsWorkflow(entry.facts, standing),
         workflowOwnerRole: standing?.heldBy ?? null,
+        poRevision: standing?.poRevision,
       };
     });
   }
@@ -212,14 +213,16 @@ export class OrdersService {
     if (!entry) throw new NotFoundError("Order");
     const short = new Map(entry.shortages.map((s) => [s.itemNo, s.shortBy]));
     const names = await this.namesFor([entry]);
+    // Only a submitted order has a PO version: a draft is edited in place and a void order never was submitted (ADR 0074).
+    const submitted = facts.captureState === "submitted";
     return {
       ...this.row(entry, role, names),
       prepaymentPercent: facts.prepaymentPercent,
       navisionNo: facts.navisionNo,
       version: facts.version,
-      // Only a submitted order has a PO version: a draft is edited in place and a void order never was submitted (ADR 0074).
-      poVersionNo:
-        facts.captureState === "submitted" ? facts.poVersionNo : null,
+      poVersionNo: submitted ? facts.poVersionNo : null,
+      // Where no workflow runs the order, nothing refuses the version either.
+      poRevision: submitted ? (entry.poRevision ?? "open") : null,
       lines: entry.facts.lines.map((line) => ({
         lineNo: line.lineNo,
         itemNo: line.itemNo,

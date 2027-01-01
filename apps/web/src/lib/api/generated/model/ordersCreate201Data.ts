@@ -8,6 +8,7 @@
 import type { OrdersCreate201DataAmount } from './ordersCreate201DataAmount.ts';
 import type { OrdersCreate201DataCaptureState } from './ordersCreate201DataCaptureState.ts';
 import type { OrdersCreate201DataLinesItem } from './ordersCreate201DataLinesItem.ts';
+import type { OrdersCreate201DataPoRevision } from './ordersCreate201DataPoRevision.ts';
 import type { OrdersCreate201DataShortage } from './ordersCreate201DataShortage.ts';
 import type { OrdersCreate201DataSource } from './ordersCreate201DataSource.ts';
 import type { OrdersCreate201DataWorkflowOwnerRole } from './ordersCreate201DataWorkflowOwnerRole.ts';
@@ -67,5 +68,7 @@ export type OrdersCreate201Data = {
      * @nullable
      */
   poVersionNo: number | null;
+  /** @nullable */
+  poRevision: OrdersCreate201DataPoRevision;
   lines: OrdersCreate201DataLinesItem[];
 };

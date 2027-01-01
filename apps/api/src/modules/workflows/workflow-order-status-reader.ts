@@ -1,10 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { OrderStatus, Role } from "@orderpilot/shared";
+import type { OrderStatus, PoRevisionState, Role } from "@orderpilot/shared";
 import type {
   OrderStatusReader,
   ReportedOrderStatus,
 } from "../checks/domain/order-status-reader.js";
 import { goodsLeftOf, type GoodsLeft } from "./domain/order-state-machine.js";
+import { poRevisionOf } from "./domain/po-revision.js";
 import {
   OrderWorkflowService,
   type OrderStatusView,
@@ -34,6 +35,7 @@ export interface OrderStanding {
   /** The team that holds it, or null once nothing is left to do on it. */
   readonly heldBy: Role | null;
   readonly goodsLeft: GoodsLeft;
+  readonly poRevision: PoRevisionState;
 }
 
 function reportOf(view: OrderStatusView): ReportedOrderStatus {
@@ -92,6 +94,7 @@ export class WorkflowOrderStatusReader implements OrderStatusReader {
             // order, but no team holds one.
             heldBy: open ? ownerRole : null,
             goodsLeft: goodsLeftOf(view),
+            poRevision: poRevisionOf(view),
           },
         ];
       }),
