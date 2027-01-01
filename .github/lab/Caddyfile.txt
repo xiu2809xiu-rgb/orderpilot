@@ -1,0 +1,23 @@
+# The live site's Caddyfile (infra/deploy/Caddyfile) for three builds side by side, with a certificate of its own.
+{
+	auto_https disable_redirects
+	skip_install_trust
+	admin off
+}
+(live) {
+	tls internal
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+}
+https://localhost:8441 {
+	import live
+	reverse_proxy web-menus:8080
+}
+https://localhost:8442 {
+	import live
+	reverse_proxy web-before:8080
+}
+https://localhost:8443 {
+	import live
+	reverse_proxy web:8080
+}

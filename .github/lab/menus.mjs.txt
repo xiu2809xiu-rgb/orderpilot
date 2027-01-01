@@ -1,0 +1,8 @@
+// A copy of the branch in which the menus do not wait for the page: the account menu, the bell's list and the phone's menu.
+import { readFileSync, writeFileSync } from "node:fs";
+const at = `${process.argv[2]}/apps/web/src/app/shell/overlays/deferred.tsx`;
+const was = `import { afterThePage } from "@/lib/pageWait";`;
+const text = readFileSync(at, "utf8");
+if (text.split(was).length !== 2) throw new Error("the import is not there once");
+writeFileSync(at, text.split(was).join(`import { whenIdle as afterThePage } from "@/lib/deferred";`));
+console.log("the menus of this copy wait for an idle moment only");

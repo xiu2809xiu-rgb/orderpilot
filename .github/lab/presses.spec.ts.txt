@@ -1,0 +1,68 @@
+import type { Page } from "@playwright/test";
+import { expect, signInAs, test, untilQuiet } from "../src/index.js";
+
+// Only for the lab. What a person gets from a press while the part behind the button is still on its way.
+const PARTS = /\/assets\/(dropdown-menu|popover|sheet|CommandPalette)-[\w-]{8}\.js$/;
+
+async function openHome(page: Page): Promise<() => void> {
+  await signInAs(page, "SUPPORT");
+  let letThemCome: () => void = () => undefined;
+  const wait = new Promise<void>((resolve) => { letThemCome = resolve; });
+  await page.route(PARTS, async (route) => { await wait; await route.continue(); });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: /^Good / })).toBeVisible();
+  await untilQuiet(page, { but: (request) => PARTS.test(request.url()) });
+  return letThemCome;
+}
+const account = (page: Page) => page.getByRole("button", { name: /^Account menu/ });
+const bell = (page: Page) => page.getByRole("button", { name: /^Notifications/ });
+const says = (page: Page, which: "account" | "bell") =>
+  (which === "account" ? account(page) : bell(page)).evaluate((button) =>
+    ["aria-expanded", "aria-busy", "data-state"].map((name) => `${name}=${button.getAttribute(name) ?? "none"}`).join(" "),
+  );
+const whatIsOpen = async (page: Page) => {
+  const open: string[] = [];
+  for (const [name, place] of [
+    ["the account menu", '[data-slot="dropdown-menu-content"]'],
+    ["the bell's list", '[data-slot="popover-content"]'],
+    ["the palette", "[cmdk-root]"],
+  ] as const) if ((await page.locator(place).count()) > 0) open.push(name);
+  return open.length > 0 ? open.join(" and ") : "nothing";
+};
+
+const CASES: [string, (page: Page) => Promise<string>][] = [
+  ["a mouse press on the account menu", async (page) => {
+    await account(page).click();
+    const rings = await page.locator(".click-pulse").count();
+    return `rings ${String(rings)}; the button says ${await says(page, "account")}`;
+  }],
+  ["Enter on the account menu", async (page) => {
+    await account(page).focus();
+    await page.keyboard.press("Enter");
+    const rings = await page.locator(".click-pulse").count();
+    return `rings ${String(rings)}; the button says ${await says(page, "account")}`;
+  }],
+  ["a press on the account menu, then Escape", async (page) => { await account(page).click(); await page.keyboard.press("Escape"); return ""; }],
+  ["two presses on the account menu", async (page) => { await account(page).click(); await page.waitForTimeout(400); await account(page).click(); return ""; }],
+  ["a press on the account menu, then one on the page", async (page) => { await account(page).click(); await page.locator("main h1").click(); return ""; }],
+  ["a press on the bell, then Escape", async (page) => { await bell(page).click(); await page.keyboard.press("Escape"); return `the button says ${await says(page, "bell")}`; }],
+  ["two presses on the bell", async (page) => { await bell(page).click(); await page.waitForTimeout(400); await bell(page).click(); return ""; }],
+  ["a press on the bell, then one on the account menu", async (page) => { await bell(page).click(); await account(page).click(); return ""; }],
+  ["a press on the account menu, then one on the bell", async (page) => { await account(page).click(); await bell(page).click(); return ""; }],
+  ["Control K, then Escape", async (page) => { await page.keyboard.press("Control+k"); await page.keyboard.press("Escape"); return ""; }],
+  ["Control K twice", async (page) => { await page.keyboard.press("Control+k"); await page.keyboard.press("Control+k"); return ""; }],
+];
+
+test.use({ reducedMotion: "no-preference" });
+for (const [what, press] of CASES) {
+  test(what, async ({ page }) => {
+    const letThemCome = await openHome(page);
+    const meanwhile = await press(page);
+    const before = await whatIsOpen(page);
+    letThemCome();
+    await untilQuiet(page);
+    await page.waitForTimeout(1_200);
+    const focus = await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.getAttribute("role") ?? document.activeElement?.tagName ?? "");
+    console.log(`PRESSES ${what}: ${meanwhile ? `${meanwhile}; ` : ""}open before the part is there: ${before}; once it is there: ${await whatIsOpen(page)}; the focus is on ${focus}`);
+  });
+}

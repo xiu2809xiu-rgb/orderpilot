@@ -1,0 +1,74 @@
+// What a press costs while Home is on its way, on a slow line, pressed a while after the shell was drawn. Each visit has an
+// empty cache, behind the live site's nginx and Caddy. Every time is read inside the page, at the second frame after the thing
+// stands in it: Playwright's own waiting looks only every half second. "nothing" is a visit without a press.
+import { chromium } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
+const BUILDS = JSON.parse(process.env.BUILDS);
+const RUNS = Number(process.env.RUNS ?? 7);
+const SLOW = { offline: false, latency: 562.5, downloadThroughput: (1_600_000 / 8) * 0.9, uploadThroughput: (750_000 / 8) * 0.9 };
+mkdirSync("../../lab-out", { recursive: true });
+const middle = (values) => { const sorted = [...values].sort((a, b) => a - b); const n = sorted.length; return Math.round(n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2); };
+const browser = await chromium.launch();
+console.log(`Chromium ${browser.version()}`);
+const WIDE = { width: 1440, height: 900 };
+const PANEL = '.dx-side nav a[href="/orders"]';
+const PRESS = {
+  "Control K": { view: WIDE, shell: PANEL, target: '[role="dialog"] [cmdk-root]', on: "keydown", press: (tab) => tab.keyboard.press("Control+k") },
+  "the account menu": { view: WIDE, shell: PANEL, target: '[data-slot="dropdown-menu-content"]', on: "pointerdown", press: (tab) => tab.getByRole("button", { name: /^Account menu/ }).click() },
+  "the phone's menu": {
+    view: { width: 390, height: 844 }, touch: true, shell: 'button[aria-label="Open navigation menu"]', target: '[data-slot="sheet-content"] a[href="/orders"]', on: "pointerdown",
+    press: (tab) => tab.getByRole("button", { name: "Open navigation menu" }).tap(),
+  },
+  nothing: { view: WIDE, shell: PANEL, target: "html", on: "never", press: null },
+};
+async function visit(origin, what, after) {
+  const { view, touch = false, shell, target, on, press } = PRESS[what];
+  const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: view, hasTouch: touch, isMobile: touch });
+  const res = await context.request.post(`${origin}/api/v1/auth/demo-login`, { data: { role: "SUPPORT" }, headers: { Origin: origin } });
+  if (res.status() !== 200) throw new Error(`sign-in at ${origin}: ${res.status()}`);
+  const tab = await context.newPage();
+  await tab.addInitScript(({ places, on }) => {
+    const at = {};
+    window.__at = at;
+    const look = () => {
+      for (const [name, place] of Object.entries(places)) {
+        if (name in at || (name === "open" && !("pressed" in at)) || !document.querySelector(place)) continue;
+        at[name] = null;
+        requestAnimationFrame(() => requestAnimationFrame(() => { at[name] = performance.now(); }));
+      }
+    };
+    new MutationObserver(look).observe(document, { subtree: true, childList: true, attributes: true });
+    addEventListener(on, (event) => { if (event.isTrusted && !("pressed" in at) && (event.key === undefined || event.key.toLowerCase() === "k")) at.pressed = event.timeStamp; }, { capture: true });
+  }, { places: { shell, home: "[data-home-lead]", open: target }, on });
+  const cdp = await context.newCDPSession(tab);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", SLOW);
+  await tab.goto(`${origin}/`, { waitUntil: "commit", timeout: 60_000 });
+  const is = (name) => tab.waitForFunction((name) => typeof window.__at?.[name] === "number", name, { timeout: 60_000 });
+  await is("shell");
+  if (press) {
+    await tab.waitForFunction((after) => performance.now() >= window.__at.shell + after, after, { timeout: 60_000 });
+    await press(tab);
+    await is("open");
+  }
+  await is("home");
+  const got = await tab.evaluate(() => window.__at);
+  await context.close();
+  return { pressed: press ? got.pressed - got.shell : 0, open: press ? got.open - got.pressed : 0, home: got.home - got.shell, total: got.home };
+}
+const results = [];
+for (const what of process.env.ONLY.split("|")) {
+  const delays = what === "nothing" ? [0] : process.env.AFTER.split(",").map(Number);
+  const runs = what === "nothing" ? Number(process.env.PLAIN ?? 11) : RUNS;
+  for (const after of delays) {
+    for (let run = 0; run < runs; run += 1) for (const name of Object.keys(BUILDS)) results.push({ what, after, name, ...(await visit(BUILDS[name], what, after)) });
+    for (const name of Object.keys(BUILDS)) {
+      const rows = results.filter((row) => row.what === what && row.after === after && row.name === name);
+      const say = (key) => `${middle(rows.map((row) => row[key]))} ms [${Math.round(Math.min(...rows.map((row) => row[key])))} to ${Math.round(Math.max(...rows.map((row) => row[key])))}]`;
+      console.log(`PRESS ${what}, ${after} ms after the shell was drawn, ${name.padEnd(7)} ${what === "nothing" ? "" : `pressed at ${say("pressed")}, open after ${say("open")}; `}Home could be used ${say("home")} after the shell, ${say("total")} after the visit began (${rows.length} visits)`);
+    }
+  }
+}
+writeFileSync(`../../lab-out/press-${process.env.VARIANT ?? "x"}.json`, JSON.stringify(results));
+await browser.close();
+console.log("PRESSES DONE");
