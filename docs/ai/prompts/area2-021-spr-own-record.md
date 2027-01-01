@@ -25,7 +25,7 @@ The alternative is a new table with its own tasks. It names things more plainly,
 
 | Event                 | From                            | To                | Who                              | Task it opens                                       |
 | --------------------- | ------------------------------- | ----------------- | -------------------------------- | --------------------------------------------------- |
-| `SUBMITTED`           | new, `Rejected`                 | `WithCoordinator` | `PRODUCT_MANAGER`                | Support: route the SPR (`ROUTE_SPR`)                |
+| `SUBMITTED`           | new, `Rejected`                 | `WithCoordinator` | P-60's route, by `spr.raise`     | Support: route the SPR (`ROUTE_SPR`)                |
 | `ROUTED`              | `WithCoordinator`               | `WithApprovers`   | area 4's policy, `spr.route`     | The approvers: `APPROVE_SPR`                        |
 | `APPROVED`            | `WithApprovers`                 | `Approved`        | area 4's policy, `spr.approve`   | Support: hand it back (`HAND_BACK_SPR`)             |
 | `REJECTED`            | `WithApprovers`                 | `Rejected`        | area 4's policy, with a reason   | The product manager: correct it (`RAISE_SPR`)       |
@@ -86,6 +86,20 @@ Three points the answers left open, and what this plan does:
 - **The new record has a repository of its own,** `StockSprRepository`, instead of a second half of `SprRecordRepository`. The old one is then deleted whole when the samples leave with P-90.
 - **`SPR_TARGET_COVER_MONTHS` was decided (point 3 above) and had no step.** It is in step 6 now, with what area 1 reads, since P-61's form is what shows a suggestion.
 
+## Richie's second note
+
+Richie wrote again on #251 on 1 Jan 2027, while building P-60's list of SPRs, and Azri agreed to every point the same day. This section was written before any code of step 6, and that step is changed to match.
+
+1. **The reader lives in `OrderStatusModule`.** The list and the item page both ask it, and the item page is master data's. `WorkflowsModule` imports master data, so a reader that only it offers would make a cycle.
+2. **Approved and rejected are told apart.** Both are the stage `decided`, and one waits for its hand-back while the other waits for its correction. The reader gives the decision beside the stage. `SPR_STAGES` stays as it is.
+3. **No role is asked for submitting or withdrawing.** P-60 brings the permission `spr.raise`, which an administrator may give to another role. Its route checks that, and the port takes whoever it names. Withdrawing stays with the person who raised the SPR. Its route asks for `tasks.complete` until P-60 has merged, and for `spr.raise` after that.
+4. **No `GET /workflows/sprs`.** P-60's list says who holds each SPR and since when, and P-100 can use that for the ones that are stuck.
+5. **For step 8:** the seeded SPRs are numbered from 9001, clear of the samples' numbers, and Richie gives a function that adds their rows to the list.
+
+With no role left in any row, the machine's table no longer has a column for one. It says what can follow what, and which moves are kept for one person. The route's permission and area 4's policy say who may try.
+
+One limit, which Richie has been told: the tasks to correct a rejected SPR and to place its vendor PO go to the product managers, whoever raised it. That holds while only they have `spr.raise`.
+
 ## The plan
 
 ### First pull request: the flow
@@ -100,7 +114,7 @@ Three points the answers left open, and what this plan does:
    Approve, reject and undo look at the record: an SPR with its own flow goes to the new service, a sample's goes the way it goes today. Who routed it is passed to area 4's policy, which refuses them the decision.
 
 5. **Tasks and timing.** Two new kinds, `ROUTE_SPR` and `HAND_BACK_SPR`, with draft due times beside the others (A-37), and "cost" in `task-amounts.ts` so that their amounts are masked. The sweep then reminds and escalates them, and calls #372's email port for `APPROVE_SPR`.
-6. **Who holds each SPR.** A reader that P-60 asks for many SPR numbers at once: the step, who holds it, since when, when it is due and whether it is open. `GET /workflows/sprs`, paged, answers the same for P-100's stuck list. The suggested quantity, only with `SPR_TARGET_COVER_MONTHS` set, is exported beside it for P-61.
+6. **Who holds each SPR.** First, the machine and the port stop asking for a role. Then a reader in `OrderStatusModule`, which P-60 asks for many SPR numbers at once: the stage, the decision, the role that holds it, since when, when it is due and whether it is open. A number that nobody submitted, or a sample's, gets no answer. The suggested quantity is exported beside it for P-61: the target times the run rate, less available stock, rounded up to a whole unit, and only with `SPR_TARGET_COVER_MONTHS` set to a whole number of months.
 
 ### Second pull request: what people see
 
