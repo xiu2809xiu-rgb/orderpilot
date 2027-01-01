@@ -234,6 +234,25 @@ test.describe("while Home is on its way", () => {
   });
 });
 
+test("once Home is there, Control K opens the palette without another file", async ({
+  page,
+}) => {
+  await signInAs(page, "SUPPORT");
+  const files = filesOf(page);
+  await page.goto("/");
+  await expect(greeting(page)).toBeVisible();
+  await expect.poll(() => files.has("CommandPalette")).toBe(true);
+  await untilQuiet(page);
+  files.clear();
+
+  await page.keyboard.press("Control+k");
+  await expect(
+    page.getByRole("dialog", { name: "Command palette" }),
+  ).toBeVisible();
+  await untilQuiet(page);
+  expect([...files]).toEqual([]);
+});
+
 test("the sign-in page's words and the ways in are asked for together with its part", async ({
   page,
 }) => {
