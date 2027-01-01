@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { moduleName } from "../bundle-report.ts";
+import { isHelper, moduleName } from "../bundle-report.ts";
 import {
   BUDGET_BYTES,
   MAX_FILES,
@@ -24,6 +24,14 @@ import {
   measureInitialJs,
   moduleSizes,
 } from "./check-bundle-budget.mjs";
+
+/** What Rolldown and Vite put into a build: no package, and not ours. */
+const HELPERS = [
+  "rolldown/runtime.js",
+  "vite/preload-helper.js",
+  "@oxc-project+runtime@0.161.0/helpers/esm/usingCtx.js",
+  "__vite-browser-external",
+];
 
 const fixture = path.join(import.meta.dirname, "fixtures/budget-index.html");
 const html = readFileSync(fixture, "utf8");
@@ -107,6 +115,19 @@ describe("bundle budget", () => {
       "rolldown/runtime.js",
     );
   });
+
+  it("knows the modules that the build tools add themselves", () => {
+    const root = "C:/repo";
+    const added = HELPERS.map((name) => `\u0000${name}`);
+    for (const id of added) expect(isHelper(id, root), id).toBe(true);
+    const others = [
+      String.raw`C:\repo\node_modules\.pnpm\react@19\node_modules\react\index.js`,
+      "\u0000C:/repo/node_modules/react/index.js?commonjs-exports",
+      "C:/repo/node_modules/vite/dist/client/env.mjs",
+      "C:/repo/apps/web/src/main.tsx?v=1",
+    ];
+    for (const id of others) expect(isHelper(id, root), id).toBe(false);
+  });
 });
 
 describe("our own code and the packages", () => {
@@ -127,11 +148,21 @@ describe("our own code and the packages", () => {
     });
 
   it("may share no file, but for the icons our code draws and the bundler's helpers", () => {
-    const helper = { module: "vite/preload-helper.js", weight: 10 };
-    const runtime = { module: "rolldown/runtime.js", weight: 10 };
-    expect(astray([react, zod, runtime], [own, shared, icon, helper])).toEqual(
-      [],
-    );
+    const helpers = HELPERS.map((module) => ({
+      module,
+      weight: 10,
+      helper: true,
+    }));
+    expect(
+      astray([react, zod, ...helpers], [own, shared, icon, ...helpers]),
+    ).toEqual([]);
+  });
+
+  it("does not take a package for a helper by its name", () => {
+    const client = { module: "vite/dist/client/env.mjs", weight: 5 };
+    expect(astray([react], [own, client])).toEqual([
+      { file: "assets/web-abc.js", astray: [client.module] },
+    ]);
   });
 
   it("names a module of ours among the packages", () => {
