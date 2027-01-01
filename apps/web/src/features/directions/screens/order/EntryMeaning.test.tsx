@@ -31,23 +31,18 @@ describe("what became of an order entered here", () => {
     ).toBeVisible();
   });
 
-  it("says that only a revised PO changes a submitted order", () => {
-    render(<EntryMeaning detail={submittedDetail()} />);
-    expect(
-      screen.getByText(
-        "Entered here and submitted. Only a revised PO can change it.",
-      ),
-    ).toBeVisible();
-  });
-
-  it("says that a finished order cannot be changed", () => {
-    render(
-      <EntryMeaning
-        detail={submittedDetail({ workflowStatus: "Cancelled" })}
-      />,
-    );
-    expect(
-      screen.getByText("Entered here and submitted. It cannot be changed."),
-    ).toBeVisible();
-  });
+  it.each([
+    ["open", "Only a revised PO can change it."],
+    ["pi-sent", "Its PI has gone out, so a revised PO cannot change it."],
+    ["on-hold", "A revised PO can change it once its hold is cleared."],
+    ["finished", "It cannot be changed."],
+  ] as const)(
+    "says what may still change a submitted order: %s",
+    (poRevision, words) => {
+      render(<EntryMeaning detail={submittedDetail({ poRevision })} />);
+      expect(
+        screen.getByText(`Entered here and submitted. ${words}`),
+      ).toBeVisible();
+    },
+  );
 });

@@ -25,6 +25,7 @@ export function PoRevisionPanel({
   existing,
   phase,
   revises,
+  describesAnew,
   kept,
   onClose,
   onConfirm,
@@ -36,6 +37,8 @@ export function PoRevisionPanel({
   phase: RevisionPhase;
   /** The PO version that the person came to revise; null under a repeated PO number. */
   revises: number | null;
+  /** The PO also changes a description, which the differences do not show. */
+  describesAnew: boolean;
   /** The header values were just set to the stored order's. */
   kept: boolean;
   onClose: () => void;
@@ -142,19 +145,27 @@ export function PoRevisionPanel({
             compact
             liveCounts={false}
           />
+          {describesAnew ? (
+            <p className="max-w-[70ch] text-sm">
+              {t("form.revision.descriptions")}
+            </p>
+          ) : null}
           {zeroTotal ? (
             <p className="text-sm font-medium text-destructive">
               {t("form.revision.zeroTotal")}
             </p>
           ) : null}
-          <p className="max-w-[70ch] text-sm text-muted-foreground">
-            {t(
-              submitted?.stage
-                ? "form.revision.backToStock"
-                : "form.revision.consequence",
-              { current },
-            )}
-          </p>
+          {/* Where a confirmation takes the order, which a refused one did not. */}
+          {failure ? null : (
+            <p className="max-w-[70ch] text-sm text-muted-foreground">
+              {t(
+                submitted?.stage
+                  ? "form.revision.backToStock"
+                  : "form.revision.consequence",
+                { current },
+              )}
+            </p>
+          )}
         </>
       ) : null}
       {phase.kind === "identical" ? (

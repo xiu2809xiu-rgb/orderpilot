@@ -10,8 +10,8 @@ const WRAP = "max-sm:w-full pointer-coarse:min-h-11";
  * The panel's buttons, and at most one of them filled. Confirm is the one while
  * the differences are shown; after a stale answer it is Compare again, and after
  * a closed one it is Open, because those are what the person can do next.
- * Confirm stays after a refusal by the team that takes the order next, since it
- * may be transient, and is gone after an answer that makes it pointless.
+ * Confirm stays after a refusal that may be transient, such as one by the order
+ * flow, and is gone after an answer that makes it pointless.
  */
 export function RevisionButtons({
   orderNo,
@@ -88,7 +88,7 @@ export function RevisionButtons({
       before = (
         <>
           {confirm}
-          {failure === "refused" ? open(false) : null}
+          {failure === "refused" || failure === "failed" ? open(false) : null}
         </>
       );
     }

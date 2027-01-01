@@ -118,7 +118,7 @@ describe("a refused preview", () => {
       within(alert)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual(["No such item.", "Before the order date."]);
+    ).toEqual(["Line 1: No such item.", "Before the order date."]);
     expect(alert).toHaveTextContent("Trace ID: trace-fields-4");
     expect(
       within(panel).getByRole("button", { name: "Try again" }),

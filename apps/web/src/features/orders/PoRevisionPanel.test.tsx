@@ -11,6 +11,7 @@ import i18n from "@/i18n";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
 import { axeViolations } from "@/test/axe";
+import { held } from "@/test/held";
 import { renderOrders } from "./orderTestKit";
 import {
   answerConfirm,
@@ -156,9 +157,9 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
 
   it("shows the stage line from the existing order when a team holds it", async () => {
     const { panel } = await opened({
-      stored: submittedOrder({ workflowStatus: "Waiting for payment" }),
+      stored: submittedOrder({ workflowStatus: "Fields confirmed" }),
     });
-    expect(panel).toHaveTextContent("This order is at Waiting for payment.");
+    expect(panel).toHaveTextContent("This order is at Fields confirmed.");
     expect(panel).not.toHaveTextContent("No team has a task");
     expect(panel).toHaveTextContent(
       "You cannot undo this. The order goes to the stock check, and PO version 1 stays readable.",
@@ -288,13 +289,19 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
 
   it("ignores a second press while the request is in flight", async () => {
     const { user, requests } = await opened();
-    answerConfirm(requests, () => new Promise<Response>(() => undefined));
+    const answer = held();
+    answerConfirm(requests, async () => {
+      await answer.promise;
+      return refused(409, "CONFLICT", null, "Not now.")();
+    });
     const button = confirmButton();
     await user.click(button);
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAttribute("aria-busy", "true");
     await user.click(button);
     await user.click(button);
+    answer.release();
+    expect(await panelAlert()).toBeVisible();
     expect(requests.confirms).toHaveLength(1);
   });
 
@@ -302,8 +309,8 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
     const { user, requests } = await opened();
     answerConfirm(requests, () =>
       refused(
-        400,
-        "VALIDATION_FAILED",
+        409,
+        "CONFLICT",
         null,
         "The team that takes this order cannot take a new PO now.",
         "trace-refused-3",
@@ -327,6 +334,23 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
       screen.getAllByRole("link", { name: `Open ${EXISTING}` }).length,
     ).toBe(2);
   });
+
+  it.each([
+    [403, "FORBIDDEN", "Your role cannot change orders."],
+    [429, "RATE_LIMITED", "Too many attempts. Wait a moment and try again."],
+  ] as const)(
+    "sends nobody to the order's team when a %i refused, and keeps Confirm",
+    async (status, code, words) => {
+      const { user, requests } = await opened();
+      answerConfirm(requests, () => refused(status, code, null, words)());
+      await user.click(confirmButton());
+      const alert = await panelAlert();
+      expect(alert).toHaveTextContent("PO version 2 was not saved");
+      expect(alert).toHaveTextContent(words);
+      expect(alert).not.toHaveTextContent("Ask whoever handles this order");
+      expect(confirmButton()).toBeVisible();
+    },
+  );
 
   it("shows the stale words with Compare again and no Confirm after a 409 with the current number", async () => {
     const { user, requests } = await opened();
@@ -425,7 +449,7 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual([
-      "No item has this Business Central number.",
+      "Line 1: No item has this Business Central number.",
       "The shipment date is before the order date.",
     ]);
     expect(confirmButton()).toBeVisible();

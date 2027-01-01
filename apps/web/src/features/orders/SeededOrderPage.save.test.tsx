@@ -135,6 +135,7 @@ describe("the save of a form started from a PO", () => {
     renderOrders(PATH);
     const po = await screen.findByRole("textbox", { name: /PO number/ });
     expect(po).toHaveAttribute("readonly");
+    expect(po).not.toHaveAttribute("aria-required");
     await user.type(po, "X");
     expect(po).toHaveValue("PO-IN-4807");
     expect(

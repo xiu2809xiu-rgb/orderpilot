@@ -21,7 +21,11 @@ export function FailureAlert({
       return (
         <RevisionAlert
           title={title(preview ? "previewFailedTitle" : "failedTitle")}
-          issues={failure.issues}
+          issues={failure.issues.map(({ line, message }) =>
+            line === null
+              ? message
+              : t("form.revision.line", { n: line, message }),
+          )}
           {...common}
         />
       );
@@ -47,11 +51,17 @@ export function FailureAlert({
         />
       );
     case "refused":
+    case "failed":
       return (
         <RevisionAlert
           title={title(preview ? "previewFailedTitle" : "failedTitle")}
           message={failure.message}
-          extra={preview ? undefined : t("form.revision.askFirst")}
+          extra={
+            // Only what the order flow refused is for its team to settle.
+            failure.kind === "refused" && !preview
+              ? t("form.revision.askFirst")
+              : undefined
+          }
           {...common}
         />
       );

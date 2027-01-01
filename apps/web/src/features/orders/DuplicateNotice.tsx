@@ -40,6 +40,12 @@ function stateSentence(
       return t("form.notices.duplicateUnknown", { orderNo });
     case "submitted":
       if (moved) return null;
+      if (existing.revision && existing.revision !== "open") {
+        const why = t(`form.notices.duplicateClosed.${existing.revision}`, {
+          orderNo,
+        });
+        return `${why} ${t("form.notices.duplicateOther")}`;
+      }
       return mayEdit
         ? t("form.notices.duplicateSubmitted", {
             orderNo,

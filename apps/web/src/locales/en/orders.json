@@ -55,7 +55,7 @@
     "lines": {
       "tableLabel": "Order lines",
       "visibleTo": "Roles that handle prices",
-      "hint": "Availability is mock Business Central's figure, refreshed every 30 seconds. A draft reserves nothing.",
+      "hint": "Availability is mock Business Central's figure, refreshed every 30 seconds. Nothing here reserves stock.",
       "priceHint": "The price comes from the customer's PO. The last agreed price under a price is for reference only.",
       "columns": {
         "lineNo": "Line",
@@ -76,6 +76,12 @@
       "duplicateSubmitted_one": "{{orderNo}} is submitted: order date {{orderDate}}, {{count}} line, PO version {{current}}. If this is the customer's revised PO, you can confirm it as PO version {{next}}. If it is a different PO that uses the same number, change the PO number here and save it as a new order.",
       "duplicateSubmitted_other": "{{orderNo}} is submitted: order date {{orderDate}}, {{count}} lines, PO version {{current}}. If this is the customer's revised PO, you can confirm it as PO version {{next}}. If it is a different PO that uses the same number, change the PO number here and save it as a new order.",
       "duplicateSubmittedRead": "{{orderNo}} is submitted. A role that may edit orders can confirm a revised PO as its next PO version. Open the order to read it.",
+      "duplicateClosed": {
+        "pi-sent": "{{orderNo}} is submitted and its PI has gone out, so a revised PO cannot change it.",
+        "on-hold": "{{orderNo}} is submitted and on hold. A revised PO can change it once its hold is cleared.",
+        "finished": "{{orderNo}} is finished, so a revised PO cannot change it."
+      },
+      "duplicateOther": "If this is a different PO that uses the same number, change the PO number here and save it as a new order.",
       "duplicateVoid": "{{orderNo}} was voided just now, so its PO number is free again. Save again to enter this order.",
       "duplicateUnknown": "{{orderNo}} could not be read, so its state is not known. Open it to see it.",
       "duplicateRevise": "This PO revises {{orderNo}}",
@@ -135,11 +141,12 @@
       "noStage": "No team has a task for this order, so confirming tells nobody.",
       "intro": "These are the differences from PO version {{current}}, the current one. Nothing is saved until you confirm.",
       "introAsked": "Nothing is saved until you confirm.",
-      "movedOn": "PO version {{current}} was confirmed after you opened this page. What it changed shows here too.",
+      "movedOn": "PO version {{current}} was confirmed after you began. What it changed shows here too.",
       "headerHint": "This form starts with today's date and a prepayment of 100% unless you changed them. Check the order date, shipment date and prepayment before you confirm.",
       "keepHeader": "Keep the order's dates and prepayment",
       "keepHeaderHint": "This replaces the dates and the prepayment you typed.",
       "keptHeader": "Now using the order's dates and prepayment.",
+      "descriptions": "Descriptions you changed are saved too. They are not compared here.",
       "zeroTotal": "The total of this PO is 0.00.",
       "consequence": "You cannot undo this. PO version {{current}} stays readable.",
       "backToStock": "You cannot undo this. The order goes to the stock check, and PO version {{current}} stays readable.",
@@ -153,6 +160,8 @@
       "tryAgain": "Try again",
       "previewFailedTitle": "The differences could not be worked out",
       "failedTitle": "PO version {{next}} was not saved",
+      "notSaved": "PO version {{n}} was not saved on {{orderNo}}",
+      "line": "Line {{n}}: {{message}}",
       "askFirst": "Ask whoever handles this order, then try again.",
       "staleTitle": "The order moved on",
       "staleHint": "Compare again to see the differences from PO version {{current}}.",
@@ -324,6 +333,7 @@
     "description": "Change what the new PO says differently, then compare.",
     "formLabel": "Revised PO",
     "compare": "See what changes",
+    "typedOver": "PO version {{current}} was confirmed after you typed this. What you typed is compared with it now.",
     "nothingYet": "Change something first: so far this is PO version {{current}}.",
     "denied": "Your role cannot change orders."
   }

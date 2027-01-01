@@ -25,9 +25,9 @@ import { RevisedPoDocument } from "./RevisedPoDocument";
 /**
  * Entering the revised PO of an order, at /orders/:orderNo/revised-po. The form
  * opens with the order's own values, so that a person types only what the new
- * PO says differently. An order that takes no revised PO (a draft, a void or a
- * finished order, a sample) leads to its own page, and a role that may not
- * change an order reads that and asks the server nothing.
+ * PO says differently. An order that takes no revised PO (a draft or a void
+ * order, a sample, one whose PI has gone out) leads to its own page, and a role
+ * that may not change an order reads that and asks the server nothing.
  */
 export default function RevisedPoPage() {
   // Every word file of the form, asked for at the start (app/pageWords.test.ts).
@@ -40,8 +40,14 @@ export default function RevisedPoPage() {
     useSessionStore((state) => state.session),
     "orders.edit",
   );
-  const order = useOrdersOne(orderNo, { query: { enabled: valid && mayEdit } });
-  const record = order.data?.data ?? null;
+  // Asked for anew each time the page opens, and the form waits for that answer:
+  // what another page kept can be the order before somebody else changed it, and
+  // the form stays on what it opens with.
+  const order = useOrdersOne(orderNo, {
+    query: { enabled: valid && mayEdit, staleTime: 0 },
+  });
+  const record =
+    order.isFetchedAfterMount && order.isSuccess ? order.data.data : null;
   const revisable = record && isRevisable(record) ? record : null;
   const coming = useLineFactsComing({
     itemNos: askedItems(revisable?.lines.map((line) => line.itemNo) ?? []),

@@ -89,7 +89,18 @@ export function OrderDocument({
     prepare: withoutBlankTail,
   });
   const save = useOrderSave({ form, orderNo, priceMasked, seeded });
-  const revision = usePoRevision({ form, notice: save.notice });
+  const parts = useOrderParts({
+    orderNo,
+    readOnly,
+    priceMasked,
+    seeded,
+    customerNo: forCustomer?.number ?? null,
+  });
+  const revision = usePoRevision({
+    form,
+    notice: save.notice,
+    draftKey: parts.draftKey,
+  });
   // While the panel is open the form shows what a confirmation would send, so
   // nothing in it can be changed.
   const locked = readOnly !== null || revision.open;
@@ -106,13 +117,6 @@ export function OrderDocument({
     editable: readOnly === null,
     submit: submit.action,
     saveAndNew: seeded === null,
-  });
-  const parts = useOrderParts({
-    orderNo,
-    readOnly,
-    priceMasked,
-    seeded,
-    customerNo: forCustomer?.number ?? null,
   });
   const captureState = record?.captureState ?? null;
   // A refused role is not starting an order, so the page does not say so.

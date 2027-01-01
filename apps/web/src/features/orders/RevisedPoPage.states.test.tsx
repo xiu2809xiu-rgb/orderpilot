@@ -38,10 +38,9 @@ describe("the page of a revised PO", () => {
     ["a draft", { captureState: "draft", poVersionNo: null }],
     ["a void order", { captureState: "void", poVersionNo: null }],
     ["a sample", { source: "sample", captureState: null, poVersionNo: null }],
-    [
-      "an order that is cancelled or closed",
-      { workflowStatus: "Cancelled", workflowOwnerRole: null },
-    ],
+    ["an order whose PI has gone out", { poRevision: "pi-sent" }],
+    ["an order that is held for more than stock", { poRevision: "on-hold" }],
+    ["an order that is cancelled or closed", { poRevision: "finished" }],
   ])("leads to the order's own page for %s", async (_, over) => {
     serveRevision({ stored: submittedOrder(over) });
     const { router } = renderRevisedPo();
@@ -98,6 +97,33 @@ describe("the page of a revised PO", () => {
       await screen.findByRole("heading", { name: "That order was not found" }),
     ).toBeVisible();
     expect(orderReads.orderReads).toBe(0);
+  });
+
+  it("opens with the order as it is now, not as another page kept it", async () => {
+    const now = submittedOrder({ poVersionNo: 2, version: 5 });
+    const [line] = now.lines;
+    if (!line) throw new Error("no line");
+    serveRevision({
+      stored: { ...now, lines: [{ ...line, quantity: "3.000" }] },
+    });
+    renderRevisedPo(ADDRESS, "SUPPORT", submittedOrder());
+    expect(await quantity()).toHaveValue("3");
+    expect(await compareButton()).toHaveAccessibleDescription(
+      "Change something first: so far this is PO version 2.",
+    );
+  });
+
+  it("says that the order cannot be read now, though another page kept it", async () => {
+    serveRevision();
+    server.use(
+      http.get(
+        ORDER_AT,
+        refused(500, "INTERNAL_ERROR", null, "x", "trace-read-2"),
+      ),
+    );
+    renderRevisedPo(ADDRESS, "SUPPORT", submittedOrder());
+    expect(await screen.findByText(/trace-read-2/)).toBeVisible();
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
   it("offers to try again when the order cannot be read", async () => {
@@ -160,8 +186,7 @@ describe("the page of a revised PO", () => {
       client.setQueryData(getOrdersOneQueryKey(EXISTING), {
         data: submittedOrder({
           poVersionNo: 2,
-          workflowStatus: "Cancelled",
-          workflowOwnerRole: null,
+          poRevision: "pi-sent",
         }),
       });
     });

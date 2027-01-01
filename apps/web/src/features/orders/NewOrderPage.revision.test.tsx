@@ -173,6 +173,22 @@ describe("the offer in the notice of a repeated PO number", () => {
     },
   );
 
+  it.each(["pi-sent", "on-hold", "finished"] as const)(
+    "offers nothing for a submitted order that takes no PO version now: %s",
+    async (poRevision) => {
+      const user = userEvent.setup();
+      serveRevision({ stored: submittedOrder({ poRevision }) });
+      renderOrders("/orders/new");
+      await saveRefused(user);
+      expect(
+        await screen.findByText(
+          /If this is a different PO that uses the same number, change the PO number here/,
+        ),
+      ).toBeVisible();
+      expect(screen.queryByRole("button", { name: OFFER })).toBeNull();
+    },
+  );
+
   it("words an order that cannot be read as unknown, and one still being read as such", async () => {
     const user = userEvent.setup();
     serveRevision();

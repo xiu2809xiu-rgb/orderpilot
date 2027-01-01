@@ -32,8 +32,9 @@ export function OrderHeaderFields({
 }) {
   const { t } = useTranslation("orders");
   const common = { control: form.control, readOnly };
-  // A page nobody can type in asks for nothing: no asterisks, no entry hints.
-  const needed = readOnly ? {} : { required: true as const };
+  // What nobody can type here is not asked for: no asterisks, no entry hints.
+  const needed = (locked = false) =>
+    readOnly || locked ? {} : { required: true as const };
   const hint = (key: string) => (readOnly ? {} : { hint: t(key) });
   const revises = fixed === "order";
   return (
@@ -44,7 +45,7 @@ export function OrderHeaderFields({
         label={t("form.fields.customer")}
         {...(revises ? {} : hint("form.fields.customerHint"))}
         search={searchCustomers}
-        {...needed}
+        {...needed(revises)}
         readOnly={readOnly || revises}
         className="sm:col-span-2"
       />
@@ -59,7 +60,7 @@ export function OrderHeaderFields({
                 ? "form.fields.externalDocumentNoKept"
                 : "form.fields.externalDocumentNoHint",
             ))}
-        {...needed}
+        {...needed(fixed !== "none")}
         readOnly={readOnly || fixed !== "none"}
         code
       />
@@ -67,7 +68,7 @@ export function OrderHeaderFields({
         {...common}
         name="orderDate"
         label={t("form.fields.orderDate")}
-        {...needed}
+        {...needed()}
       />
       <DateField
         {...common}
@@ -80,7 +81,7 @@ export function OrderHeaderFields({
         label={t("form.fields.prepaymentPercent")}
         unit={t("form.fields.percentUnit")}
         scale={2}
-        {...needed}
+        {...needed()}
       />
       <TextField
         control={form.control}

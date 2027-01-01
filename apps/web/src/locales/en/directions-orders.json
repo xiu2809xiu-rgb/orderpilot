@@ -335,6 +335,8 @@
       "sample": "A sample order of the synthetic demo set. Its details cannot be edited here.",
       "draft": "Entered here as a draft. Only a role that may edit orders can change it.",
       "revisable": "Entered here and submitted. Only a revised PO can change it.",
+      "piSent": "Entered here and submitted. Its PI has gone out, so a revised PO cannot change it.",
+      "onHold": "Entered here and submitted. A revised PO can change it once its hold is cleared.",
       "submitted": "Entered here and submitted. It cannot be changed.",
       "void": "Entered here and voided. It cannot be changed."
     },

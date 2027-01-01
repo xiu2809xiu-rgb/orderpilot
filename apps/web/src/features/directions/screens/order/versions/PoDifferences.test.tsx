@@ -115,6 +115,37 @@ describe("the differences between two PO versions", () => {
     ).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("compact draws no table while no line of it is to be seen", async () => {
+    const user = userEvent.setup();
+    const base = differences();
+    const lines = base.lines
+      .filter((line) => line.status === "unchanged")
+      .map((line) => ({ ...line, moved: false }));
+    render(
+      <PoDifferences
+        currency="USD"
+        compact
+        differences={{
+          ...base,
+          lines,
+          counts: {
+            added: 0,
+            removed: 0,
+            changed: 0,
+            moved: 0,
+            unchanged: lines.length,
+          },
+        }}
+      />,
+    );
+    expect(screen.getByText("Order date").closest("dl")).toBeVisible();
+    expect(screen.queryByRole("table")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^Show the/ }));
+    expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(
+      lines.length + 1,
+    );
+  });
+
   it("announces the counts as a status, and leaves that to the page when asked", () => {
     const view = render(
       <PoDifferences currency="USD" differences={differences()} />,

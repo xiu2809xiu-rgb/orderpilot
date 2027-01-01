@@ -36,6 +36,7 @@ const NOTHING = {
   lineCount: null,
   currency: null,
   stage: null,
+  revision: null,
 } as const;
 
 const existing = (kind: ExistingOrder["kind"]): ExistingOrder => ({
@@ -51,6 +52,7 @@ const submitted: ExistingOrder = {
   lineCount: 3,
   currency: "USD",
   stage: null,
+  revision: "open",
 };
 
 const offer = (): RevisionOffer => ({
@@ -120,6 +122,30 @@ describe("the notice of a repeated PO number", () => {
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("link", { name: `Open ${ORDER}` })).toBeVisible();
   });
+
+  it.each([
+    [
+      "pi-sent",
+      `${ORDER} is submitted and its PI has gone out, so a revised PO cannot change it.`,
+    ],
+    [
+      "on-hold",
+      `${ORDER} is submitted and on hold. A revised PO can change it once its hold is cleared.`,
+    ],
+    ["finished", `${ORDER} is finished, so a revised PO cannot change it.`],
+  ] as const)(
+    "for a submitted order that takes no PO version now: says why, and what to do with a different PO: %s",
+    (revision, words) => {
+      for (const mayEdit of [true, false]) {
+        const view = draw({ existing: { ...submitted, revision }, mayEdit });
+        expect(status()).toHaveTextContent(
+          `${words} If this is a different PO that uses the same number, change the PO number here and save it as a new order.`,
+        );
+        expect(status()).not.toHaveTextContent("you can confirm it");
+        view.unmount();
+      }
+    },
+  );
 
   it("for a submitted order and a role that may not edit: says what a role that may edit can do, and offers nothing", () => {
     draw({ existing: submitted, mayEdit: false });

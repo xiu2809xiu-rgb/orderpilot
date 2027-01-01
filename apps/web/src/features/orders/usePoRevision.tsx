@@ -49,10 +49,14 @@ export interface RevisionOffer {
 export function usePoRevision(options: {
   form: OrderForm;
   notice: OrderNotice | null;
+  /** Where the form keeps what was typed, which goes once it is saved. */
+  draftKey: string;
   /** Set on the page of a revised PO. */
   asked?: {
-    /** The PO version whose values the person typed over. */
-    revises: number;
+    /** The PO version whose values the person typed over, read while the panel is open. */
+    revises: () => number;
+    /** Whether the PO also changes a description, which no comparison shows. */
+    describesAnew: (body: CreateSalesOrderBody) => boolean;
     /** Where focus goes when the panel closes. */
     returnFocusTo: () => HTMLElement | null;
   };
@@ -67,7 +71,7 @@ export function usePoRevision(options: {
   moved: boolean;
   node: ReactNode;
 } {
-  const { form, notice, asked } = options;
+  const { form, notice, draftKey, asked } = options;
   const otherViewer = useViewerChanged();
   const queryClient = useQueryClient();
   const mayEdit = useSessionStore((state) =>
@@ -173,14 +177,22 @@ export function usePoRevision(options: {
     void preview(run.of, body);
   }, [follow, form, preview, run, writing]);
 
-  const confirm = useConfirmRevision({ form, run, setRun, latest, writing });
+  const confirm = useConfirmRevision({
+    form,
+    run,
+    setRun,
+    latest,
+    writing,
+    draftKey,
+  });
 
   const offer: RevisionOffer | null =
     duplicate !== null &&
     fromCreate &&
     mayEdit &&
     !moved &&
-    existing?.kind === "submitted"
+    existing?.kind === "submitted" &&
+    existing.revision === "open"
       ? { onOpen: openPanel, buttonRef, expanded: open }
       : null;
 
@@ -189,7 +201,8 @@ export function usePoRevision(options: {
       orderNo={run.of.orderNo}
       existing={existing}
       phase={run.phase}
-      revises={asked?.revises ?? null}
+      revises={asked?.revises() ?? null}
+      describesAnew={asked?.describesAnew(run.body) ?? false}
       kept={run.kept}
       onClose={close}
       onConfirm={confirm}

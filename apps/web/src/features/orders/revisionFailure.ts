@@ -5,21 +5,47 @@ import {
 import { formMessage } from "@/components/form";
 import { ApiError, traceIdOf } from "@/lib/api/errors";
 
+/** One thing the server did not take, and the line it is about, counted from one. */
+export interface RevisionIssue {
+  line: number | null;
+  message: string;
+}
+
 /**
  * What a failed preview or confirmation proves, and so what the panel may say:
  * - `fields`: a 400 that names fields, listed in the panel.
  * - `stale`: a 409 with the number the order is at now; compare again.
  * - `closed`: a 409 with a state; the order cannot take a PO version now.
- * - `refused`: any other answer in the server's envelope, such as the team that
- *   takes the order next saying no. The server rolled everything back.
+ * - `refused`: any other 409, which is the order flow saying no. The server
+ *   rolled everything back.
+ * - `failed`: any other answer in the server's envelope, such as a role that
+ *   may not, or too many requests. Nothing was saved.
  * - `unknown`: a 5xx, a dead network or a page that is not ours, so the PO
  *   version may or may not be saved.
  */
 export type RevisionFailure =
-  | { kind: "fields"; message: string; issues: string[]; traceId?: string }
+  | {
+      kind: "fields";
+      message: string;
+      issues: RevisionIssue[];
+      traceId?: string;
+    }
   | { kind: "stale"; message: string; current: number | null; traceId?: string }
-  | { kind: "closed" | "refused"; message: string; traceId?: string }
+  | { kind: "closed" | "refused" | "failed"; message: string; traceId?: string }
   | { kind: "unknown"; traceId?: string };
+
+const LINE = /^lines\.(\d+)\./;
+
+function issueOf({
+  path,
+  message,
+}: {
+  path: string;
+  message: string;
+}): RevisionIssue {
+  const index = LINE.exec(path)?.[1];
+  return { line: index === undefined ? null : Number(index) + 1, message };
+}
 
 const detail = (error: ApiError, path: string) =>
   error.details.find((issue) => issue.path === path);
@@ -42,7 +68,7 @@ export function revisionFailureOf(error: unknown): RevisionFailure {
     return {
       kind: "fields",
       message,
-      issues: error.details.map((issue) => issue.message),
+      issues: error.details.map(issueOf),
       ...common,
     };
   }
@@ -60,6 +86,7 @@ export function revisionFailureOf(error: unknown): RevisionFailure {
     if (detail(error, PO_VERSION_STATE_PATH)) {
       return { kind: "closed", message, ...common };
     }
+    return { kind: "refused", message, ...common };
   }
-  return { kind: "refused", message, ...common };
+  return { kind: "failed", message, ...common };
 }

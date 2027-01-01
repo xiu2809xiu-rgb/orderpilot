@@ -48,6 +48,7 @@ export function PoDifferences({
     compact && !all
       ? differences.lines.filter((line) => !quiet(line))
       : differences.lines;
+  const hasRows = shown.length > 0;
   return (
     <div className="space-y-s2">
       {pricesCompared ? null : (
@@ -77,39 +78,41 @@ export function PoDifferences({
           {onlyMoved(differences) ? (
             <p className="fs-14 max-w-prose">{t("order.versions.onlyMoved")}</p>
           ) : null}
-          <ScrollRegion label={t("order.versions.region")}>
-            <Table id={tableId} className="od-table od-lines od-diff">
-              <caption className="sr-only">
-                {t("order.versions.caption")}
-              </caption>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead scope="col">
-                    {t("order.versions.col.item")}
-                  </TableHead>
-                  <TableHead scope="col">
-                    {t("order.versions.col.status")}
-                  </TableHead>
-                  <TableHead scope="col" className="text-right">
-                    {t("order.versions.col.quantity")}
-                  </TableHead>
-                  <TableHead scope="col" className="text-right">
-                    {t("order.versions.col.unitPrice")}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {shown.map((line) => (
-                  <DifferenceRow
-                    key={`${line.itemNo}-${String(line.fromLineNo)}-${String(line.toLineNo)}`}
-                    line={line}
-                    currency={currency}
-                    pricesCompared={pricesCompared}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </ScrollRegion>
+          {hasRows ? (
+            <ScrollRegion label={t("order.versions.region")}>
+              <Table id={tableId} className="od-table od-lines od-diff">
+                <caption className="sr-only">
+                  {t("order.versions.caption")}
+                </caption>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead scope="col">
+                      {t("order.versions.col.item")}
+                    </TableHead>
+                    <TableHead scope="col">
+                      {t("order.versions.col.status")}
+                    </TableHead>
+                    <TableHead scope="col" className="text-right">
+                      {t("order.versions.col.quantity")}
+                    </TableHead>
+                    <TableHead scope="col" className="text-right">
+                      {t("order.versions.col.unitPrice")}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {shown.map((line) => (
+                    <DifferenceRow
+                      key={`${line.itemNo}-${String(line.fromLineNo)}-${String(line.toLineNo)}`}
+                      line={line}
+                      currency={currency}
+                      pricesCompared={pricesCompared}
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            </ScrollRegion>
+          ) : null}
         </>
       )}
       {compact && !differences.identical && (hidden > 0 || all) ? (
@@ -119,7 +122,7 @@ export function PoDifferences({
           size="sm"
           className="pointer-coarse:h-11"
           aria-expanded={all}
-          aria-controls={tableId}
+          {...(hasRows ? { "aria-controls": tableId } : {})}
           onClick={() => {
             setAll(!all);
           }}

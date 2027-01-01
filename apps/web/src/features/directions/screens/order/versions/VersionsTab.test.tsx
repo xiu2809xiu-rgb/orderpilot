@@ -69,24 +69,23 @@ describe("the Versions tab", () => {
     ).toBeVisible();
   });
 
-  it("has no way to one for an order that is cancelled or closed", async () => {
-    serveVersions({
-      detail: submittedDetail({
-        poVersionNo: 2,
-        workflowStatus: "Cancelled",
-        workflowOwnerRole: null,
-      }),
-      versions: TWO,
-      diff: differences(),
-    });
-    renderVersions("SUPPORT");
-    expect(
-      await screen.findByRole("list", { name: "PO versions, newest first" }),
-    ).toBeVisible();
-    expect(
-      screen.queryByRole("link", { name: "Enter a revised PO" }),
-    ).toBeNull();
-  });
+  it.each(["pi-sent", "on-hold", "finished"] as const)(
+    "has no way to one where the order takes none: %s",
+    async (poRevision) => {
+      serveVersions({
+        detail: submittedDetail({ poVersionNo: 2, poRevision }),
+        versions: TWO,
+        diff: differences(),
+      });
+      renderVersions("SUPPORT");
+      expect(
+        await screen.findByRole("list", { name: "PO versions, newest first" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("link", { name: "Enter a revised PO" }),
+      ).toBeNull();
+    },
+  );
 
   it("lists the versions newest first, with who and when, says the first was a draft started and marks the earlier ones superseded", async () => {
     serveVersions({

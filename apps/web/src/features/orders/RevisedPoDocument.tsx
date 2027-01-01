@@ -16,7 +16,8 @@ import {
   type OrderFormOutput,
 } from "./orderFormSchema";
 import { fromDetail, withoutBlankTail } from "./orderFormValues";
-import type { RevisableOrder } from "./revisableOrder";
+import { describesAnew, type RevisableOrder } from "./revisableOrder";
+import { TypedOver } from "./TypedOver";
 import { useCompareRevised } from "./useCompareRevised";
 import { useOrderDraftOptions } from "./useOrderDraftOptions";
 import { usePoRevision } from "./usePoRevision";
@@ -29,7 +30,9 @@ const NO_ACTIONS: readonly DocumentAction[] = [];
  * The form of a revised PO: the order as it stands, for the person to type over
  * what the customer's new PO says differently. Its one button shows what would
  * change, and saves nothing; the panel under it confirms. The customer and the
- * PO number are the order's own, so they cannot be changed here.
+ * PO number are the order's own, so they cannot be changed here. What a person
+ * typed comes back on their next visit, also over a PO version that somebody
+ * else has confirmed since, and then the page says so.
  */
 export function RevisedPoDocument({
   record,
@@ -39,13 +42,15 @@ export function RevisedPoDocument({
 }) {
   const { t } = useTranslation("orders");
   const { orderNo, poVersionNo } = record;
+  const draftKey = `order.${orderNo}.revised`;
   const priceMasked = record.amount.masked;
   const client = useQueryClient();
   const [opening] = useState(() =>
     withKnownFacts(
       client,
-      // The edit token belongs to a draft's save; a PO version has its own number.
-      { ...fromDetail(record), version: null },
+      // Not the order's edit token, which belongs to a draft's save: here it is
+      // the PO version that is typed over, and it is kept with what was typed.
+      { ...fromDetail(record), version: poVersionNo },
       priceMasked,
     ),
   );
@@ -64,8 +69,10 @@ export function RevisedPoDocument({
   const revision = usePoRevision({
     form,
     notice,
+    draftKey,
     asked: {
-      revises: poVersionNo,
+      revises: () => form.getValues("version") ?? poVersionNo,
+      describesAnew: (body) => describesAnew(record, body),
       returnFocusTo: () => buttonNamed(compare),
     },
   });
@@ -81,7 +88,7 @@ export function RevisedPoDocument({
     ],
     [compare],
   );
-  const draftOptions = useOrderDraftOptions(priceMasked, poVersionNo);
+  const draftOptions = useOrderDraftOptions(priceMasked);
   return (
     <DocumentForm
       formId="revised-po-form"
@@ -97,7 +104,7 @@ export function RevisedPoDocument({
       }}
       formLabel={t("revise.formLabel")}
       status={{ family: "draft", label: t("form.statusNew") }}
-      notices={revision.node}
+      notices={revision.node ?? <TypedOver form={form} current={poVersionNo} />}
       header={
         <OrderHeaderFields form={form} readOnly={revision.open} fixed="order" />
       }
@@ -109,7 +116,7 @@ export function RevisedPoDocument({
         />
       }
       actions={revision.open ? NO_ACTIONS : actions}
-      draftKey={`order.${orderNo}.revised`}
+      draftKey={draftKey}
       draftOptions={draftOptions}
       onSave={onSave}
       {...(isDirty
