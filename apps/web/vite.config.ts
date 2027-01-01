@@ -77,14 +77,41 @@ export default defineConfig(({ mode }) => {
       // A font inlined as a data: URI would be blocked by font-src 'self'.
       assetsInlineLimit: 0,
       sourcemap: false,
-      // The entry is one big chunk on purpose; scripts/check-bundle-budget.mjs
-      // is the measure that matters, so the generic warning is raised.
+      // The packages of the first load are one big file on purpose;
+      // scripts/check-bundle-budget.mjs is the measure that matters, so the
+      // generic warning is raised.
       chunkSizeWarningLimit: 800,
       rolldownOptions: {
-        // zod-setup must run before any shared schema is built, even when the
-        // bundler puts the two in different chunks (ADR 0015).
         output: {
+          // Modules run in the order the source imports them, whichever file
+          // they are in: zod-setup must run before any shared schema is built
+          // (ADR 0015). The groups below do not replace it. The look leans
+          // on it too: where two rules weigh the same, the style sheet that
+          // came last wins, and two pages look different without this option.
+          // But it does not give the sheets the order of the source, and
+          // another cut can change theirs with the option on (ADR 0137, #823).
           strictExecutionOrder: true,
+          // The first load is two files: the packages, which a change of our
+          // code seldom touches, so a returning browser keeps them, and our
+          // own code. Left alone, the bundler makes a file of every piece that
+          // a later part shares: 54 small files that pack 17 KB worse.
+          //
+          // The groups must not take in what the first load does without, so
+          // both ask for "$initial", what the entry imports. And they must not
+          // mix: with one module of ours among the packages, every release
+          // sends all of them again. lucide-react goes with our code, because
+          // a new icon comes with a change of ours. `pnpm budget` checks this.
+          codeSplitting: {
+            groups: [
+              {
+                name: "vendor",
+                tags: ["$initial"],
+                test: /[\\/]node_modules[\\/](?!.*lucide-react)/,
+                priority: 2,
+              },
+              { name: "web", tags: ["$initial"], priority: 1 },
+            ],
+          },
           // pdf.js's worker is emitted as .mjs, a type the web server's table
           // does not have: it would send octet-stream, and with nosniff the
           // browser refuses the worker (the Docker build shows it; vite dev

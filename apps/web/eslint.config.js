@@ -49,6 +49,14 @@ const lazyUi = [
 ];
 const lazyMenus = ["SelectMenu", "SearchMenu"];
 
+/** For the files of the first load, and for Home's. */
+const noBarrel = {
+  name: "@/components/common",
+  message:
+    "The barrel brings every common component along, and this part of the app stays small. Import the file, such as @/components/common/skeletons.",
+  allowTypeImports: true,
+};
+
 // The browser draws its own dropdown, in no theme of ours and with another
 // list on every system (ADR 0118).
 const noNativeDropdown = {
@@ -71,12 +79,7 @@ export default defineConfig(
         "error",
         {
           paths: [
-            {
-              name: "@/components/common",
-              message:
-                "The barrel puts every common component in the entry chunk. Import the file, such as @/components/common/skeletons.",
-              allowTypeImports: true,
-            },
+            noBarrel,
             ...[
               ...lazyUi.map((name) => `@/components/ui/${name}`),
               ...lazyMenus.map((name) => `@/components/common/${name}`),
@@ -119,6 +122,20 @@ export default defineConfig(
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    // Home is the page that most people wait for first. The barrel would bring
+    // the lists, the export and every other common component with it, 55 KB
+    // that Home does without (ADR 0137).
+    name: "orderpilot-web/home-no-barrel",
+    files: ["src/features/directions/screens/home/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        { paths: [noBarrel] },
       ],
     },
   },

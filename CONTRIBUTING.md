@@ -194,7 +194,7 @@ pnpm e2e
 ```
 
 - `pnpm e2e` signs in as each of the nine roles, so the default sign-in limit of 20 a minute is too tight for repeated runs. Set `AUTH_RATE_LIMIT_MAX_REQUESTS=1000` in the root `.env` and run `docker compose up -d --wait` again, as CI does. Leave `DEMO_MODE=true`: the tests sign in through the demo route.
-- `E2E_BASE_URL=http://localhost:5173 pnpm e2e` runs them against `pnpm dev` or any other stack instead.
+- `E2E_BASE_URL=http://localhost:5173 pnpm e2e` runs them against `pnpm dev` or any other stack instead. `later-parts.spec.ts` and `document-pages.spec.ts` read files of the built app, so they fail against `pnpm dev`.
 - `pnpm e2e -- -g "Finance"` runs only the tests whose title matches. `pnpm --filter @orderpilot/e2e e2e:report` opens the last report.
 - Never run them against the live demo: they sign in as every role and leave audit events.
 
@@ -345,7 +345,7 @@ If something destructive or irreversible seems necessary, ask Richie first.
 
 `apps/web` exists since P-11. The shadcn components it needs so far are in `apps/web/src/components/ui`.
 
-1. **Look first.** The common components are in `apps/web/src/components/common`: import them from `@/components/common`. In demo mode and in development, `/gallery` shows each one with synthetic data. Which one do I use?
+1. **Look first.** The common components are in `apps/web/src/components/common`: import them from `@/components/common`. The first load and Home name a component's own file instead, and lint says so. In demo mode and in development, `/gallery` shows each one with synthetic data. Which one do I use?
 
    | I need                                           | Use                                                                                                     |
    | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
