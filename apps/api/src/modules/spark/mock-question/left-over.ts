@@ -64,7 +64,8 @@ function endOfRun(
   const { words, used } = sentence;
   const isLink = (place: number): boolean => {
     const low = lowAt(sentence, place);
-    return !used.has(place) && isSmall(low) && !ENDS_A_RUN.has(low);
+    const isBetween = !used.has(place) && !isOver(place);
+    return isBetween && isSmall(low) && !ENDS_A_RUN.has(low);
   };
   let end = at + 1;
   for (;;) {

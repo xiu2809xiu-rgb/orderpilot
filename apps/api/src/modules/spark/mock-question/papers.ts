@@ -76,13 +76,13 @@ function searchesFor(
   meant: Meaning,
   wishes: readonly Wish[],
 ): readonly PapersAsked[] {
-  const { sentence, days, states, page, orderFirst } = meant;
+  const { sentence, page, orderFirst } = meant;
   const then = thenOf(meant);
   const searches = new Map<string, PapersAsked>();
   const each = wishes.flatMap((wish) =>
-    (states.length > 0 ? states : [undefined]).map((state) => ({
+    (wish.states.length > 0 ? wish.states : [undefined]).map((one) => ({
       wish,
-      state,
+      state: one?.state,
     })),
   );
   for (const { wish, state } of each) {
@@ -91,7 +91,7 @@ function searchesFor(
       ...(search === "" ? {} : { search }),
       ...(wish.type === null ? {} : { type: wish.type }),
       ...(state === undefined ? {} : { state }),
-      ...days,
+      ...wish.days,
     };
     const key = JSON.stringify(filters);
     if (searches.has(key)) continue;
@@ -106,7 +106,7 @@ function searchesFor(
       ...(page === undefined ? {} : { page }),
       ...(order === undefined ? {} : { order }),
       ...(orderFirst && order?.by === "po" ? { orderFirst } : {}),
-      ...(wish.name?.guessed === true ? { guessed: true } : {}),
+      ...(wish.guessed ? { guessed: true } : {}),
     });
   }
   return [...searches.values()];
@@ -124,20 +124,16 @@ function papersIn(
   const meant = meaningOf(read, today, before);
   if (meant === null || !areAskedFor(meant)) return null;
   const { names, time, reads, ofOne } = meant;
-  const meantOnly = read.only?.kinds ?? kinds;
-  const wishes = wishesIn(sentence, { kinds: meantOnly, numbers, names }).map(
-    (wish) => ({
-      ...wish,
-      type: wish.type ?? read.only?.kinds[0]?.type ?? null,
-    }),
-  );
+  const wishes = wishesIn(sentence, {
+    ...meant,
+    kinds: read.only?.kinds ?? kinds,
+  }).map((wish) => ({
+    ...wish,
+    type: wish.type ?? read.only?.kinds[0]?.type ?? null,
+  }));
   // The search takes no single letter, and to leave it out would answer something else.
   if (wishes.some((wish) => textOfWish(wish).length === 1)) return null;
   const searches = searchesFor(meant, wishes);
-  leaveOut(
-    sentence,
-    wishes.flatMap(({ others }) => others),
-  );
   const named = [...kinds, ...numbers, ...names].map(({ at }) => at);
   const leftOut = leftOverIn(sentence, reads || ofOne ? named : null);
   // "Anything overdue from Quillon" may be orders.
@@ -153,6 +149,13 @@ const countOf = (wanted: PapersWanted | null): number =>
     (sum, { filters }) => sum + Object.keys(filters).length,
     0,
   );
+const filtersOf = (wanted: PapersWanted | null): string =>
+  JSON.stringify(wanted?.searches.map(({ filters }) => filters));
+const areTheSame = (
+  one: PapersWanted | null,
+  two: PapersWanted | null,
+): boolean => one !== null && filtersOf(one) === filtersOf(two);
+
 /** Whether a sentence asks for papers, whichever they are: "Can you find their invoice?" */
 function isRequestIn(text: string, today: string | null): boolean {
   const { sentence, kinds } = wishOf(text, today);
@@ -161,7 +164,19 @@ function isRequestIn(text: string, today: string | null): boolean {
 
 /** "It is for PO 4500123." and "I need their invoice." go on with what was named, and "PO 4500123?" asks for another thing. */
 const SAYS_MORE =
-  /^(?:(?:and )?(?:for|from|of|dated)|it(?:['\u2019]?s)?|the (?:\w+ )?number is)\b|\b(?:their|its)\b/i;
+  /^(?:(?:and )?(?:for|from|of|dated)|it(?:['\u2019]?s)?|the (?:\w+ )?number is)\b|\b(?:their|its|from (?:them|him|her))\b/i;
+/** "What is the total?" and "Is it paid?" ask something of the papers before them, and "It is urgent." does not. */
+const ASKS_OF_THEM =
+  /^(?:what|who|when|which|how|is|are|was|were|has|have|had|do|does|did)\b/i;
+
+/** "Do we have the packing list?" names no more than a kind, and is asked of what was named before. "My packing lists" are all of them. */
+const isOnlyAKind = (wanted: PapersWanted | null, text: string): boolean =>
+  wanted !== null &&
+  wanted.searches.every(
+    ({ filters, then }) =>
+      then === "list" && Object.keys(filters).join() === "type",
+  ) &&
+  !/\b(?:my|our|all|any)\b/i.test(text);
 
 /** A sentence, or several that were read together, and what it asks for. */
 interface Said {
@@ -183,11 +198,13 @@ function saidTogether(
     isAsked: hadAsked || asks,
     story: isStory ? wordsOf(last.text).length : 0,
   });
+  const isAsked = last.wanted !== null && ASKS_OF_THEM.test(sentence);
   // A wish that was clear by itself is only made closer by words that were all understood.
   const isTalk =
     last.wanted !== null &&
     (wanted?.leftOut.length ?? 0) > last.wanted.leftOut.length;
-  return countOf(wanted) > countOf(last.wanted) && !isTalk
+  const isCloser = countOf(wanted) > countOf(last.wanted) && !isTalk;
+  return isCloser || (isAsked && areTheSame(wanted, last.wanted))
     ? { text, wanted }
     : null;
 }
@@ -206,7 +223,8 @@ function wantedIn(
     const wanted = papersIn(text, today);
     const last = all.at(-1);
     const goesOn =
-      last !== undefined && (wanted === null || SAYS_MORE.test(text));
+      last !== undefined &&
+      (wanted === null || SAYS_MORE.test(text) || isOnlyAKind(wanted, text));
     const both = goesOn ? saidTogether(last, text, today) : null;
     if (both !== null) all.splice(-1, 1, both);
     else if (wanted !== null || !last?.wanted) all.push({ text, wanted });

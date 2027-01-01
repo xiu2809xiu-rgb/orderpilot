@@ -29,9 +29,9 @@ const OF_STOCK = /\b(?:enough|stock|on hand)\b/i;
 const TASKS = setOf(
   "add approve arrange attach cancel change clear correct create delete download draft edit email enter export fix generate issue key make mark pack pay place post prepare print produce put raise reissue reject release remove reopen send ship submit turn undo update upload void write",
 );
-/** How a thing is done, what a word means, what may be uploaded and who may do what. "How many" is not such a question. */
+/** How a thing is done, what a word means, what may be uploaded and who may do what. "How many" and "how about" are no such questions. */
 const ABOUT_THE_APP =
-  /\bhow\b(?!\s+(?:many|much)\b)|\bwhat\s+(?:do|does)\b.*\bmean\b|\bwhat\s+happens\b|\b(?:can|could|may|should|must|shall)\s+(?:(?:i|we|you)\s+)?upload\b|\b(?:where|when)\s+(?:do|can|should|must)\s+(?:i|we)\s+(?:check|confirm|review)\b|^\s*who\s+(?:can|could|may|should|must|(?!is\b|was\b|has\b|does\b)\w+s)\b/i;
+  /\bhow\b(?!\s+(?:many|much|about)\b)|\bwhat\s+(?:do|does)\b.*\bmean\b|\bwhat\s+happens\b|\b(?:can|could|may|should|must|shall)\s+(?:(?:i|we|you)\s+)?upload\b|\b(?:where|when)\s+(?:do|can|should|must)\s+(?:i|we)\s+(?:check|confirm|review)\b|^\s*who\s+(?:can|could|may|should|must|(?!is\b|was\b|has\b|does\b)\w+s)\b/i;
 /** "Where do I upload it?" and "can we change it?", and not "did I send it?" */
 const isAskedToDo = (sentence: Sentence, at: number): boolean =>
   /^(?:i|we)$/.test(lowAt(sentence, at - 1)) &&
@@ -102,7 +102,7 @@ export const asksOfTheOrder = (
 
 /** What stands on a paper or how it is with it, and not which paper it is. */
 const WHAT_IT_SAYS =
-  /\bwhat(?:['\u2019]?s| is| are| was)\s+(?:written\s+)?(?:in|on|inside)\b|\bwhat\b.*\b(?:say|says|contain|contains)\b|\bread\s+(?:me\s+)?(?:the|my|our|page)\b|\b(?:summar(?:y|i[sz]e)|explain|describe)\b|\btell me (?:about|what|the (?:total|amount|price|quantity|currency|terms|date))\b|\bwhat (?:type|kind)\b|\bhow much\b|\b(?:find|found|read|missing)\s+(?:in|on|from)\b/i;
+  /\bwhat(?:['\u2019]?s| is| are| was)\s+(?:written\s+)?(?:in|on|inside)\b|\bwhat\b.*\b(?:say|says|contain|contains)\b|\bread\s+(?:me\s+)?(?:the|my|our|page)\b|\b(?:summar(?:y|i[sz]e)|explain|describe)\b|\btell me (?:about|what)\b|\b(?:tell me|what(?:['\u2019]?s| is| are| was)) the (?:total|amount|price|quantity|currency|terms|date)\b|\bwhat (?:type|kind)\b|\bhow much\b|\b(?:find|found|read|missing)\s+(?:in|on|from)\b/i;
 const A_FIELD =
   /\b(?:total|amount|price|quantity|quantities|currency|terms|lines?|items|fields?|pages?|date|customer|vendor|supplier|company|type|kind|state|status|(?:po|pi|order|invoice|document|part) numbers?)\b/i;
 /** "The total on it" is one, and "the papers of a company" is none. */
@@ -142,7 +142,7 @@ const MUST = setOf("should must was were");
 /** Whose wish it is may come first: "My boss wants the invoices from Quillon". */
 const IS_WANTED = setOf("needs wants asks asked asking looking chasing");
 const BEFORE_A_KIND = setOf(
-  "a an the my our own all any some every each both already still this that these those latest last newest most recent uploaded confirmed unconfirmed new customer vendor supplier from two three four five six ten few couple of and or & actual relevant respective particular specific specifically list copy copies",
+  "a an the my our own all any some every each both either already still this that these those latest last newest most recent uploaded confirmed unconfirmed new customer vendor supplier from two three four five six ten few couple of and or & actual relevant respective particular specific specifically list copy copies",
 );
 
 /** The place of the first word that says something: "pls" may be packing lists, and "May" a month. */
@@ -213,12 +213,15 @@ export function asksForThem(
   if (isMissed) return true;
   if (ASKS_FOR.has(first) || first.endsWith("n't")) return true;
   if (isSentToMe(sentence, start)) return true;
+  // "From Quillon I need the packing list"
   const isWish = words
     .slice(0, kinds[0]?.at ?? 0)
     .some(
       ({ low }, at) =>
         IS_WANTED.has(low) ||
-        (low === "like" && lowAt(sentence, at - 1) === "would"),
+        (low === "like" && lowAt(sentence, at - 1) === "would") ||
+        (/^(?:need|want)$/.test(low) &&
+          /^(?:i|we)$/.test(lowAt(sentence, at - 1))),
     );
   return isWish || beginsWithThem(sentence, kinds, start);
 }

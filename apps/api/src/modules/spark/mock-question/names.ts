@@ -7,6 +7,7 @@ import {
   PARTIES,
   setOf,
   use,
+  type Place,
   type Sentence,
 } from "./words.js";
 
@@ -155,11 +156,20 @@ function isBeforeKind(
   return isKind(at);
 }
 
-/** The place of "their" in "their latest invoice", or -1 where no such word stands. */
-export function theirsAt(sentence: Sentence, kind: KindAt): number {
+/** Where "their latest invoice" and "the invoices from them" say that the papers are somebody's, or null. */
+export function theirsAt(sentence: Sentence, kind: KindAt): Place | null {
   let at = kind.at - 1;
   while (STANDS_BETWEEN.has(lowAt(sentence, at))) at -= 1;
-  return /^(?:their|its|his|her)$/.test(lowAt(sentence, at)) ? at : -1;
+  if (/^(?:their|its|his|her)$/.test(lowAt(sentence, at))) {
+    return { at, next: at + 1 };
+  }
+  const from = sentence.words.findIndex(
+    ({ low }, place) =>
+      place >= kind.next &&
+      low === "from" &&
+      /^(?:them|him|her)$/.test(lowAt(sentence, place + 1)),
+  );
+  return from === -1 ? null : { at: from, next: from + 2 };
 }
 
 /** "Quillon wants their invoice again": it is the paper of the one who was named last before it. */
@@ -169,10 +179,10 @@ function ownsTheNext(
   next: number,
 ): boolean {
   const kind = kinds.find(({ at }) => at >= next);
-  const theirs = kind === undefined ? -1 : theirsAt(sentence, kind);
-  if (theirs === -1) return false;
+  const theirs = kind === undefined ? null : theirsAt(sentence, kind);
+  if (theirs === null) return false;
   return ![...sentence.words.keys()]
-    .slice(next, theirs)
+    .slice(next, theirs.at)
     .some((place) => isWrittenAt(sentence, place));
 }
 

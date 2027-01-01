@@ -1,5 +1,12 @@
 import type { DocumentState } from "@orderpilot/shared";
-import { lowAt, setOf, use, type Place, type Sentence } from "./words.js";
+import {
+  joinBetween,
+  lowAt,
+  setOf,
+  use,
+  type Place,
+  type Sentence,
+} from "./words.js";
 
 // How it stands with the papers that a question asks for, as the offline mock
 // reads it: confirmed, or still to be checked. "I need the confirmed PO" and "the
@@ -151,10 +158,25 @@ function isEitherOne(sentence: Sentence, at: number): boolean {
   return !isAsked;
 }
 
+/** A state that papers are asked for by. */
+export interface StateAt extends Place {
+  readonly state: DocumentState;
+}
+
+/** "Who confirmed it?" and "when was it checked?" ask for what no search tells. The place of that word, or -1. */
+function whoOrWhen({ words }: Sentence, at: number): number {
+  let place = at - 1;
+  while (place >= 0 && words[place]?.ends !== true) {
+    if (/^(?:who|when)$/.test(words[place]?.low ?? "")) return place;
+    place -= 1;
+  }
+  return -1;
+}
+
 /** How the papers stand that are asked for. */
 export interface StateAsked {
   /** One search for each: "which are still being read, and did any fail?" */
-  readonly states: readonly DocumentState[];
+  readonly states: readonly StateAt[];
   /** The state chooses the papers: "my unconfirmed PO", and not "what needs checking on my PO". */
   readonly chooses: boolean;
   /** It is asked how one paper stands, and the answer is on it: "Has PO 4500123 been confirmed?" */
@@ -163,16 +185,20 @@ export interface StateAsked {
 
 /**
  * The states that are asked for. `named` has the papers, numbers and companies.
- * A state straight before the second of them is only that one's, so it is left
- * over: "the packing list for the confirmed PO 4500123".
+ * A state that is said of what a paper belongs to is not the paper's own, so it
+ * is left over: "the packing list for the confirmed PO 4500123".
  */
 export function stateIn(
   sentence: Sentence,
   named: readonly Place[],
-  { isOne, isNarrowed }: { isOne: boolean; isNarrowed: boolean },
+  {
+    kinds,
+    isOne,
+    isNarrowed,
+  }: { kinds: readonly Place[]; isOne: boolean; isNarrowed: boolean },
 ): StateAsked {
   const { words, used, left } = sentence;
-  const asks = /^(?:is|was|has|have|did)(?:n't)?$/;
+  const asks = /^(?:is|are|was|were|has|have|did)(?:n't)?$/;
   const mayStand =
     isOne &&
     lowAt(sentence, 1) !== "there" &&
@@ -180,9 +206,13 @@ export function stateIn(
     // "PO 4500123, is it confirmed?"
     words.some(
       ({ low }, at) =>
-        asks.test(low) && (at === 0 || lowAt(sentence, at + 1) === "it"),
+        asks.test(low) &&
+        (at === 0 || /^(?:it|they)$/.test(lowAt(sentence, at + 1))),
     );
-  const states = new Set<DocumentState>();
+  const states: StateAt[] = [];
+  const add = (at: number, state: DocumentState): void => {
+    states.push({ at, next: at + 1, state });
+  };
   let stands = false;
   let chooses = false;
   for (const [at, { low }] of words.entries()) {
@@ -190,10 +220,10 @@ export function stateIn(
     const led = lowAt(sentence, at - 1);
     const isReading = /^(?:being|still)$/.test(led);
     if (/^fail(?:s|ed)?$/.test(low)) {
-      states.add("failed");
+      add(at, "failed");
       use(sentence, at);
     } else if (isReading && /^(?:read|reading|process(?:ed|ing))$/.test(low)) {
-      states.add("reading");
+      add(at, "reading");
       use(sentence, at);
     } else if (mayStand && /^(?:read|ready)$/.test(low)) {
       stands = true;
@@ -204,8 +234,17 @@ export function stateIn(
     }
     if (!DONE.test(low) && !UNDONE.test(low) && !TASK.test(low)) continue;
     if (isEitherOne(sentence, at)) continue;
+    const asked = DONE.test(low) ? whoOrWhen(sentence, at) : -1;
+    if (asked !== -1) {
+      if (isNarrowed) left.add(asked).add(at);
+      continue;
+    }
     const isBefore = named.some((one) => one.at === at + 1);
-    const isOfTheNext = isBefore && named.some((one) => one.at < at);
+    const paper = kinds.findLast((one) => one.at < at);
+    const isOfTheNext =
+      isBefore &&
+      paper !== undefined &&
+      joinBetween(sentence, paper.next, at) === -1;
     const state = isOfTheNext ? null : stateAt(sentence, at, named);
     if (state === null) {
       // With a number or a company beside it, the rest can be searched for.
@@ -214,7 +253,7 @@ export function stateIn(
     }
     use(sentence, at);
     if (mayStand && !isBefore) stands = true;
-    else if (state !== "silent") states.add(state);
+    else if (state !== "silent") add(at, state);
     // "The invoice that needs checking", and not "what needs checking on it"
     const isClause = words
       .slice(1, at)
@@ -223,13 +262,13 @@ export function stateIn(
   }
   for (const [at, { low, ends }] of words.entries()) {
     // "Documents by status: confirmed"
-    if (states.size > 0 && /^stat(?:e|us)$/.test(low)) use(sentence, at);
+    if (states.length > 0 && /^stat(?:e|us)$/.test(low)) use(sentence, at);
     // "Is there an invoice or not?"
     const isLast = ends || at === words.length - 1;
     const isOrNot = low === "not" && lowAt(sentence, at - 1) === "or";
     if (isOrNot && isLast) use(sentence, at - 1, at + 1);
   }
-  return { states: [...states], chooses, stands };
+  return { states, chooses, stands };
 }
 
 const TURNS_ROUND = setOf(

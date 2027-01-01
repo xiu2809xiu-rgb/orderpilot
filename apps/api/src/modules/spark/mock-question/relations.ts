@@ -61,13 +61,17 @@ function joins(
     isSmall(lowAt(sentence, place)) &&
     !/^(?:and|or|&)$/.test(lowAt(sentence, place));
   const named = [...numbers, ...names];
+  // "PO 4500123 and the invoice that goes with it"
+  const isIt = (place: number): boolean =>
+    /^(?:it|them)$/.test(lowAt(sentence, place)) &&
+    named.some(({ next }) => next < at);
   let start = at;
   while (![...kinds, ...named].some(({ next }) => next === start)) {
     if (!isLink(start - 1)) return false;
     start -= 1;
   }
   let end = at + 1;
-  while (!named.some((one) => one.at === end)) {
+  while (!named.some((one) => one.at === end) && !isIt(end)) {
     const isBetween =
       isLink(end) ||
       /^orders?$/.test(lowAt(sentence, end)) ||
@@ -111,18 +115,20 @@ export function passRelations(sentence: Sentence, places: NamedPlaces): void {
       else if (kinds.some((kind) => kind.at === at + 1)) sentence.left.add(at);
       continue;
     }
+    const next = lowAt(sentence, at + 1);
+    const before = lowAt(sentence, at - 1);
     // "For order SO-0051" and "the Quillon order"
     const isOrder =
       /^orders?$/.test(low) &&
       (leadsTo(at, [...numbers, ...names]) || isBehind(at));
+    // "Under 2000 USD"
+    const isOver = /\d/.test(next) && !sentence.used.has(at + 1);
     const isRelation =
-      (isNamed && RELATES.has(low)) ||
+      (isNamed && RELATES.has(low) && !isOver) ||
       isOrder ||
       joins(sentence, at, places) ||
       // "With the reference PK-5512"
       (low === "reference" && numbers.some((one) => one.at === at + 1));
-    const next = lowAt(sentence, at + 1);
-    const before = lowAt(sentence, at - 1);
     // "Quillon asked for their invoice", "Quillon is still chasing us for it"
     const isWanting =
       /^(?:ask(?:s|ed|ing)?|request(?:s|ed|ing)?|chas(?:es|ed|ing))$/.test(
@@ -158,8 +164,16 @@ export function passRelations(sentence: Sentence, places: NamedPlaces): void {
     const isEarlier = low === "before" && next === "";
     // "Where did PO 4500123 go?"
     const isGone = isNamed && /^(?:go|gone|went|happen(?:s|ed)?)$/.test(low);
+    // "Find PO 4500123 and open it": each row of the list opens its paper.
+    const isOpened = low === "open" && /^(?:it|them|that)$/.test(next);
     const says =
-      isEarlier || isRelation || isSent || isHeld || isWanting || isGone;
+      isEarlier ||
+      isRelation ||
+      isSent ||
+      isHeld ||
+      isWanting ||
+      isGone ||
+      isOpened;
     if (says || isCount || isMost || isWholeList) pass(sentence, at);
   }
 }

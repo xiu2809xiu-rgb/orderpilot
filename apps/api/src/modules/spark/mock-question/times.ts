@@ -8,6 +8,7 @@ import {
   PARTIES,
   SENDS,
   setOf,
+  type Place,
   type Sentence,
 } from "./words.js";
 
@@ -15,9 +16,15 @@ import {
 // the date printed on a paper can be searched. "Due in January" and "paid in
 // December" are no such dates, and neither is the day a paper came in.
 
-/** What a question says of a time. */
-export interface TimeAsked {
+/** A time that is said of papers, with the days of it that may be printed on them. */
+export interface DatedAt extends Place {
+  /** Null when no search can follow it: "paid in December". */
   readonly days: PrintedDays | null;
+}
+
+/** What a question says of time. */
+export interface TimeAsked {
+  readonly dated: readonly DatedAt[];
   /** What of it a search cannot follow, and the answer says. */
   readonly time: "none" | "unclear" | "upload-day";
 }
@@ -47,10 +54,12 @@ function meantBehind(
   { next }: TimeAt,
   kinds: readonly KindAt[],
 ): Meant {
+  const isKind = (at: number): boolean => kinds.some((kind) => kind.at === at);
   for (let at = next; at < sentence.words.length; at += 1) {
-    if (kinds.some((kind) => kind.at === at)) break;
+    if (isKind(at)) break;
     if (saysArrival(sentence, at)) return "arrival";
-    if (HAPPENS.test(lowAt(sentence, at))) return "other";
+    // "December's confirmed invoices"
+    if (HAPPENS.test(lowAt(sentence, at)) && !isKind(at + 1)) return "other";
   }
   return "printed";
 }
@@ -70,7 +79,9 @@ function meantBy(
     if (/^dated?$/.test(low)) return "printed";
     if (asides.has(at)) return "silent";
     if (saysArrival(sentence, at)) return "arrival";
-    if (kinds.some((kind) => kind.at === at)) return "printed";
+    // "The unconfirmed ones from December"
+    const isPaper = low === "ones" || kinds.some((kind) => kind.at === at);
+    if (isPaper) return "printed";
     if (SENDS.has(low)) return isJustNow ? "arrival" : "printed";
     const isWhose =
       PARTIES.has(low) ||
@@ -131,26 +142,30 @@ export function timeIn(
   asides: ReadonlySet<number>,
   today: string | null,
 ): TimeAsked {
-  let days: PrintedDays | null = null;
-  let isArrival = false;
+  const dated: DatedAt[] = [];
   const unclear: TimeAt[] = [];
+  let isArrival = false;
   for (const one of times) {
+    const { at, next, days } = one;
     const meant = saysUploads(sentence, one, kinds)
       ? "arrival"
       : meantBy(sentence, one, kinds, asides);
+    const isPrinted = meant === "printed";
     if (meant === "silent") continue;
+    if (isPrinted && isDeadline(sentence, one, today)) continue;
+    dated.push({ at, next, days: isPrinted ? days : null });
     if (meant === "other") leaveOut(sentence, [one]);
     else if (meant === "arrival") isArrival = true;
-    else if (isDeadline(sentence, one, today)) continue;
-    else if (one.days !== null && days === null) days = one.days;
-    else if (one.days !== null) leaveOut(sentence, [one]);
     // "Any invoices from Quillon today?"
-    else if (JUST_NOW.has(lowAt(sentence, one.next - 1))) isArrival = true;
-    else unclear.push(one);
+    else if (days === null && JUST_NOW.has(lowAt(sentence, next - 1))) {
+      isArrival = true;
+    } else if (days === null) unclear.push(one);
   }
-  if (isArrival) return { days, time: "upload-day" };
-  if (unclear.length === 0) return { days, time: "none" };
-  if (days === null) return { days, time: "unclear" };
+  if (isArrival) return { dated, time: "upload-day" };
+  if (unclear.length === 0) return { dated, time: "none" };
+  if (dated.every((one) => one.days === null)) {
+    return { dated, time: "unclear" };
+  }
   leaveOut(sentence, unclear);
-  return { days, time: "none" };
+  return { dated, time: "none" };
 }

@@ -43,6 +43,38 @@ describe("how it stands with a paper", () => {
     ]);
   });
 
+  it("is said of the paper behind it, whoever or whatever was named before", () => {
+    expectSearches([
+      [
+        "Show me Quillon's confirmed invoices",
+        { search: "Quillon", type: INVOICE, state: "confirmed" },
+      ],
+      [
+        "For PO 4500123 I need the unconfirmed invoice",
+        { search: "PO 4500123", type: INVOICE, state: "needs_review" },
+      ],
+      [
+        "Quillon's confirmed invoices and Barrow's unconfirmed POs",
+        { search: "Quillon", type: INVOICE, state: "confirmed" },
+        { search: "Barrow", type: PO, state: "needs_review" },
+      ],
+    ]);
+  });
+
+  it("is no filter where it is asked who checked a paper, or when", () => {
+    const po = { search: "PO 4500123" } as const;
+    expectSearches([
+      ["Who confirmed PO 4500123?", po],
+      ["When was PO 4500123 confirmed?", po],
+      ["Show me PO 4500123. Who checked it?", po],
+    ]);
+    expectLeftOut([
+      ["Who confirmed PO 4500123?", "Who confirmed"],
+      ["When was PO 4500123 confirmed?", "When", "confirmed"],
+      ["Show me PO 4500123. Who checked it?", "Who checked"],
+    ]);
+  });
+
   it("turns on the place of the word: 'need the confirmed' is not 'need to be confirmed'", () => {
     expectSearches([
       ["I need the confirmed POs", { type: PO, state: "confirmed" }],
@@ -173,6 +205,32 @@ describe("how it stands with a paper", () => {
       filters: { type: INVOICE, state: "needs_review" },
       then: "list",
     });
+  });
+
+  it("is no filter either, when it is asked of each of two", () => {
+    expectSearches([
+      [
+        "Are PO 4500123 and its packing list confirmed?",
+        { search: "PO 4500123" },
+        { search: "PO 4500123", type: "PACKING_LIST" },
+      ],
+      [
+        "Show me PO 4500123 and its packing list. Are they confirmed?",
+        { search: "PO 4500123" },
+        { search: "PO 4500123", type: "PACKING_LIST" },
+      ],
+      [
+        "Are PO 4500123 and PO 4500124 confirmed?",
+        { search: "PO 4500123" },
+        { search: "PO 4500124" },
+      ],
+      // Which of them it is chooses, and is said once for both.
+      [
+        "Which of PO 4500123 and PO 4500124 need checking?",
+        { search: "PO 4500123", state: "needs_review" },
+        { search: "PO 4500124", state: "needs_review" },
+      ],
+    ]);
   });
 });
 

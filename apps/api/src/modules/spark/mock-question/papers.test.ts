@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   askedIn,
   expectLeftOut,
+  expectNone,
   expectSearches,
   wantedIn,
 } from "../testing/spark-asked.contract.js";
@@ -148,9 +149,29 @@ describe("what is said in more than one step", () => {
         { search: "PK-5512", type: LIST },
       ],
       ["Quillon called. Can you find their invoice?", ofQuillon],
+      ["Quillon called. Do we have an invoice from them?", ofQuillon],
       // What the first one tells is a story, and nothing that was asked.
       ["Quillon is on the phone. Show me their invoices.", ofQuillon],
       ["Find the invoice. Customer: Quillon", ofQuillon],
+      // "The packing list" is that of the PO before it, and "my packing lists" are all of them.
+      [
+        "Show me PO 4500123. Do we have the packing list?",
+        { search: "PO 4500123", type: LIST },
+      ],
+      [
+        "Show me the invoices from Quillon. What about the packing lists?",
+        ofQuillon,
+        { search: "Quillon", type: LIST },
+      ],
+      [
+        "Show me PO 4500123. Show me my packing lists.",
+        { search: "PO 4500123" },
+        { type: LIST },
+      ],
+      [
+        "Show me the invoices from Quillon. How about December?",
+        { ...ofQuillon, ...DECEMBER },
+      ],
       [
         "First the invoice 88020. Then the packing list PK-5512.",
         { search: "88020", type: INVOICE },
@@ -166,6 +187,37 @@ describe("what is said in more than one step", () => {
       ["Quillon is on the phone. Show me their invoices."],
       ["Looking for a signed packing list. It is from Quillon.", "signed"],
     ]);
+  });
+
+  it("says what the next sentence asks of them, and names what no search can tell", () => {
+    const invoice = { search: "88020", type: INVOICE } as const;
+    for (const [next, then, ...leftOut] of [
+      ["What is the total?", "read-only-one"],
+      ["Is it confirmed?", "read-only-one"],
+      ["Where is it?", "list"],
+      ["Is it paid?", "list", "paid"],
+      ["When is it due?", "list", "due"],
+    ] as const) {
+      const question = `Show me invoice 88020. ${next}`;
+      expect(wantedIn(question), question).toEqual({
+        searches: [{ filters: invoice, then }],
+        time: "none",
+        leftOut,
+      });
+    }
+    expectLeftOut([
+      ["Show me the invoices from Quillon. Which ones are overdue?", "overdue"],
+      ["Find PO 4500123, then open it"],
+    ]);
+  });
+
+  it("is left to the guide, when the first one tells of somebody and no search would name them", () => {
+    expectNone([
+      "Quillon says the packing list is missing. Do we have it?",
+      "Quillon called about an invoice. Do we have it?",
+      "Show me the invoices from them",
+    ]);
+    expectLeftOut([["Show me the confirmed invoices from them", "from them"]]);
   });
 
   it("stays as it was, when the next one says nothing that can be searched by", () => {

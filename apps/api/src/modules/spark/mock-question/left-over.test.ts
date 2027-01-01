@@ -24,6 +24,8 @@ describe("what no search can follow", () => {
       ],
       ["the oldest invoice from Quillon", "oldest"],
       ["the packing list for PO 4500123 with 24 cartons", "24 cartons"],
+      ["invoices from Quillon under 2000 USD", "under 2000 USD"],
+      ["invoices over 5000 USD from Quillon", "over 5000 USD"],
       ["petalon packing list, the one w the keyboards", "keyboards"],
       ["the invoices from Quillon and print them", "print"],
       // A name that no rule knows is as much a word of the question.
@@ -44,6 +46,8 @@ describe("what no search can follow", () => {
   it("is none of what people write around a question, here and in other places", () => {
     expectLeftOut([
       ["Dear team, kindly share the packing list for PO 4500123"],
+      ["From Quillon I need the packing list"],
+      ["either the PO or the invoice from Quillon"],
       ["Good morning, please show me the invoices from Quillon"],
       ["Re PO 4500123, where is the packing list?"],
       ["Same question for PO 4500124"],

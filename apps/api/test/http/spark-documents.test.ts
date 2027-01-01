@@ -223,9 +223,9 @@ describe("Spark reads a person's own uploads", () => {
           "offer_to_open",
         ]);
       }
-      // Without those tools nothing is looked up: this role has no uploads.
+      // Without those tools no upload is looked up, and only the guide is asked first: this role has none.
       expect(answer.text).toBe(SPARK_NO_UPLOADS);
-      expect(answer.steps).toEqual([]);
+      expect(answer.steps).toEqual([{ tool: "search_help", status: "ran" }]);
       expect(answer.sources).toEqual([]);
     }
   });

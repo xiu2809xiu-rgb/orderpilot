@@ -1,4 +1,3 @@
-import type { DocumentState } from "@orderpilot/shared";
 import { asidesIn } from "./asides.js";
 import {
   asksAbout,
@@ -17,7 +16,6 @@ import {
   startsUnknown,
   withoutWhose,
 } from "./asking.js";
-import type { PrintedDays } from "./dates.js";
 import type { KindAt } from "./kinds.js";
 import { passWhatLeads } from "./left-over.js";
 import {
@@ -29,10 +27,10 @@ import {
 } from "./names.js";
 import type { Read } from "./reading.js";
 import { passRelations } from "./relations.js";
-import { isTurnedRound, stateIn } from "./states.js";
-import { timeIn, type TimeAsked } from "./times.js";
+import { isTurnedRound, stateIn, type StateAt } from "./states.js";
+import { timeIn, type DatedAt, type TimeAsked } from "./times.js";
 import { orderOf } from "./wishes.js";
-import { isOpenAt, leaveOut, lowAt, pass } from "./words.js";
+import { isOpenAt, leaveOut, lowAt, pass, type Place } from "./words.js";
 
 // What a sentence says of the papers that it names, as the offline mock reads
 // it, and whether it asks for them or only speaks of them.
@@ -51,9 +49,11 @@ export interface Meaning extends Read {
   /** As it was typed, without the reason behind it. */
   readonly said: string;
   readonly names: readonly NameAt[];
-  readonly days: PrintedDays | null;
+  readonly dated: readonly DatedAt[];
   readonly time: TimeAsked["time"];
-  readonly states: readonly DocumentState[];
+  readonly states: readonly StateAt[];
+  /** A printed date is said that can be searched by. */
+  readonly isDated: boolean;
   /** By a state or a date: "the confirmed PO" is one, and "the PO is confirmed" is none. */
   readonly isChosen: boolean;
   /** It is asked how the order of a PO stands, and no paper tells that. */
@@ -107,17 +107,16 @@ export function meaningOf(
     times.flatMap(({ at, next }) => [...words.keys()].slice(at, next)),
   );
   const asides = asidesIn(sentence, when);
-  const { days, time } = timeIn(sentence, times, kinds, asides, today);
+  const { dated, time } = timeIn(sentence, times, kinds, asides, today);
+  const isDated = dated.some(({ days }) => days !== null);
   const written = namesIn(sentence, kinds, numbers);
   const named = [...kinds, ...numbers, ...written];
-  const standing = stateIn(
-    sentence,
-    named.filter(({ at }) => only === undefined || at > only.at),
-    {
-      isOne: !kinds.some(({ many }) => many),
-      isNarrowed: numbers.length + written.length > 0,
-    },
-  );
+  const isMeant = ({ at }: Place): boolean => at > (only?.at ?? -1);
+  const standing = stateIn(sentence, named.filter(isMeant), {
+    kinds: kinds.filter(isMeant),
+    isOne: !kinds.some(({ many }) => many),
+    isNarrowed: numbers.length + written.length > 0,
+  });
   const isDenied = isTurnedRound(sentence) || lowAt(sentence, 0) === "why";
   if (isDenied && !orderFirst) return null;
 
@@ -142,10 +141,14 @@ export function meaningOf(
   const [firstKind] = kinds;
   const theirs =
     firstKind === undefined || names.length + numbers.length > 0
-      ? -1
+      ? null
       : theirsAt(sentence, firstKind);
-  if (theirs !== -1) leaveOut(sentence, [{ at: theirs, next: theirs + 1 }]);
-  pass(sentence, 0, story);
+  if (theirs !== null) leaveOut(sentence, [theirs]);
+  const saysWhich =
+    isDated || names.length + numbers.length + standing.states.length > 0;
+  // "Quillon says the packing list is missing. Do we have it?": nothing that is
+  // told may be passed over, when nothing else says which papers are meant.
+  if (saysWhich) pass(sentence, 0, story);
   if (startsUnknown(sentence)) return null;
   const isUnknown =
     stillOpen.length > 0 ||
@@ -161,14 +164,16 @@ export function meaningOf(
   const ofOne = asksOfOne(sentence, kinds, {
     text: asked,
     isRequest,
-    isDated: days !== null,
+    isDated,
   });
   // "What needs checking on my last upload?" does not choose the paper by it.
   const isOfIt =
-    ofOne && standing.states.includes("needs_review") && !standing.chooses;
+    ofOne &&
+    standing.states.some(({ state }) => state === "needs_review") &&
+    !standing.chooses;
   const states = isOfIt ? [] : standing.states;
   const isAnyOne =
-    names.length + numbers.length + states.length === 0 && days === null;
+    !isDated && names.length + numbers.length + states.length === 0;
   const isNewest =
     meansTheNewest(sentence, kinds) ||
     (saysJustUploaded(said) && isAnyOne && kinds.some(({ many }) => !many));
@@ -176,10 +181,11 @@ export function meaningOf(
     ...read,
     said,
     names,
-    days,
+    dated,
     time,
     states,
-    isChosen: standing.chooses || days !== null,
+    isDated,
+    isChosen: standing.chooses || isDated,
     orderFirst,
     isRequest,
     ofOne,
@@ -189,13 +195,13 @@ export function meaningOf(
     opens,
     hasPurpose: asides.size > 0,
     isUnknown,
-    isOfSomebody: theirs !== -1,
+    isOfSomebody: theirs !== null,
   };
 }
 
 /** Whether the papers are asked for, and not only spoken of. */
 export function areAskedFor(meant: Meaning): boolean {
-  const { sentence, said, numbers, kinds, names, days, states } = meant;
+  const { sentence, said, numbers, kinds, names, isDated, states } = meant;
   const isNamed = names.length > 0;
   // "Do we need an invoice for India?" names no paper, and "do I need to check the PO from Quillon?" does.
   const isOneMeant =
@@ -209,7 +215,7 @@ export function areAskedFor(meant: Meaning): boolean {
     return kinds.length > 0 || asksByNumber(sentence, numbers, meant.isUnknown);
   }
   if (areVague(kinds) && !isNamed && states.length === 0) return false;
-  const isNarrowed = states.length > 0 || days !== null;
+  const isNarrowed = isDated || states.length > 0;
   if (meant.isOfSomebody && !isNarrowed) return false;
   // With nothing that tells which papers are meant, every word has to be known.
   const isClear = isNamed || isNarrowed || !meant.isUnknown;

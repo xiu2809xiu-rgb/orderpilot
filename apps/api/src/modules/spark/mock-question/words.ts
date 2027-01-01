@@ -147,6 +147,20 @@ export function leaveOut({ left }: Sentence, places: readonly Place[]): void {
 export const setOf = (words: string): ReadonlySet<string> =>
   new Set(words.split(" "));
 
+export const JOINS = setOf("and or & plus also well");
+/** Where another thing begins between two that are named, behind a comma or at an "and", and -1 where nothing parts them. */
+export function joinBetween(
+  sentence: Sentence,
+  from: number,
+  to: number,
+): number {
+  for (let at = from; at <= to; at += 1) {
+    const isAnd = at < to && JOINS.has(lowAt(sentence, at));
+    if (isAnd || sentence.words[at - 1]?.ends === true) return at;
+  }
+  return -1;
+}
+
 /** What stands before a thing that is meant: "the", "my", "every". */
 export const DETERMINERS = setOf(
   "the a an any all some every each another my our your his her their its this that these those",

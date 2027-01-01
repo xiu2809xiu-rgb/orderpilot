@@ -95,6 +95,21 @@ function saysUploaded(sentence: Sentence, at: number): boolean {
   );
 }
 
+/** "Is my last upload an invoice?" and "is it a PO?" ask what a paper is, and its row says so. */
+function asksWhatItIs(
+  sentence: Sentence,
+  at: number,
+  kinds: readonly KindAt[],
+): boolean {
+  if (!/^an?$/.test(lowAt(sentence, at - 1))) return false;
+  let start = at - 1;
+  while (start > 0 && sentence.words[start - 1]?.ends !== true) start -= 1;
+  const isNamed =
+    kinds.some((one) => one.at > start) ||
+    /^(?:it|this|that)$/.test(lowAt(sentence, start + 1));
+  return isNamed && /^(?:is|was)$/.test(lowAt(sentence, start));
+}
+
 /** "What do we have from Quillon?" and "What did Quillon send us?" ask for papers without the word. */
 const asksWhatCame = ({ words }: Sentence): boolean =>
   words[0]?.low === "what" &&
@@ -128,6 +143,10 @@ export function kindsIn(sentence: Sentence): readonly KindAt[] {
     );
     if (kind === undefined || saysPlease(sentence, at)) continue;
     const next = at + kind.words.length;
+    if (asksWhatItIs(sentence, at, kinds)) {
+      use(sentence, at, next);
+      continue;
+    }
     const many = words
       .slice(at, next)
       .some(({ low }) => SEVERAL.has(low) || singularOf(low) !== low);

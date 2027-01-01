@@ -10,6 +10,14 @@ import {
 const INVOICE = "SALES_INVOICE";
 const LIST = "PACKING_LIST";
 const PO = "CUSTOMER_PO";
+const NOVEMBER = {
+  documentDateFrom: "2026-11-01",
+  documentDateTo: "2026-11-30",
+} as const;
+const DECEMBER = {
+  documentDateFrom: "2026-12-01",
+  documentDateTo: "2026-12-31",
+} as const;
 
 describe("two things in one sentence", () => {
   it("are two searches, because every word of a search has to fit one paper", () => {
@@ -150,6 +158,145 @@ describe("two things in one sentence", () => {
   });
 });
 
+describe("how it stands with one of two papers, and its date", () => {
+  it("are its own, and not the other one's", () => {
+    expectSearches([
+      [
+        "Confirmed POs and unconfirmed invoices",
+        { type: PO, state: "confirmed" },
+        { type: INVOICE, state: "needs_review" },
+      ],
+      [
+        "Which POs are confirmed, and which invoices still need checking?",
+        { type: PO, state: "confirmed" },
+        { type: INVOICE, state: "needs_review" },
+      ],
+      [
+        "Confirmed POs from Quillon and unconfirmed ones from Barrow",
+        { search: "Quillon", type: PO, state: "confirmed" },
+        { search: "Barrow", type: PO, state: "needs_review" },
+      ],
+      [
+        "Invoices from Quillon in December and POs from Barrow in November",
+        { search: "Quillon", type: INVOICE, ...DECEMBER },
+        { search: "Barrow", type: PO, ...NOVEMBER },
+      ],
+      [
+        "November POs and December invoices",
+        { type: PO, ...NOVEMBER },
+        { type: INVOICE, ...DECEMBER },
+      ],
+      [
+        "the PO from November and the one from December",
+        { type: PO, ...NOVEMBER },
+        { type: PO, ...DECEMBER },
+      ],
+      [
+        "confirmed POs from November and unconfirmed ones from December",
+        { type: PO, state: "confirmed", ...NOVEMBER },
+        { type: PO, state: "needs_review", ...DECEMBER },
+      ],
+      [
+        "Show me my POs and the confirmed invoices",
+        { type: PO },
+        { type: INVOICE, state: "confirmed" },
+      ],
+      [
+        "the confirmed POs and the invoices from Quillon",
+        { search: "Quillon", type: PO, state: "confirmed" },
+        { search: "Quillon", type: INVOICE },
+      ],
+      [
+        "POs from Quillon in December and invoices from Barrow",
+        { search: "Quillon", type: PO, ...DECEMBER },
+        { search: "Barrow", type: INVOICE },
+      ],
+    ]);
+  });
+
+  it("are said once for both where nothing parts them", () => {
+    expectSearches([
+      [
+        "confirmed POs and invoices",
+        { type: PO, state: "confirmed" },
+        { type: INVOICE, state: "confirmed" },
+      ],
+      [
+        "my POs and invoices that need checking",
+        { type: PO, state: "needs_review" },
+        { type: INVOICE, state: "needs_review" },
+      ],
+      [
+        "the POs and the invoices from December",
+        { type: PO, ...DECEMBER },
+        { type: INVOICE, ...DECEMBER },
+      ],
+      [
+        "POs from Quillon in December and invoices",
+        { search: "Quillon", type: PO, ...DECEMBER },
+        { search: "Quillon", type: INVOICE, ...DECEMBER },
+      ],
+      [
+        "the invoice of 2 December and its packing list",
+        {
+          type: INVOICE,
+          documentDateFrom: "2026-12-02",
+          documentDateTo: "2026-12-02",
+        },
+        {
+          type: LIST,
+          documentDateFrom: "2026-12-02",
+          documentDateTo: "2026-12-02",
+        },
+      ],
+      [
+        "unconfirmed invoices from Quillon and Barrow in December",
+        {
+          search: "Quillon",
+          type: INVOICE,
+          state: "needs_review",
+          ...DECEMBER,
+        },
+        {
+          search: "Barrow",
+          type: INVOICE,
+          state: "needs_review",
+          ...DECEMBER,
+        },
+      ],
+      [
+        "the confirmed POs 4500123 and 4500124",
+        { search: "4500123", type: PO, state: "confirmed" },
+        { search: "4500124", type: PO, state: "confirmed" },
+      ],
+    ]);
+  });
+
+  it("narrow no paper that a number tells already", () => {
+    expectSearches([
+      [
+        "the confirmed PO 4500123 and its packing list",
+        { search: "PO 4500123", state: "confirmed" },
+        { search: "PO 4500123", type: LIST },
+      ],
+      [
+        "PO 4500123 and the invoices from Quillon in December",
+        { search: "PO 4500123" },
+        { search: "Quillon", type: INVOICE, ...DECEMBER },
+      ],
+      [
+        "the invoice of 18 December and PO 4500123",
+        {
+          type: INVOICE,
+          documentDateFrom: "2026-12-18",
+          documentDateTo: "2026-12-18",
+        },
+        { search: "PO 4500123" },
+      ],
+    ]);
+  });
+});
+
 describe("a number with a kind straight before it", () => {
   it("is a paper of that kind, whatever is asked of it", () => {
     expectSearches([
@@ -171,6 +318,53 @@ describe("a number with a kind straight before it", () => {
       ["Which PO is the invoice 88020 for?"],
       ["Which packing list belongs to invoice no. 88020?", "packing list"],
     ]);
+  });
+
+  it("is on no other paper, so none is said to be missing for it", () => {
+    const invoice = { search: "88020", type: INVOICE } as const;
+    expectSearches([
+      ["Show me invoice 88020 and its PO", invoice],
+      ["the PO and the invoice 88020", invoice],
+      ["invoice 88020, the packing list and the PO", invoice],
+      ["my POs and the invoice 88020", { type: PO }, invoice],
+      ["my last PO and the invoice 88020", { type: PO }, invoice],
+      [
+        "the file scan-0412.pdf and its packing list",
+        { search: "scan-0412.pdf" },
+      ],
+      // A part stands on every paper, and so does the number of an order.
+      [
+        "the PO and the invoice with HX-MK-750B",
+        { search: "HX-MK-750B", type: PO },
+        { search: "HX-MK-750B", type: INVOICE },
+      ],
+      [
+        "the invoice SO-0051 and its packing list",
+        { search: "SO-0051", type: INVOICE },
+        { search: "SO-0051", type: LIST },
+      ],
+    ]);
+    expectLeftOut([
+      ["Show me invoice 88020 and its PO"],
+      ["invoice 88020, the packing list and the PO", "packing list"],
+      ["the file scan-0412.pdf and its packing list", "packing list"],
+    ]);
+  });
+
+  it("may be on another paper when nothing says whose it is, and then the answer says what was searched", () => {
+    const question = "PK-5512, and the invoice that goes with it";
+    expect(wantedIn(question)).toEqual({
+      searches: [
+        { filters: { search: "PK-5512" }, then: "list" },
+        {
+          filters: { search: "PK-5512", type: INVOICE },
+          then: "list",
+          guessed: true,
+        },
+      ],
+      time: "none",
+      leftOut: [],
+    });
   });
 });
 

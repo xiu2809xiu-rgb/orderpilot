@@ -109,6 +109,26 @@ describe("the kind of paper", () => {
     ]);
   });
 
+  it("is no filter where it is asked what a paper is", () => {
+    for (const question of [
+      "Is my last upload an invoice?",
+      "Show me my last upload. Is it an invoice?",
+    ]) {
+      expect(askedIn(question), question).toEqual({
+        filters: {},
+        then: "read-newest",
+      });
+    }
+    expectSearches([
+      ["Is the document 88020 an invoice or a PO?", { search: "88020" }],
+      [
+        "Is there an invoice from Quillon?",
+        { search: "Quillon", type: "SALES_INVOICE" },
+      ],
+    ]);
+    expectNone(["Is it an invoice?"]);
+  });
+
   it("is none for a line of a paper: a PO number, an invoice date", () => {
     expectSearches([
       ["What is the PO number on my last invoice?", { type: "SALES_INVOICE" }],

@@ -174,15 +174,45 @@ describe("the time", () => {
     });
   });
 
-  it("is only the first of two that are not joined, and the other one is named", () => {
+  it("is not taken from another paper by one that has a time of its own, which no search can follow", () => {
+    expectSearches([
+      [
+        "invoices confirmed in December and POs from October",
+        { type: INVOICE, state: "confirmed" },
+        {
+          type: PO,
+          documentDateFrom: "2026-10-01",
+          documentDateTo: "2026-10-31",
+        },
+      ],
+      [
+        "December's confirmed invoices",
+        { type: INVOICE, state: "confirmed", ...DECEMBER },
+      ],
+    ]);
+    expectLeftOut([
+      ["invoices confirmed in December and POs from October", "in December"],
+      ["December's confirmed invoices"],
+    ]);
+  });
+
+  it("is a search of its own for each of two that are said apart", () => {
+    const october = {
+      documentDateFrom: "2026-10-01",
+      documentDateTo: "2026-10-31",
+    } as const;
     expectSearches([
       [
         "invoices dated in December, and also in October",
         { type: INVOICE, ...DECEMBER },
+        { type: INVOICE, ...october },
       ],
+      // Nothing parts these two, so only the first is looked for.
+      ["December invoices from 2025", { type: INVOICE, ...DECEMBER }],
     ]);
     expectLeftOut([
-      ["invoices dated in December, and also in October", "in October"],
+      ["invoices dated in December, and also in October"],
+      ["December invoices from 2025", "from 2025"],
     ]);
   });
 });
