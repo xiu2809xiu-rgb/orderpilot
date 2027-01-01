@@ -52,9 +52,10 @@ function joins(
   const isOne = JOINS_BEHIND.has(low)
     ? /^(?:with|in|as|on)$/.test(before)
     : JOINS.has(low) && !BEFORE_A_THING.has(before);
-  // "Which are quotes", and "which are attached".
+  // "Which are quotes", and "which are attached"; "what quotes have I got"
   const isThing =
-    /^(?:is|are|was|were)$/.test(before) && !/(?:ing|ed|behind)$/.test(low);
+    (/^(?:is|are|was|were)$/.test(before) && !/(?:ing|ed|behind)$/.test(low)) ||
+    /^(?:is|are|was|were|has|have|do|does|did)$/.test(lowAt(sentence, at + 1));
   if (!isOne || isThing) return false;
   const isLink = (place: number): boolean =>
     isSmall(lowAt(sentence, place)) &&
@@ -84,15 +85,17 @@ export function passRelations(sentence: Sentence, places: NamedPlaces): void {
   /** What is named next, past small words: "related to PO 4500123". */
   const leadsTo = (at: number, named: readonly Place[]): boolean => {
     let place = at + 1;
+    const isNamedHere = (): boolean => named.some((one) => one.at === place);
     while (
-      isSmall(lowAt(sentence, place)) ||
-      /^orders?$/.test(lowAt(sentence, place)) ||
-      RELATES.has(lowAt(sentence, place)) ||
-      PARTIES.has(lowAt(sentence, place))
+      !isNamedHere() &&
+      (isSmall(lowAt(sentence, place)) ||
+        /^orders?$/.test(lowAt(sentence, place)) ||
+        RELATES.has(lowAt(sentence, place)) ||
+        PARTIES.has(lowAt(sentence, place)))
     ) {
       place += 1;
     }
-    return named.some((one) => one.at === place);
+    return isNamedHere();
   };
   const isBehind = (at: number): boolean =>
     names.some(({ next }) => next === at);
@@ -120,6 +123,13 @@ export function passRelations(sentence: Sentence, places: NamedPlaces): void {
       (low === "reference" && numbers.some((one) => one.at === at + 1));
     const next = lowAt(sentence, at + 1);
     const before = lowAt(sentence, at - 1);
+    // "Quillon asked for their invoice", "Quillon is still chasing us for it"
+    const isWanting =
+      /^(?:ask(?:s|ed|ing)?|request(?:s|ed|ing)?|chas(?:es|ed|ing))$/.test(
+        low,
+      ) &&
+      /^(?:for|about|us|me)$/.test(next) &&
+      names.some((one) => one.next <= at);
     // "The files we hold for Quillon", and not "on hold"; "made out to Quillon"
     const isHeld =
       (low === "hold" && SUBJECTS.has(before)) ||
@@ -146,7 +156,10 @@ export function passRelations(sentence: Sentence, places: NamedPlaces): void {
     const isMost = low === "most" && /^(?:recent|of)$/.test(next);
     // "Did I not upload one before?"
     const isEarlier = low === "before" && next === "";
-    const says = isEarlier || isRelation || isSent || isHeld;
+    // "Where did PO 4500123 go?"
+    const isGone = isNamed && /^(?:go|gone|went|happen(?:s|ed)?)$/.test(low);
+    const says =
+      isEarlier || isRelation || isSent || isHeld || isWanting || isGone;
     if (says || isCount || isMost || isWholeList) pass(sentence, at);
   }
 }

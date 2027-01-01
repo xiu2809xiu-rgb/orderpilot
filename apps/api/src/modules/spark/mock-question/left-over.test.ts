@@ -41,6 +41,37 @@ describe("what no search can follow", () => {
     ]);
   });
 
+  it("is none of what people write around a question, here and in other places", () => {
+    expectLeftOut([
+      ["Dear team, kindly share the packing list for PO 4500123"],
+      ["Good morning, please show me the invoices from Quillon"],
+      ["Re PO 4500123, where is the packing list?"],
+      ["Same question for PO 4500124"],
+      ["can find the invoice from Quillon lah"],
+      ["invoice 88020 pls tq"],
+      ["Is the invoice 88020 there, yeah?"],
+      ["pretty sure the invoice 88020 was here"],
+      ["No idea where the invoice 88020 is, can you help?"],
+      ["no i mean the invoice from Quillon"],
+      ["PO 4500123 or 4500124, not sure which"],
+      ["PO 4500123, no idea which month"],
+      ["Isn't PO 4500123 here?"],
+      ["Isn't the PO from Quillon there?"],
+      ["Where did PO 4500123 go?"],
+      ["What happened to PO 4500123?"],
+      ["order number 4500123"],
+      ["the packing list for the order number SO-0051"],
+      ["Quillon asked for their invoice"],
+      ["Quillon is still chasing us for their invoice"],
+    ]);
+    expectSearches([
+      [
+        "Quillon is still chasing us for their invoice",
+        { search: "Quillon", type: "SALES_INVOICE" },
+      ],
+    ]);
+  });
+
   it("is as well what stands before the papers, when it is asked for too", () => {
     expectLeftOut([
       ["Show me the contract and the invoices from Quillon", "contract"],
@@ -94,6 +125,14 @@ describe("what no search can follow", () => {
       ["Show me the POs from Quillon. The ones that are signed.", "signed"],
       ["Show me the POs from Quillon. Signed ones only.", "Signed"],
       ["Show me the POs from Quillon. They have to be signed.", "signed"],
+      ["Show me the PO 4500123. I need it signed.", "signed"],
+      [
+        "Show me the PO 4500123, we want it properly stamped",
+        "properly stamped",
+      ],
+      // When, and what for, is none of it.
+      ["Show me the PO 4500123. I need it today."],
+      ["Show me the PO 4500123. I need it for the meeting."],
     ]);
     expectSearches([
       [

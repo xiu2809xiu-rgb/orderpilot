@@ -58,6 +58,11 @@ function saysWhy(sentence: Sentence, at: number): boolean {
         next === "case" ||
         (next === "order" && lowAt(sentence, at + 2) === "to")
       );
+    // "PO 4500123 or 4500124, not sure which"
+    case "not":
+      return next === "sure";
+    case "no":
+      return next === "idea";
     default:
       return WHY.has(low);
   }
@@ -94,6 +99,17 @@ function saysWhatFor(
 const ASKS = setOf(
   "ask asks asked asking call called calls need needs needed request requested said says told waiting want wants wanted",
 );
+
+/** ", I need it signed" says which one is meant, and ", I need it today" only when. */
+function saysWhichOne({ words }: Sentence, at: number): boolean {
+  const said = words
+    .slice(at, at + 5)
+    .map(({ low }) => low)
+    .join(" ");
+  return /^(?:i|we) (?:need|want) (?:it|them) (?:\S+ly )?\S*[^e\s]ed\b/.test(
+    said,
+  );
+}
 
 /** ", I lost it" and ", we cannot find ours" name nothing that could be looked for. */
 function saysWhatHappened({ words, used }: Sentence, at: number): boolean {
@@ -162,8 +178,9 @@ export function endOfWish(
       !used.has(at) &&
       (saysWhy(sentence, at) ||
         saysWhatFor(sentence, at, kinds) ||
-        saysWhatHappened(sentence, at) ||
-        saysWhoAsks(sentence, at, kinds)),
+        (!saysWhichOne(sentence, at) &&
+          (saysWhatHappened(sentence, at) ||
+            saysWhoAsks(sentence, at, kinds)))),
   );
   return end === -1 ? words.length : end;
 }

@@ -21,7 +21,7 @@ describe("the sentences of a question", () => {
 
   it("does not end one at the dot of an abbreviation, of a number or of a file name", () => {
     for (const whole of [
-      "Find PO No. 4500123 from Quillon Pte. Ltd. please",
+      "Find PO No. 4500123 rev. B from Quillon Pte. Ltd. please",
       "the P.O. of the B.L. for scan_0032.pdf",
       "the invoices of Dec. 2026",
     ]) {
@@ -52,6 +52,30 @@ describe("the sentences of a question", () => {
       ["Find the POs.", "Those are urgent."],
     ]) {
       expect(sentencesOf(two.join(" "))).toEqual(two);
+    }
+  });
+
+  it("leaves out what greets, what a mail puts before it, and what adds nothing", () => {
+    for (const [question, sentence] of [
+      ["Good morning team, show me the POs", "show me the POs"],
+      ["Dear all, kindly share PO 4501", "kindly share PO 4501"],
+      ["RE: FW: PO 4501", "PO 4501"],
+      ["Same question for PO 4501", "for PO 4501"],
+      ["Please share the same for PO 4501", "Please share for PO 4501"],
+      ["Please do the needful: show me PO 4501", "show me PO 4501"],
+      ["Requesting the PO 4501", "need the PO 4501"],
+      ["got PO from Quillon or not ah?", "got PO from Quillon or not?"],
+      ["got PO from Quillon anot", "got PO from Quillon or not"],
+    ] as const) {
+      expect(sentencesOf(question)).toEqual([sentence]);
+    }
+    // These are a name, a paper and a question about the work.
+    for (const whole of [
+      "the invoice from Tan Ah Kow",
+      "the same invoice for PO 4501",
+      "Which papers are required for PO 4501?",
+    ]) {
+      expect(sentencesOf(whole)).toEqual([whole]);
     }
   });
 
@@ -90,6 +114,11 @@ describe("the words of a sentence", () => {
       { typed: "cant", low: "can't" },
       { typed: "invocies", low: "invoices" },
     ]);
+  });
+
+  it("reads no word in the sign of 'PO = 4500123', and two in 'PO-number'", () => {
+    expect(lowOf("PO = 4500123")).toEqual(["po", "4500123"]);
+    expect(lowOf("PO-number 4500123")).toEqual(["po", "number", "4500123"]);
   });
 
   it("parts a kind from the number behind its sign, and the two words of 'packing-list'", () => {

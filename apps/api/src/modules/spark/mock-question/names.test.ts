@@ -96,6 +96,62 @@ describe("the company", () => {
     expectNone(["my documents with prices"]);
   });
 
+  it("stands beside a number or a time as well, with no word between them", () => {
+    const december = {
+      documentDateFrom: "2026-12-01",
+      documentDateTo: "2026-12-31",
+    };
+    expectSearches([
+      ["PO 4500123 Quillon", { search: "PO 4500123 Quillon" }],
+      ["invoice 88020 Quillon", { search: "88020 Quillon", type: INVOICE }],
+      ["the Quillon PO 4500123", { search: "PO 4500123 Quillon" }],
+      [
+        "invoices Dec 2026 Quillon",
+        { search: "Quillon", type: INVOICE, ...december },
+      ],
+    ]);
+    // Behind a number and a comma it may be anybody.
+    expectLeftOut([["PO 4500123, Priya", "Priya"]]);
+    expectSearches([
+      ["All invoices, Quillon", { search: "Quillon", type: INVOICE }],
+    ]);
+  });
+
+  it("is no part of a month", () => {
+    const december = {
+      type: INVOICE,
+      documentDateFrom: "2026-12-01",
+      documentDateTo: "2026-12-31",
+    } as const;
+    for (const part of ["early", "mid", "late"]) {
+      for (const question of [
+        `invoices from ${part} December`,
+        `invoices from ${part}-December`,
+        `the invoices of ${part} December`,
+      ]) {
+        expectSearches([[question, december]]);
+        expectLeftOut([[question, part]]);
+      }
+    }
+  });
+
+  it("is not who confirmed or uploaded a paper, for that is somebody of ours", () => {
+    expectSearches([
+      ["the POs confirmed by Priya", { type: PO, state: "confirmed" }],
+      ["the POs sent by Quillon", { search: "Quillon", type: PO }],
+      [
+        "the POs from Quillon checked by Priya",
+        { search: "Quillon", type: PO, state: "confirmed" },
+      ],
+    ]);
+    expectLeftOut([
+      ["the POs confirmed by Priya", "Priya"],
+      ["the POs from Quillon uploaded by Priya", "Priya"],
+    ]);
+    // Only the person's own uploads can be looked through.
+    expectNone(["Show me the documents that were uploaded by Priya"]);
+  });
+
   it("stands before the kind, as an owner or not", () => {
     expectSearches([
       ["Quillon's packing list", { search: "Quillon", type: LIST }],

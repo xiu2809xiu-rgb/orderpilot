@@ -1,5 +1,5 @@
 import type { DocumentState } from "@orderpilot/shared";
-import { lowAt, setOf, use, type Sentence } from "./words.js";
+import { lowAt, setOf, use, type Place, type Sentence } from "./words.js";
 
 // How it stands with the papers that a question asks for, as the offline mock
 // reads it: confirmed, or still to be checked. "I need the confirmed PO" and "the
@@ -49,6 +49,34 @@ function neededAt(sentence: Sentence, at: number): DocumentState | null {
   return "confirmed";
 }
 
+const WISHES = setOf("need needs want wants get like");
+const ENDS_A_WISH = setOf(
+  "show find see give send look that which who is are was were has have had",
+);
+
+/**
+ * "I need the PO confirmed" wants it done, and some say so of the confirmed one.
+ * So it is no filter, and the answer says that it was left out.
+ */
+function isWantedDone(
+  sentence: Sentence,
+  at: number,
+  named: readonly Place[],
+): boolean {
+  const isIt = /^(?:it|them|this|that|these|those)$/.test(
+    lowAt(sentence, at - 1),
+  );
+  const isBehind =
+    sentence.words[at - 1]?.ends !== true &&
+    (isIt || named.some(({ next }) => next === at));
+  let place = at - (isIt ? 2 : 1);
+  while (place >= 0 && !ENDS_A_WISH.has(lowAt(sentence, place))) {
+    if (isBehind && WISHES.has(lowAt(sentence, place))) return true;
+    place -= 1;
+  }
+  return false;
+}
+
 /** What somebody checks comes behind it: "check the invoice", "checking on PO 4500123". */
 const IS_CHECKED = setOf(
   "the a an my our your his her their this that these those if whether all every any each it them on up in of",
@@ -58,6 +86,7 @@ const IS_CHECKED = setOf(
 function stateAt(
   sentence: Sentence,
   at: number,
+  named: readonly Place[],
 ): DocumentState | "silent" | null {
   const { words, used } = sentence;
   const low = lowAt(sentence, at);
@@ -66,9 +95,16 @@ function stateAt(
     const toBe = before(sentence, at, (one) => /^(?:be|get)$/.test(one));
     if (toBe !== -1) return neededAt(sentence, toBe) ?? "needs_review";
     const not = before(sentence, at, (one) => IS_NOT.test(one));
-    if (not === -1) return "confirmed";
-    use(sentence, not);
-    return "needs_review";
+    if (not !== -1) {
+      use(sentence, not);
+      return "needs_review";
+    }
+    // "Which POs still need confirmed?", and not "I need confirmed POs"
+    const isNeed =
+      /^need(?:s|ing)?$/.test(lowAt(sentence, at - 1)) &&
+      !named.some((one) => one.at === at + 1);
+    if (isNeed) return "needs_review";
+    return isWantedDone(sentence, at, named) ? null : "confirmed";
   }
   const next = lowAt(sentence, at + 1);
   const isDone =
@@ -99,6 +135,22 @@ function stateAt(
     : null;
 }
 
+/**
+ * "Confirmed or not" chooses none of them, and in "is it confirmed or not?" the
+ * last two words add nothing. Returns whether the word at `at` is such a one.
+ */
+function isEitherOne(sentence: Sentence, at: number): boolean {
+  const isOrNot =
+    lowAt(sentence, at + 1) === "or" && lowAt(sentence, at + 2) === "not";
+  if (!isOrNot) return false;
+  const isAsked =
+    /^(?:is|are|was|were|has|have)$/.test(lowAt(sentence, 0)) ||
+    /^(?:is|are|was|were|been|be)$/.test(lowAt(sentence, at - 1));
+  use(sentence, at + (isAsked ? 1 : 0), at + 3);
+  if (!isAsked && lowAt(sentence, at - 1) === "whether") use(sentence, at - 1);
+  return !isAsked;
+}
+
 /** How the papers stand that are asked for. */
 export interface StateAsked {
   /** One search for each: "which are still being read, and did any fail?" */
@@ -110,17 +162,17 @@ export interface StateAsked {
 }
 
 /**
- * The states that are asked for. `starts` has the places of what is named. A
- * state straight before the second of them is only that one's, so it is left
+ * The states that are asked for. `named` has the papers, numbers and companies.
+ * A state straight before the second of them is only that one's, so it is left
  * over: "the packing list for the confirmed PO 4500123".
  */
 export function stateIn(
   sentence: Sentence,
-  starts: readonly number[],
-  isOne: boolean,
+  named: readonly Place[],
+  { isOne, isNarrowed }: { isOne: boolean; isNarrowed: boolean },
 ): StateAsked {
   const { words, used, left } = sentence;
-  const asks = /^(?:is|was|has|have|did)$/;
+  const asks = /^(?:is|was|has|have|did)(?:n't)?$/;
   const mayStand =
     isOne &&
     lowAt(sentence, 1) !== "there" &&
@@ -151,10 +203,15 @@ export function stateIn(
       left.add(at);
     }
     if (!DONE.test(low) && !UNDONE.test(low) && !TASK.test(low)) continue;
-    const isBefore = starts.includes(at + 1);
-    const isOfTheNext = isBefore && starts.some((start) => start < at);
-    const state = isOfTheNext ? null : stateAt(sentence, at);
-    if (state === null) continue;
+    if (isEitherOne(sentence, at)) continue;
+    const isBefore = named.some((one) => one.at === at + 1);
+    const isOfTheNext = isBefore && named.some((one) => one.at < at);
+    const state = isOfTheNext ? null : stateAt(sentence, at, named);
+    if (state === null) {
+      // With a number or a company beside it, the rest can be searched for.
+      if (isNarrowed && DONE.test(low)) left.add(at);
+      continue;
+    }
     use(sentence, at);
     if (mayStand && !isBefore) stands = true;
     else if (state !== "silent") states.add(state);
@@ -164,15 +221,19 @@ export function stateIn(
       .some((word) => /^(?:that|which)$/.test(word.low));
     chooses ||= isBefore || isClause || UNDONE.test(low);
   }
-  // "Documents by status: confirmed"
-  for (const [at, { low }] of words.entries()) {
+  for (const [at, { low, ends }] of words.entries()) {
+    // "Documents by status: confirmed"
     if (states.size > 0 && /^stat(?:e|us)$/.test(low)) use(sentence, at);
+    // "Is there an invoice or not?"
+    const isLast = ends || at === words.length - 1;
+    const isOrNot = low === "not" && lowAt(sentence, at - 1) === "or";
+    if (isOrNot && isLast) use(sentence, at - 1, at + 1);
   }
   return { states: [...states], chooses, stands };
 }
 
 const TURNS_ROUND = setOf(
-  "not no but without except excluding never neither nor none nothing nobody unless instead apart cannot cant dont doesnt didnt isnt arent wasnt werent hasnt havent wont",
+  "not no but without except excluding besides aside never neither nor none nothing nobody unless instead apart cannot cant dont doesnt didnt isnt arent wasnt werent hasnt havent wont",
 );
 const turnsRound = (sentence: Sentence, at: number): boolean => {
   const low = lowAt(sentence, at);
@@ -197,9 +258,11 @@ function onlyAsks(sentence: Sentence, at: number): boolean {
     case "instead":
       return next !== "of";
     case "no":
-      return at === 0 && words[0]?.ends === true;
+      return (
+        next === "idea" ||
+        (at === 0 && (words[0]?.ends === true || /^(?:i|we|sorry)$/.test(next)))
+      );
     case "not":
-      if (next === "") return lowAt(sentence, at - 1) === "or";
       return next === "sure" || LOOKS.has(next);
     default:
       return (

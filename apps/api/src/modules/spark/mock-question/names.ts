@@ -28,7 +28,7 @@ export const LEAST_SURE = 3;
 
 /** Something of the trade or of a question, and so not the beginning of a company's name. */
 const NOT_A_NAME = setOf(
-  "order orders item items product products goods stock shipment shipments shipping delivery payment payments price prices amount total approval approvals review checking confirmation audit auditor auditors customs warehouse finance support logistics management manager approver approvers team boss staff colleague admin sales purchase export import air sea example reference free work job task tasks today yesterday tomorrow morning afternoon evening tonight day week month quarter year time dates page pages tablet phone computer email mail mailbox outlook whatsapp inbox folder drive desktop laptop zip excel erp type types kind kinds status state older newer later bigger smaller send sends sent emailed mailed forwarded shared line lines quantity overdue late unpaid paid old oldest open draft missing duplicate wrong final original revised amended signed scanned printed empty blank other another several few more same different next first second third previous earlier current urgent whole full half commercial tax pieces pcs units cartons boxes usd sgd confirmed unconfirmed checked unchecked reviewed unreviewed unread pending failed waiting awaiting needing outstanding important big biggest small smallest large largest digital electronic matching unmatched related similar incoming outgoing complete incomplete processed attached linked internal external official customer customers vendor vendors supplier suppliers buyer buyers client clients company companies cancelled canceled approved rejected closed between among above below over under after before during through within outside inside behind beside near since until against across along around beyond per than like unlike",
+  "order orders item items product products goods stock shipment shipments shipping delivery payment payments price prices amount total approval approvals review checking confirmation audit auditor auditors customs warehouse finance support logistics management manager approver approvers team boss staff colleague admin sales purchase export import air sea example reference free work job task tasks today yesterday tomorrow morning afternoon evening tonight day week month quarter year time dates page pages tablet phone computer email mail mailbox outlook whatsapp inbox folder drive desktop laptop zip excel erp type types kind kinds status state older newer later bigger smaller send sends sent emailed mailed forwarded shared line lines quantity overdue early mid late unpaid paid old oldest open draft missing duplicate wrong final original revised amended signed scanned printed empty blank other another several few more same different next first second third previous earlier current urgent whole full half commercial tax pieces pcs units cartons boxes usd sgd confirmed unconfirmed checked unchecked reviewed unreviewed unread pending failed waiting awaiting needing outstanding important big biggest small smallest large largest digital electronic matching unmatched related similar incoming outgoing complete incomplete processed attached linked internal external official customer customers vendor vendors supplier suppliers buyer buyers client clients company companies cancelled canceled approved rejected closed between among above below over under after before during through within outside inside behind beside near since until against across along around beyond per than like unlike",
 );
 
 /** Words of a company's name that are often typed in small letters: "Quillon trading pte ltd". */
@@ -52,7 +52,12 @@ const NAME_WORDS_MAX = 6;
 
 const mayBeName = (sentence: Sentence, at: number): boolean => {
   const low = lowAt(sentence, at);
-  return isOpenAt(sentence, at) && !NOT_A_NAME.has(low) && !isHowMany(low);
+  return (
+    isOpenAt(sentence, at) &&
+    !NOT_A_NAME.has(low) &&
+    !isHowMany(low) &&
+    !low.endsWith("n't")
+  );
 };
 const isWrittenAt = (sentence: Sentence, at: number): boolean =>
   sentence.words[at]?.capital === true && mayBeName(sentence, at);
@@ -113,6 +118,9 @@ const SENDS = setOf(
 const TAKES_TO = setOf(
   "send sent ship shipped deliver delivered issue issued address addressed bill billed invoiced email emailed mailed forward forwarded sold made belong belongs belonging relate relates related relating refer refers referring",
 );
+/** What somebody of ours does with a paper: "confirmed by Priya". */
+const DONE_BY_US =
+  /^(?:(?:un)?(?:check|confirm|review)|approv|upload|add|enter|scann|handl|process)ed$/;
 const STANDS_BETWEEN = setOf("latest last newest recent new -");
 const IS_DONE = /^(?:un)?(?:check|confirm|review)ed$/;
 
@@ -180,6 +188,7 @@ function rankOf(
   const lead = leadOf(sentence, at);
   const low = lowAt(sentence, lead);
   if (/^(?:from|of)$/.test(low)) return 1;
+  if (low === "by" && DONE_BY_US.test(lowAt(sentence, lead - 1))) return null;
   // "Customer: Quillon" and ", vendor is Halvorn", and not "our customer Quillon wants"
   const what = lowAt(sentence, at - 1) === "is" ? at - 2 : at - 1;
   const beginsWithIt = what === 0 || words[what - 1]?.ends === true;
@@ -189,8 +198,16 @@ function rankOf(
   const isMore = at > 0 || next > 1 || isOwner;
   const isSaidOfKind = (place: number): boolean =>
     isOpenAt(sentence, place) && words[place]?.capital !== true;
-  if (isMore && isBeforeKind(sentence, kinds, next, isSaidOfKind)) return 2;
-  const isBehindKind = kinds.some((kind) => kind.next === at);
+  const isBefore =
+    isBeforeKind(sentence, kinds, next, isSaidOfKind) ||
+    numbers.some((one) => one.at === next);
+  if (isMore && isBefore) return 2;
+  // "Invoices Dec 2026 Quillon" and "PO 4500123 Quillon"
+  let from = at;
+  while (used.has(from - 1) && words[from - 1]?.ends !== true) from -= 1;
+  const isBehindKind =
+    kinds.some((kind) => kind.next === at) ||
+    [...kinds, ...numbers].some((one) => one.at >= from && one.next <= at);
   const isWhole =
     words[next] === undefined ||
     used.has(next) ||
@@ -291,6 +308,9 @@ export function namesIn(
 const SEARCHES = setOf(
   "find show list get got give search look see any there have need want fetch locate open which where",
 );
+/** "Translate invoices" says what to do with them, and only its form is that of "quillon invoices". */
+const DOES =
+  /ly$|^(?:add|analy[sz]e|answer|approve|archive|arrange|attach|browse|calculate|cancel|change|clear|close|combine|compare|complete|copy|correct|count|create|describe|download|draft|edit|enter|explain|extract|fill|filter|fix|generate|group|handle|hide|highlight|issue|keep|link|make|manage|mark|match|merge|move|pack|pay|place|post|prepare|print|process|produce|put|raise|reconcile|reject|release|rename|reopen|reply|return|save|share|ship|sign|skip|sort|split|start|submit|sum|summari[sz]e|take|test|track|translate|update|use|validate|verify|void|write)$/;
 
 /** How sure a place for a name in small letters is. Behind an article there is none: "for the meeting". */
 function guessOf(
@@ -332,6 +352,7 @@ export function guessedIn(
   const isAsked =
     words.some(({ low }) => SEARCHES.has(low)) ||
     (mayBeName(sentence, first) &&
+      !DOES.test(lowAt(sentence, first)) &&
       isBeforeKind(sentence, kinds, endOfGuessed(sentence, first)));
   const runs: Ranked[] = [];
   let at = 0;

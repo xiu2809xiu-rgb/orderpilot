@@ -16,7 +16,7 @@ import {
 
 /** Something is the matter with an upload, so what to do about it is the question. */
 const TROUBLE =
-  /\b(?:wrong|mistake|delete|remove|undo|replace|refused|rejected|stuck|fail(?:s|ed|ing)?|errors?|too (?:big|large|long)|not (?:accepted|allowed|read|working))\b/i;
+  /\b(?:wrong|mistake|problems?|delete|remove|undo|replace|refused|rejected|stuck|fail(?:s|ed|ing)?|errors?|too (?:big|large|long)|not (?:accepted|allowed|read|working))\b/i;
 /** Which of them failed can be looked up, and why one did cannot. */
 const WHICH_FAILED =
   /^\s*(?:which|what|show|list|find|are there|(?:do|did|have|has) (?:i|we|any)|how many)\b.*\bfail(?:ed|s)?\b|s\s+(?:that|which)\s+(?:have\s+)?failed\b/i;
@@ -29,9 +29,13 @@ const OF_STOCK = /\b(?:enough|stock|on hand)\b/i;
 const TASKS = setOf(
   "add approve arrange attach cancel change clear correct create delete download draft edit email enter export fix generate issue key make mark pack pay place post prepare print produce put raise reissue reject release remove reopen send ship submit turn undo update upload void write",
 );
-/** How a thing is done, what a word means and what may be uploaded. "How many" is not such a question. */
+/** How a thing is done, what a word means, what may be uploaded and who may do what. "How many" is not such a question. */
 const ABOUT_THE_APP =
-  /\bhow\b(?!\s+(?:many|much)\b)|\bwhat\s+(?:do|does)\b.*\bmean\b|\b(?:can|could|may|should|must|shall)\s+(?:(?:i|we|you)\s+)?upload\b/i;
+  /\bhow\b(?!\s+(?:many|much)\b)|\bwhat\s+(?:do|does)\b.*\bmean\b|\bwhat\s+happens\b|\b(?:can|could|may|should|must|shall)\s+(?:(?:i|we|you)\s+)?upload\b|\b(?:where|when)\s+(?:do|can|should|must)\s+(?:i|we)\s+(?:check|confirm|review)\b|^\s*who\s+(?:can|could|may|should|must|(?!is\b|was\b|has\b|does\b)\w+s)\b/i;
+/** "Where do I upload it?" and "can we change it?", and not "did I send it?" */
+const isAskedToDo = (sentence: Sentence, at: number): boolean =>
+  /^(?:i|we)$/.test(lowAt(sentence, at - 1)) &&
+  /^(?:do|can|could|may|should|must|shall)$/.test(lowAt(sentence, at - 2));
 /** "Do I need to check every document?", and not "Which documents do I need to check?" */
 const OF_A_DUTY =
   /^\s*(?:(?:do|does)\s+(?:i|we)\s+(?:(?:still|really|always|even)\s+)?have\s+to|(?:must|should|shall)\s+(?:i|we))\b|^\s*(?:do|does)\s+(?:i|we)\b.{0,10}\bneed\b|\b(?:do|does)\s+(?:i|we)\s+(?:(?:still|really|always|even)\s+)?need\b(?!\s+to\s+(?:be\s+)?(?:check|confirm|review))/i;
@@ -39,7 +43,9 @@ export const isAboutTheApp = (text: string, sentence: Sentence): boolean =>
   ABOUT_THE_APP.test(text) ||
   OF_STOCK.test(text) ||
   sentence.words.some(
-    ({ low }, at) => TASKS.has(low) && lowAt(sentence, at - 1) === "to",
+    ({ low }, at) =>
+      TASKS.has(low) &&
+      (lowAt(sentence, at - 1) === "to" || isAskedToDo(sentence, at)),
   );
 /** "Do you have any invoices?" asks for some, and "do you read scans?" what Spark can do. */
 const FINDS = setOf(
@@ -61,6 +67,7 @@ function verbOfSpark({ words }: Sentence): number {
     ? -1
     : words.findIndex(({ low }, place) => place > at && !IN_PASSING.has(low));
 }
+const WITH_HELP = /\bhelp\s+(?:(?:me|us)\s+)?(?:with|on)\b/i;
 /** Whether it asks what Spark does, or what somebody has to do, and not for the paper that is meant. */
 export function isAboutTheWork(
   sentence: Sentence,
@@ -72,15 +79,15 @@ export function isAboutTheWork(
   if (at !== -1 && !FINDS.has(verb) && !isSentToMe(sentence, at)) {
     return !isOneMeant || !READS.has(verb);
   }
-  return OF_A_DUTY.test(text) && !isOneMeant;
+  return (OF_A_DUTY.test(text) || WITH_HELP.test(text)) && !isOneMeant;
 }
 
 /** How it stands with the order of a PO, which no upload tells. */
 const OF_THE_ORDER =
-  /\b(?:paid|pay|payments?|status|state|stage|step|stuck|late|overdue|delay(?:ed)?|ship(?:ped|ping|ment)?|deliver(?:y|ed)?|packed|held|hold|approved|stock|track(?:ing)?|cancel(?:led)?)\b/i;
+  /\b(?:paid|pay|payments?|status|state|stage|step|stuck|late|due|overdue|delay(?:ed)?|ship(?:ped|ping|ment)?|deliver(?:y|ed)?|packed|held|hold|approved|stock|track(?:ing)?|cancel(?:led)?)\b/i;
 /** With a paper named, only a question about a state is one: "shipping documents" are papers. */
 const HOW_ITS_ORDER_STANDS =
-  /^\s*(?:is|are|was|were|has|have|did|when|why|what(?:['\u2019]?s)?)\b.*\b(?:paid|status|state|stage|late|overdue|delayed|shipped|delivered|packed|held|approved|cancelled)\b/i;
+  /^\s*(?:is|are|was|were|has|have|did|when|why|what(?:['\u2019]?s)?)\b.*\b(?:paid|status|state|stage|late|due|overdue|delayed|shipped|delivered|packed|held|approved|cancelled)\b/i;
 
 /** Whether a question is about the order itself: "Which order is PO-BD-4380?", "Has the invoice for it been paid?" */
 export const asksOfTheOrder = (
@@ -122,18 +129,18 @@ export const withoutWhose = (
     .join(" ");
 
 const POLITE = setOf(
-  "please pls kindly just also actually maybe yes no hi hey hello spark ok okay so and but now then can could may might would will you can't cant cannot couldn't urgent urgently asap first",
+  "please pls kindly just only also actually maybe yes no hi hey hello spark ok okay so and but now then can could may might would will you can't cant cannot couldn't urgent urgently asap first",
 );
 const ASKS_FOR = setOf(
   "find show search look list get got give fetch locate see any which what whats where wheres have has is are was were need want pull bring display check tell open read did do does go take send checking",
 );
 /** They ask about one paper, and for none. */
 const ASKS_ABOUT = setOf("who when how summarise summarize explain describe");
-const WANTS = setOf("need want like looking find search see");
+const WANTS = setOf("need want mean meant like looking find search see");
 const SHOWS = setOf("show find get give fetch locate bring list pull send");
 const MUST = setOf("should must was were");
 /** Whose wish it is may come first: "My boss wants the invoices from Quillon". */
-const IS_WANTED = setOf("needs wants asks asked asking looking");
+const IS_WANTED = setOf("needs wants asks asked asking looking chasing");
 const BEFORE_A_KIND = setOf(
   "a an the my our own all any some every each both already still this that these those latest last newest most recent uploaded confirmed unconfirmed new customer vendor supplier from two three four five six ten few couple of and or & actual relevant respective particular specific specifically list copy copies",
 );
@@ -151,6 +158,7 @@ export function startsUnknown(sentence: Sentence): boolean {
   return (
     isOpenAt(sentence, at) &&
     !ASKS_ABOUT.has(lowAt(sentence, at)) &&
+    !lowAt(sentence, at).endsWith("n't") &&
     /^(?:the|a|an|my|our|your|his|her|their|this|that|these|those|all|me|us)$/.test(
       lowAt(sentence, at + 1),
     )

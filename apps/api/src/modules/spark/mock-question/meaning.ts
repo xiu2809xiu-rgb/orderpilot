@@ -109,18 +109,25 @@ export function meaningOf(
   const asides = asidesIn(sentence, when);
   const { days, time } = timeIn(sentence, times, kinds, asides, today);
   const written = namesIn(sentence, kinds, numbers);
-  const starts = [...kinds, ...numbers, ...written].map(({ at }) => at);
+  const named = [...kinds, ...numbers, ...written];
   const standing = stateIn(
     sentence,
-    starts.filter((at) => only === undefined || at > only.at),
-    !kinds.some(({ many }) => many),
+    named.filter(({ at }) => only === undefined || at > only.at),
+    {
+      isOne: !kinds.some(({ many }) => many),
+      isNarrowed: numbers.length + written.length > 0,
+    },
   );
   const isDenied = isTurnedRound(sentence) || lowAt(sentence, 0) === "why";
   if (isDenied && !orderFirst) return null;
 
   passRelations(sentence, { kinds, numbers, names: written, times: when });
-  // As a word of a paper "open" says how it stands: "my open POs".
-  const opens = asksToOpen(said);
+  // As a word of some papers "open" says how they stand: "my open POs".
+  const stillOpen = kinds
+    .filter(({ at, many }) => many && lowAt(sentence, at - 1) === "open")
+    .map(({ at }) => ({ at: at - 1, next: at }));
+  leaveOut(sentence, stillOpen);
+  const opens = stillOpen.length === 0 && asksToOpen(said);
   if (opens) {
     pass(
       sentence,
@@ -140,14 +147,16 @@ export function meaningOf(
   if (theirs !== -1) leaveOut(sentence, [{ at: theirs, next: theirs + 1 }]);
   pass(sentence, 0, story);
   if (startsUnknown(sentence)) return null;
-  const isUnknown = [...words.keys()].some(
-    (at) => isOpenAt(sentence, at) && !sentence.left.has(at),
-  );
+  const isUnknown =
+    stillOpen.length > 0 ||
+    [...words.keys()].some(
+      (at) => isOpenAt(sentence, at) && !sentence.left.has(at),
+    );
   const isRequest =
     isAsked ||
     asksForThem(sentence, kinds) ||
     (names.length > 0 && asksAbout(sentence));
-  passWhatLeads(sentence, Math.min(...starts));
+  passWhatLeads(sentence, Math.min(...named.map(({ at }) => at)));
 
   const ofOne = asksOfOne(sentence, kinds, {
     text: asked,

@@ -1,5 +1,6 @@
 import {
   isSmall,
+  leaveOut,
   lowAt,
   setOf,
   use,
@@ -28,7 +29,7 @@ const BEFORE_AN_AMOUNT = setOf(
   "over under above below than least most usd sgd",
 );
 const AFTER_AN_AMOUNT = setOf(
-  "usd sgd dollars percent pieces pcs units cartons boxes",
+  "usd sgd dollars percent piece pieces pc pcs unit units carton cartons box boxes sets nos",
 );
 
 /** An order, by its own number or by its customer's PO number. */
@@ -86,7 +87,8 @@ function digitsFrom(sentence: Sentence, at: number): readonly Word[] {
   while (
     !words[end - 1]?.ends &&
     !used.has(end) &&
-    /^\d{2,}$/.test(lowAt(sentence, end))
+    /^\d{2,}$/.test(lowAt(sentence, end)) &&
+    !AFTER_AN_AMOUNT.has(lowAt(sentence, end + 1))
   ) {
     end += 1;
   }
@@ -149,6 +151,21 @@ function orderOf(text: string, isPo: boolean): OrderNamed | null {
   return isPo ? { by: "po", no: inOnePiece(text) } : null;
 }
 
+/** "POs 4500123 to 4500125": no search takes all between two numbers, so the first is looked for and the answer names the rest. */
+function withoutRanges(
+  sentence: Sentence,
+  numbers: readonly NumberAt[],
+): readonly NumberAt[] {
+  return numbers.filter((one, index) => {
+    const link = one.at - 1;
+    const isEnd =
+      numbers[index - 1]?.next === link &&
+      /^(?:to|till|until|through|thru|-)$/.test(lowAt(sentence, link));
+    if (isEnd) leaveOut(sentence, [{ at: link, next: one.next }]);
+    return !isEnd;
+  });
+}
+
 /** Every number that a sentence names, in its order. */
 export function numbersIn(sentence: Sentence): readonly NumberAt[] {
   const numbers: NumberAt[] = [];
@@ -168,5 +185,5 @@ export function numbersIn(sentence: Sentence): readonly NumberAt[] {
     });
     use(sentence, start, found.next);
   }
-  return numbers;
+  return withoutRanges(sentence, numbers);
 }

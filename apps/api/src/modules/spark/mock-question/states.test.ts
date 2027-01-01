@@ -61,6 +61,70 @@ describe("how it stands with a paper", () => {
     ]);
   });
 
+  it("is no filter where somebody wants it done, for 'need it confirmed' may mean either", () => {
+    const ofQuillon = { search: "Quillon", type: PO } as const;
+    expectLeftOut([
+      ["I need the PO 4500123 confirmed", "confirmed"],
+      ["I need the PO from Quillon confirmed", "confirmed"],
+      ["We need the invoices from Quillon checked today", "checked today"],
+      ["Can I get the PO 4500123 confirmed?", "confirmed"],
+      ["I'd like the invoice 88020 checked", "checked"],
+      ["I need my invoice from Quillon checked", "checked"],
+      ["Show me the PO 4500123. I need it confirmed.", "confirmed"],
+    ]);
+    expectSearches([
+      ["I need the PO from Quillon confirmed", ofQuillon],
+      [
+        "Show me the PO 4500123. I need it confirmed.",
+        { search: "PO 4500123" },
+      ],
+      // These say which ones are meant.
+      [
+        "I need the POs from Quillon that are confirmed",
+        { ...ofQuillon, state: "confirmed" },
+      ],
+      [
+        "I need the POs from Quillon, confirmed",
+        { ...ofQuillon, state: "confirmed" },
+      ],
+      [
+        "I need to see the POs from Quillon confirmed by us",
+        { ...ofQuillon, state: "confirmed" },
+      ],
+      ["which POs still need confirmed", { type: PO, state: "needs_review" }],
+    ]);
+    // With nothing else that tells which ones, the guide says how to confirm one.
+    expectNone(["I need my POs confirmed", "I need my PO confirmed"]);
+  });
+
+  it("is either one where somebody says 'or not', and then no filter", () => {
+    const ofQuillon = { search: "Quillon", type: INVOICE } as const;
+    expectSearches([
+      ["the invoices from Quillon, confirmed or not", ofQuillon],
+      ["Show me the invoices from Quillon whether checked or not", ofQuillon],
+    ]);
+    expect(
+      askedIn("Is the invoice from Quillon confirmed or not?"),
+    ).toMatchObject({ filters: ofQuillon, then: "read-only-one" });
+    expectLeftOut([
+      ["the invoices from Quillon, confirmed or not"],
+      ["Is the invoice from Quillon confirmed or not?"],
+      ["Is there an invoice from Quillon or not?"],
+      ["the invoices from Quillon, signed or not", "signed"],
+    ]);
+  });
+
+  it("is named where the papers are still open, which may mean more than one thing", () => {
+    expectLeftOut([
+      ["Show me the open invoices from Quillon", "open"],
+      ["Open POs from Quillon", "Open"],
+      // Here it says what to do with them.
+      ["Open the POs from Quillon"],
+      ["open PO 4500123"],
+    ]);
+    expectNone(["Show me all open invoices", "open invoices"]);
+  });
+
   it("is one search for each, when two are asked for", () => {
     expectSearches([
       [
@@ -121,6 +185,7 @@ describe("a 'not' in a question", () => {
       "everything except invoices",
       "the PO from Quillon instead of the invoice",
       "documents other than invoices",
+      "Everything besides the invoices from Quillon",
       "invoices that don't match their PO",
       "confirmed invoices only, not the ones I still need to check",
       "Why is the invoice from Quillon missing?",
@@ -136,6 +201,7 @@ describe("a 'not' in a question", () => {
     expectSearches([
       ["Don't we have an invoice from Quillon?", ofQuillon],
       ["Didn't I upload an invoice from Quillon?", ofQuillon],
+      ["Hasn't Quillon sent an invoice?", ofQuillon],
       ["I cannot find the invoice from Quillon", ofQuillon],
       ["Find the invoice from Quillon, not sure which one", ofQuillon],
       ["No, I need the invoice from Quillon", ofQuillon],

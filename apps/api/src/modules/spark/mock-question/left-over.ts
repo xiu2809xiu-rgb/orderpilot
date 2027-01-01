@@ -30,6 +30,7 @@ export function passWhatLeads(sentence: Sentence, first: number): void {
   for (let at = 0; at < first; at += 1) {
     const isAsking =
       ASKS.has(lowAt(sentence, at)) ||
+      (at === 0 && lowAt(sentence, at).endsWith("n't")) ||
       (lowAt(sentence, at - 1) === "to" && !used.has(at));
     hasAsked = isAsking || (hasAsked && words[at - 1]?.ends !== true);
     const isVerb =
@@ -76,8 +77,9 @@ function endOfRun(
 
 /**
  * What is left over, as it was typed, or null when that is more than a few words.
- * With `before`, only what is said straight before one of these places counts:
- * asked what stands on a paper, the other words say what is asked of it.
+ * With `before`, only what is said straight before one of these places counts,
+ * and what a rule left out itself: asked what stands on a paper, the other words
+ * say what is asked of it.
  */
 export function leftOverIn(
   sentence: Sentence,
@@ -102,7 +104,8 @@ export function leftOverIn(
     ) {
       start -= 1;
     }
-    const counts = before === null || before.includes(end);
+    const isLeftOut = [...left].some((one) => one >= at && one < end);
+    const counts = before === null || before.includes(end) || isLeftOut;
     if (counts) {
       runs.push(
         words

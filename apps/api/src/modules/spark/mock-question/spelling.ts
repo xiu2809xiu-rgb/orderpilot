@@ -1,6 +1,25 @@
 // How people write in a hurry, as the offline mock reads it: "cant", "u", "hv",
 // and the words of this trade with two letters swapped. A name is left as it was
-// typed, because the search finds one that comes close by itself.
+// typed, because the search finds one that comes close by itself. What they write
+// around a question is no part of it: a greeting, the "Re:" of a mail, a "lah".
+
+const BEFORE_IT =
+  /^(?:(?:hi|hey|hello|dear|good (?:morning|afternoon|evening|day))(?:\s+(?:spark|team|all|there|everyone|both|sir|madam|sir\/madam))*[\s,.!:]+(?=\S)(?!(?:spark|team|all|there|everyone|both|sir|madam)\b)|(?:re|fwd?|subj(?:ect)?|attn|attention)\s*:\s*|(?:please |pls |kindly )?do the needful[\s,.!:]*)+/iu;
+const A_REQUEST = /^(?:request(?:ing)?|requir(?:e|ed|ing))\b[\s:]*(?=\S)/iu;
+const THE_SAME =
+  /\b(?:the )?same(?: question| thing| search| again)?\s+(?=(?:for|with|from|of)\s)/giu;
+const AT_THE_END =
+  /,?\s+(?:lah|leh|lor|ah|hor|meh|sia|ya|yah|tq|ty)(?=\s*(?:[.,;:!?]|$))/gu;
+const OR_NOT = /\banot\b/giu;
+
+/** A sentence without what people write around it. */
+export const withoutFrills = (sentence: string): string =>
+  sentence
+    .replace(BEFORE_IT, "")
+    .replace(A_REQUEST, "need ")
+    .replace(THE_SAME, "")
+    .replace(AT_THE_END, "")
+    .replace(OR_NOT, "or not");
 
 const SHORT: ReadonlyMap<string, string> = new Map([
   ["u", "you"],
@@ -14,6 +33,7 @@ const SHORT: ReadonlyMap<string, string> = new Map([
   ["cld", "could"],
   ["wld", "would"],
   ["abt", "about"],
+  ["re", "about"],
   ["frm", "from"],
   ["thks", "thanks"],
   ["tks", "thanks"],

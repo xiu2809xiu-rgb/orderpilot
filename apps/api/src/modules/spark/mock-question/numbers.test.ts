@@ -49,6 +49,31 @@ describe("a number that a question names", () => {
     ]);
   });
 
+  it("ends before a count, and two of them in one word are two", () => {
+    const [one, two] = [{ search: "PO 4500123" }, { search: "4500124" }];
+    expectSearches([
+      ["PO 4500123 200 pcs", one],
+      ["PO 4500123/4500124", one, two],
+      ["PO 4500123 / 4500124", one, two],
+      ["the papers of SO-20261202-0001", { search: "SO-20261202-0001" }],
+      ["Find INV-20261202-00001", { search: "INV-20261202-00001" }],
+    ]);
+    expectLeftOut([["PO 4500123 200 pcs", "200 pcs"]]);
+  });
+
+  it("is the first of several, when it is said from which one to which", () => {
+    const type = "CUSTOMER_PO";
+    for (const [question, rest] of [
+      ["POs 4500123 to 4500125", "to 4500125"],
+      ["POs 4500123 - 4500125", "- 4500125"],
+      ["POs 4500123-4500125", "- 4500125"],
+      ["the POs from 4500123 till 4500125", "till 4500125"],
+    ] as const) {
+      expectSearches([[question, { search: "4500123", type }]]);
+      expectLeftOut([[question, rest]]);
+    }
+  });
+
   it("alone is looked for in every kind of paper, and with a kind in that one", () => {
     expectSearches([
       ["PO 4500123", { search: "PO 4500123" }],
@@ -187,6 +212,7 @@ describe("the order that a question names", () => {
       ["Is PO 4500123 paid?", true],
       ["Has PO-4500123 shipped?", true],
       ["Why is PO 4500123 late?", true],
+      ["When is PO 4500123 due?", true],
       ["Which order is PO-BD-4380?", true],
       ["Has the invoice for PO 4500123 been paid?", true],
       ["the invoice for PO 4500123 that is paid", undefined],

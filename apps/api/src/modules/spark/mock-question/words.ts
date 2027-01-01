@@ -1,4 +1,4 @@
-import { meantBy } from "./spelling.js";
+import { meantBy, withoutFrills } from "./spelling.js";
 
 // A question as the offline mock reads it: its sentences, and their words.
 
@@ -16,14 +16,15 @@ export interface Word {
   readonly capital: boolean;
 }
 
-/** They go on with the sentence before them: "Show me the POs. Only those from Quillon." */
-const GOES_ON = /[.!?]\s+(?=(?:but|except|not|only|without)\b)/giu;
+/** They go on with the sentence before them: "Show me the POs. Only those from Quillon.", "I need it signed." */
+const GOES_ON =
+  /[.!?]\s+(?=(?:(?:but|except|not|only|without)|(?:i|we)\s+(?:need|want)\s+(?:it|them)\s+(?:\p{L}+ly\s+)?\p{L}*[^\W\de]ed)\b)/giu;
 /** And so does what says which ones are meant: "I want the overdue ones.", "They must be signed." */
 const WHICH_ONES =
   /[.!?,]\s+(?:(?:i|we)\s+(?:(?:only|just)\s+)?(?:want|need|mean|meant)\s+)?(?=(?:just\s+)?(?:(?!(?:no|any|some|every|each|which|what|this|that|another)\s)(?:the\s+)?(?:[\p{L}-]+\s+){0,2}ones?|those(?!\s+(?:are|were|have)\b)|(?:it|they)\s+(?:must|should|(?:has|have|needs?)\s+to))\b)/giu;
 /** "PO No. 4500123", "P.O. 4500123" and "Quillon Pte. Ltd." have dots that end no sentence. */
 const BETWEEN_SENTENCES =
-  /(?<=[!?])\s+|(?<=\.)(?<!(?<!\p{L})(?:\p{L}|no|nr|num|ref|inv|approx|pte|pvt|ltd|co|corp|inc|llc|sdn|bhd|mr|mrs|ms|dr|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.)\s+(?![\d#])|\n+/iu;
+  /(?<=[!?])\s+|(?<=\.)(?<!(?<!\p{L})(?:\p{L}|no|nr|num|ref|rev|inv|approx|pte|pvt|ltd|co|corp|inc|llc|sdn|bhd|mr|mrs|ms|dr|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.)\s+(?![\d#])|\n+/iu;
 const ONCE_MORE = /\b(?:(?:once|one) more(?: time)?|any ?more)\b/giu;
 /** "If not, the invoice" asks for that one as well. */
 const IF_NOT = /[.!?,]?\s+if (?:not|there is none),?\s+/giu;
@@ -39,6 +40,7 @@ export const sentencesOf = (question: string): readonly string[] =>
     .replace(IF_NOT, ", and ")
     .replace(AS_WELL, "and")
     .split(BETWEEN_SENTENCES)
+    .map(withoutFrills)
     .filter((sentence) => sentence !== "");
 
 /** "Quillon , I lost it": a comma belongs to the word before it. */
@@ -46,9 +48,12 @@ const MARK_APART = /\s+(?=[,;:?!]+(?:\s|$))/g;
 /** "Invoice#88020" is two words. "PO#4500123" stays one, as such a number is written. */
 const SIGN_BETWEEN =
   /(?<![^\s("'])(?!p[./]?o[./]?#)(\p{L}[\p{L}./]*)#(?=\d)/giu;
-/** "Packing-list" and "purchase-order" are the two words that they join. */
+/** "Packing-list", "purchase-order", "PO-number" and "mid-December" are the two words that they join. */
 const IN_ONE_WORD =
-  /\b(purchase|packing|air|bill|of)-?(?=(?:orders?|lists?|slips?|waybills?|of-|lading)\b)/giu;
+  /\b(?:(purchase|packing|air|bill|of|po(?=-))-?(?=(?:orders?|lists?|slips?|waybills?|of-|lading|numbers?|no|nr)\b)|(mid|early|late)-(?=\p{L}))/giu;
+/** "4500123/4500124" are two numbers, and "1-15 December" is from one day to another. */
+const TWO_IN_ONE =
+  /(?<!\S)((?:po )?\d{5,}|\d{1,2}(?:st|nd|rd|th)?)([/-])(?=\d{5,}(?:[\s,.;:?!)]|$)|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/giu;
 const MARKS_BEFORE = /^["'`#([{\u2018\u201c]+/;
 const MARKS_AFTER = /["'`)\]},;:.?!#\u2019\u201d]+$/;
 const ENDS_A_PHRASE = /[),;:?!]/;
@@ -67,9 +72,11 @@ export function wordsOf(sentence: string): readonly Word[] {
   const pieces = sentence
     .replace(MARK_APART, "")
     .replace(SIGN_BETWEEN, "$1 ")
-    .replace(IN_ONE_WORD, "$1 ")
+    .replace(IN_ONE_WORD, "$1$2 ")
+    .replace(TWO_IN_ONE, "$1 $2 ")
     .split(/\s+/);
   return pieces.flatMap((piece) => {
+    if (piece === "=") return [];
     if (/^[+/]$/.test(piece) || DASH.test(piece)) {
       const low = DASH.test(piece) ? "-" : meantBy(piece);
       return [{ typed: piece, low, owner: null, ends: false, capital: false }];
@@ -173,7 +180,7 @@ export function isSentToMe(sentence: Sentence, at: number): boolean {
  * what is asked. Nor is any word that says more of a paper than that it is there.
  */
 const SMALL = setOf(
-  "a an the this that these those all any some every each both either my our mine ours own your his her their i'd i'm i've i'll we'd we're we've we'll i we you me us it it's its they them he she one ones is are was were be been being am do does did have has had having can could may might will would shall should must in on at of for from by with to into onto about as and or plus via per yes what what's which who who's whom whose where where's when why how if whether many much two three four five there there's here now still so far already yet ever also too only just even well please pls plz kindly thanks thank thx cheers hi hey hello dear spark ok okay then than find finding show showing search searching look looking looks list listing get getting got give giving fetch locate see seeing view need needs needed want wants wanted like pull bring display tell know known wonder wondering say says saying read summarise summarize summary stand stands think believe remember hope help let lets let's sure maybe perhaps actually really exactly exact right quick quickly urgently asap soon possible possibly immediately again back copy copies uploaded upload added stored put came come comes coming arrive arrives arrived receive receives received receiving issued made raised written drawn system orderpilot latest last newest recent recently new number numbers nr part parts called named dated date exist exists existing available around up tab together actual relevant respective particular specific specifically else instead cannot can't couldn't don't didn't haven't anywhere somewhere everywhere sometime inside previously somebody someone anybody anyone everybody everyone & -",
+  "a an the this that these those all any some every each both either my our mine ours own your his her their i'd i'm i've i'll we'd we're we've we'll i we you me us it it's its they them he she one ones is are was were be been being am do does did have has had having can could may might will would shall should must in on at of for from by with to into onto about as and or plus via per yes yeah what what's which who who's whom whose where where's when why how if whether many much two three four five there there's here now still so far already yet ever also too only just even well very quite pretty please pls plz kindly thanks thank thx cheers hi hey hello dear spark ok okay then than find finding show showing search searching look looking looks list listing get getting got give giving fetch locate see seeing view need needs needed want wants wanted like pull bring display tell know known wonder wondering say says saying read summarise summarize summary stand stands think believe remember hope help let lets let's sure maybe perhaps actually really exactly exact right quick quickly urgently asap soon possible possibly immediately again back copy copies uploaded upload added stored put came come comes coming arrive arrives arrived receive receives received receiving issued made raised written drawn system orderpilot latest last newest recent recently new number numbers nr part parts called named dated date exist exists existing available around up tab together actual relevant respective particular specific specifically else instead cannot can't couldn't don't didn't haven't anywhere somewhere everywhere sometime inside previously somebody someone anybody anyone everybody everyone & -",
 );
 export const isSmall = (low: string): boolean => SMALL.has(low);
 

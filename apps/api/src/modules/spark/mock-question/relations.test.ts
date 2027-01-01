@@ -1,5 +1,5 @@
 import { describe, it } from "vitest";
-import { expectLeftOut } from "../testing/spark-asked.contract.js";
+import { expectLeftOut, expectNone } from "../testing/spark-asked.contract.js";
 
 describe("the words that join a paper to what names it", () => {
   it("are passed over between the two", () => {
@@ -38,6 +38,11 @@ describe("the words that join a paper to what names it", () => {
       ],
       ["the PO on hold from Quillon", "hold"],
       ["the complete invoices from Quillon", "complete"],
+    ]);
+    // No paper is named beside them, so the guide answers.
+    expectNone([
+      "What quotes have I got from Quillon?",
+      "What covers did Quillon send?",
     ]);
   });
 });

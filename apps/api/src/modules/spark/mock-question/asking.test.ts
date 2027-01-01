@@ -33,6 +33,7 @@ describe("the ways to ask", () => {
       "kindly share the packing lists from Quillon",
       "There are packing lists from Quillon that I cannot find",
       "packing lists from Quillon",
+      "only packing lists from Quillon",
       "all the latest packing lists from Quillon",
       "a list of the packing lists from Quillon",
       "the relevant packing lists from Quillon",
@@ -167,6 +168,13 @@ describe("a question that asks for no paper", () => {
       "I need to produce an invoice for PO 4500123",
       "Where do I have to send the invoice from Quillon?",
       "I want to upload the packing list for PO 4500123",
+      "Where do I upload an invoice?",
+      "Where do I confirm a PO?",
+      "Can I change the PO from Quillon?",
+      "Should we send the invoice 88020 again?",
+      "What happens after I confirm PO 4500123?",
+      "Who can see the invoices from Quillon?",
+      "Who approves the invoice from Quillon?",
     ]);
     // "How many" is not how a thing is done.
     expectSearches([
@@ -188,6 +196,8 @@ describe("a question that asks for no paper", () => {
       "must I check all my invoices again?",
       "Do we need an invoice for India?",
       "Translate the invoice 88020",
+      "I need help with an invoice",
+      "Can you help me with my invoices?",
     ]);
     // With the paper itself named, they ask for it as well.
     expectSearches([
@@ -197,6 +207,25 @@ describe("a question that asks for no paper", () => {
         { search: "Quillon", type: PO },
       ],
       ["Do you have any invoices?", { type: INVOICE }],
+      [
+        "I need help with the invoice 88020",
+        { search: "88020", type: INVOICE },
+      ],
+    ]);
+  });
+
+  it("is what to do with papers, in two words", () => {
+    expectNone([
+      "create invoices",
+      "Approve invoices",
+      "translate invoices",
+      "sort invoices",
+      "explain proforma invoice",
+      "monthly invoices",
+    ]);
+    // Any other word may be a company.
+    expectSearches([
+      ["quillon invoices", { search: "quillon", type: INVOICE }],
     ]);
   });
 
@@ -207,6 +236,7 @@ describe("a question that asks for no paper", () => {
       "My last document is stuck",
       "My upload failed",
       "the upload that failed",
+      "There is a problem with PO 4500123",
       "Delete PK-5512",
     ]);
   });

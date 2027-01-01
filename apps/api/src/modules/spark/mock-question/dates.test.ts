@@ -102,6 +102,8 @@ describe("a day", () => {
     }
     expect(daysIn("from 12/2026")).toBe(DECEMBER);
     expect(daysIn("of 2026-12")).toBe(DECEMBER);
+    expect(daysIn("1-15 December")).toBe("2026-12-01 2026-12-15");
+    expect(daysIn("from 1st-15th Dec 2025")).toBe("2025-12-01 2025-12-15");
     // A number of a paper is none of them.
     for (const written of ["INV-0001", "PO 2/12", "3-5 cartons", "24/7"]) {
       expect(timeWordsIn(written), written).toBe("");
