@@ -1,0 +1,42 @@
+// node … light-differ.mjs <folder that holds modules/> <questions.json> <answers.json> [make] : what the rules in a folder make of every
+// question, against the answers of the clean rules. Prints SAME or the first differences. "make" writes the answers down.
+import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+const [folder, questionsFile, answersFile, make] = process.argv.slice(2);
+const load = (path) => import(pathToFileURL(`${folder}/modules/spark/${path}`).href);
+const { papersAskedOf } = await load("mock-question/papers.ts");
+const { askMock, firstLooksOf, WITHOUT_UPLOADS } = await load("testing/spark-mock-world.contract.ts");
+const { findOf, paperWith } = await load("testing/spark-paper.contract.ts");
+const { asked, first, times, talks } = JSON.parse(readFileSync(questionsFile, "utf8"));
+const order = { orderNo: "SO-0041", source: "sample", captureState: null, customerNo: "C-0007", customerName: "Shitalvi Technology Ltd", externalDocumentNo: "PO-BD-4380", orderDate: "2026-12-02", shipmentDate: null, workflowStatus: "Awaiting payment", workflowOwnerRole: null, amount: { field: "amount", classification: "confidential", masked: false, value: "12500.00", reason: null }, currencyCode: "USD", shortage: null, shortageCount: 0 };
+const instead = { search_help: "refused", check_stock: "refused", get_order: "refused", get_document: "refused" };
+const nothing = { kind: "nothing", documents: 3, reading: 1, typeOpen: 2 };
+const WORLDS = [
+  { uploads: nothing, orders: [order], instead },
+  { uploads: findOf([paperWith(), paperWith({ id: "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7d", name: "scan_0033.pdf" })]), orders: [], instead },
+  { uploads: ({ type }) => type === "PACKING_LIST" ? findOf([paperWith()], { close: true }) : nothing, orders: [order], instead },
+  { tools: WITHOUT_UPLOADS, orders: [order], instead },
+];
+const safely = (make) => { try { return JSON.stringify(make()); } catch (error) { return `THROWS ${String(error).slice(0, 80)}`; } };
+function* rows() {
+  for (const [at, q] of asked.entries()) yield [q, () => safely(() => at < first ? [papersAskedOf(q, "2027-01-01"), firstLooksOf(q), firstLooksOf(q, { tools: WITHOUT_UPLOADS })] : papersAskedOf(q, "2027-01-01"))];
+  for (const day of ["2026-12-20", "2027-03-31"]) for (const q of times) yield [`${q} [on ${day}]`, () => safely(() => papersAskedOf(q, day))];
+  for (const q of talks) yield [`${q} [talk]`, () => safely(() => WORLDS.map((world) => safely(() => askMock(q, world))))];
+}
+if (make === "make") {
+  const from = Date.now();
+  const answers = [...rows()].map(([, answer]) => answer());
+  writeFileSync(answersFile, JSON.stringify(answers));
+  console.log(`${answers.length} answers in ${Date.now() - from} ms, ${answers.filter((a) => a.startsWith("THROWS")).length} throw`);
+  process.exit(0);
+}
+const right = JSON.parse(readFileSync(answersFile, "utf8"));
+const shown = [];
+let at = 0;
+for (const [question, answer] of rows()) {
+  const now = answer();
+  if (now !== right[at]) shown.push({ q: question, was: right[at].slice(0, 700), now: now.slice(0, 700) });
+  at += 1;
+  if (shown.length >= 4) break;
+}
+console.log(shown.length === 0 ? "SAME" : `SHOWN ${JSON.stringify(shown)}`);

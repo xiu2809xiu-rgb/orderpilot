@@ -1,0 +1,48 @@
+// node light-faults.mjs <list.json> <workers> <part> <of> : one fault at a time in a copy of apps/api/src for each worker, and every rule
+// test on it. Where no test fails, the answers to 25,000 questions are compared with those of the clean rules.
+// Prints M|id|noticed or MISSED or ERROR|ms|names of the tests that failed, or SAME, or the questions whose answer changed.
+import { spawn } from "node:child_process";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
+const [file, count, part, of] = process.argv.slice(2);
+const here = new URL(".", import.meta.url).pathname;
+const queue = JSON.parse(readFileSync(file, "utf8")).filter((_, at) => at % Number(of) === Number(part) - 1);
+const SRC = "apps/api/src/";
+function run(args, limit) {
+  return new Promise((resolve) => {
+    const from = Date.now();
+    let out = "";
+    const child = spawn(process.execPath, ["--experimental-transform-types", "--no-warnings", "--import", `${here}light-hook.mjs`, ...args], { env: { ...process.env, BAIL: "1" } });
+    child.stdout.on("data", (d) => { out += d; });
+    child.stderr.on("data", (d) => { out += d; });
+    const timer = setTimeout(() => child.kill("SIGKILL"), limit);
+    child.on("exit", (code) => { clearTimeout(timer); resolve({ code, ms: Date.now() - from, out: out.trim() }); });
+  });
+}
+const unit = (folder, limit) => run([`${here}light-unit.mjs`, folder], limit);
+const answers = `${here}answers.json`;
+const differ = (folder, limit, ...more) => run([`${here}light-differ.mjs`, folder, `${here}questions.json`, answers, ...more], limit);
+const root = process.cwd();
+const folders = Array.from({ length: Number(count) }, (_, i) => `${root}/apps/api/w${i + 1}`);
+for (const folder of folders) cpSync(SRC, folder, { recursive: true, filter: (p) => !p.includes("/generated/") });
+const clean = await unit(folders[0], 120_000);
+if (clean.code !== 0) { console.log(`CLEAN RUN FAILED ${clean.out.slice(0, 2000)}`); process.exit(1); }
+const made = await differ(folders[0], 180_000, "make");
+if (made.code !== 0) { console.log(`CLEAN ANSWERS FAILED ${made.out.slice(0, 2000)}`); process.exit(1); }
+console.log(`clean: ${clean.out} in ${clean.ms} ms, ${made.out}, ${queue.length} faults`);
+const limit = clean.ms * 4 + 8_000;
+await Promise.all(folders.map(async (folder) => {
+  for (let m = queue.shift(); m !== undefined; m = queue.shift()) {
+    const at = `${folder}/${m.file.slice(SRC.length)}`;
+    const text = readFileSync(at, "utf8");
+    writeFileSync(at, text.slice(0, m.from) + m.put + text.slice(m.to));
+    const { code, ms, out } = await unit(folder, limit);
+    const isMissed = code === 0;
+    const other = isMissed ? await differ(folder, made.ms * 5 + 8_000) : null;
+    writeFileSync(at, text);
+    const isTest = code === 1 && !/^\s*at |SyntaxError|ReferenceError|node:internal/m.test(out);
+    const end = isMissed ? "MISSED" : isTest ? "noticed" : code === null ? "ERROR never ended" : "ERROR";
+    const says = other === null ? out.replace(/\s+/g, " ").slice(0, 200) : other.code === 0 ? other.out.slice(0, 6000) : `DIFFER ENDED ${other.code} ${other.out.slice(0, 200).replace(/\s+/g, " ")}`;
+    console.log(`M|${m.id}|${end}|${ms}|${says}`);
+  }
+}));
+console.log("LIGHT DONE");

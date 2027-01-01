@@ -1,0 +1,16 @@
+// node --experimental-transform-types --no-warnings --import ./light-hook.mjs light-unit.mjs <folder that holds modules/> : every rule test. Ends with 1 when one fails.
+import { readdirSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+const { results } = await import("./shim-vitest.mjs");
+const spark = `${process.argv[2]}/modules/spark`;
+// The one that builds thousands of questions takes the longest, so it comes last.
+const LAST = "built-questions.test.ts";
+const own = readdirSync(`${spark}/mock-question`).filter((f) => f.endsWith(".test.ts") && f !== LAST).map((f) => `mock-question/${f}`);
+const files = [...own, ...["found", "wordings", "questions", "order-papers", "help"].map((n) => `spark-mock-${n}.test.ts`), `mock-question/${LAST}`];
+for (const file of files) {
+  await import(pathToFileURL(`${spark}/${file}`).href);
+  if (process.env.BAIL === "1" && results.failed.length > 0) break;
+}
+if (results.failed.length === 0) console.log(`OK ${results.passed}`);
+else console.log(results.failed.map(([name]) => name).slice(0, 3).join(" ~~ "));
+process.exit(results.failed.length === 0 ? 0 : 1);

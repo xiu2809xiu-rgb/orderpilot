@@ -1,0 +1,65 @@
+// A few of vitest's words in plain node, so that the unit tests of pure functions run without the lock. The real run still counts.
+import { isDeepStrictEqual, inspect } from "node:util";
+const STRING_MATCHING = Symbol("stringMatching");
+const PARTLY = Symbol("partly");
+const clean = (v) => {
+  if (Array.isArray(v)) return v.map(clean);
+  if (v !== null && typeof v === "object" && !(v instanceof Set) && !(v instanceof Map) && !(STRING_MATCHING in v)) {
+    return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, clean(x)]));
+  }
+  return v;
+};
+const matches = (got, want) => {
+  if (want !== null && typeof want === "object" && STRING_MATCHING in want) return typeof got === "string" && want[STRING_MATCHING].test(got);
+  if (Array.isArray(want)) return Array.isArray(got) && got.length === want.length && want.every((w, i) => matches(got[i], w));
+  if (want !== null && typeof want === "object" && !(want instanceof Set) && !(want instanceof Map)) {
+    return got !== null && typeof got === "object" && Object.keys(want).length === Object.keys(got).length && Object.entries(want).every(([k, w]) => matches(got[k], w));
+  }
+  return isDeepStrictEqual(got, want);
+};
+const partly = (got, want) => {
+  if (want !== null && typeof want === "object" && !Array.isArray(want) && !(STRING_MATCHING in want)) {
+    return got !== null && typeof got === "object" && Object.entries(want).every(([k, w]) => partly(got[k], w));
+  }
+  if (Array.isArray(want)) return Array.isArray(got) && got.length === want.length && want.every((w, i) => partly(got[i], w));
+  return matches(got, want);
+};
+export const expect = (got, message) => {
+  const make = (not) => {
+    const check = (ok, name, want) => {
+      if (ok === not) throw new Error(`${message === undefined ? "" : `${message}\n      `}${not ? "not " : ""}${name}\n      got  ${inspect(got, { depth: 9, breakLength: 200 })}\n      want ${inspect(want, { depth: 9, breakLength: 200 })}`);
+    };
+    return {
+      toBe: (w) => check(Object.is(got, w), "toBe", w),
+      toEqual: (w) => check(matches(clean(got), clean(w)), "toEqual", w),
+      toStrictEqual: (w) => check(isDeepStrictEqual(got, w), "toStrictEqual", w),
+      toMatchObject: (w) => check(partly(got, w), "toMatchObject", w),
+      toContain: (w) => check(got.includes(w), "toContain", w),
+      toContainEqual: (w) => check(Array.isArray(got) && got.some((one) => PARTLY in Object(w) ? partly(one, w[PARTLY]) : matches(clean(one), clean(w))), "toContainEqual", w),
+      toHaveLength: (w) => check(got?.length === w, "toHaveLength", w),
+      toMatch: (w) => check(typeof w === "string" ? got.includes(w) : w.test(got), "toMatch", w),
+      toBeNull: () => check(got === null, "toBeNull", null),
+      toBeUndefined: () => check(got === undefined, "toBeUndefined", undefined),
+      toBeDefined: () => check(got !== undefined, "toBeDefined", "something"),
+      toBeLessThan: (w) => check(got < w, "toBeLessThan", w),
+      toBeGreaterThan: (w) => check(got > w, "toBeGreaterThan", w),
+      toHaveProperty: (w) => check(got !== null && typeof got === "object" && w in got, "toHaveProperty", w),
+    };
+  };
+  return { ...make(false), not: make(true) };
+};
+expect.objectContaining = (w) => ({ [PARTLY]: w });
+expect.stringMatching = (pattern) => ({ [STRING_MATCHING]: typeof pattern === "string" ? new RegExp(pattern) : pattern });
+const names = [];
+export const results = { passed: 0, failed: [] };
+const only = process.env.ONLY;
+const run = (name, body) => {
+  const full = [...names, name].join(" > ");
+  if (only !== undefined && !full.includes(only)) return;
+  try { body(); results.passed += 1; } catch (error) { results.failed.push([full, error.message]); }
+};
+export const describe = (name, body) => { names.push(name); body(); names.pop(); };
+describe.each = (table) => (name, body) => { table.forEach((row) => { const args = Array.isArray(row) ? row : [row]; let i = 0; describe(name.replace(/%[sjo]/g, () => String(args[i++])), () => body(...args)); }); };
+export const it = (name, body) => run(name, body);
+it.each = (table) => (name, body) => { table.forEach((row) => { const args = Array.isArray(row) ? row : [row]; let i = 0; run(name.replace(/%[sjo]/g, () => String(args[i++])), () => body(...args)); }); };
+export const test = it;

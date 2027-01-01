@@ -1,0 +1,24 @@
+// Lets plain node read the API's TypeScript: a relative "./x.js" becomes "./x.ts" when that file exists, and "vitest" is a
+// few words of it in plain node. Only for tests of pure functions, in the lab.
+import { existsSync, readFileSync } from "node:fs";
+import { registerHooks, stripTypeScriptTypes } from "node:module";
+import { fileURLToPath } from "node:url";
+const SERVICE = "data:text/javascript,export const SPARK_FOUND_MAX = 5;";
+const SHIM = new URL("./shim-vitest.mjs", import.meta.url).href;
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === "vitest") return { url: SHIM, shortCircuit: true };
+    if (specifier.endsWith("document-spark-read.service.js")) return { url: SERVICE, shortCircuit: true };
+    if (specifier.startsWith(".") && specifier.endsWith(".js") && context.parentURL?.startsWith("file:")) {
+      const url = new URL(specifier.slice(0, -3) + ".ts", context.parentURL);
+      if (existsSync(fileURLToPath(url))) return next(url.href, context);
+    }
+    return next(specifier, context);
+  },
+  load(url, context, next) {
+    if (!url.endsWith("/spark.mock-script.ts")) return next(url, context);
+    const text = readFileSync(fileURLToPath(url), "utf8");
+    const at = text.indexOf("/** Registers the script once");
+    return { format: "module", source: stripTypeScriptTypes(text.slice(0, at), { mode: "transform" }), shortCircuit: true };
+  },
+});
