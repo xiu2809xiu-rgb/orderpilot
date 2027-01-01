@@ -162,7 +162,7 @@ export function PaperBody({
                 drawn={drawn}
               />
             )}
-            {drawn && !failure ? layer : null}
+            {drawn ? layer : null}
           </PaperFrame>
           {failure && file.kind === "pdf" ? (
             <PageFailure error={failure.error} onRetry={file.retry} />

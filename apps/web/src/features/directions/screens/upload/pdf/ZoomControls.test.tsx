@@ -36,6 +36,15 @@ describe("the buttons of the zoom", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Zoom 150%");
   });
 
+  it("says which key does the same as each button", () => {
+    render(<Stateful />);
+    expect(
+      ["Zoom out", "Zoom 100%", "Zoom in"].map((name) =>
+        button(name).getAttribute("aria-keyshortcuts"),
+      ),
+    ).toEqual(["-", "0", "Plus"]);
+  });
+
   it("goes up to 400% and stops there, without losing the focus", async () => {
     const user = userEvent.setup();
     render(<Stateful />);

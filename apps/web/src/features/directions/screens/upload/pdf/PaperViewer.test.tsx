@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations } from "@/test/axe";
@@ -107,6 +107,15 @@ describe("the zoom of a page", () => {
     expect(zoomIn()).toHaveFocus();
   });
 
+  it("keeps the browser from doing anything else with its keys, and with no others", async () => {
+    mountView();
+    await drawn();
+    /** Whether the browser still does what it does with a key. */
+    const goesOn = (key: string) => fireEvent.keyDown(frame(), { key });
+    expect(["+", "=", "-", "0"].filter(goesOn)).toEqual([]);
+    expect(["1", "ArrowDown", "Tab"].filter(goesOn)).toHaveLength(3);
+  });
+
   it("leaves Ctrl with + - and 0 to the browser", async () => {
     const user = userEvent.setup();
     mountView();
@@ -161,13 +170,25 @@ describe("the zoom of a page", () => {
 
   it("works the same on a photo or a scan, which has one page and no small ones", async () => {
     const user = userEvent.setup();
-    servePages([{ segments: [], readBy: "MODEL" }]);
+    servePages([
+      { segments: [{ box: [0.1, 0.1, 0.2, 0.02] }], readBy: "MODEL" },
+    ]);
     serveFile({ type: "image/png" });
-    mountView({ name: "scan.png" });
+    mountView({ name: "scan.png", layer: () => <p data-testid="layer" /> });
     const picture = await screen.findByRole("img", {
       name: /^Page 1 of scan\.png/u,
     });
     expect(sheet()).toContainElement(picture);
+    expect(sheet()).toHaveAttribute("data-drawn", "true");
+    expect(screen.queryByText("Drawing page 1")).toBeNull();
+    expect(screen.getByTestId("layer")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The AI placed 1 line on this picture, so each box is approximate.",
+      ),
+    ).not.toHaveClass("sr-only");
+    // A drag over the paper does not pick the picture up.
+    expect(picture).toHaveAttribute("draggable", "false");
     await user.click(zoomIn());
     expect(zoom()).toBe(1.5);
     expect(
@@ -182,10 +203,13 @@ describe("the zoom of a page", () => {
     mountView();
     await screen.findByText("This page could not be drawn");
     expect(screen.queryByRole("group", { name: "Zoom" })).toBeNull();
+    // No white page stands over the words that say why.
+    expect(frame()).not.toBeVisible();
     fakePdf.renderError = undefined;
     screen.getByRole("button", { name: "Try again" }).focus();
     await user.keyboard("++{Enter}");
     await drawn();
+    expect(frame()).toBeVisible();
     expect(zoom()).toBe(1);
     expect(screen.getByRole("group", { name: "Zoom" })).toBeVisible();
   });
@@ -197,6 +221,37 @@ describe("the zoom of a page", () => {
     await drawn();
     await user.click(zoomIn());
     expect(await axeViolations(view.container)).toEqual([]);
+  });
+});
+
+describe("the place of a paper on its way", () => {
+  const place = () => screen.getByRole("status", { name: /^Drawing page/u });
+  const keepsRoom = () => place().previousElementSibling !== null;
+  const WIDE = (query: string) => query.includes("min-width: 64rem");
+
+  it("is as tall as a page, and says which one is coming", () => {
+    const view = mountView({ page: 3, total: 6 });
+    expect(place()).toHaveAccessibleName("Drawing page 3");
+    expect(place().style.aspectRatio).toBe("595.28 / 841.89");
+    view.unmount();
+  });
+
+  it("keeps room for the small pages where they will stand beside the page, and only when there will be some", () => {
+    const narrow = mountView({ total: 6 });
+    expect(keepsRoom()).toBe(false);
+    narrow.unmount();
+
+    windowThat(WIDE);
+    for (const [total, room] of [
+      [6, true],
+      [2, true],
+      [1, false],
+      [undefined, false],
+    ] as const) {
+      const wide = mountView({ total });
+      expect(keepsRoom()).toBe(room);
+      wide.unmount();
+    }
   });
 });
 
@@ -402,7 +457,9 @@ describe("the words under the page", () => {
   it("keep the count of the pieces of text for somebody who cannot see the page", async () => {
     mountView();
     await drawn();
-    expect(words()).toHaveTextContent(/^3 pieces of text were found/u);
+    expect(words()).toHaveTextContent(
+      /^3 pieces of text were found on this page by the server's checks\.$/u,
+    );
     expect(words()).toHaveClass("sr-only");
     expect(outlines()).toHaveLength(3);
   });

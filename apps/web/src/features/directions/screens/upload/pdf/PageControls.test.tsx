@@ -8,8 +8,8 @@ import { PageControls } from "./PageControls";
 
 loadPageViewWords();
 
-function Stateful({ total }: { total: number }) {
-  const [page, setPage] = useState(1);
+function Stateful({ total, start = 1 }: { total: number; start?: number }) {
+  const [page, setPage] = useState(start);
   return <PageControls page={page} total={total} onPage={setPage} />;
 }
 
@@ -35,6 +35,16 @@ describe("moving through the pages", () => {
     await user.keyboard(" ");
     expect(screen.getByRole("status")).toHaveTextContent("Page 3 of 3");
     expect(next()).toHaveFocus();
+  });
+
+  it("goes back a page at a time as well", async () => {
+    const user = userEvent.setup();
+    render(<Stateful total={4} start={4} />);
+    await user.click(previous());
+    expect(screen.getByRole("status")).toHaveTextContent("Page 3 of 4");
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("status")).toHaveTextContent("Page 2 of 4");
+    expect(previous()).toHaveFocus();
   });
 
   it("holds aria-disabled at both ends, does nothing there, and never loses focus", async () => {

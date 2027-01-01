@@ -1,9 +1,16 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations } from "@/test/axe";
 import { fakePdf } from "@/test/fakePdfjs";
+import { held } from "@/test/held";
 import { loadPageViewWords } from "./pageViewHarness";
 import { PageRail } from "./PageRail";
 import type { PaperPage, PdfReady } from "./paper";
@@ -131,6 +138,34 @@ describe("choosing a page by its small picture", () => {
     expect(radio(2)).toHaveFocus();
   });
 
+  it("keeps its keys from scrolling as well, at either end too, and no others", () => {
+    render(<Stateful count={2} />);
+    /** Whether the browser still does what it does with a key. */
+    const goesOn = (key: string) => fireEvent.keyDown(radio(1), { key });
+    const own = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"];
+    expect([...own, "Home", "End"].filter(goesOn)).toEqual([]);
+    expect(["PageDown", " ", "Tab"].filter(goesOn)).toHaveLength(3);
+  });
+
+  it("gives each picture the shape of its own page, before it is drawn", () => {
+    render(
+      <PageRail
+        pages={[
+          { pageNo: 1, widthPt: 600, heightPt: 800 },
+          { pageNo: 2, widthPt: 842, heightPt: 595 },
+        ]}
+        current={1}
+        onPage={() => undefined}
+        pdf={undefined}
+        beside
+      />,
+    );
+    expect(pictures().map((one) => one?.style.aspectRatio)).toEqual([
+      "600 / 800",
+      "842 / 595",
+    ]);
+  });
+
   it("has no accessibility violations", async () => {
     const { container } = render(<Stateful count={3} />);
     expect(await axeViolations(container)).toEqual([]);
@@ -203,6 +238,26 @@ describe("drawing the small pages", () => {
     await settle();
     expect(fakePdf.renders).toHaveLength(1);
   });
+
+  it("draws nothing when it went while the page was still being fetched", async () => {
+    const ready = await opened(1);
+    const wait = held();
+    const fetch = ready.pdf.getPage.bind(ready.pdf);
+    const getPage = vi
+      .spyOn(ready.pdf, "getPage")
+      .mockImplementation(async (page) => {
+        await wait.promise;
+        return fetch(page);
+      });
+    const view = render(<Stateful count={1} pdf={ready} />);
+    await waitFor(() => {
+      expect(getPage).toHaveBeenCalledWith(1);
+    });
+    view.unmount();
+    wait.release();
+    await settle();
+    expect(fakePdf.renders).toHaveLength(0);
+  });
 });
 
 /** An IntersectionObserver that reports what a test says has come into view. */
@@ -272,17 +327,17 @@ describe("the page on the screen, in the rail", () => {
     vi.restoreAllMocks();
   });
 
-  /** A rail 400 tall and 80 wide, whose pages are 100 apart both ways and 90 by 60, at the place it is scrolled to. */
+  /** A rail 400 tall and 80 wide, 30 across the window and 200 down, whose pages are 100 apart both ways and 90 by 60, at the place it is scrolled to. */
   function layOut() {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
       function (this: HTMLElement) {
         const page = Number(this.dataset.page);
         const rail = this.closest('[role="radiogroup"]');
         if (!rail) return new DOMRect();
-        if (rail === this) return new DOMRect(0, 0, 80, 400);
+        if (rail === this) return new DOMRect(30, 200, 80, 400);
         return new DOMRect(
-          (page - 1) * 100 + 10 - rail.scrollLeft,
-          (page - 1) * 100 + 10 - rail.scrollTop,
+          30 + (page - 1) * 100 + 10 - rail.scrollLeft,
+          200 + (page - 1) * 100 + 10 - rail.scrollTop,
           60,
           90,
         );

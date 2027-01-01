@@ -36,6 +36,17 @@ describe("what a person has to know before they trust a reading", () => {
     ]);
   });
 
+  it("says what the reader noted when all of the text is visible", () => {
+    render(
+      <ReaderNotes
+        hidden={0}
+        sheet={false}
+        warnings={["more_than_one_currency"]}
+      />,
+    );
+    expect(notes()).toEqual(["More than one currency is printed on it."]);
+  });
+
   it("speaks of cells for a spreadsheet, and stands alone when the reader noted nothing", () => {
     render(<ReaderNotes hidden={1} sheet />);
     expect(notes()).toEqual([

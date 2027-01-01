@@ -87,6 +87,33 @@ describe("when the page cannot be drawn", () => {
     expect(first.count).toBe(1);
   });
 
+  it("says so when its pages could not be had, and asks for them again and not for the file", async () => {
+    const file = serveFile();
+    server.use(
+      http.get("*/api/v1/documents/:id/pages", () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "INTERNAL_ERROR",
+              message: "server words",
+              details: [],
+              traceId: "trace-pages-500",
+            },
+          },
+          { status: 500 },
+        ),
+      ),
+    );
+    mountView();
+    expect(await screen.findByText("trace-pages-500")).toBeVisible();
+    expect(screen.getByText("This page could not be drawn")).toBeVisible();
+
+    servePages([{ segments: [] }]);
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await drawn();
+    expect(file.count).toBe(1);
+  });
+
   it("says this browser could not open a file pdf.js refuses, with no trace id, and opens the kept bytes again on Try again", async () => {
     fakePdf.openError = new Error("Invalid PDF structure");
     mountView();

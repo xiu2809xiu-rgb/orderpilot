@@ -1,6 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakePdf } from "@/test/fakePdfjs";
+import type { PdfReady } from "./paper";
 import * as lib from "./pdfjs";
 import { useDrawnPage } from "./useDrawnPage";
 
@@ -25,14 +26,22 @@ function pageCanvas(options: { context?: boolean } = {}) {
 interface Shown {
   pageNo: number;
   width: number;
+  /** Another document than the first. */
+  pdf?: PdfReady["pdf"];
+}
+
+/** A document of three pages. */
+function open() {
+  fakePdf.pages = [1, 2, 3].map(() => ({ width: 600, height: 800 }));
+  return lib.openDocument(new ArrayBuffer(4)).promise;
 }
 
 /** The hook on a canvas of its own, over a document of three pages. */
 async function mount(options: { keep?: boolean; context?: boolean } = {}) {
-  fakePdf.pages = [1, 2, 3].map(() => ({ width: 600, height: 800 }));
-  const pdf = await lib.openDocument(new ArrayBuffer(4)).promise;
+  const pdf = await open();
   const element = pageCanvas(options);
   const canvas = { current: element };
+  const first: Shown = { pageNo: 1, width: 300 };
   const hook = renderHook(
     (shown: Shown) =>
       useDrawnPage(canvas, {
@@ -42,7 +51,7 @@ async function mount(options: { keep?: boolean; context?: boolean } = {}) {
         ...shown,
         ...(options.keep === undefined ? {} : { keep: options.keep }),
       }),
-    { initialProps: { pageNo: 1, width: 300 } },
+    { initialProps: first },
   );
   return { element, ...hook };
 }
@@ -188,6 +197,33 @@ describe("drawing the same page at another width, with keep", () => {
     await waitFor(() => {
       expect(result.current).toMatchObject({ drawn: true, failed: false });
     });
+  });
+
+  it("does not pass off what is left of another page as the one a person came back to, when that cannot be drawn", async () => {
+    const { element, result, rerender } = await mount({ keep: true });
+    await renders(1);
+    await finish(0, result);
+    rerender({ pageNo: 2, width: 300 });
+    // Page 2 has begun on the canvas, which cleared page 1 from it.
+    await renders(2);
+    rerender({ pageNo: 1, width: 300 });
+    await renders(3);
+    expect(fakePdf.renders[2]).toMatchObject({ canvas: element, pageNo: 1 });
+    fakePdf.renders[2]?.fail(new Error("out of memory"));
+    await waitFor(() => {
+      expect(result.current).toMatchObject({ drawn: false, failed: true });
+    });
+  });
+
+  it("takes another document's page off the screen at once, though it has the same number", async () => {
+    const { element, result, rerender } = await mount({ keep: true });
+    await renders(1);
+    await finish(0, result);
+    rerender({ pageNo: 1, width: 300, pdf: await open() });
+    expect(result.current.drawn).toBe(false);
+    await renders(2);
+    expect(fakePdf.renders[1]?.canvas).toBe(element);
+    await finish(1, result);
   });
 
   it("says that a first drawing failed, and forgets it when another width is tried", async () => {

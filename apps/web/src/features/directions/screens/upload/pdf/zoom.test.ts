@@ -127,19 +127,39 @@ describe("the place on the page a person looks at", () => {
     ).toBe(200 / 600);
   });
 
+  it("is a chosen box on the very edge of what is seen", () => {
+    const frame = box(0, 0, 400, 600);
+    const page = box(0, 0, 800, 1200);
+    const at = (chosen: ReturnType<typeof box>) =>
+      pointInView({ page, frame, chosen }, 900);
+    expect(at(box(-20, 110, 40, 20))).toEqual({ x: 0, y: 0.1 });
+    expect(at(box(380, 110, 40, 20))).toEqual({ x: 0.5, y: 0.1 });
+    expect(at(box(60, -10, 40, 20))).toEqual({ x: 0.1, y: 0 });
+    expect(at(box(60, 590, 40, 20))).toEqual({ x: 0.1, y: 0.5 });
+  });
+
   it("is the frame's own middle when none of the frame is on the screen", () => {
-    const frame = box(0, 1200, 400, 600);
-    expect(pointInView({ page: frame, frame, chosen: null }, 900)).toEqual({
-      x: 0.5,
-      y: 0.5,
-    });
+    // The second one starts where the window ends.
+    for (const top of [1200, 900]) {
+      const frame = box(0, top, 400, 600);
+      expect(pointInView({ page: frame, frame, chosen: null }, 900)).toEqual({
+        x: 0.5,
+        y: 0.5,
+      });
+    }
   });
 
   it("is nothing while the page has no size", () => {
-    const none = box(0, 0, 0, 0);
-    expect(
-      pointInView({ page: none, frame: none, chosen: null }, 900),
-    ).toBeNull();
+    for (const [width, height] of [
+      [0, 0],
+      [400, 0],
+      [0, 600],
+    ] as const) {
+      const none = box(0, 0, width, height);
+      expect(
+        pointInView({ page: none, frame: none, chosen: null }, 900),
+      ).toBeNull();
+    }
   });
 });
 

@@ -31,8 +31,8 @@ export function PageView({
 }: {
   documentId: string;
   name: string;
-  /** How many pages the document has, which its own record says before the pages come. */
-  total?: number;
+  /** How many pages the document has, which its own record says before the pages come. Undefined when it does not. */
+  total: number | undefined;
   page?: number;
   onPage?: (page: number) => void;
   layer?: (pageNo: number) => ReactNode;
@@ -53,8 +53,7 @@ export function PageView({
   const layout = pages.data?.data.pages;
   // A page the file does not have (a stale link) shows the first, never an empty frame.
   const wanted = shown ?? own;
-  const pageNo =
-    layout && layout.length > 0 && wanted > layout.length ? 1 : wanted;
+  const pageNo = layout && wanted > layout.length ? 1 : wanted;
   const page = layout?.find((candidate) => candidate.pageNo === pageNo);
 
   return (

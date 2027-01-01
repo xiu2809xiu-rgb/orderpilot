@@ -22,6 +22,8 @@ export function mountView(
     name?: string;
     width?: number | null;
     client?: QueryClient;
+    /** How many pages the document's own record says it has. */
+    total?: number;
     page?: number;
     onPage?: (page: number) => void;
     layer?: (pageNo: number) => ReactNode;
@@ -34,6 +36,7 @@ export function mountView(
       <PageView
         documentId={STORED_ID}
         name={options.name ?? "po.pdf"}
+        total={options.total}
         page={page}
         onPage={options.onPage}
         layer={options.layer}

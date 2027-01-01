@@ -25,6 +25,8 @@ describe("the summary of a document that was read", () => {
   it("draws the stored file under the summary and above a sample's demo button", async () => {
     mount(true);
     const summary = screen.getByText("Read 1 page and 12 pieces of text");
+    // Somebody who cannot see the page hears it once the reading has ended.
+    expect(summary.closest('[role="status"]')).not.toBeNull();
     const pages = await screen.findByRole("region", {
       name: "The pages of po.pdf",
     });
