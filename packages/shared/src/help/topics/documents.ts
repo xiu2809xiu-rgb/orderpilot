@@ -146,7 +146,7 @@ export const DOCUMENT_TOPICS = [
       "enlarge a document",
       "the print on a document is too small to read",
       "turn the page of a document",
-      "go to the next page of a PDF",
+      "go to another page of a PDF",
       "see the last page of a PO",
       "see the whole page again",
     ],
