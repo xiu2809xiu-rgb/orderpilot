@@ -90,7 +90,7 @@ describe("the notice of a submitted order", () => {
     const region = await notice();
     expect(
       within(region).getByText(
-        /If it was submitted by mistake: OrderPilot cannot cancel it, and its PO number stays with it\. If the customer sends a corrected PO with the same number, enter it in New order and confirm that it revises this order/,
+        /If it was submitted by mistake: OrderPilot cannot cancel it, and its PO number stays with it\. If the customer sends a corrected PO with the same number, press Enter a revised PO under Versions\./,
       ),
     ).toBeVisible();
     view.unmount();
@@ -298,7 +298,7 @@ describe("the notice of a submitted order a team holds (prompt 020)", () => {
     const region = await heldNotice();
     expect(
       within(region).getByText(
-        /submitted by mistake: Support can cancel it on its steps page, but only while it is held for short stock\./,
+        /submitted by mistake: Support can cancel it on its steps page, but only while it is held for short stock\. .* press Enter a revised PO under Versions\./,
       ),
     ).toBeVisible();
     expect(region).not.toHaveTextContent(/OrderPilot cannot cancel it/);
