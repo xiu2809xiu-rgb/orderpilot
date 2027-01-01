@@ -9,7 +9,7 @@ export interface PaperSight {
   readonly zoom: number;
   /** The frame that the page stands in is as wide as that place, however large the page. */
   readonly fills: boolean;
-  /** The drawing has a pixel for each of the screen, or as many as a canvas may have: it is no smaller one made larger. */
+  /** The page is drawn, with a pixel for each of the screen or as many as a canvas may have: it is no smaller one made larger. */
   readonly sharp: boolean;
   /** The pixels of the page and of all small pages together. */
   readonly pixels: number;
@@ -81,10 +81,13 @@ export function paperSight(page: Page): Promise<PaperSight> {
     return {
       zoom: Math.round((wide / place) * 100) / 100,
       fills: Math.abs(inFrame.width - place) < 1,
-      sharp: drawing
-        ? Math.abs(drawing.width - Math.floor(wide * ratio)) <= 1 ||
-          area(drawing) > most * 0.99
-        : picture !== null && picture.complete && picture.naturalWidth > 0,
+      // The canvas of another page has its size before anything is on it.
+      sharp:
+        sheet.dataset.drawn === "true" &&
+        (drawing
+          ? Math.abs(drawing.width - Math.floor(wide * ratio)) <= 1 ||
+            area(drawing) > most * 0.99
+          : picture !== null && picture.complete && picture.naturalWidth > 0),
       pixels: [...viewer.querySelectorAll("canvas")].reduce(
         (sum, canvas) => sum + area(canvas),
         0,
