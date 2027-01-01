@@ -52,7 +52,7 @@ const sprDraftFields = z.object({
   reason: z.string().trim().max(SPR_REASON_MAX_LENGTH),
   /** The day it is needed by. A draft may still be without. */
   needBy: z.iso
-    .date()
+    .date({ error: "Use a day that exists, such as 2027-02-01.", abort: true })
     .refine((day) => day >= SPR_NEED_BY_FROM, {
       error: `Use a day from ${SPR_NEED_BY_FROM} on.`,
     })

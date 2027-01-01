@@ -1,9 +1,14 @@
-### SPRs: every stock purchase requisition, where it stands, who holds it and since when.
-### Every row is a sample today, and its number ends in 9000 plus its order's number (SO-0041: 9041),
-### so no SPR that OrderPilot stores can ever have it. One SPR, and the decision on it, is in
-### workflows.http: put a recordNo of this list there in the place of SPR-20261102-0001.
-### Sign in first (see auth.http): REST Client keeps the cookies.
+### SPRs: every stock purchase requisition, where it stands, who holds it and since when. And the
+### drafts of new ones, which no page of the app writes yet.
+### A sample's number ends in 9000 plus its order's number (SO-0041: 9041), so no SPR that OrderPilot
+### stores can ever have it. A sample and the decision on it are in workflows.http: put a recordNo of
+### this list there in the place of SPR-20261102-0001.
+### Sign in first (see auth.http): REST Client keeps the cookies. The writes also need the CSRF
+### header: paste the op_csrf cookie's value into @csrf, as auth.http says.
 @baseUrl = http://localhost:3000
+@csrf = paste the op_csrf cookie value here after signing in
+### The number that the first save below answers.
+@draft = SPR-20270101-0001
 
 ### Sign in as the Product Manager, who sees amounts. As SUPPORT or AUDITOR they come masked.
 POST {{baseUrl}}/api/v1/auth/demo-login
@@ -14,7 +19,7 @@ Content-Type: application/json
 ### Every SPR, a page at a time. What waits for somebody comes first, the longest wait on top.
 GET {{baseUrl}}/api/v1/sprs?page=1&pageSize=25
 
-### By where it stands: suggested, with-approvers, rejected, approved or ordered.
+### By where it stands: draft, suggested, with-approvers, rejected, approved, ordered or void.
 GET {{baseUrl}}/api/v1/sprs?state=with-approvers
 
 ### The number on the approver's menu: stored SPRs only. meta.samples says how many samples match too.
@@ -32,6 +37,47 @@ GET {{baseUrl}}/api/v1/sprs?sort=needBy&direction=asc
 
 ### A bad query answers the 400 envelope with the fields that failed.
 GET {{baseUrl}}/api/v1/sprs?state=decided&pageSize=500
+
+### Start a draft, as the Product Manager. The server reads the item's stock and run rate itself, and
+### takes the cost from the item's card when none is sent. Send it twice: the second answer is the
+### first draft, because the key is the same. Another key makes another draft.
+POST {{baseUrl}}/api/v1/sprs
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+Idempotency-Key: try-draft-1
+
+{
+  "itemNo": "I-0001",
+  "vendorNo": "V-0001",
+  "quantity": "150",
+  "reason": "Two months of stock are left",
+  "needBy": "2027-02-01"
+}
+
+### That draft, with the stock that it was saved with. As SUPPORT its cost and its amount come masked.
+GET {{baseUrl}}/api/v1/sprs/{{draft}}
+
+### Change it. Send the version you read: a second send is stale, and answers the 409 envelope.
+PATCH {{baseUrl}}/api/v1/sprs/{{draft}}
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 1, "quantity": "120", "unitCost": "12.50" }
+
+### Give it up, with a reason. It keeps its number, and nothing changes it after that.
+POST {{baseUrl}}/api/v1/sprs/{{draft}}/void
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 2, "reason": "Ordered with another one" }
+
+### What cannot be a draft answers the 400 envelope, each fault at its field. Nothing is stored.
+POST {{baseUrl}}/api/v1/sprs
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+Idempotency-Key: try-draft-2
+
+{ "itemNo": "I-0001", "vendorNo": "V-0001", "quantity": "0", "reason": "", "needBy": "2027-02-30" }
 
 ### Sign in as the Warehouse, which reads no SPRs: the next request answers the 403 envelope.
 POST {{baseUrl}}/api/v1/auth/demo-login

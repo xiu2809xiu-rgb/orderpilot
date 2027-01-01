@@ -106,8 +106,9 @@ describe("what a draft of an SPR may hold", () => {
     "1999-12-31",
     "0000-01-01",
     "",
-  ])("refuses %j as a day", (needBy) => {
-    expect(takes({ needBy })).toBe(false);
+  ])("refuses %j as a day, and names one problem", (needBy) => {
+    const answer = createSprSchema.safeParse({ ...draft, needBy });
+    expect(answer.error?.issues).toHaveLength(1);
   });
 
   it("takes the longest reason without the spaces around it, and no longer one", () => {
