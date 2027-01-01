@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
+import { lazyBackend } from "@/i18n";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
@@ -41,10 +42,13 @@ it("fetches nothing ahead while the first page is on its way, and the rest once 
   await vi.dynamicImportSettled();
   expect(network.fetched).toEqual([]);
 
-  // Whoever asks for one of them gets it then.
+  // Whoever asks for one of them gets it then, and its words with it: the
+  // palette that stands in here asks for none itself.
+  const read = vi.spyOn(lazyBackend, "read");
   await user.keyboard("{Control>}k{/Control}");
   expect(await screen.findByText("The palette is open")).toBeInTheDocument();
   expect(network.fetched).toEqual(["the palette"]);
+  expect(read.mock.calls.map(([, words]) => words)).toContain("record-tabs");
   expect(screen.queryByRole("heading", { name: "The page" })).toBeNull();
 
   await act(async () => {

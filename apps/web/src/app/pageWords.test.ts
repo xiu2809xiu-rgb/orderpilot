@@ -18,9 +18,10 @@ const FROM_THE_SHELL = new Set(["common", "components", ...featureNamespaces]);
 /** The words of the pages still to be built, which only developers see. */
 const FOR_DEVELOPERS = "planned";
 
-/** Where the pages behind the sign-in are opened from. */
+/** Where the pages behind the sign-in are opened from, and what opens over each of them. */
 const TABLES = [
   "app/router.tsx",
+  "app/shell/useFetchAhead.ts",
   "features/orders/useDraftPage.ts",
   ...readdirSync(path.join(src, "features")).flatMap((feature) => [
     `features/${feature}/index.ts`,
@@ -149,6 +150,7 @@ describe("the words of a page", () => {
       "features/directions/screens/orders/OrdersScreen.tsx",
     );
     expect(PAGES).toContain("features/orders/DraftOrderPage.tsx");
+    expect(PAGES).toContain("app/shell/CommandPalette.tsx");
     expect(PAGES.length).toBeGreaterThan(20);
     expect(wordsUsed(HOME).get("directions-parts")?.length).toBeGreaterThan(1);
   });

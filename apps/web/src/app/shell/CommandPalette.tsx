@@ -7,7 +7,8 @@ import { PaletteDialog } from "./PaletteDialog";
 import { PaletteList, rowValue } from "./PaletteList";
 import { PaletteNotices } from "./PaletteNotices";
 import { SPARK_ENTRY_ID } from "./paletteEntries";
-import { NAMESPACES, usePaletteModel } from "./paletteModel";
+import { usePaletteModel } from "./paletteModel";
+import { PALETTE_WORDS } from "./paletteWords";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -50,7 +51,7 @@ function ShortcutHelp() {
  * the pages and the actions.
  */
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
-  const { t } = useTranslation(NAMESPACES);
+  const { t } = useTranslation(PALETTE_WORDS);
   const navigate = useNavigate();
   const [raw, setRaw] = useState("");
   const [highlighted, setHighlighted] = useState("");

@@ -19,7 +19,7 @@ const entryFiles = [
   "src/app/{App,RootLayout,router,guards,Splash,Logo}.tsx",
   "src/app/pages/{CrashPage,ForbiddenPage}.tsx",
   "src/app/shell/{AppShell,Sidebar,Topbar,Breadcrumbs,Notifications,RoleSwitcher,RoleItem,ThemeSwitch,UserMenu}.tsx",
-  "src/app/shell/shortcuts.ts",
+  "src/app/shell/{shortcuts,useFetchAhead,paletteWords}.ts",
   "src/app/signin/{askForSignIn,useAuthOptions}.ts",
   "src/stores/*.ts",
   "src/features/{registry,nav,define}.ts",

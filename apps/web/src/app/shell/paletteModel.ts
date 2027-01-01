@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { featureNamespaces } from "@/features/nav";
 import { useRecordTabs, type RecordTab } from "@/stores/recordTabs";
 import { useSessionStore } from "@/stores/session";
 import {
@@ -20,6 +19,7 @@ import {
   type RecordHit,
 } from "./paletteRecords";
 import { usePaletteRecords } from "./paletteSearch";
+import { PALETTE_WORDS } from "./paletteWords";
 import { useSparkPanel } from "./sparkPanel";
 
 export type PaletteRow =
@@ -33,22 +33,13 @@ export interface PaletteSection {
   rows: PaletteRow[];
 }
 
-export const NAMESPACES = [
-  "common",
-  "components",
-  "record-tabs",
-  // The name of the Help and words section of Settings.
-  "settings",
-  ...featureNamespaces,
-];
-
 /**
  * What the palette lists for what is typed. With nothing typed: the records
  * opened lately, the pages, the actions. Typed: the records found, then the
  * pages and actions that match.
  */
 export function usePaletteModel(raw: string) {
-  const { t } = useTranslation(NAMESPACES);
+  const { t } = useTranslation(PALETTE_WORDS);
   const session = useSessionStore((state) => state.session);
   const tabs = useRecordTabs((state) => state.tabs);
   const query = trimQuery(raw);

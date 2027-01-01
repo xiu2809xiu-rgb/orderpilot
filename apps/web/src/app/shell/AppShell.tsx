@@ -15,7 +15,6 @@ import { melt } from "@/components/ui/placeholderRef";
 import { featureNamespaces } from "@/features/nav";
 import { prefetch, untilItArrives, whenIdle } from "@/lib/deferred";
 import { loadRecordTabs } from "@/lib/loadRecordTabs";
-import { afterThePage } from "@/lib/pageWait";
 import { DemoMark } from "./DemoMark";
 import type { LiveUpdatesProps } from "./LiveUpdates";
 import { CrumbProvider } from "./pageCrumb";
@@ -25,6 +24,7 @@ import { useGlobalShortcuts } from "./shortcuts";
 import { SidePanel } from "./SidePanel";
 import { SparkPanelProvider } from "./sparkPanel";
 import { Topbar } from "./Topbar";
+import { loadPalette, useFetchAhead } from "./useFetchAhead";
 import { usePageArrival } from "./usePageArrival";
 import { matchesShortcut, shortcut } from "./shortcutRegistry";
 import { usePanelCollapsed } from "./usePanelCollapsed";
@@ -33,15 +33,9 @@ import { useScrollerStop } from "./useScrollerStop";
 import { useTakenOver } from "./useTakenOver";
 import "./shell.css";
 
-// The palette (and cmdk) and the session-ended dialog stay out of the entry
-// chunk. They are fetched once the first page is there and the browser is idle,
-// so Control K and an ended session do not wait for the network. Before that
-// they are fetched at the moment they are needed.
-const loadPalette = () => import("./CommandPalette");
 const CommandPalette = lazy(async () => ({
   default: (await loadPalette()).CommandPalette,
 }));
-const loadSessionEnded = () => import("../SessionEndedDialog");
 
 // The open-records strip and the code that keeps it in step with the page are a chunk
 // of their own, so the entry bundle does not carry them. The download starts when the
@@ -132,14 +126,7 @@ export function AppShell() {
       }),
     [],
   );
-  useEffect(
-    () =>
-      afterThePage(() => {
-        void loadPalette().catch(() => undefined);
-        void loadSessionEnded().catch(() => undefined);
-      }),
-    [],
-  );
+  useFetchAhead();
   usePaletteShortcut(() => {
     setPaletteUsed(true);
     setPaletteOpen((open) => !open);
