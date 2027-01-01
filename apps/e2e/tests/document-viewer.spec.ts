@@ -4,6 +4,7 @@ import {
   chooseField,
   expect,
   expectPageAt,
+  holdBack,
   isWhole,
   longOrder,
   MOST_PAGES,
@@ -362,14 +363,7 @@ test.describe("on a laptop", () => {
   }) => {
     await signInAs(page, "SUPPORT", { fresh: true });
     const id = await putInCabinet(page, longOrder(READ_PAGES));
-    let letGo: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-      letGo = resolve;
-    });
-    await page.route(`**/api/v1/documents/${id}/pages`, async (route) => {
-      await held;
-      await route.continue();
-    });
+    const letGo = await holdBack(page, `**/api/v1/documents/${id}/pages`);
     await page.goto(`/upload?document=${id}`);
     const viewer = viewerOf(page);
     /** Where a part of the viewer stands in it, and its size, to a whole pixel. */
@@ -383,7 +377,7 @@ test.describe("on a laptop", () => {
         );
       });
     const kept = await placeOf(
-      viewer.getByRole("status", { name: "Drawing page 1" }),
+      viewer.getByRole("img", { name: "Drawing page 1" }),
     );
     letGo();
     await expectPageAt(page, 1);

@@ -1,4 +1,4 @@
-import type { Page, Request } from "@playwright/test";
+import type { Page, Request, Route } from "@playwright/test";
 import { untilQuiet } from "./quiet.js";
 
 /** What the app asks whatever the page is: who is signed in, how one may sign in, and to be told what is new. */
@@ -11,6 +11,26 @@ function asksForRecords(request: Request): boolean {
     pathname.startsWith("/api/") &&
     !BEFORE_A_PAGE.test(pathname)
   );
+}
+
+/**
+ * Holds back what is asked for at one address until the function it gives is
+ * called. The server answers it then, or what `answer` says.
+ */
+export async function holdBack(
+  page: Page,
+  address: string,
+  answer: (route: Route) => Promise<void> = (route) => route.continue(),
+): Promise<() => void> {
+  let letGo: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  await page.route(address, async (route) => {
+    await held;
+    await answer(route);
+  });
+  return letGo;
 }
 
 /** How much later each answer comes than the one before it. */

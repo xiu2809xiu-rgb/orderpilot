@@ -49,7 +49,7 @@ export {
   leaveAndComeBack,
   signInAtAnotherTab,
 } from "./other-tab.js";
-export { holdAnswers, type HeldAnswers } from "./held-answers.js";
+export { holdAnswers, holdBack, type HeldAnswers } from "./held-answers.js";
 export {
   BLOCKS,
   fillOf,
