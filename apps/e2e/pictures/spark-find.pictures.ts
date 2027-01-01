@@ -112,6 +112,8 @@ for (const { size, use } of [
       await ask(page, "Find the invoice for PO-LK-7731", /^I found no /);
       await picture(`spark-found-none-${size}`);
 
+      // One person may ask six questions a minute, and this is the seventh.
+      await page.waitForTimeout(61_000);
       await ask(page, "The papers of SO-0006", /^Open order SO-0006, /);
       await picture(`spark-found-order-${size}`);
     });
