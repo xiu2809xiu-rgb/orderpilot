@@ -233,20 +233,20 @@ test.describe("The sales pilot", () => {
       await checkPage(page);
     });
 
-    await test.step("the audit trail holds each act on the order, who did it and when, unbroken", async () => {
+    await test.step("the audit trail holds each act on the order and the refused one, who did it and when, unbroken", async () => {
       await signInAs(page, "SYSTEM_ADMIN");
       await page.goto(`/audit?entity=Order&id=${orderNo}`);
-      for (const [what, who, times] of [
-        [`created draft order ${orderNo}`, SUPPORT, 1],
-        [`submitted order ${orderNo}`, SUPPORT, 1],
-        [`STOCK_CHECKED on ${orderNo}`, PRODUCT_MANAGER, 2],
-        [`confirmed PO version 2 of order ${orderNo}`, SUPPORT, 1],
-        [`PI_SENT on ${orderNo}`, SUPPORT, 1],
+      for (const [act, times] of [
+        [`${SUPPORT} created draft order ${orderNo}`, 1],
+        [`${SUPPORT} submitted order ${orderNo}`, 1],
+        [`${SUPPORT} was refused STOCK_CHECKED on ${orderNo}`, 1],
+        [`${PRODUCT_MANAGER}: STOCK_CHECKED on ${orderNo}`, 2],
+        [`${SUPPORT} confirmed PO version 2 of order ${orderNo}`, 1],
+        [`${SUPPORT}: PI_SENT on ${orderNo}`, 1],
       ] as const) {
-        const rows = page.getByRole("row").filter({ hasText: what });
+        const rows = page.getByRole("row").filter({ hasText: act });
         await expect(rows).toHaveCount(times);
         for (const row of await rows.all()) {
-          await expect(row).toContainText(who);
           await expect(row.locator("time")).toHaveAttribute(
             "datetime",
             /^\d{4}-\d{2}-\d{2}T/,

@@ -506,6 +506,41 @@ describe("what was typed of a revised PO", () => {
     expect(requests.confirms[0]).not.toHaveProperty("version");
   });
 
+  it("comes back with each line over a PO version that has fewer, and can be compared", async () => {
+    const whole = submittedOrder();
+    const [line] = whole.lines;
+    if (!line) throw new Error("no line");
+    const { api, requests } = serveRevision({
+      stored: {
+        ...whole,
+        lines: [line, { ...line, lineNo: 2, quantity: "9.000" }],
+      },
+    });
+    const user = userEvent.setup();
+    const first = renderRevisedPo();
+    await typeQuantity(user, "5");
+    await waitFor(() => {
+      expect(drafts()).toHaveLength(1);
+    });
+    first.unmount();
+    api.stored = submittedOrder({ poVersionNo: 2, version: 5 });
+
+    renderRevisedPo();
+    await waitFor(async () => {
+      expect(await quantity()).toHaveValue("5");
+    });
+    expect(
+      screen.getByRole("textbox", { name: "Quantity, line 2" }),
+    ).toHaveValue("9");
+    await compare(user);
+    expect(requests.previews.at(-1)).toMatchObject({
+      lines: [
+        { itemNo: "I-0001", quantity: "5", unitPrice: "18.40" },
+        { itemNo: "I-0001", quantity: "9", unitPrice: "18.40" },
+      ],
+    });
+  });
+
   it("can be thrown away for the order as it is now", async () => {
     const { user } = await typedOverTheFirst();
     await user.click(await screen.findByRole("button", { name: "Discard" }));
