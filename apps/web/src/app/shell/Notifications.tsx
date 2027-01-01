@@ -10,8 +10,9 @@ import { Button } from "@/components/ui/button";
 import { orderHref } from "@/features/directions/screens/home/homeLinks";
 import { useAdminNotices } from "@/features/governance/notices/useAdminNotices";
 import { apiClient } from "@/lib/api/instance";
-import { prefetch, whenIdle } from "@/lib/deferred";
+import { prefetch } from "@/lib/deferred";
 import { formatDay } from "@/lib/format";
+import { afterThePage } from "@/lib/pageWait";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { AdminNotices, adminNoticesModule } from "./overlays/admin-notices";
 import { Popover, PopoverContent, PopoverTrigger } from "./overlays/popover";
@@ -70,7 +71,7 @@ export function Notifications() {
     };
     // As the popover itself: when there is time for it, and at the opening
     // again in case it did not arrive.
-    if (!open) return whenIdle(get);
+    if (!open) return afterThePage(get);
     get();
     return undefined;
   }, [decides, open]);

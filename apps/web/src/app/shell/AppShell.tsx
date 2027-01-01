@@ -15,6 +15,7 @@ import { melt } from "@/components/ui/placeholderRef";
 import { featureNamespaces } from "@/features/nav";
 import { prefetch, untilItArrives, whenIdle } from "@/lib/deferred";
 import { loadRecordTabs } from "@/lib/loadRecordTabs";
+import { afterThePage } from "@/lib/pageWait";
 import { DemoMark } from "./DemoMark";
 import type { LiveUpdatesProps } from "./LiveUpdates";
 import { CrumbProvider } from "./pageCrumb";
@@ -33,8 +34,9 @@ import { useTakenOver } from "./useTakenOver";
 import "./shell.css";
 
 // The palette (and cmdk) and the session-ended dialog stay out of the entry
-// chunk. They are fetched once the browser is idle, so Control K and an ended
-// session never wait for the network.
+// chunk. They are fetched once the first page is there and the browser is idle,
+// so Control K and an ended session do not wait for the network. Before that
+// they are fetched at the moment they are needed.
 const loadPalette = () => import("./CommandPalette");
 const CommandPalette = lazy(async () => ({
   default: (await loadPalette()).CommandPalette,
@@ -126,9 +128,15 @@ export function AppShell() {
     () =>
       whenIdle(() => {
         prefetch(melt);
+        setLive(true);
+      }),
+    [],
+  );
+  useEffect(
+    () =>
+      afterThePage(() => {
         void loadPalette().catch(() => undefined);
         void loadSessionEnded().catch(() => undefined);
-        setLive(true);
       }),
     [],
   );

@@ -1,6 +1,7 @@
-import type { ComponentType } from "react";
+import { useLayoutEffect, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
+import { pageOnItsWay } from "@/lib/pageWait";
 import { routeKindOf, type RouteKind } from "../routeKind";
 import { FormShape } from "./FormShape";
 import { HomeShape } from "./HomeShape";
@@ -25,6 +26,9 @@ const SHAPES: Record<RouteKind, ComponentType> = {
 export function RouteSkeleton() {
   const { t } = useTranslation();
   const Shape = SHAPES[routeKindOf(useLocation().pathname)];
+  // A layout effect, so that the shell, which is drawn in the same step, knows
+  // of it before its own effects run and fetches nothing ahead meanwhile.
+  useLayoutEffect(pageOnItsWay, []);
   return (
     <div role="status" className="dx-skeleton">
       <span className="dx-progress" aria-hidden="true">

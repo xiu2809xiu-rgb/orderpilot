@@ -19,12 +19,8 @@ import {
   dropdownMenuModule,
 } from "@/app/shell/overlays/dropdown-menu";
 import { deferredPart } from "@/app/shell/overlays/deferred";
-import {
-  deferredModule,
-  prefetch,
-  useDeferredModule,
-  whenIdle,
-} from "@/lib/deferred";
+import { deferredModule, prefetch, useDeferredModule } from "@/lib/deferred";
+import { afterThePage } from "@/lib/pageWait";
 import { AvailabilityTrigger } from "./AvailabilityTrigger";
 import {
   forgetOpeningPress,
@@ -33,7 +29,7 @@ import {
 } from "./openingPress";
 import type { AvailabilityPickerProps } from "./types";
 
-// The pill, its orbs and its caption load after the first paint, on idle, and
+// The pill, its orbs and its caption load once the page is there, on idle, and
 // sooner on hover or focus. Until then the trigger is the shell's stand-in.
 export const pickerModule = deferredModule(
   () => import("./AvailabilityPicker"),
@@ -104,7 +100,7 @@ export function AvailabilityControl({
 
   useEffect(
     () =>
-      whenIdle(() => {
+      afterThePage(() => {
         prefetch(pickerModule);
       }),
     [],

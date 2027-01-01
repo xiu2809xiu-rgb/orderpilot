@@ -24,6 +24,7 @@ import i18n from "@/i18n";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
+import { RouteSkeleton } from "./skeletons/RouteSkeleton";
 import { SparkPanelProvider, useSparkPanel } from "./sparkPanel";
 
 const prepare = vi.hoisted(() => vi.fn(() => Promise.resolve(null)));
@@ -64,15 +65,17 @@ function Offered() {
   return <output>{spark.available ? "offered" : "not offered"}</output>;
 }
 
-function mount() {
-  return render(
-    <MemoryRouter>
-      <SparkPanelProvider>
-        <Page />
-      </SparkPanelProvider>
-    </MemoryRouter>,
-  );
-}
+/** With `onItsWay` the page region still shows the placeholder of the first page. */
+const frame = ({ onItsWay = false } = {}) => (
+  <MemoryRouter>
+    <SparkPanelProvider>
+      <Page />
+      {onItsWay ? <RouteSkeleton /> : null}
+    </SparkPanelProvider>
+  </MemoryRouter>
+);
+
+const mount = (state?: { onItsWay: boolean }) => render(frame(state));
 
 const sparkButton = () => screen.getByRole("button", { name: "Spark" });
 const panel = () => screen.findByRole("dialog", { name: "Spark" });
@@ -339,6 +342,18 @@ describe("the orb's graphics program", () => {
     await vi.dynamicImportSettled();
     expect(prepare).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("leaves the network to the first page, and is prepared once that is there", async () => {
+    browser();
+    const { rerender } = mount({ onItsWay: true });
+    await vi.dynamicImportSettled();
+    expect(prepare).not.toHaveBeenCalled();
+
+    rerender(frame());
+    await waitFor(() => {
+      expect(prepare).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("is prepared for no session that cannot open Spark", async () => {

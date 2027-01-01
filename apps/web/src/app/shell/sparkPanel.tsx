@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePrepareOrbAhead } from "@/features/directions/spark/orb/prepareAhead";
+import { whenThePageIsThere } from "@/lib/pageWait";
 import { useSessionStore } from "@/stores/session";
 import { useSparkEntry } from "./demoParts";
 import { matchesShortcut, shortcut } from "./shortcutRegistry";
@@ -48,15 +49,24 @@ function isSparkKey(event: KeyboardEvent): boolean {
  * still there when it is opened again. It is keyed by the signed-in person:
  * after a role switch the next person starts with an empty conversation, not
  * with the answers the last one was given. The shortcut works on every page.
- * The orb's graphics program is prepared ahead while the browser is idle, so
- * the first open does not wait for it.
+ * The orb's graphics program is prepared ahead once the first page is there and
+ * the browser is idle, so the first open does not wait for it. Whoever opens
+ * Spark before that gets it with the panel.
  */
 export function SparkPanelProvider({ children }: { children: ReactNode }) {
   const available = useSparkEntry();
   const person = useSessionStore((state) => state.session?.user.id);
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  usePrepareOrbAhead(available);
+  const [pageIsThere, setPageIsThere] = useState(false);
+  useEffect(
+    () =>
+      whenThePageIsThere(() => {
+        setPageIsThere(true);
+      }),
+    [],
+  );
+  usePrepareOrbAhead(available && pageIsThere);
   const change = useCallback((next: boolean) => {
     if (next) setLoaded(true);
     setOpen(next);

@@ -19,14 +19,14 @@ import {
 import {
   prefetch,
   useDeferredModule,
-  whenIdle,
   type DeferredModule,
 } from "@/lib/deferred";
+import { afterThePage } from "@/lib/pageWait";
 
 // The shell's menus, popover and sheet are Radix components that weigh about
 // 30 KB gzipped, yet they open only on a click. Until their chunk arrives
-// (on idle, on hover or on focus) the trigger is a plain button that looks the
-// same; a click on it opens the real one as soon as it has loaded.
+// (once the page is there, or on hover or focus) the trigger is a plain button
+// that looks the same; a click on it opens the real one as soon as it has loaded.
 
 interface RootState {
   /** True while the stand-in has focus, so the real trigger can take it. */
@@ -63,7 +63,7 @@ export function DeferredRoot<M>({
 
   useEffect(
     () =>
-      whenIdle(() => {
+      afterThePage(() => {
         prefetch(module);
       }),
     [module],

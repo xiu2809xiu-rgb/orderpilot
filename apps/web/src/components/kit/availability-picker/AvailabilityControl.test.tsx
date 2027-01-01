@@ -1,9 +1,11 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it, vi } from "vitest";
 import { dropdownMenuModule } from "@/app/shell/overlays/dropdown-menu";
+import { RouteSkeleton } from "@/app/shell/skeletons/RouteSkeleton";
 import { must } from "@/test/must";
-import { pickerModule } from "./AvailabilityControl";
-import { renderPicker } from "./availabilityTestKit";
+import { AvailabilityControl, pickerModule } from "./AvailabilityControl";
+import { labels, renderPicker } from "./availabilityTestKit";
 
 // Nothing here loads a chunk first, so the first tests see the stand-in. The
 // modules load once per file, so the order of these tests matters.
@@ -18,6 +20,36 @@ describe("the availability control before its chunks have arrived", () => {
     expect(stand).toHaveAttribute("aria-haspopup", "menu");
     expect(stand).toHaveAttribute("aria-expanded", "false");
     expect(stand.querySelector(".ap-dot")).not.toBeNull();
+  });
+
+  it("leaves the network to a page that is on its way, and fetches the pill once that is there", async () => {
+    // Nothing arrives: the next test needs the stand-in as well.
+    const gone = new Error("Failed to fetch");
+    const load = vi.spyOn(pickerModule, "load").mockRejectedValue(gone);
+    const menu = vi.spyOn(dropdownMenuModule, "load").mockRejectedValue(gone);
+    vi.stubGlobal("requestIdleCallback", (task: () => void) => {
+      task();
+      return 1;
+    });
+    vi.stubGlobal("cancelIdleCallback", () => undefined);
+    const shell = (onItsWay: boolean) => (
+      <MemoryRouter>
+        <AvailabilityControl
+          labels={labels}
+          value="AVAILABLE"
+          onChange={() => undefined}
+        />
+        {onItsWay ? <RouteSkeleton /> : null}
+      </MemoryRouter>
+    );
+    const { rerender } = render(shell(true));
+    expect(load).not.toHaveBeenCalled();
+    rerender(shell(false));
+    await waitFor(() => {
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+    load.mockRestore();
+    menu.mockRestore();
   });
 
   it("opens the menu when the chunk has loaded after a click that came early", async () => {

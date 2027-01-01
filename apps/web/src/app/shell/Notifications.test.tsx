@@ -8,6 +8,7 @@ import { server } from "@/test/server";
 import { Notifications } from "./Notifications";
 import { adminNoticesModule } from "./overlays/admin-notices";
 import { loadShellOverlays } from "./overlays/preload";
+import { RouteSkeleton } from "./skeletons/RouteSkeleton";
 
 // The bell as it is once the browser has prefetched the popover. A click before
 // that moment is covered in overlays/deferred.test.tsx; here it would only add
@@ -205,6 +206,36 @@ describe("the bell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
     // One that did not arrive the first time would be asked for here.
     expect(load).toHaveBeenCalledTimes(2);
+    load.mockRestore();
+  });
+
+  it("fetches nothing ahead of time while the page is on its way, and the part at the opening", async () => {
+    const load = vi.spyOn(adminNoticesModule, "load");
+    server.use(
+      http.get(SENT, () => answer([])),
+      http.get("*/api/v1/governance/notices", () =>
+        HttpResponse.json({
+          data: [],
+          meta: { page: 1, pageSize: 5, total: 0, unread: 0 },
+        }),
+      ),
+    );
+    // No busy moment holds anything back here, so only the page can.
+    vi.stubGlobal("requestIdleCallback", (task: () => void) => {
+      task();
+      return 1;
+    });
+    renderWorkflowPage(
+      <>
+        <Notifications />
+        <RouteSkeleton />
+      </>,
+      { role: "APPROVER", route: "/", path: "/" },
+    );
+    const bell = await screen.findByRole("button", { name: "Notifications" });
+    expect(load).not.toHaveBeenCalled();
+    fireEvent.click(bell);
+    expect(load).toHaveBeenCalledTimes(1);
     load.mockRestore();
   });
 

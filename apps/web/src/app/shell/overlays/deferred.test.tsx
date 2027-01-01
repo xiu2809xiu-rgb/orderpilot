@@ -1,10 +1,12 @@
-import { act, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { useState } from "react";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "@/components/ui/button";
 import * as RealMenu from "@/components/ui/dropdown-menu";
 import { deferredModule, type DeferredModule } from "@/lib/deferred";
+import { RouteSkeleton } from "../skeletons/RouteSkeleton";
 import { DeferredRoot, DeferredTrigger, deferredPart } from "./deferred";
 
 type Menu = typeof RealMenu;
@@ -164,6 +166,61 @@ describe("deferred shell overlays", () => {
       "data-slot",
       "dropdown-menu-trigger",
     );
+  });
+
+  it("leaves the network to a page that is on its way, and prefetches once that is there", async () => {
+    const menu = slowMenu();
+    const TestMenu = menuFor(menu.module);
+    // The menus stand before the page region, as in the shell.
+    const { rerender } = render(
+      <MemoryRouter>
+        <TestMenu />
+        <RouteSkeleton />
+      </MemoryRouter>,
+    );
+    for (const task of idle) task();
+    expect(menu.importer).not.toHaveBeenCalled();
+
+    rerender(
+      <MemoryRouter>
+        <TestMenu />
+        <h1>The page</h1>
+      </MemoryRouter>,
+    );
+    await waitFor(() => {
+      expect(idle).toHaveLength(1);
+    });
+    for (const task of idle) task();
+    expect(menu.importer).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, (user: UserEvent) => Promise<void>]>([
+    [
+      "a press",
+      (user) => user.click(screen.getByRole("button", { name: "Account" })),
+    ],
+    [
+      "Tab and Enter",
+      async (user) => {
+        await user.tab();
+        await user.keyboard("{Enter}");
+      },
+    ],
+  ])("opens for %s while the page is on its way", async (_way, press) => {
+    const menu = slowMenu();
+    const TestMenu = menuFor(menu.module);
+    render(
+      <MemoryRouter>
+        <TestMenu />
+        <RouteSkeleton />
+      </MemoryRouter>,
+    );
+    await press(userEvent.setup());
+    expect(menu.importer).toHaveBeenCalledTimes(1);
+    await menu.arrive();
+    expect(
+      await screen.findByRole("menuitem", { name: "Sign out" }),
+    ).toBeVisible();
   });
 
   it("opens from the keyboard after the chunk arrives", async () => {
