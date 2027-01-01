@@ -14,6 +14,32 @@ const guard = new OutputGuard(10_000);
 const valid = { customerNo: "C-10010", quantity: 5, status: "open" };
 
 describe("the output guard", () => {
+  it("passes on what a check of our own wants, in our own words, and nothing of the answer", () => {
+    const checked = (params?: Record<string, unknown>) =>
+      guard.check(
+        JSON.stringify({ body: "POISON" }),
+        z.object({ body: z.string() }).superRefine((value, context) => {
+          context.addIssue({
+            code: "custom",
+            path: ["body"],
+            message: `refused: ${value.body}`,
+            params,
+          });
+        }),
+      );
+    expect(checked({ hint: "must name the order" })).toMatchObject({
+      problem:
+        "The JSON did not match the required shape. body: must name the order. Fix these and answer again with JSON only.",
+    });
+    for (const silent of [undefined, {}, { hint: 7 }]) {
+      const result = checked(silent);
+      expect(result).toMatchObject({
+        problem:
+          "The JSON did not match the required shape. body: not valid. Fix these and answer again with JSON only.",
+      });
+    }
+  });
+
   it("parses JSON text into the schema's type", () => {
     const result = guard.check(JSON.stringify(valid), orderSchema);
     expect(result).toEqual({ ok: true, value: { ...valid, lines: [] } });

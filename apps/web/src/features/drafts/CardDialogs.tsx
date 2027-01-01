@@ -7,6 +7,8 @@ import { SendDialog } from "./SendDialog";
 export interface Asked {
   to: "send" | "discard";
   seen: Draft;
+  /** Whether sending it also finishes the person's own open task. */
+  finishesTask: boolean;
 }
 
 /** The send and discard questions of one card. */
@@ -42,6 +44,7 @@ export function CardDialogs({
     return (
       <SendDialog
         draft={asked.seen}
+        finishesTask={asked.finishesTask}
         onClose={onClose}
         onSend={async () => {
           await onSend(asked.seen);

@@ -10,7 +10,11 @@ import {
   DRAFT_FEATURE,
   DRAFT_FACT_LINES,
   type DraftFacts,
+  type RevisionFacts,
+  type UpdateFacts,
 } from "./domain/draft-prompt.js";
+import { SIGN_OFF } from "./domain/letter.js";
+import { revisionBodyOf } from "./domain/revision-request.js";
 
 /**
  * What the mock says when it cannot find the facts in the request. It is not
@@ -19,8 +23,6 @@ import {
  */
 export const DRAFT_NO_FACTS =
   "The Mock AI could not find the order facts in this request.";
-
-const SIGN_OFF = "Kind regards,\nSpectra Innovations";
 
 // The block as the gateway fences it: a nonce in the tag, then the facts. A
 // literal pattern, never built from a string; a test ties the label in it to
@@ -32,28 +34,16 @@ function factsOf(userText: string): DraftFacts | null {
   const block = FACTS_BLOCK.exec(userText)?.[1];
   if (block === undefined) return null;
   try {
-    const parsed = JSON.parse(block) as Partial<DraftFacts> & {
-      kind?: unknown;
-    };
+    const parsed = JSON.parse(block) as Partial<DraftFacts>;
     const kind = draftKindSchema.safeParse(parsed.kind);
     if (!kind.success || typeof parsed.orderNo !== "string") return null;
-    return { ...(parsed as DraftFacts), kind: kind.data };
+    return parsed as DraftFacts;
   } catch {
     return null;
   }
 }
 
-function linesOf(
-  facts: DraftFacts,
-  only?: (l: DraftFacts["lines"][number]) => boolean,
-): string[] {
-  const kept = only === undefined ? facts.lines : facts.lines.filter(only);
-  return kept.map(
-    (line) => `- ${line.quantity} x ${line.description} (${line.itemNo})`,
-  );
-}
-
-function updateOf(facts: DraftFacts): { subject: string; body: string } {
+function updateOf(facts: UpdateFacts): { subject: string; body: string } {
   return {
     subject: `Update on your order ${facts.customerPoReference}`,
     body: [
@@ -66,35 +56,20 @@ function updateOf(facts: DraftFacts): { subject: string; body: string } {
         .join(" "),
       "",
       "Items on the order:",
-      ...linesOf(facts),
+      ...facts.lines.map(
+        (line) => `- ${line.quantity} x ${line.description} (${line.itemNo})`,
+      ),
       "",
       SIGN_OFF,
+      ...(facts.lines.length < DRAFT_FACT_LINES
+        ? []
+        : ["", "(Only the first lines of a long order are listed here.)"]),
     ].join("\n"),
   };
 }
 
-function reviseOf(facts: DraftFacts): { subject: string; body: string } {
-  const short = facts.lines.filter((line) => line.availableQuantity !== null);
-  const shortLines = short.map(
-    (line) =>
-      `- ${line.description} (${line.itemNo}): you ordered ${line.quantity}, we can supply ${line.availableQuantity ?? "0"}`,
-  );
-  return {
-    subject: `Please revise your order ${facts.customerPoReference}`,
-    body: [
-      "Hello,",
-      "",
-      `We cannot supply the full quantity on your order ${facts.customerPoReference} (our reference ${facts.orderNo}) from the stock we have.`,
-      "",
-      ...(shortLines.length > 0
-        ? ["The quantities we can supply:", ...shortLines]
-        : ["Please check the quantities with us:", ...linesOf(facts)]),
-      "",
-      "Please send us a revised PO for the quantities available, and we will go ahead with it.",
-      "",
-      SIGN_OFF,
-    ].join("\n"),
-  };
+function reviseOf(facts: RevisionFacts): { subject: string; body: string } {
+  return { subject: facts.subject, body: revisionBodyOf(facts) };
 }
 
 /**
@@ -108,13 +83,9 @@ export const draftMockScript: MockScript = (context) => {
   if (facts === null) return mockText(DRAFT_NO_FACTS);
   const written =
     facts.kind === "CUSTOMER_REVISE_PO" ? reviseOf(facts) : updateOf(facts);
-  const cut =
-    facts.lines.length >= DRAFT_FACT_LINES
-      ? "\n\n(Only the first lines of a long order are listed here.)"
-      : "";
   return mockJson({
     subject: written.subject.slice(0, 150),
-    body: `${written.body}${cut}`.slice(0, 2000),
+    body: written.body.slice(0, 2000),
   });
 };
 

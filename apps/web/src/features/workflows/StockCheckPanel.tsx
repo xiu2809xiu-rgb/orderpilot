@@ -3,14 +3,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel, ProgressButton, toast } from "@/components/common";
-import { Button } from "@/components/ui/button";
 import {
   workflowsCheckStock,
   workflowsUndoStockCheck,
 } from "@/lib/api/generated/endpoints/workflows/workflows";
 import { onThePage } from "@/lib/onThePage";
 import { useSessionStore } from "@/stores/session";
-import { CancelOrderDialog } from "./CancelOrderDialog";
+import { ShortStockActions } from "./ShortStockActions";
 import { StockCheckLines } from "./StockCheckLines";
 
 /**
@@ -18,7 +17,8 @@ import { StockCheckLines } from "./StockCheckLines";
  * the stock available, one question and two answers. The answer moves the
  * order at once, so the toast offers Undo while nothing has followed it. The
  * server refuses anyone else; every other role reads where the check stands.
- * While the short-stock hold alone keeps the order, Support may cancel it.
+ * While the short-stock hold alone keeps the order, Support asks the customer
+ * for a revised PO from here, or cancels it.
  */
 export function StockCheckPanel({
   orderNo,
@@ -35,7 +35,6 @@ export function StockCheckPanel({
   const queryClient = useQueryClient();
   const answered = useRef<HTMLParagraphElement>(null);
   const [justAnswered, setJustAnswered] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
   const answer = useMutation({
     mutationFn: (stockCoversOrder: boolean) =>
       workflowsCheckStock(orderNo, { stockCoversOrder }),
@@ -133,27 +132,7 @@ export function StockCheckPanel({
         </p>
       )}
       {role === "SUPPORT" && check.cancellable ? (
-        <div className="space-y-s2">
-          <p className="text-sm text-muted-foreground">{t("cancel.when")}</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="min-h-11"
-            onClick={() => {
-              setCancelling(true);
-            }}
-          >
-            {t("cancel.start")}
-          </Button>
-          {cancelling ? (
-            <CancelOrderDialog
-              orderNo={orderNo}
-              onOpenChange={setCancelling}
-              onCancelled={onCancelled}
-            />
-          ) : null}
-        </div>
+        <ShortStockActions orderNo={orderNo} onCancelled={onCancelled} />
       ) : null}
     </div>
   );

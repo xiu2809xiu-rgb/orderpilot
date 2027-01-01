@@ -138,6 +138,33 @@ describe("the page of an order typed in here that a team holds", () => {
     });
   });
 
+  it("says that it waits for a revised PO while the short-stock hold alone keeps it, and not before", async () => {
+    stubApi({ specs: [HELD] });
+    let answered: false | null = null;
+    stubFlow(() =>
+      flowOf(HELD.orderNo, {
+        stockCheck: {
+          stockCoversOrder: answered,
+          lines: [],
+          cancellable: answered === false,
+        },
+      }),
+    );
+    const client = createQueryClient();
+    renderAt(
+      <OrderPage orderNo={HELD.orderNo} />,
+      `/orders/${HELD.orderNo}`,
+      client,
+    );
+    await statusFacts();
+    const WAITS = "On hold until the customer sends a revised PO.";
+    expect(screen.queryByText(WAITS, { exact: false })).toBeNull();
+
+    answered = false;
+    await client.invalidateQueries();
+    expect(await screen.findByText(WAITS, { exact: false })).toBeVisible();
+  });
+
   it("says the tracker follows only the demo orders, and links to the order's steps", async () => {
     stubApi({ specs: [HELD] });
     open();

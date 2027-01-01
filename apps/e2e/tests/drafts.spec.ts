@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { discardIfOpen, startDraft } from "../src/drafts.js";
 import {
   expect,
-  expectNoAxeFaults,
+  expectNoAxeFaultsInBothThemes,
   expectRefused,
   signInAs,
   test,
@@ -19,24 +19,6 @@ async function sampleOrder(page: Page): Promise<string> {
   await page.goto("/orders?source=sample");
   const first = page.getByRole("link", { name: /^SO-\d{4}$/ }).first();
   return (await first.innerText()).trim();
-}
-
-/** WCAG 2.2 AA of one part of the page, in the light theme and in the dark. */
-async function expectAccessible(page: Page, selector: string): Promise<void> {
-  for (const scheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
-    // The page follows its device a moment later, and has its new colours in
-    // the frame after that.
-    await expect(page.locator("html")).toHaveCSS("color-scheme", scheme);
-    await page.evaluate(
-      () =>
-        new Promise((drawn) => {
-          requestAnimationFrame(() => requestAnimationFrame(drawn));
-        }),
-    );
-    await expectNoAxeFaults(page, selector);
-  }
-  await page.emulateMedia({ colorScheme: "light" });
 }
 
 test.describe("Messages to the customer", () => {
@@ -69,7 +51,7 @@ test.describe("Messages to the customer", () => {
     // It says where the order stands to a customer, in whole sentences.
     await expect(card).toContainText(/(Your order|We have|We are) .+\./);
     await expect(card).not.toContainText(/\d{4}-\d{2}-\d{2}/);
-    await expectAccessible(page, "article");
+    await expectNoAxeFaultsInBothThemes(page, "article");
 
     const subject = `Browser test message ${randomUUID()}`;
     await card.getByRole("button", { name: "Edit" }).click();
@@ -90,7 +72,7 @@ test.describe("Messages to the customer", () => {
       .getByRole("region", { name: "The message to be sent" })
       .locator("p")
       .textContent();
-    await expectAccessible(page, "[role=dialog]");
+    await expectNoAxeFaultsInBothThemes(page, "[role=dialog]");
     await dialog.getByRole("button", { name: "Send" }).click();
 
     await expect(card.getByText(/Sent by /)).toBeVisible();
