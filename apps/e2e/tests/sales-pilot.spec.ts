@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import type { StockCheckInput } from "@orderpilot/shared";
+import { DEMO_PERSONAS, type StockCheckInput } from "@orderpilot/shared";
 import type { Page } from "@playwright/test";
 import { chooseWriter, discardIfOpen } from "../src/drafts.js";
 import {
@@ -184,9 +184,12 @@ test.describe("The sales pilot", () => {
       await signInAs(page, "SUPPORT");
       await page.goto("/workflows");
       await taskOn(page, orderNo)
-        .getByRole("button", { name: "Mark PI as sent" })
+        .getByRole("link", { name: "Open order" })
         .click();
-      await expect(taskOn(page, orderNo)).toHaveCount(0);
+      await page.getByRole("button", { name: "Mark PI as sent" }).click();
+      await expect(page.getByText(/^Latest: /)).toContainText(
+        `${DEMO_PERSONAS.SUPPORT} marked Pro forma invoice sent as done`,
+      );
     });
 
     await test.step("the tracker says who holds the order now", async () => {

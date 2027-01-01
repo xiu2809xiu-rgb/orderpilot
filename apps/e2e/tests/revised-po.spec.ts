@@ -140,7 +140,9 @@ test.describe("Entering a revised PO", () => {
     await quantity(page, 1).fill("400");
     await revisePo(orderNo, externalDocumentNo, "3");
     // The page hears of it, and leaves alone what was typed.
-    await expect(page.getByText("PO version 3, not saved")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Show the latest" }),
+    ).toBeVisible();
     await expect(quantity(page, 1)).toHaveValue("400");
     await page.getByRole("button", COMPARE).click();
     await expect(

@@ -128,7 +128,7 @@ for (const { size, tall, use } of SIZES) {
       await expect(card.getByText(/Sent by /)).toBeVisible();
       await page.setViewportSize({ width: use.viewport.width, height: tall });
       await expect(
-        page.getByText("You have no open task on this order."),
+        page.getByRole("link", { name: "Enter a revised PO" }),
       ).toBeVisible();
       await picture(`revised-po-sent-${size}`);
     });
@@ -187,7 +187,9 @@ for (const { size, tall, use } of SIZES) {
       await page.setViewportSize(use.viewport);
       await page.getByRole("button", { name: "Keep editing" }).click();
       await revisePo(orderNo, externalDocumentNo, "3");
-      await expect(page.getByText("PO version 3, not saved")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Show the latest" }),
+      ).toBeVisible();
       await compare(page, 3, "401");
       await picture(`revised-po-meanwhile-${size}`);
     });

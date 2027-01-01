@@ -79,14 +79,14 @@ test.describe("Asking for a revised PO", () => {
         exact: true,
       }),
     ).toBeVisible();
-    // The page itself says why the order waits, and asks for nothing more.
+    // The page itself says why the order waits, and where the revised PO goes.
     await expect(
       page.getByText(
         / short on .+\. On hold until the customer sends a revised PO\.$/,
       ),
     ).toBeVisible();
     await expect(
-      page.getByText("You have no open task on this order."),
+      page.getByRole("link", { name: "Enter a revised PO" }),
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Ask for a revised PO" }),
