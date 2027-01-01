@@ -127,7 +127,7 @@ describe("what the mock says of what it found", () => {
 
   it("never says how many there are: the app does", () => {
     expect(said(moreThanListed, { search: "Quillon" })).toBe(
-      "I found more documents for Quillon than I can list here. These are the newest.",
+      "These are the newest documents for Quillon.",
     );
     expect(said(moreThanListed, {})).toBe("These are your newest uploads.");
     expect(said(two, {})).toBe("These are your uploads, the newest first.");

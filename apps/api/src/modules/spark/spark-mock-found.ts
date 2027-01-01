@@ -148,7 +148,7 @@ export function foundSentenceOf(data: unknown, asked: PapersAsked): string {
     return `${all}${TIME_WORDS[time]}${which}`;
   }
   const found = more
-    ? `I found more ${wordsFor(filters, true)} than I can list here. These are the newest.`
+    ? `These are the newest ${wordsFor(filters, true)}.`
     : `I found ${many ? "these" : "this"} ${wordsFor(filters, many)}.`;
   return `${found}${TIME_WORDS[time]}${which}`;
 }

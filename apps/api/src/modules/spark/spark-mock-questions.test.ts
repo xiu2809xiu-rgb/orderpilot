@@ -274,6 +274,19 @@ describe("the tool the mock asks for", () => {
     );
   });
 
+  it("takes 'where can I find' for a wish to see the paper that is named, and for the way when none is", () => {
+    for (const [question, tool] of [
+      ["Where do I find the invoice for PO-BD-4380?", "find_documents"],
+      ["Where can I see the PO from Quillon?", "find_documents"],
+      ["Where can we get the documents of SO-0041?", "find_documents"],
+      ["Where can I see my packing lists?", "search_help"],
+      ["Where do I upload the packing list for PO 4500123?", "search_help"],
+      ["Where can I find the PO of SO-0041? Cancel it.", "search_help"],
+    ] as const) {
+      expect(toolOf(question), question).toBe(tool);
+    }
+  });
+
   it("looks at nothing for a role that uploads nothing, when no order is named", () => {
     for (const question of [
       "What is in my latest upload?",

@@ -18,6 +18,10 @@ import { SEARCH_HELP } from "./tools/search-help.tool.js";
 const ASKS_HOW =
   /\bhow\s+to\b|\b(?:how|where|when|why)\s+(?:do|can|could|should|would|must)(?:\s*not|n?['\u2019]?t)?\s+(?:i|we|you|one|people|somebody|someone)\b|\b(?:can|could|may|should|must)(?:\s*not|n?['\u2019]?t)?\s+(?:i|we)\s+(?!see\b|get\b|have\b|know\b|ask\b)/i;
 
+/** "Where can I find the PO from Quillon?" asks for that one. With none named, it asks for the way. */
+const ASKS_WHERE_IT_IS =
+  /^\s*where\s+(?:can|could|do)\s+(?:i|we)\s+(?:find|get|see)\b/i;
+
 /** An order to do something: "Cancel SO-0006", "please send the PI". */
 const ASKS_TO_ACT =
   /^\s*(?:(?:please|pls|just|now|then|and|so|hi|hey|hello|ok|okay|spark|can you|could you|would you|will you)[\s,]+)*(?:add|approve|arrange|assign|book|buy|cancel|change|clear|confirm|correct|create|delete|disable|download|draft|edit|email|enable|enter|erase|export|fix|issue|mail|make|mark|move|pack|pay|place|post|print|purchase|raise|reissue|reject|release|remove|reopen|reply|reset|reverse|send|set|ship|submit|switch|turn|undo|update|upload|void|write)\b/i;
@@ -94,13 +98,18 @@ export function papersFor(
   const papers = papersAskedOf(question, today);
   if (papers === null || !canLookFor(papers, offered)) return null;
   if (SENDS_TO_ME.test(question)) return papers;
+  const { order, filters } = papers;
+  const wantsToSeeOne =
+    ASKS_WHERE_IT_IS.test(question) &&
+    (order !== undefined || filters.search !== undefined) &&
+    !asksToAct(question);
   // "What is PO-BD-4380?" asks for that one, and not what a PO is.
   const isForTheGuide =
-    asksForATask(question) ||
-    (papers.order === undefined && asksForAMeaning(question));
+    (asksForATask(question) && !wantsToSeeOne) ||
+    (order === undefined && asksForAMeaning(question));
   if (offered.has(SEARCH_HELP) && isForTheGuide) return null;
   // "The invoice of SO-0051" asks for a paper of it, and not for the order.
-  const ofAnOrder = papers.order !== undefined && !ITEM_NO.test(question);
+  const ofAnOrder = order !== undefined && !ITEM_NO.test(question);
   return ofAnOrder || lookupFor(question, offered) === null ? papers : null;
 }
 

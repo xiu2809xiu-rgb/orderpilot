@@ -23,6 +23,8 @@ import { createTestApp, type TestApp } from "../support/test-app.js";
 // under an answer opens the papers that the answer named (P-97, ADR 0133).
 
 const EVERY_NAME = SAMPLE_CABINET.map((document) => document.fileName);
+/** How many papers the gate names. It says how many there are as well. */
+const NAMED = 5;
 
 describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
   let t: TestApp;
@@ -107,7 +109,7 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
       ["scan-0032.pdf"],
     ],
   ])(
-    "finds by %s the papers that the page lists, in the same order",
+    "finds by %s the papers that stand first on the page, in the same order",
     async (_, query, names) => {
       const found = await gateFinds(me, query);
       const page = await pageLists(me, query);
@@ -118,11 +120,12 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
         close: false,
       });
       if (found.kind !== "found") return;
+      const first = page.data.slice(0, NAMED);
       expect(found.papers.map(({ id }) => id)).toEqual(
-        page.data.map(({ id }) => id),
+        first.map(({ id }) => id),
       );
       expect(found.papers.map(({ foundParts }) => foundParts)).toEqual(
-        page.data.map(({ foundParts }) => foundParts),
+        first.map(({ foundParts }) => foundParts),
       );
     },
   );
@@ -195,7 +198,7 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
     expect(found).toMatchObject({ kind: "found", matched: 10, close: false });
     if (found.kind !== "found") return;
     expect(found.papers.map(({ id }) => id)).toEqual(
-      page.data.slice(0, 5).map(({ id }) => id),
+      page.data.slice(0, NAMED).map(({ id }) => id),
     );
   });
 

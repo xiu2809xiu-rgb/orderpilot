@@ -56,7 +56,7 @@ async function ask(page: Page, question: string) {
   await field.press("Enter");
   const answer = sparkOf(page)
     .getByRole("listitem")
-    .filter({ has: page.getByText(`You: ${question}`, { exact: true }) });
+    .filter({ has: page.getByText(`You said: ${question}`, { exact: true }) });
   await expect(answer.getByText(/Mock AI$/)).toBeVisible({
     timeout: 30_000,
   });
@@ -103,6 +103,10 @@ test("Support finds a paper by its number and by a mistyped part, and a row open
     name: "This one only comes close.",
   });
   await test.step("by a part number with a mistake in it, which is said to only come close", async () => {
+    // Alone in its conversation, so that axe can judge every word of it at once.
+    await sparkOf(page)
+      .getByRole("button", { name: "New conversation" })
+      .click();
     const answer = await ask(page, "Which documents have part SYN-B3?");
     await expect(
       answer.getByText("Nothing matches SYN-B3 exactly.", { exact: true }),
@@ -111,7 +115,7 @@ test("Support finds a paper by its number and by a mistyped part, and a row open
       answer.getByText("This one only comes close.", { exact: true }),
     ).toBeVisible();
     await expect(near.getByRole("listitem")).toHaveText([
-      /^PL-[0-9a-f]{8}\s+Packing list for PO-4501\s+Part SYN-B2\s+Read by AI$/,
+      /^PL-[0-9a-f]{8}\s+Packing list for PO-4501\b.*\s+Part SYN-B2\s+Read by AI$/,
     ]);
     await untilQuiet(page);
     await expectNoAxeFaults(page, "[data-spark-panel]", near);
