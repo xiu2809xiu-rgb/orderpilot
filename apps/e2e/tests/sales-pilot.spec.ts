@@ -3,6 +3,7 @@ import { DEMO_PERSONAS, type StockCheckInput } from "@orderpilot/shared";
 import type { Page } from "@playwright/test";
 import { chooseWriter, discardIfOpen } from "../src/drafts.js";
 import {
+  checkPage,
   customerPoSheet,
   decideTheFields,
   expect,
@@ -16,10 +17,15 @@ import { deleteMail, mailWithSubject } from "../src/mail.js";
 // E2E #1, the sales pilot (docs/agile/hero-journey.md). One order goes from the
 // customer's PO to the PI, through the people who hold it in turn. The PO asks
 // for more than there is, so the order is held until the customer's revised PO
-// has joined it. The reminder and the packing list that differs are on sample
-// orders: a stored order is reminded of after hours, and no check runs on its
-// documents yet.
+// has joined it. The reminder, the packing list that differs and the late order
+// are on sample orders: a stored order is reminded of after hours, no check runs
+// on its documents yet, and a new one is never late.
+//
+// Each person finds the order in My tasks, which draws the first 100 tasks of a
+// role. On a stack that has run these tests very often, the newest one is no
+// longer among them. CI starts from an empty one.
 
+const { SUPPORT, PRODUCT_MANAGER } = DEMO_PERSONAS;
 const READ_WITHIN = { timeout: 45_000 };
 const ORDERED = 1_000;
 
@@ -77,6 +83,7 @@ test.describe("The sales pilot", () => {
       await expect(
         page.getByRole("heading", { name: "Confirmed by you" }),
       ).toBeFocused();
+      await checkPage(page);
     });
 
     await test.step("the order is made from it, and submitted", async () => {
@@ -108,6 +115,7 @@ test.describe("The sales pilot", () => {
       await expect(
         page.getByText("Submitted. Held at Product manager"),
       ).toBeVisible();
+      await checkPage(page);
     });
 
     await test.step("the Product manager alone says that the stock is short", async () => {
@@ -131,6 +139,7 @@ test.describe("The sales pilot", () => {
       await expect(
         page.getByText(/^Answered: the stock is short\./),
       ).toBeVisible();
+      await checkPage(page);
     });
 
     await test.step("Support asks the customer for a revised PO", async () => {
@@ -167,7 +176,12 @@ test.describe("The sales pilot", () => {
         .getByRole("textbox", { name: "Quantity, line 1" })
         .fill(String(available));
       await page.getByRole("button", { name: "See what changes" }).click();
-      await page.getByRole("button", { name: "Confirm PO version 2" }).click();
+      const confirm = page.getByRole("button", {
+        name: "Confirm PO version 2",
+      });
+      await expect(confirm).toBeVisible();
+      await checkPage(page);
+      await confirm.click();
       await expect(
         page.getByText(`PO version 2 saved on ${orderNo}`),
       ).toBeVisible();
@@ -188,33 +202,58 @@ test.describe("The sales pilot", () => {
         .click();
       await page.getByRole("button", { name: "Mark PI as sent" }).click();
       await expect(page.getByText(/^Latest: /)).toContainText(
-        `${DEMO_PERSONAS.SUPPORT} marked Pro forma invoice sent as done`,
+        `${SUPPORT} marked Pro forma invoice sent as done`,
       );
+      await checkPage(page);
     });
 
-    await test.step("the tracker says who holds the order now", async () => {
+    await test.step("the tracker says where the order stands, who holds it and who did what", async () => {
       await signInAs(page, "APPROVER");
       await page.goto(`/orders?search=${orderNo}`);
-      await expect(
-        page
-          .getByRole("row")
-          .filter({ hasText: orderNo })
-          .getByText("Held at Finance"),
-      ).toBeVisible();
+      const row = page.getByRole("row").filter({ hasText: orderNo });
+      await expect(row.getByText("Held at Finance")).toBeVisible();
+      await row.getByRole("link", { name: orderNo, exact: true }).click();
+      const head = page.locator(".od-status");
+      await expect(head).toContainText("Waiting for payment");
+      await expect(head).toContainText("Finance");
+      await checkPage(page);
+      await head.getByRole("link", { name: "All steps" }).click();
+      const history = page.getByRole("region", { name: "Timeline" });
+      for (const [step, who] of [
+        ["Fields confirmed", SUPPORT],
+        ["Stock checked", PRODUCT_MANAGER],
+        ["Pro forma invoice sent", SUPPORT],
+      ] as const) {
+        await expect(
+          history
+            .getByRole("listitem")
+            .filter({ hasText: `Step done: ${step}` }),
+        ).toContainText(who);
+      }
+      await checkPage(page);
     });
 
-    await test.step("the audit trail holds each step, unbroken", async () => {
+    await test.step("the audit trail holds each act on the order, who did it and when, unbroken", async () => {
       await signInAs(page, "SYSTEM_ADMIN");
       await page.goto(`/audit?entity=Order&id=${orderNo}`);
-      for (const what of [
-        `created draft order ${orderNo}`,
-        `submitted order ${orderNo}`,
-        `confirmed PO version 2 of order ${orderNo}`,
-      ]) {
-        await expect(
-          page.getByRole("row").filter({ hasText: what }),
-        ).toHaveCount(1);
+      for (const [what, who, times] of [
+        [`created draft order ${orderNo}`, SUPPORT, 1],
+        [`submitted order ${orderNo}`, SUPPORT, 1],
+        [`STOCK_CHECKED on ${orderNo}`, PRODUCT_MANAGER, 2],
+        [`confirmed PO version 2 of order ${orderNo}`, SUPPORT, 1],
+        [`PI_SENT on ${orderNo}`, SUPPORT, 1],
+      ] as const) {
+        const rows = page.getByRole("row").filter({ hasText: what });
+        await expect(rows).toHaveCount(times);
+        for (const row of await rows.all()) {
+          await expect(row).toContainText(who);
+          await expect(row.locator("time")).toHaveAttribute(
+            "datetime",
+            /^\d{4}-\d{2}-\d{2}T/,
+          );
+        }
       }
+      await checkPage(page);
       await page.getByRole("button", { name: "Check the chain" }).click();
       await expect(
         page.getByText(/^Verified up to sequence \d+$/),

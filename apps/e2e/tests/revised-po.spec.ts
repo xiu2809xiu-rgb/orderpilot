@@ -1,12 +1,14 @@
 import type { Page } from "@playwright/test";
 import {
   checkPage,
+  coverNewOrder,
   expect,
   expectNoAxeFaultsInBothThemes,
   holdShortOrder,
   orderNow,
   orderThatWaitsForPo,
   revisePo,
+  sendPi,
   sendPiOfNewOrder,
   signInAs,
   test,
@@ -147,7 +149,7 @@ test.describe("Entering a revised PO", () => {
     await page.getByRole("button", COMPARE).click();
     await expect(
       panelOf(page, 3).getByText(
-        /^PO version 2 was confirmed after you opened this page\./,
+        /^PO version 2 was confirmed after you began\./,
       ),
     ).toBeVisible();
     await confirmIt(page, 3).click();
@@ -157,12 +159,70 @@ test.describe("Entering a revised PO", () => {
     await expect(versions(page)).toHaveCount(3);
   });
 
-  test("an order whose PI has gone out does not take it, and what was typed stays", async ({
+  test("what was typed comes back, also over a PO version that was confirmed since", async ({
+    page,
+  }) => {
+    const { orderNo, externalDocumentNo } = await holdShortOrder();
+    await openForm(page, orderNo);
+    await quantity(page, 1).fill("400");
+    await page.getByRole("link", { name: "My tasks" }).first().click();
+    await page.getByRole("button", { name: "Leave this page" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/workflows");
+    await revisePo(orderNo, externalDocumentNo, "3");
+
+    await page.goto(`/orders/${orderNo}/revised-po`);
+    await expect(quantity(page, 1)).toHaveValue("400");
+    await expect(
+      page.getByText(
+        "PO version 2 was confirmed after you typed this. What you typed is compared with it now.",
+      ),
+    ).toBeVisible();
+    await checkPage(page);
+    await page.getByRole("button", COMPARE).click();
+    await expect(
+      panelOf(page, 3).getByText(
+        /^PO version 2 was confirmed after you began\./,
+      ),
+    ).toBeVisible();
+    await confirmIt(page, 3).click();
+    await expect(
+      page.getByText(`PO version 3 saved on ${orderNo}`),
+    ).toBeVisible();
+
+    // It is saved, so the next one starts from the order and not from what was typed.
+    await page.goto(`/orders/${orderNo}/revised-po`);
+    await expect(page.getByRole("button", COMPARE)).toHaveAccessibleDescription(
+      "Change something first: so far this is PO version 3.",
+    );
+  });
+
+  test("an order whose PI has gone out says so, and has no way to enter one", async ({
     page,
   }) => {
     const orderNo = await sendPiOfNewOrder();
+    await signInAs(page, "SUPPORT");
+    await page.goto(`/orders/${orderNo}/revised-po`);
+    await expect(page).toHaveURL(
+      (url) => url.pathname === `/orders/${orderNo}`,
+    );
+    await expect(
+      page.getByText(
+        "Entered here and submitted. Its PI has gone out, so a revised PO cannot change it.",
+      ),
+    ).toBeVisible();
+    await page.getByRole("tab", { name: "Versions" }).click();
+    await expect(versions(page)).toHaveCount(1);
+    await expect(page.getByRole("link", ENTER)).toHaveCount(0);
+    await checkPage(page);
+  });
+
+  test("a PI that goes out while somebody types is named at Confirm, and what was typed stays", async ({
+    page,
+  }) => {
+    const orderNo = await coverNewOrder();
     await openForm(page, orderNo);
     await quantity(page, 1).fill("3");
+    await sendPi(orderNo);
     await page.getByRole("button", COMPARE).click();
     await confirmIt(page, 2).click();
     const refusal = panelOf(page, 2).getByRole("alert");
@@ -170,6 +230,9 @@ test.describe("Entering a revised PO", () => {
     await expect(refusal).toContainText(
       "The PI has gone out. Reverse and reissue it before confirming a new PO version.",
     );
+    await expect(
+      panelOf(page, 2).getByRole("link", { name: `Open ${orderNo}` }),
+    ).toBeVisible();
     await expectNoAxeFaultsInBothThemes(page, "main");
     await panelOf(page, 2)
       .getByRole("button", { name: "Keep editing" })

@@ -1,11 +1,12 @@
 import type { Page } from "@playwright/test";
 import { chooseWriter, discardIfOpen, storeRequest } from "../src/drafts.js";
 import {
+  coverNewOrder,
   expect,
   holdShortOrder,
   orderThatWaitsForPo,
   revisePo,
-  sendPiOfNewOrder,
+  sendPi,
   signInAs,
   untilQuiet,
 } from "../src/index.js";
@@ -192,20 +193,35 @@ for (const { size, tall, use } of SIZES) {
       ).toBeVisible();
       await compare(page, 3, "401");
       await picture(`revised-po-meanwhile-${size}`);
+
+      // It is left there, and comes back over the newer one.
+      await page.goto(`/orders/${orderNo}`);
+      await page.goto(`/orders/${orderNo}/revised-po`);
+      await expect(
+        page.getByText(/^PO version 2 was confirmed after you typed this\./),
+      ).toBeVisible();
+      await untilQuiet(page);
+      await picture(`revised-po-typed-over-${size}`);
     });
 
     test("an order that no longer takes one says why", async ({
       page,
       picture,
     }) => {
-      const orderNo = await sendPiOfNewOrder();
+      const orderNo = await coverNewOrder();
       await signInAs(page, "SUPPORT");
       await page.goto(`/orders/${orderNo}/revised-po`);
       await expect(quantity(page, 1)).toBeVisible();
       const panel = await compare(page, 2, "3");
+      await sendPi(orderNo);
       await panel.getByRole("button", { name: /^Confirm/ }).click();
       await expect(panel.getByRole("alert")).toBeVisible();
       await picture(`revised-po-refused-${size}`);
+
+      await page.goto(`/orders/${orderNo}?tab=versions`);
+      await expect(page.getByText(/Its PI has gone out/)).toBeVisible();
+      await untilQuiet(page);
+      await picture(`revised-po-gone-${size}`);
     });
 
     test("the Product manager, who found it short", async ({

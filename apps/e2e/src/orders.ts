@@ -187,12 +187,16 @@ async function finishTask(
   await ask(role, "POST", `/workflows/tasks/${task.id}/complete`);
 }
 
+/** Support marks the proforma invoice of an order as sent. */
+export const sendPi = (orderNo: string): Promise<void> =>
+  finishTask("SUPPORT", "SEND_PI", orderNo);
+
 /** A new order whose proforma invoice Support has sent, so it may be reissued. */
 export async function sendPiOfNewOrder(
   po?: CreateSalesOrderBody,
 ): Promise<string> {
   const orderNo = await submitAndCheckStock(true, po);
-  await finishTask("SUPPORT", "SEND_PI", orderNo);
+  await sendPi(orderNo);
   return orderNo;
 }
 

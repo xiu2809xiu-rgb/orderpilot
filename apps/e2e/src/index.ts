@@ -27,6 +27,7 @@ export {
   orderThatWaitsForPo,
   packOrder,
   revisePo,
+  sendPi,
   sendPiOfNewOrder,
   shortOrderToPack,
   storeNewDraft,
