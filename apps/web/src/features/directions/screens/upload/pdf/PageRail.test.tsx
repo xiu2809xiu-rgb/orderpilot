@@ -377,13 +377,13 @@ describe("the page on the screen, in the rail", () => {
     );
   }
 
-  const at = (page: number) => (
+  const at = (page: number, beside = true) => (
     <PageRail
       pages={pagesOf(9)}
       current={page}
       onPage={() => undefined}
       pdf={undefined}
-      beside
+      beside={beside}
     />
   );
 
@@ -401,6 +401,16 @@ describe("the page on the screen, in the rail", () => {
     expect(rail.scrollTop).toBe(10 - 4);
     expect(rail.scrollLeft).toBe(10 - 4);
     expect(screenMoved).not.toHaveBeenCalled();
+  });
+
+  it("is brought into view again when the rail changes sides, as a browser lets go of how far it was scrolled", () => {
+    layOut();
+    const view = render(at(9));
+    const rail = screen.getByRole("radiogroup");
+    rail.scrollTop = 0;
+    rail.scrollLeft = 0;
+    view.rerender(at(9, false));
+    expect(rail.scrollLeft).toBe(870 + 4 - 80);
   });
 
   it("is brought onto the screen when a key turned to it, as far as it must be, for the focus has to be seen", async () => {

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations } from "@/test/axe";
 import { fakePdf } from "@/test/fakePdfjs";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
+import { holdBack } from "@/test/holdBack";
 import { serveFile, servePages } from "../uploadHarness";
 import {
   canvas,
@@ -480,6 +481,23 @@ describe("the small pages", () => {
     expect(await row(4)).toEqual(aloud);
     await press("Previous page");
     expect(await row(3)).toEqual(aloud);
+  });
+
+  it("are said by the first one's own place while it is on its way, as nothing else has said so", async () => {
+    pagesOf(2);
+    const release = holdBack("*/api/v1/documents/:id/file");
+    fakePdf.holdRenders = true;
+    mountView();
+    const coming = () => screen.getByText("Drawing page 1");
+    await screen.findByRole("radiogroup");
+    expect(coming().closest('[role="status"]')).not.toBeNull();
+    release();
+    await waitFor(() => {
+      expect(pageRenders()).toHaveLength(1);
+    });
+    expect(coming().closest('[role="status"]')).not.toBeNull();
+    pageRenders()[0]?.finish();
+    await drawn();
   });
 
   it("are said over the page when a field that somebody chose turned to them", async () => {

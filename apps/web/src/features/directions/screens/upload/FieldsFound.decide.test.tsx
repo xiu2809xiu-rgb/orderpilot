@@ -496,6 +496,11 @@ describe("who may decide", () => {
     );
     expect(head).toHaveTextContent("3 to check first.");
     expect(head).not.toHaveAttribute("aria-live");
+    // Looking at a field changes nothing in it.
+    await user.click(
+      within(await fieldList()).getByRole("button", { name: /^PO number/ }),
+    );
+    expect(head).not.toHaveAttribute("aria-live");
     await user.click(await button("Confirm currency"));
     await liveSays("Currency confirmed. 4 left.");
     expect(head).toHaveTextContent("2 to check first.");

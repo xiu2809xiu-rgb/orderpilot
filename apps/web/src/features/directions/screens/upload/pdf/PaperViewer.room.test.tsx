@@ -10,6 +10,8 @@ import {
   frame,
   loadPageViewWords,
   mountView,
+  pageRenders,
+  sheet,
   smallRenders,
   WIDE,
   widthsAre,
@@ -51,17 +53,25 @@ const sizesChange = () => {
   });
 };
 
+/** Only those that watch this one hear of it. */
+const sizeChanges = (element: Element) => {
+  act(() => {
+    FakeResizeObserver.resizeOnly(element, 480);
+  });
+};
+
 /**
  * Gives the page places and sizes. The app's page is on the screen from 100 to
  * 800, and the frame begins 150 down. At 100 % the page is as wide as the frame
  * and three times as tall, and the frame is as tall as the page, so that nothing
  * in it scrolls; larger, the frame is 600 tall and the page scrolls in it, as
- * far as its edges.
+ * far as its edges. What is hidden has no place and no size.
  */
 function layOut({ from = 150 } = {}) {
   const stand = {
     width: 400,
     tall: 600,
+    ratio: 3,
     from,
     scrolled: () => 0,
     main: new DOMRect(0, 100, 900, 700),
@@ -72,16 +82,17 @@ function layOut({ from = 150 } = {}) {
         document.querySelector<HTMLElement>('[data-slot="page-sheet"]'),
       ).style.getPropertyValue("--zoom"),
     );
+  const isHidden = (element: Element) => element.closest("[hidden]") !== null;
   const isFrame = (element: Element) =>
-    element.matches('[data-slot="page-frame"]');
+    element.matches('[data-slot="page-frame"]') && !isHidden(element);
   const across = () => stand.width * zoom();
-  const down = () => 3 * across();
+  const down = () => stand.ratio * across();
   const shown = () => (zoom() === 1 ? down() : stand.tall);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
     function (this: HTMLElement) {
       if (this.id === "main") return stand.main;
       const box = this.closest<HTMLElement>('[data-slot="page-frame"]');
-      if (!box) return new DOMRect();
+      if (!box || isHidden(box)) return new DOMRect();
       const top = stand.from - stand.scrolled();
       return box === this
         ? new DOMRect(0, top, stand.width, shown())
@@ -141,9 +152,17 @@ function look(left: number, top: number) {
 }
 const scrolled = () => [frame().scrollLeft, frame().scrollTop].map(Math.round);
 
+/** Puts the box of a chosen field on the page. */
+function choose(place: () => DOMRect) {
+  const box = document.createElement("div");
+  box.dataset.selected = "true";
+  box.getBoundingClientRect = place;
+  must(frame().querySelector('[data-slot="page-sheet"]')).append(box);
+}
+
 describe("the room that a viewer has", () => {
   it("is as tall as the app's page, whatever stands over and under that, and is measured again when it changes", async () => {
-    const { tall } = appPageOf(832);
+    const { main, tall } = appPageOf(832);
     mountView();
     await drawn();
     const viewer = must(frame().closest<HTMLElement>(".dx-viewer"));
@@ -151,8 +170,43 @@ describe("the room that a viewer has", () => {
     expect(written()).toBe("832px");
     // The strip of open records has come.
     tall.mockReturnValue(782);
-    sizesChange();
+    sizeChanges(main);
     expect(written()).toBe("782px");
+  });
+
+  it("is known before the browser says anything, so that nothing moves once it is on the screen", async () => {
+    pagesAre([600, 800], [600, 800]);
+    appPageOf(832);
+    widthsAre({ viewer: WIDE });
+    mountView({ width: null });
+    expect(await screen.findByRole("radiogroup")).toHaveAttribute(
+      "aria-orientation",
+      "vertical",
+    );
+    const viewer = must(frame().closest<HTMLElement>(".dx-viewer"));
+    expect(viewer.style.getPropertyValue("--main-tall")).toBe("832px");
+  });
+
+  it("is measured in the text size that the person set", async () => {
+    pagesAre([600, 800], [600, 800]);
+    const root = document.documentElement;
+    root.style.fontSize = "20px";
+    try {
+      mountView();
+      await drawn();
+      const rail = screen.getByRole("radiogroup");
+      // 28.5 times 20 is 570, and a pixel less is only how a browser rounds.
+      for (const [viewer, way] of [
+        [568, "horizontal"],
+        [569, "vertical"],
+      ] as const) {
+        widthsAre({ viewer });
+        sizesChange();
+        expect(rail).toHaveAttribute("aria-orientation", way);
+      }
+    } finally {
+      root.style.fontSize = "";
+    }
   });
 
   it("keeps the small pages, drawn and with the focus, when they change from beside the page to under it and back", async () => {
@@ -238,15 +292,18 @@ describe("a page at 100 %", () => {
     tall(700, 699);
     mountView();
     await drawn();
+    // A pixel more is only how a browser rounds.
     expect(frame()).toHaveAttribute("tabindex", "-1");
     expect(frame()).not.toHaveAttribute("role");
-    tall(700, 560);
-    sizesChange();
+    // The screen is shorter now, and with it the frame.
+    tall(700, 698);
+    sizeChanges(frame());
     expect(frame()).toHaveAttribute("data-zoomed", "false");
     expect(frame()).toHaveAttribute("tabindex", "0");
     expect(screen.getByRole("region", { name: "Page 1" })).toBe(frame());
-    tall(560, 560);
-    sizesChange();
+    // A page that is as tall as the frame has taken its place.
+    tall(698, 698);
+    sizeChanges(sheet());
     expect(frame()).toHaveAttribute("tabindex", "-1");
     expect(frame()).not.toHaveAttribute("aria-label");
   });
@@ -296,6 +353,7 @@ describe("what a person looks at when the frame gets another size", () => {
     await drawn();
     await press("Zoom in");
     await press("Zoom in");
+    look(0, 0);
     look(300, 0);
     stand.width = 300;
     sizesChange();
@@ -375,6 +433,21 @@ describe("what a person looks at when the frame gets another size", () => {
     sizesChange();
     expect(scrolled()).toEqual([100, 0]);
   });
+
+  it("is the middle of what they see of another page, which has its own shape", async () => {
+    pagesAre([600, 1800], [800, 1200]);
+    const stand = layOut();
+    mountView();
+    await drawn();
+    await press("Zoom in");
+    await press("Zoom in");
+    look(0, 0);
+    stand.ratio = 1.5;
+    await press("Next page");
+    await press("Zoom in");
+    // 300 of 1,200 was the middle: 450 of 1,800, with 300 over it.
+    expect(frame().scrollTop).toBe(150);
+  });
 });
 
 describe("what a person looks at on a screen that got shorter", () => {
@@ -435,31 +508,80 @@ describe("what a person looks at when the screen is turned", () => {
     expect(main.scrollTop).toBe(560);
   });
 
-  it("is the box that they chose, with the page at 100 % too, and nothing when they chose none", async () => {
+  it("is the box that they chose, with the page at 100 % too, and nothing when they chose none or moved away from it", async () => {
     const { main, tall } = appPageOf(700);
     const stand = layOut();
     stand.scrolled = () => main.scrollTop;
-    mountView();
+    const view = mountView();
     await drawn();
-    const turnsShorter = () => {
-      stand.main = new DOMRect(0, 100, 900, 200);
-      tall.mockReturnValue(200);
-      sizesChange();
+    /** Only the app's page has another size: the frame is as tall as the page in it. */
+    const isTall = (height: number) => {
+      stand.main = new DOMRect(0, 100, 900, height);
+      tall.mockReturnValue(height);
+      sizeChanges(main);
       return main.scrollTop;
     };
-    expect(turnsShorter()).toBe(0);
-    stand.main = new DOMRect(0, 100, 900, 700);
-    tall.mockReturnValue(700);
-    sizesChange();
-    const box = document.createElement("div");
-    box.dataset.selected = "true";
-    // A fifth down a page that is 1,200 tall and begins 150 down.
-    box.getBoundingClientRect = () =>
-      new DOMRect(60, 380 - main.scrollTop, 80, 20);
-    must(frame().querySelector('[data-slot="page-sheet"]')).append(box);
-    fireEvent.scroll(main);
+    expect(isTall(200)).toBe(0);
+    isTall(700);
+    // A fifth down a page that is 1,200 tall and begins 150 down. It is chosen by being drawn so, and nothing scrolls.
+    choose(() => new DOMRect(60, 380 - main.scrollTop, 80, 20));
+    view.turnTo(1);
     // The screen shows from 100 to 300 now, and the box came to the middle of that.
-    expect(turnsShorter()).toBe(390 - 200);
+    expect(isTall(200)).toBe(390 - 200);
+    isTall(700);
+    main.scrollTop = 400;
+    fireEvent.scroll(main);
+    expect(isTall(200)).toBe(400);
+  });
+
+  it("comes along when it is a box that they chose at the very edge of the screen", async () => {
+    const { main, stand } = await enlarged();
+    // The frame ends under the foot of the screen, and the box stands 10 px over that.
+    stand.from = 300;
+    choose(() => new DOMRect(60, 780 - main.scrollTop, 80, 20));
+    fireEvent.scroll(main);
+    stand.from = 950;
+    stand.width = 300;
+    sizesChange();
+    expect(main.scrollTop).toBeGreaterThan(0);
+  });
+
+  it("leaves the app's page alone while the frame stands on the screen whole, at whatever edge the place is", async () => {
+    const { main, stand } = await enlarged();
+    stand.main = new DOMRect(0, 100, 900, 660);
+    // The page's foot, which the frame cannot bring to its middle.
+    choose(
+      () =>
+        new DOMRect(
+          60,
+          150 - frame().scrollTop + 0.98 * 6 * stand.width - 10,
+          80,
+          20,
+        ),
+    );
+    look(0, 1800);
+    stand.width = 300;
+    sizesChange();
+    expect(frame().scrollTop).toBe(1200);
+    // It stands 46 px over the foot of the screen now.
+    expect(main.scrollTop).toBe(0);
+  });
+
+  it("is left where it is when the page cannot be drawn, whose frame is hidden then", async () => {
+    pagesAre([600, 1800], [600, 1800]);
+    const { main } = await enlarged();
+    main.scrollTop = 300;
+    fakePdf.holdRenders = true;
+    await press("Next page");
+    // They move down on it while it is on its way.
+    look(0, 600);
+    await vi.waitFor(() => {
+      expect(pageRenders().at(-1)?.pageNo).toBe(2);
+    });
+    pageRenders().at(-1)?.fail(new Error("the page broke"));
+    await screen.findByText("This page could not be drawn");
+    sizesChange();
+    expect(main.scrollTop).toBe(300);
   });
 
   it("does not take the line from somebody who types under the paper", async () => {
@@ -515,6 +637,23 @@ describe("what a person looks at when they go back to the whole page", () => {
     await press("Zoom 200%, back to 100%");
     // Three eighths down is 600: under the middle of the screen, and well above its foot.
     expect(main.scrollTop).toBe(0);
+  });
+});
+
+describe("a viewer that goes", () => {
+  it("leaves nothing behind that listens or watches", async () => {
+    appPageOf(700);
+    const began = vi.spyOn(document, "addEventListener");
+    const ended = vi.spyOn(document, "removeEventListener");
+    const scrolls = (calls: readonly (readonly unknown[])[]) =>
+      calls.filter(([type]) => type === "scroll");
+    const view = mountView();
+    await drawn();
+    expect(scrolls(began.mock.calls)).toHaveLength(1);
+    expect(FakeResizeObserver.live.size).toBeGreaterThan(0);
+    view.unmount();
+    expect(scrolls(ended.mock.calls)).toEqual(scrolls(began.mock.calls));
+    expect(FakeResizeObserver.live.size).toBe(0);
   });
 });
 

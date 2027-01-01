@@ -15,6 +15,13 @@ export class FakeResizeObserver {
     for (const observer of FakeResizeObserver.live) observer.report(width);
   }
 
+  /** Reports to those that watch this one element, as when nothing else has another size. */
+  static resizeOnly(target: Element, width: number): void {
+    for (const observer of FakeResizeObserver.live) {
+      observer.report(width, [target]);
+    }
+  }
+
   /** Back to the silent default; setup runs it after each test. */
   static reset(): void {
     FakeResizeObserver.width = null;
@@ -44,14 +51,19 @@ export class FakeResizeObserver {
     FakeResizeObserver.live.delete(this);
   }
 
-  report(width: number): void {
-    const entries = [...this.#targets].map(
-      (target) =>
-        ({
-          target,
-          contentRect: { width, height: 0 },
-        }) as unknown as ResizeObserverEntry,
-    );
+  report(
+    width: number,
+    changed: readonly Element[] = [...this.#targets],
+  ): void {
+    const entries = changed
+      .filter((target) => this.#targets.has(target))
+      .map(
+        (target) =>
+          ({
+            target,
+            contentRect: { width, height: 0 },
+          }) as unknown as ResizeObserverEntry,
+      );
     if (entries.length > 0) this.#callback(entries, this);
   }
 }

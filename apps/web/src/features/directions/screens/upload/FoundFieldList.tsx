@@ -25,16 +25,14 @@ interface ListProps {
 const HEADING =
   "fs-14 border-b border-border bg-muted/50 px-3 py-1.5 font-semibold text-foreground";
 
-function Part({
-  title,
-  fields,
-  first,
-  ...rest
-}: ListProps & { title: string; first: boolean }) {
+function Part({ title, fields, ...rest }: ListProps & { title: string }) {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId}>
-      <h3 id={headingId} className={`${HEADING} ${first ? "" : "border-t"}`}>
+    <section
+      aria-labelledby={headingId}
+      className="border-t border-border first:border-t-0"
+    >
+      <h3 id={headingId} className={HEADING}>
         {title}
       </h3>
       <ul>
@@ -83,14 +81,12 @@ export function FoundFieldList({ children, ...props }: ListProps) {
               : t("found.list.checked", { count: unsure.length })
           }
           fields={unsure}
-          first
         />
       ) : null}
       <Part
         {...props}
         title={t("found.list.sure", { count: found.length })}
         fields={found}
-        first={unsure.length === 0}
       />
       {children}
     </div>

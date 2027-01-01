@@ -5,7 +5,7 @@ import { appPage } from "./appPage";
 const BESIDE_FROM = 28.5;
 
 const rem = () =>
-  Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
 
 /**
  * The room that a viewer has, which the window does not tell: a side menu and a

@@ -69,11 +69,7 @@ export function FieldsHead({
           </div>
         ) : null}
         <div className="fs-14 text-muted-foreground">
-          {waiting && !progress ? (
-            <StandIn>{t("found.notConfirmed")}</StandIn>
-          ) : (
-            t(state)
-          )}
+          {waiting ? <StandIn>{t("found.notConfirmed")}</StandIn> : t(state)}
         </div>
       </div>
       <ReaderNotes

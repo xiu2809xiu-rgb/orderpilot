@@ -180,6 +180,16 @@ describe("the fields found on a document that needs review", () => {
     expect(found.queryByRole("button", { name: /^Payment terms/ })).toBeNull();
   });
 
+  it("has one part when there is none to check", async () => {
+    serveFields({ view: fieldsView({ fields: [foundField()] }) });
+    mount();
+    expect(
+      within(await list())
+        .getAllByRole("heading", { level: 3 })
+        .map((one) => one.textContent),
+    ).toEqual(["The rest (1)"]);
+  });
+
   it("gives each field its confidence as a number and a word, and requires approval, with the reasons, only for a field to check", async () => {
     serveFields();
     servePages(TWO_PAGES);

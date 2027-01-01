@@ -1,7 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
 import { isTyping } from "@/app/shell/shortcuts";
-import { appPage, shownPart } from "./appPage";
+import { appPage, bringIntoSight, isInSight, shownPart } from "./appPage";
 import { bringTopBack } from "./bringTopBack";
+import { scrollsDown } from "./useScrolls";
 import {
   isInView,
   pointInView,
@@ -13,9 +14,6 @@ import {
 /** The box of a field or of a line that somebody chose, on the page in the frame. */
 const CHOSEN = '[data-selected="true"]';
 
-/** A place nearer than this to the edge of what the screen shows, in px, is not in sight. */
-const EDGE = 48;
-
 /** The frame, the page in it, and the box that is chosen on the page. */
 interface Places {
   readonly box: HTMLElement;
@@ -25,7 +23,7 @@ interface Places {
   readonly chosen: DOMRect | null;
 }
 
-/** A place on the page, and how everything stood when somebody looked at it. */
+/** A place on the page, and where the page stood when somebody looked at it. */
 interface Look {
   readonly point: PagePoint;
   /** Somebody moved the page there, or chose it. A page at its top with nothing chosen stays at its top. */
@@ -34,12 +32,10 @@ interface Look {
   readonly stood: readonly unknown[];
 }
 
-const stoodAs = ({ frame, page, chosenBox }: Places) => [
+const stoodAs = ({ page, chosenBox }: Places) => [
   chosenBox,
-  frame.top,
   page.left,
   page.top,
-  page.width,
 ];
 
 /** The sizes that decide where the middle of the frame is: its own, and how much the screen shows. */
@@ -49,27 +45,16 @@ const sizesOf = (box: HTMLElement) =>
 const heightOf = (point: PagePoint, page: DOMRect) =>
   page.top + point.y * page.height;
 
-function isInSight(height: number) {
-  const { top, bottom } = shownPart();
-  return height >= top + EDGE && height <= bottom - EDGE;
+function lookAt(point: PagePoint, now: Places): Look {
+  const { box, frame, page, chosen } = now;
+  const isChosen = chosen !== null && isInView(chosen, frame, shownPart());
+  return {
+    point,
+    meant: isChosen || box.scrollTop > 0 || box.scrollLeft > 0,
+    inSight: isChosen || isInSight(heightOf(point, page), frame),
+    stood: stoodAs(now),
+  };
 }
-
-/** Scrolls the app's page so that a height on the screen comes to the middle of what it shows, when it is not in sight. */
-function bringIntoSight(height: number) {
-  const { top, bottom } = shownPart();
-  const page = appPage();
-  if (page && !isInSight(height)) page.scrollTop += height - (top + bottom) / 2;
-}
-
-const lookAt = (point: PagePoint, now: Places): Look => ({
-  point,
-  meant:
-    now.box.scrollTop > 0 ||
-    now.box.scrollLeft > 0 ||
-    (now.chosen !== null && isInView(now.chosen, now.frame, shownPart())),
-  inSight: isInSight(heightOf(point, now.page)),
-  stood: stoodAs(now),
-});
 
 /**
  * Keeps what a person looks at in the middle of what they see of the frame,
@@ -132,7 +117,7 @@ export function useLookedAt({
       before.box.scrollTop = top;
       const now = places() ?? before;
       if (!follow) return now;
-      bringIntoSight(heightOf(point, now.page));
+      bringIntoSight(heightOf(point, now.page), now.frame);
       return places() ?? now;
     },
     [places],
@@ -157,8 +142,8 @@ export function useLookedAt({
       settled.current = sizes;
       const was = look.current;
       if (!was?.meant) {
+        // It is the middle of other sizes.
         look.current = null;
-        takeDown();
         return;
       }
       // Somebody who types looks at their line, which the browser keeps in sight over its own keyboard.
@@ -170,11 +155,10 @@ export function useLookedAt({
     const page = appPage();
     if (page) observer.observe(page);
     // The frame and the app's page both scroll, and a scroll does not bubble.
-    const listening = { capture: true, passive: true };
-    document.addEventListener("scroll", takeDown, listening);
+    document.addEventListener("scroll", takeDown, { capture: true });
     return () => {
       observer.disconnect();
-      document.removeEventListener("scroll", takeDown, listening);
+      document.removeEventListener("scroll", takeDown, { capture: true });
     };
   }, [frame, putBack, takeDown]);
 
@@ -185,7 +169,7 @@ export function useLookedAt({
     if (!box || !was) return;
     // Zoomed, the frame of a tall page is shorter: for somebody further down the page all of it can be gone.
     bringTopBack(box);
-    const now = putBack(was.point, box.scrollHeight <= box.clientHeight + 1);
+    const now = putBack(was.point, !scrollsDown(box));
     settled.current = sizesOf(box);
     if (now) look.current = lookAt(was.point, now);
   }, [zoom, frame, putBack]);
