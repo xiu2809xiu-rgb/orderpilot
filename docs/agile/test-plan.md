@@ -811,6 +811,16 @@ The whole of it was also rehearsed on a GitHub machine, with the production comp
 | A502 | The network comes back                                                                          | The page opens a new connection and does not trust the old one. Live lists come through it, and wait for the person                         | Unit             | Today (#719: `live-connection.test.ts`, `query.test.ts`)          |
 | A503 | The part of the app that listens for changes does not load                                      | The page works without it, and asks for it again every 30 seconds until it is there                                                         | Component, unit  | Today (#719: `AppShell.noLive.test.tsx`, `deferred.test.ts`)      |
 
+### The first load and the parts that come later (platform, #818)
+
+| #    | Case                                                                                                                     | Expected                                                                    | Level            | Status                                       |
+| ---- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | ---------------- | -------------------------------------------- |
+| A665 | The first load comes in more than six files, or is larger than 250 KB                                                    | `pnpm budget` fails. For the files it names the setting to look at          | CI check, script | Today (#818: `check-bundle-budget.test.mjs`) |
+| A666 | One file of the first load holds our own code and packages together, or the build left no report that says what is in it | `pnpm budget` fails and names what is astray, or says the report is missing | CI check, script | Today (#818: `check-bundle-budget.test.mjs`) |
+| A667 | Home, or a part of another folder that Home uses, takes a common component from the barrel                               | A test names the file. In Home's own folder lint refuses it too             | Unit, lint       | Today (#818: `pageWords.test.ts`)            |
+| A668 | A rule of a page and one of a shared part weigh the same, and another page was open before                               | The page's own rule counts, on the first page and on the second             | End-to-end       | Today (#818: `later-parts.spec.ts`)          |
+| A669 | A page is opened whose files went with a release                                                                         | Its place says that something went wrong. After Try again the page is there | End-to-end       | Today (#818: `later-parts.spec.ts`)          |
+
 ### A tab that is somebody else's by now (platform, #715)
 
 | #    | Case                                                                                            | Expected                                                                                                      | Level                 | Status                                                           |
