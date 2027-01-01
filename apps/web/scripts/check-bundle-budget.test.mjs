@@ -124,6 +124,7 @@ describe("bundle budget", () => {
       String.raw`C:\repo\node_modules\.pnpm\react@19\node_modules\react\index.js`,
       "\u0000C:/repo/node_modules/react/index.js?commonjs-exports",
       "C:/repo/node_modules/vite/dist/client/env.mjs",
+      "D:/store/node_modules/react/index.js",
       "C:/repo/apps/web/src/main.tsx?v=1",
     ];
     for (const id of others) expect(isHelper(id, root), id).toBe(false);
@@ -267,7 +268,7 @@ describe("pdf.js and the worker file", () => {
     );
   }
 
-  /** A build whose first load is in this many files, each with one module of ours. */
+  /** A build whose first load is in this many files: a package, and the rest ours. */
   function scattered(count) {
     const dist = build("a=1", "b=2");
     const names = Array.from(
@@ -281,7 +282,10 @@ describe("pdf.js and the worker file", () => {
         .map((name) => `<link rel="modulepreload" href="/${name}">`)
         .join(""),
     );
-    return run(dist, Object.fromEntries(names.map((name) => [name, [own]])));
+    return run(
+      dist,
+      Object.fromEntries(names.map((name, at) => [name, [at ? own : react]])),
+    );
   }
 
   it("exits 0 for a clean build", () => {
@@ -306,6 +310,14 @@ describe("pdf.js and the worker file", () => {
     );
     const result = run(dist);
     expect(result.stdout).toContain(".mjs files in the build:");
+    expect(result.status).toBe(1);
+  });
+
+  it("exits 1 for a first load over its budget, and says by how much", () => {
+    // Random text does not pack, so it weighs more than the budget in gzip too.
+    const heavy = randomBytes(BUDGET_BYTES + 5_000).toString("base64");
+    const result = run(build(`a="${heavy}"`, "b=2"));
+    expect(result.stdout).toMatch(/OVER the 250\.0 KB budget by \d+\.\d KB/);
     expect(result.status).toBe(1);
   });
 
@@ -347,6 +359,50 @@ describe("pdf.js and the worker file", () => {
     });
     const few = many.slice(0, TOP).map(({ module }) => module);
     expect(stdout).toContain(`(${few.join(", ")} and 2 more)`);
+  });
+
+  describe("when the report does not tell our own code from the packages", () => {
+    const UNTOLD = "does not tell our own code from the packages";
+    const ids = [
+      "C:/repo/apps/web/src/main.tsx",
+      "C:/repo/node_modules/lucide-react/dist/esm/icons/bell.mjs",
+      "C:/repo/node_modules/react-dom/client.js",
+    ];
+    /** The report of a build that took this path for the repository's. */
+    const seenFrom = (root) => {
+      const [main, icon, dom] = ids.map((id) => ({
+        module: moduleName(id, root),
+        weight: 5,
+        helper: isHelper(id, root),
+      }));
+      return run(build("a=1", "b=2"), {
+        "assets/index-abc.js": [main, icon],
+        "assets/vendor-def.js": [dom],
+      });
+    };
+
+    it("exits 1 when the build ran under another path than the modules name", () => {
+      expect(seenFrom("C:/repo").status).toBe(0);
+      const result = seenFrom("X:/repo");
+      expect(result.stdout).toContain(UNTOLD);
+      expect(result.status).toBe(1);
+    });
+
+    it.each([
+      ["every module", [own, react]],
+      ["every module of ours", [own]],
+      ["every package", [react]],
+    ])("exits 1 when it takes %s for a helper", (_, taken) => {
+      const marked = [own, react].map((entry) =>
+        taken.includes(entry) ? { ...entry, helper: true } : entry,
+      );
+      const result = run(build("a=1", "b=2"), {
+        "assets/index-abc.js": [marked[0]],
+        "assets/vendor-def.js": [marked[1]],
+      });
+      expect(result.stdout).toContain(UNTOLD);
+      expect(result.status).toBe(1);
+    });
   });
 
   it("exits 1 when the build has no report, which would leave the files unchecked", () => {

@@ -169,6 +169,23 @@ export function findMixedFiles(files, report) {
   return mixed;
 }
 
+/**
+ * Whether the report knows some of our own code and some of the packages in
+ * the initial files. Without both no file would ever look mixed: every module
+ * may be marked as a helper, or the build may have run under another path
+ * than the modules name, as it does through a linked folder on Windows. An
+ * icon is no proof, because its name does not hang on that path.
+ */
+export function knowsBothKinds(files, report) {
+  const known = files
+    .flatMap(({ file }) => report[file] ?? [])
+    .filter((entry) => !entry.helper);
+  return (
+    known.some(({ module }) => isOwnCode(module)) &&
+    known.some((entry) => !isOurs(entry))
+  );
+}
+
 function weightOf(modules) {
   return modules.reduce((sum, { weight }) => sum + weight, 0);
 }
@@ -242,7 +259,8 @@ function main() {
       sizes.filter((entry) => isOwnCode(entry.module)),
     );
   }
-  const apart = mixed !== null && mixed.length === 0;
+  const known = mixed !== null && knowsBothKinds(files, report);
+  const apart = known && mixed.length === 0;
   if (apart) {
     console.log("Our own code and the packages are in files of their own.");
   }
@@ -250,13 +268,17 @@ function main() {
     console.log(
       "What the initial files hold is not known: this build has no report. Run pnpm build, then pnpm budget.",
     );
+  } else if (!known) {
+    console.log(
+      "The report does not tell our own code from the packages, so a mix would not show. Build in the repository's own folder, not through a link to it, or look at isHelper in bundle-report.ts.",
+    );
   }
   for (const { file, astray } of mixed ?? []) {
     console.log(
       `${file} holds our own code and packages together (${firstFew(astray)}), so every release sends all of it again.`,
     );
   }
-  if (scattered || (mixed !== null && !apart)) {
+  if (scattered || (mixed ?? []).length > 0) {
     console.log(
       'Look at codeSplitting.groups in vite.config.ts: "vendor" takes every package the entry imports but lucide-react, and "web" the rest (ADR 0137).',
     );
