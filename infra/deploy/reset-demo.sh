@@ -59,13 +59,16 @@ bring_back() {
   bash deploy.sh start || exit 1
   if [ "$code" -eq 0 ]; then
     echo "The demo is fresh, and the site runs. How it was before is in ${copy}."
-    # The messages that visitors sent go too. The inbox holds them in memory only.
-    "${COMPOSE[@]}" restart mailpit || {
-      echo "The test inbox was not emptied. It drops each message after a day." >&2
-      code=1
-    }
   else
     echo "The reset ended with code ${code}: read the lines above. The site runs." >&2
+  fi
+  # The messages that visitors sent go too, and a restart empties the inbox. After 5
+  # the demo is fresh as well: only old files or old jobs are left over.
+  if [ "$code" -eq 0 ] || [ "$code" -eq 5 ]; then
+    "${COMPOSE[@]}" restart mailpit || {
+      echo "The test inbox was not emptied. It drops each message after a day." >&2
+      [ "$code" -ne 0 ] || code=1
+    }
   fi
   exit "$code"
 }

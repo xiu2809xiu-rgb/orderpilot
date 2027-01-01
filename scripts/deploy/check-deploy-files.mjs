@@ -30,8 +30,11 @@
 //     release, and bootstrap.sh on the first day. A script that only one of them
 //     names is missing on a server, or stays as it was there.
 // 12. The server has a test inbox, and the API is told where it is. Without the
-//     address nobody can send a message, and without the inbox every one fails
+//     address nobody can send a message, and without the inbox every one fails. It
+//     drops each message after a day, also when the nightly reset is held
 //     (ADR 0104, #812).
+// 13. Every service has a limit on its memory, because the server has 2 GB for all
+//     of them, and every one drops the rights that it does not need.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -80,12 +83,18 @@ export function checkCompose(text) {
   let apiCheck = "";
   /** @type {string[]} */
   const comeBack = [];
+  /** @type {Map<string, string[]>} */
+  const services = new Map();
   let inServices = false;
   for (const line of lines) {
     if (/^services:/.test(line)) inServices = true;
     else if (/^\S/.test(line)) inServices = false;
     const name = /^ {2}([a-z][a-z0-9-]*):\s*$/.exec(line);
-    if (inServices && name) service = name[1] ?? "";
+    if (inServices && name) {
+      service = name[1] ?? "";
+      services.set(service, []);
+    }
+    if (inServices) services.get(service)?.push(line);
     if (inServices && /^\s+ports:/.test(line) && service !== "caddy") {
       problems.push(`${service} publishes a port; only caddy may`);
     }
@@ -138,10 +147,25 @@ export function checkCompose(text) {
       "SMTP_HOST must be mailpit: without it nobody can send a message",
     );
   }
-  if (!lines.includes("  mailpit:")) {
+  const inbox = services.get("mailpit");
+  if (!inbox) {
     problems.push(
       "there is no mailpit service, so every message that is sent fails",
     );
+  } else if (!inbox.includes("      MP_MAX_AGE: 1d")) {
+    problems.push(
+      "mailpit must have `MP_MAX_AGE: 1d`: a message stays for ever when the nightly reset is held",
+    );
+  }
+  for (const [name, own] of services) {
+    if (!own.some((line) => line.startsWith("    mem_limit: "))) {
+      problems.push(
+        `${name} has no mem_limit: the server has 2 GB for all of them`,
+      );
+    }
+    if (!own.includes("    <<: *hardened") && !own.includes("    cap_drop:")) {
+      problems.push(`${name} keeps rights that it does not need`);
+    }
   }
   if (lines.some((line) => /^\s+S3_ENDPOINT:/.test(line))) {
     problems.push("S3_ENDPOINT is set: the demo uses a real bucket");

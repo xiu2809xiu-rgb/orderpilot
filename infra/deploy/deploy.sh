@@ -72,6 +72,20 @@ wait_healthy() {
   return 1
 }
 
+# The images that the app's containers need and the server lacks. Ours are here
+# already and the others are pinned, so mostly nothing is. It comes before anything
+# that runs is touched, because the start would fetch one halfway. "pull --policy
+# missing" would ask the registry for a pinned image every time, and then a registry
+# that is away would hold up a release that needs nothing from it. The images of the
+# nightly copy are not among them: it fetches its own.
+fetch_missing() {
+  local images image
+  images=$("${COMPOSE[@]}" config --images) || return 1
+  for image in $images; do
+    docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image" || return 1
+  done
+}
+
 start_stack() {
   # Chained with && because the callers use it after ||, where set -e is off.
   "${COMPOSE[@]}" up -d --remove-orphans api worker \
@@ -107,6 +121,11 @@ case "${1:-}" in
     set_tag "$prev"
     # On failure put the tag back, so a later plain `docker compose up` is not
     # left pointing at an image that did not start.
+    fetch_missing || {
+      set_tag "$cur"
+      echo "An image is missing and cannot be fetched. Nothing that runs was touched." >&2
+      exit 1
+    }
     start_stack || { set_tag "$cur"; echo "Roll-back to $prev failed." >&2; exit 1; }
     printf '%s\n%s\n' "$prev" "$cur" >"$RELEASE_FILE"
     echo "Rolled back to $prev."
@@ -156,14 +175,7 @@ fail_start() {
 
 set_tag "$tag"
 "${COMPOSE[@]}" pull api migrate web || fail_before_start "pull"
-# The other images are pinned, so the first release that names one fetches it: here,
-# before anything that runs is touched. "pull --policy missing" would ask the
-# registry for it at every release, and then a registry that is away would hold up
-# a release that needs nothing from it.
-images=$("${COMPOSE[@]}" config --images) || fail_before_start "pull"
-for image in $images; do
-  docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image" || fail_before_start "pull"
-done
+fetch_missing || fail_before_start "pull"
 "${COMPOSE[@]}" --profile tools run --rm migrate || fail_before_start "migrate"
 start_stack || fail_start
 

@@ -282,11 +282,36 @@ sleep() { :; }
       const done = deploy(["rollback"]);
       assert.equal(done.status, 0, done.err);
       assert.deepEqual(calls(), [
+        "config --images",
         "up -d --remove-orphans api worker",
         "exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready",
         WORKER_CHECK,
         "up -d --remove-orphans",
       ]);
+      assert.equal(tagInUse(), "older");
+      assert.equal(recorded(), "older\nold\n");
+    });
+
+    it("fetches an image that is missing first, and touches nothing when it cannot", () => {
+      const named = "ours:older inbox:1";
+      const good = deploy(["rollback"], { named, here: "ours:older" });
+      assert.equal(good.status, 0, good.err);
+      const changes = allCalls().filter((call) => /^(pull|up) /.test(call));
+      assert.deepEqual(changes, [
+        "pull inbox:1",
+        "up -d --remove-orphans api worker",
+        "up -d --remove-orphans",
+      ]);
+
+      rmSync(`${folder}/calls`);
+      const away = deploy(["rollback"], { named, fails: "pull inbox:1" });
+      assert.equal(away.status, 1);
+      assert.match(away.err, /Nothing that runs was touched\./);
+      assert.deepEqual(
+        calls().filter((call) => call.startsWith("up ")),
+        [],
+      );
+      // The first one made "older" the release in use.
       assert.equal(tagInUse(), "older");
       assert.equal(recorded(), "older\nold\n");
     });
@@ -640,6 +665,14 @@ docker() {
       assert.equal(done.status, 4);
       assert.deepEqual(allCalls(), [...stopped(), ...STARTED]);
       assert.match(done.err, /ended with code 4.* The site runs\./);
+    });
+
+    it("empties the inbox too when a fresh demo has something left over, and ends with its code", () => {
+      const left = { fails: "demo-reset.js run", code: 5 };
+      const done = backup([], left);
+      assert.equal(done.status, 5);
+      assert.deepEqual(allCalls(), [...stopped(), ...STARTED, EMPTIED]);
+      assert.match(done.err, /ended with code 5.* The site runs\./);
     });
 
     it("goes on when there is no container of an earlier reset to remove", () => {

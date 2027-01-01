@@ -17,13 +17,13 @@ flowchart LR
   op -->|"reads items, customers, stock"| mock
   op -.->|"a real tenant is untested (T-2); a write with preview and approval, planned P-20"| bc
   op -->|"document text and questions, a person confirms what comes back"| ai
-  op -.->|"drafted updates, planned: no mail sender yet"| mail
+  op -->|"a message that a person sends"| mail
   staff -.->|"a person sends the drafted update"| customers
   staff -.->|"a person sends the drafted update"| vendors
 
   classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
   classDef built fill:#e8f1fb,stroke:#1f4e79,color:#111
   classDef outside fill:#eef4ee,stroke:#4f6f4f,color:#111
-  class op,mock,ai,staff built
-  class bc,mail planned
+  class op,mock,ai,mail,staff built
+  class bc planned
   class customers,vendors outside

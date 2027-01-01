@@ -53,7 +53,7 @@ Added with step 2 of P-87 (#225), on 25 Dec 2026. A person who holds `drafts.sen
 - No queue job, worker handler, event subscriber, retry timer or outbox row that sends. A send happens only inside the request of a person, and nothing is sent later without one. A test says no queue, worker or event file imports the drafts or the mail module.
 - No `SystemNoticeMailer`, notice template, reminder mail or adapter for the approval overdue notice. The `Mailer` port is what those stories (P-59, P-100) can reuse.
 - No SPR draft: it is still 422 `DRAFT_NOT_AVAILABLE`.
-- Not tested against anything but the stub SMTP server and a local Mailpit.
+- Not tested against anything but the stub SMTP server and Mailpit: the local one and, in a rehearsed release, the live site's.
 
 ## Step 3: the messages on the order page
 

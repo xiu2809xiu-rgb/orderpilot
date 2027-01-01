@@ -168,13 +168,13 @@ The run's last step is the smoke test. It opens the live site from outside, chec
 
 **A change that needs a new setting** adds it to `.env.example` and to `x-app-env` in `docker-compose.prod.yml` in the same pull request, because a name that is not passed there never reaches a container. If the app cannot start without it, ask Richie to put it in the server's `.env` before the merge.
 
-A release pulls the images, also any other one that the server does not have yet, applies the migrations to Neon and records the audit events of what they changed (#466), gives the roles the default permissions they lack, except what somebody revoked (#804), starts the API and worker, waits up to 120 seconds until the API answers `/health/ready` and the worker beats, then starts the rest. If anything fails before the start, what runs is left alone. If the new version does not start, the server starts the previous release again. Either way the workflow is red. With no release recorded, as after a start by hand, the previous one is the version that ran. The restart of the API signs nobody out, unless it loses the answer to a renewal that the server had already made. An open page stays and renews its session again. A page that somebody signed in opens meanwhile asks again, and if there is still no answer it says that OrderPilot cannot be reached, with a button to try again (#706).
+A release pulls our images and fetches any other that the app's containers need and the server lacks, applies the migrations to Neon and records the audit events of what they changed (#466), gives the roles the default permissions they lack, except what somebody revoked (#804), starts the API and worker, waits up to 120 seconds until the API answers `/health/ready` and the worker beats, then starts the rest. If anything fails before the start, what runs is left alone. If the new version does not start, the server starts the previous release again. Either way the workflow is red. With no release recorded, as after a start by hand, the previous one is the version that ran. The restart of the API signs nobody out, unless it loses the answer to a renewal that the server had already made. An open page stays and renews its session again. A page that somebody signed in opens meanwhile asks again, and if there is still no answer it says that OrderPilot cannot be reached, with a button to try again (#706).
 
 **Migrations only move forward.** A roll-back does not undo the schema, so a migration must leave the previous release working: add a column in one release and remove the old one a release later. The permissions that a release gave stay as well ([ADR 0086](adr/0086-the-deployment.md)).
 
 ### Roll back
 
-Fastest: **Actions, Deploy, Run workflow, action: rollback**. Or on the server: `bash /opt/orderpilot/deploy.sh rollback`. `deploy.sh status` shows the current and previous tags. A release removes every other image tag, so the server keeps two releases. Now and then run `docker system df` on the server: if the disk is filling, say so.
+Fastest: **Actions, Deploy, Run workflow, action: rollback**. Or on the server: `bash /opt/orderpilot/deploy.sh rollback`. It looks for missing images first, as a release does. `deploy.sh status` shows the current and previous tags. A release removes every other image tag, so the server keeps two releases. Now and then run `docker system df` on the server: if the disk is filling, say so.
 
 The server reboots by itself at 03:00 Singapore time when an update needs it, and the containers start again.
 
@@ -244,14 +244,16 @@ Logs hold about 30 MB per container. Record `docker stats` after the first busy 
 
 ### Read a message that somebody sent
 
-What a person sends in OrderPilot goes to a test inbox on the server and nowhere else. Nobody can open it from outside. On the server:
+What a person sends in OrderPilot goes to a test inbox on the server and nowhere else. Nobody can open it from outside. On the server, first the list, then the newest message in full:
 
 ```
 cd /opt/orderpilot
-docker compose --env-file .env -f docker-compose.prod.yml exec mailpit wget -qO- http://127.0.0.1:8025/api/v1/messages
+inbox() { docker compose --env-file .env -f docker-compose.prod.yml exec -T mailpit wget -qO- "http://127.0.0.1:8025/api/v1/$1" | python3 -m json.tool; }
+inbox messages
+inbox message/latest
 ```
 
-It lists the newest 50, each with its address, its subject and its first words. A message goes after a day, with the nightly reset, or when the server restarts.
+The list has the newest 50, each with its address, its subject and its first words. For another message, put its `ID` in the place of `latest`. Keep the last part of the command: anybody who visits the demo can write a message, and it shows signs that could steer a terminal as plain codes. A message goes after a day, with the nightly reset, or when the server restarts.
 
 ### Rotate a secret
 

@@ -195,9 +195,10 @@ services:
       retries: 5
 
   # The test inbox: what a person sends in OrderPilot ends here (ADR 0104, #812).
-  # Nobody outside can open it, because it has no port. Its messages are in /tmp,
-  # which is in memory, so a restart empties it, and reset-demo.sh does that every
-  # night. Nothing waits for it, so an inbox that stops holds up no release.
+  # Nobody outside can open it, because it has no port. Its messages are in its
+  # /tmp, which a restart empties, and reset-demo.sh does that every night. Each
+  # goes after a day as well, for the nights without a reset. Nothing waits for it,
+  # so an inbox that stops holds up no release.
   mailpit:
     <<: *hardened
     image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
