@@ -4,6 +4,7 @@ import {
   expect,
   expectPageAt,
   longOrder,
+  paperSight,
   putInCabinet,
   signInAs,
   untilQuiet,
@@ -30,6 +31,7 @@ async function open(
     page.locator('[data-slot="page-sheet"][data-drawn="true"]'),
   ).toBeVisible({ timeout: 30_000 });
   await untilQuiet(page);
+  await withItsSmallPages(page);
   return viewerOf(page);
 }
 
@@ -44,6 +46,14 @@ async function zoomTo(
   }
   await expectPageAt(page, at);
 }
+
+/** Waits until every small page in view is drawn. */
+const withItsSmallPages = (page: Page) =>
+  expect
+    .poll(async () => (await paperSight(page)).small.waiting, {
+      message: "the small pages in view are drawn",
+    })
+    .toEqual([]);
 
 /** Scrolls the app's page, not the paper, so that this stands at the top of the window. */
 const toTheTop = (part: Locator) =>
@@ -96,11 +106,16 @@ for (const { size, use } of [
       await viewer.getByRole("radio", { name: "Page 5" }).click();
       await expect(viewer.getByText("Page 5 of 6")).toBeVisible();
       await expectPageAt(page, 1);
+      await withItsSmallPages(page);
       await picture(`viewer-5-six-pages-${size}`);
       await viewer.getByRole("radio", { name: "Page 5" }).press("ArrowRight");
       await expect(viewer.getByText("Page 6 of 6")).toBeVisible();
-      await zoomTo(page, viewer, 1, 1.5);
-      await picture(`viewer-6-turned-by-key-${size}`);
+      await page.keyboard.press("+");
+      await expectPageAt(page, 1.5);
+      await withItsSmallPages(page);
+      await picture(`viewer-6-by-the-keys-${size}`);
+      await viewer.locator('[data-slot="page-frame"]').focus();
+      await picture(`viewer-12-the-frame-has-the-focus-${size}`);
     });
 
     test("a paper of twenty pages, more than the AI reads the fields of", async ({
@@ -120,12 +135,13 @@ for (const { size, use } of [
         timeout: 45_000,
       });
       await expectPageAt(page, 1);
+      await withItsSmallPages(page);
       await picture(`viewer-7-twenty-pages-${size}`);
-      await toTheTop(viewer);
       await viewer.getByRole("radio", { name: "Page 1", exact: true }).focus();
       await page.keyboard.press("End");
       await expect(viewer.getByText("Page 20 of 20")).toBeVisible();
       await expectPageAt(page, 1);
+      await withItsSmallPages(page);
       await picture(`viewer-8-the-last-of-twenty-${size}`);
     });
 

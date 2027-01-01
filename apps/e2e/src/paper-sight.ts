@@ -11,8 +11,15 @@ export interface PaperSight {
   readonly sharp: boolean;
   /** The pixels of the page and of all small pages together. */
   readonly pixels: number;
+  /** The small pages by their number: those that are drawn, and those in view that still wait for it. */
+  readonly small: {
+    readonly drawn: readonly number[];
+    readonly waiting: readonly number[];
+  };
   /** How much of the window's height the frame takes, from 0 to 1. */
   readonly tall: number;
+  /** How far the frame's upper and lower edge lie within what the window shows of the app's page. Below 0 for an edge that is out of sight. */
+  readonly within: { readonly top: number; readonly bottom: number };
   /** How many pixels of the app lie past the right edge of the screen. */
   readonly past: number;
   /** How far the page has moved in its frame, and the app's own page under the bar. */
@@ -52,6 +59,21 @@ export function paperSight(page: Page): Promise<PaperSight> {
       .querySelector('[data-selected="true"]')
       ?.getBoundingClientRect();
     const active = document.activeElement;
+    const small = [...viewer.querySelectorAll<HTMLElement>("[data-page]")].map(
+      (button) => {
+        const at = button.getBoundingClientRect();
+        const rail = button.parentElement?.getBoundingClientRect() ?? at;
+        return {
+          no: Number(button.dataset.page),
+          isDrawn: button.querySelector('canvas[data-drawn="true"]') !== null,
+          isInView:
+            at.right > rail.left &&
+            at.left < rail.right &&
+            at.bottom > Math.max(rail.top, onScreen.top) &&
+            at.top < Math.min(rail.bottom, onScreen.bottom),
+        };
+      },
+    );
 
     return {
       zoom:
@@ -66,7 +88,17 @@ export function paperSight(page: Page): Promise<PaperSight> {
         (sum, canvas) => sum + area(canvas),
         0,
       ),
+      small: {
+        drawn: small.filter((one) => one.isDrawn).map(({ no }) => no),
+        waiting: small
+          .filter((one) => one.isInView && !one.isDrawn)
+          .map(({ no }) => no),
+      },
       tall: inFrame.height / window.innerHeight,
+      within: {
+        top: inFrame.top - onScreen.top,
+        bottom: onScreen.bottom - inFrame.bottom,
+      },
       past: Math.max(
         document.documentElement.scrollWidth - window.innerWidth,
         main.scrollWidth - main.clientWidth,
