@@ -55,7 +55,7 @@ async function ask(page: Page, question: string) {
   await field.press("Enter");
   const answer = sparkOf(page)
     .getByRole("listitem")
-    .filter({ has: page.getByText(question, { exact: true }) });
+    .filter({ has: page.getByText(`You: ${question}`, { exact: true }) });
   await expect(answer.getByText(/Mock AI$/)).toBeVisible({
     timeout: 30_000,
   });

@@ -194,9 +194,9 @@ describe("what the mock says when it found nothing", () => {
     const filters = { search: "PO 4500123", type: "PACKING_LIST" } as const;
     const none =
       "I found no packing list for PO 4500123 among the uploads I can look through.";
-    const reading = " Some of them are still being read.";
+    const reading = " Some are still being read.";
     const open =
-      " For some of them nobody has confirmed yet what kind of paper they are, so I do not know their number, company or date.";
+      " Some still need their type confirmed, so I cannot search those by number, company or date.";
     expect(said(nothing({ reading: 1 }), filters)).toBe(`${none}${reading}`);
     expect(said(nothing({ typeOpen: 2 }), filters)).toBe(`${none}${open}`);
     expect(said(nothing({ reading: 1, typeOpen: 1 }), filters)).toBe(
@@ -213,7 +213,7 @@ describe("what the mock says when it found nothing", () => {
       `${none} It is still being read.`,
     );
     expect(said(nothing({ documents: 1, typeOpen: 1 }), filters)).toBe(
-      `${none} Nobody has confirmed yet what kind of paper it is, so I do not know its number, company or date.`,
+      `${none} Its type still needs confirming, so I cannot search it by number, company or date.`,
     );
   });
 
@@ -223,14 +223,14 @@ describe("what the mock says when it found nothing", () => {
       { type: "PACKING_LIST" },
       { state: "confirmed" },
     ] as const) {
-      expect(said(open, filters)).not.toContain("what kind of paper");
+      expect(said(open, filters)).not.toContain("their type");
     }
     for (const filters of [
       { search: "Quillon" },
       { documentDateFrom: "2026-12-01" },
       { documentDateTo: "2026-12-31" },
     ]) {
-      expect(said(open, filters)).toContain("what kind of paper");
+      expect(said(open, filters)).toContain("their type");
     }
   });
 

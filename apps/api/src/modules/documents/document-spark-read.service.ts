@@ -119,8 +119,8 @@ type Gated =
       readonly reason: "price_hidden" | "real_origin";
     };
 
-/** How many papers one search names. The button under an answer opens all of them. */
-export const SPARK_FOUND_MAX = 8;
+/** How many papers one search names: with these, the button to all of them shows without a scroll, on a phone too. */
+export const SPARK_FOUND_MAX = 5;
 
 /**
  * What Spark may read of a person's own uploads (ADR 0092). It is the one gate

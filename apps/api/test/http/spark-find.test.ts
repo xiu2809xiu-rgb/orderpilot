@@ -303,7 +303,7 @@ describe("asked for papers, the Mock AI", () => {
     },
   );
 
-  it("lists the newest eight of more, and the button opens them all by every filter together", async () => {
+  it("lists the newest five of more, and the button opens them all by every filter together", async () => {
     const visitor = await visitorWith(t, [
       ...TEN_LISTS,
       ...SAMPLE_CABINET.slice(0, 5),
@@ -329,14 +329,14 @@ describe("asked for papers, the Mock AI", () => {
     const page = await pageLists(t, visitor, filters);
     expect(page.data).toHaveLength(11);
     expect(papersUnder(answer).map(({ id }) => id)).toEqual(
-      page.data.slice(0, 8).map(({ id }) => id),
+      page.data.slice(0, 5).map(({ id }) => id),
     );
   });
 
   it("says why nothing was found, and where to look", async () => {
     const answer = await ask(me, "The packing list for PO 9999999");
     expect(answer.text).toBe(
-      "I found no packing list for PO 9999999 among the uploads I can look through. Some of them are still being read. For some of them nobody has confirmed yet what kind of paper they are, so I do not know their number, company or date.",
+      "I found no packing list for PO 9999999 among the uploads I can look through. Some are still being read. Some still need their type confirmed, so I cannot search those by number, company or date.",
     );
     expect(answer.sources).toEqual([]);
     expect(answer.opens).toEqual([{ place: "documents" }]);

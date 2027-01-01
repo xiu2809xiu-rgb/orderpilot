@@ -106,14 +106,14 @@ function whatIsNotKnownYet(
       ? ""
       : only
         ? " It is still being read."
-        : " Some of them are still being read.";
+        : " Some are still being read.";
   // The kind and the state of a paper are known without a person.
   const asksWhatIsFiled =
     (search ?? documentDateFrom ?? documentDateTo) !== undefined;
   if (nothing.typeNotConfirmed === 0 || !asksWhatIsFiled) return reading;
   const waits = only
-    ? " Nobody has confirmed yet what kind of paper it is, so I do not know its number, company or date."
-    : " For some of them nobody has confirmed yet what kind of paper they are, so I do not know their number, company or date.";
+    ? " Its type still needs confirming, so I cannot search it by number, company or date."
+    : " Some still need their type confirmed, so I cannot search those by number, company or date.";
   return `${reading}${waits}`;
 }
 

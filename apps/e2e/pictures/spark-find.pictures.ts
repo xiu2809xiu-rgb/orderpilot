@@ -9,7 +9,7 @@ import {
 } from "../src/index.js";
 import { test } from "../src/picture.js";
 
-// What Spark finds among a person's own uploads (#235): eight of nine papers
+// What Spark finds among a person's own uploads (#235): five of nine papers
 // and the button to all of them, one by its number, several that only come
 // close to a mistyped part number, one that was found and read, nothing that
 // matches, and what somebody without an upload is told.
@@ -61,15 +61,10 @@ async function ask(page: Page, question: string, shows: string | RegExp) {
   await page.mouse.move(1, 1);
 }
 
-for (const { size, height, use } of [
-  {
-    size: "1440",
-    height: 1300,
-    use: { viewport: { width: 1440, height: 900 } },
-  },
+for (const { size, use } of [
+  { size: "1440", use: { viewport: { width: 1440, height: 900 } } },
   {
     size: "390",
-    height: 1500,
     use: {
       viewport: { width: 390, height: 844 },
       hasTouch: true,
@@ -84,16 +79,9 @@ for (const { size, height, use } of [
       test.setTimeout(300_000);
       await fillUploads(page);
       await openSpark(page);
-      const window = page.viewportSize();
-      if (window === null) throw new Error("The page has no window.");
 
       await ask(page, "Which uploads do I have?", /^Open all 9 in Documents$/);
       await picture(`spark-found-many-${size}`);
-      // The panel scrolls inside: a taller window shows the whole list.
-      await page.setViewportSize({ width: window.width, height });
-      await untilQuiet(page);
-      await picture(`spark-found-many-whole-${size}`);
-      await page.setViewportSize(window);
 
       await ask(page, "The packing list for PO-AE-4275", /^PL-0026$/);
       await picture(`spark-found-one-${size}`);

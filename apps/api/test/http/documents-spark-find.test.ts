@@ -177,7 +177,7 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
     }
   });
 
-  it("gives the newest eight of more, and how many there are", async () => {
+  it("gives the newest five of more, and how many there are", async () => {
     const visitor = await visitorWith(
       t,
       Array.from({ length: 10 }, (_, at) => ({
@@ -195,7 +195,7 @@ describe("what Spark finds among a person's documents (P-97, ADR 0133)", () => {
     expect(found).toMatchObject({ kind: "found", matched: 10, close: false });
     if (found.kind !== "found") return;
     expect(found.papers.map(({ id }) => id)).toEqual(
-      page.data.slice(0, 8).map(({ id }) => id),
+      page.data.slice(0, 5).map(({ id }) => id),
     );
   });
 

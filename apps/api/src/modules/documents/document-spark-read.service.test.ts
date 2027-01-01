@@ -348,7 +348,7 @@ describe("DocumentSparkReadService.find", () => {
     who: DocumentActor = actor(),
   ) => t.service.find(who, asked, TRACE);
 
-  it("asks the cabinet for the first eight of the person's own that were stated to be synthetic", async () => {
+  it("asks the cabinet for the first five of the person's own that were stated to be synthetic", async () => {
     const t = setup({ cabinet: { rows: [row()] } });
     const asked = {
       search: "PO 4500123",
@@ -359,7 +359,7 @@ describe("DocumentSparkReadService.find", () => {
     } as const;
     await find(t, asked);
     expect(t.cabinet.list.mock.calls).toEqual([
-      [actor(), { ...asked, page: 1, pageSize: 8 }, { attestedOnly: true }],
+      [actor(), { ...asked, page: 1, pageSize: 5 }, { attestedOnly: true }],
     ]);
     expect(t.cabinet.reach).not.toHaveBeenCalled();
   });
