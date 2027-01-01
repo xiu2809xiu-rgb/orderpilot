@@ -40,7 +40,7 @@ const PHONE = {
 /** What a finger needs, in px. */
 const FINGER = 44;
 
-/** What a frame that scrolls leaves of the app's page on a laptop, in px (`5.75rem` in pdf.css). */
+/** What a frame leaves of the app's page on a laptop at the least, in px (`5.75rem` in pdf.css). */
 const AROUND_THE_FRAME = 92;
 
 /** Scrolls the app's page until the foot of the paper stands at the foot of the window. */
@@ -114,13 +114,15 @@ test.describe("on a laptop", () => {
     await test.step("+ makes it larger, step by step, inside its frame", async () => {
       await zoomIn.focus();
       const before = await paperSight(page);
+      expect(before.spare).toBeGreaterThan(AROUND_THE_FRAME);
       for (const zoom of [1.5, 2, 3, 4]) {
         await page.keyboard.press("+");
         await expectPageAt(page, zoom);
         const now = await paperSight(page);
         expect(now).toMatchObject({ focus: "Zoom in", past: 0 });
         expect(now.moved.screen).toBe(before.moved.screen);
-        expect(now.spare).toBeCloseTo(AROUND_THE_FRAME, 0);
+        // The frame is as it was: only the page in it has grown.
+        expect(now.spare).toBe(before.spare);
       }
       await page.keyboard.press("+");
       expect((await paperSight(page)).zoom).toBe(4);

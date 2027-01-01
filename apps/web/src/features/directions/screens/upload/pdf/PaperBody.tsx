@@ -1,11 +1,4 @@
-import {
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { bringTopBack } from "./bringTopBack";
@@ -87,15 +80,11 @@ export function PaperBody({
   const drawn =
     file.kind === "picture" ? file.bytes !== undefined : drawing.drawn;
 
-  // Another page starts at its top. How far to the side a person looks stays.
-  useLayoutEffect(() => {
-    if (frame.current) frame.current.scrollTop = 0;
-  }, [pageNo]);
-
   const { zoom, move } = useZoom({
     viewer,
     frame,
     sheet,
+    pageNo,
     off: failed !== null,
   });
 

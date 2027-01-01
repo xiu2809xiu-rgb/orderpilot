@@ -14,7 +14,7 @@
    for a viewer outside the app's page. */
 .dx-viewer {
   --shown: var(--main-tall, calc(100dvh - 4.25rem));
-  --viewer-tall: max(8rem, min(70dvh, calc(var(--shown) - 3.5rem)));
+  --viewer-tall: max(8rem, min(70dvh, calc(var(--shown) - 4.25rem)));
 }
 
 /* On a wide screen that is all of it but the page's own padding, the place where

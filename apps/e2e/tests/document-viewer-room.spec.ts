@@ -101,19 +101,33 @@ const frameOf = (viewer: Locator) =>
     bar: Math.round(frame.getBoundingClientRect().width) - frame.clientWidth,
   }));
 
+/** Waits until what somebody chose is on the screen. */
+const inSight = (page: Page) =>
+  expect
+    .poll(async () => (await paperSight(page)).chosen, {
+      message: "what was chosen is on the screen",
+    })
+    .toBe(true);
+
+/** Gives the window another size, and waits until the page stands in it, drawn. */
+async function resize(
+  page: Page,
+  size: { width: number; height: number },
+  zoom: number,
+): Promise<void> {
+  await page.setViewportSize(size);
+  await expect
+    .poll(() => page.evaluate(() => window.innerWidth))
+    .toBe(size.width);
+  await expectPageAt(page, zoom);
+}
+
 for (const viewport of [
   { width: 1536, height: 730 },
   { width: 1366, height: 657 },
 ]) {
   test.describe(`on a laptop of ${String(viewport.width)} by ${String(viewport.height)}`, () => {
     test.use({ viewport });
-
-    const inSight = (page: Page) =>
-      expect
-        .poll(async () => (await paperSight(page)).chosen, {
-          message: "what was chosen is on the screen",
-        })
-        .toBe(true);
 
     test("a field comes into sight wherever it is printed, with the page at 100 %", async ({
       page,
@@ -137,6 +151,13 @@ for (const viewport of [
         expect(sideways).toBe(0);
         expect(down).toBeGreaterThan(100);
         expect(bar).toBeGreaterThan(0);
+      });
+
+      await test.step("and stays there in a narrower window, where the fields stand under the paper", async () => {
+        for (const width of [1100, viewport.width]) {
+          await resize(page, { ...viewport, width }, 1);
+          expect((await sightAtRest(page)).chosen, String(width)).toBe(true);
+        }
       });
 
       await test.step("so the frame is a stop of the Tab key, and the arrows move the page in it", async () => {
@@ -251,12 +272,8 @@ for (const { hand, touch } of [
           await page.mouse.move(0, 450);
         }
         for (const width of [1280, 1180, 1100, 1024, 820, 640]) {
-          await page.setViewportSize({ width, height: 900 });
-          await expect
-            .poll(() => page.evaluate(() => window.innerWidth))
-            .toBe(width);
+          await resize(page, { width, height: 900 }, 1);
           await untilQuiet(page);
-          await expectPageAt(page, 1);
           await toTheTop(viewer);
           const at = `${menu} at ${String(width)}`;
           const now = await arrangement(page);
@@ -354,6 +371,47 @@ const middleOf = (page: Page) =>
     };
   });
 
+/** Whether the screen shows a place on the page, given as shares of its width and height. */
+const isShown = (page: Page, place: { across: number; down: number }) =>
+  page.evaluate(({ across, down }) => {
+    const [main, frame, sheet] = [
+      "#main",
+      '[data-slot="page-frame"]',
+      '[data-slot="page-sheet"]',
+    ].map((selector) =>
+      document.querySelector(selector)?.getBoundingClientRect(),
+    );
+    if (!main || !frame || !sheet) throw new Error("No page is open.");
+    const x = sheet.left + across * sheet.width;
+    const y = sheet.top + down * sheet.height;
+    return (
+      x >= frame.left &&
+      x <= frame.right &&
+      y >= Math.max(main.top, frame.top) &&
+      y <= Math.min(main.bottom, frame.bottom)
+    );
+  }, place);
+
+/** Opens the second page of a long order at 200 %, a third across and more than half down, with the viewer at the top of the screen. */
+async function lookCloser(page: Page): Promise<Locator> {
+  const viewer = await openLongOrder(page);
+  await smallPage(viewer, 2).tap();
+  await expect(pageOf(viewer, 2, 6)).toBeVisible();
+  await toTheTop(viewer);
+  for (const zoom of [1.5, 2]) {
+    await viewer.getByRole("button", { name: "Zoom in" }).tap();
+    await expectPageAt(page, zoom);
+  }
+  await paperIn(viewer).evaluate((frame) => {
+    frame.scrollTo({
+      left: 0.3 * (frame.scrollWidth - frame.clientWidth),
+      top: 0.6 * (frame.scrollHeight - frame.clientHeight),
+    });
+  });
+  await sightAtRest(page);
+  return viewer;
+}
+
 for (const { screen, upright, lying } of [
   {
     screen: "a tablet",
@@ -372,21 +430,7 @@ for (const { screen, upright, lying } of [
     test("turned on its side and back, it shows the same place of an enlarged page, beside the same small pages", async ({
       page,
     }) => {
-      const viewer = await openLongOrder(page);
-      await smallPage(viewer, 2).tap();
-      await expect(pageOf(viewer, 2, 6)).toBeVisible();
-      await toTheTop(viewer);
-      for (const zoom of [1.5, 2]) {
-        await viewer.getByRole("button", { name: "Zoom in" }).tap();
-        await expectPageAt(page, zoom);
-      }
-      await paperIn(viewer).evaluate((frame) => {
-        frame.scrollTo({
-          left: 0.3 * (frame.scrollWidth - frame.clientWidth),
-          top: 0.6 * (frame.scrollHeight - frame.clientHeight),
-        });
-      });
-      await sightAtRest(page);
+      const viewer = await lookCloser(page);
       const looked = await middleOf(page);
       await smallPage(viewer, 2).focus();
       const small = await smallPage(viewer, 2).evaluateHandle(
@@ -408,10 +452,44 @@ for (const { screen, upright, lying } of [
         const sight = await sightAtRest(page);
         expect(sight.past).toBe(0);
         const now = await middleOf(page);
-        expect(now.across).toBeCloseTo(looked.across, 1);
-        expect(now.down).toBeCloseTo(looked.down, 1);
+        expect(now.across).toBeCloseTo(looked.across, 2);
+        expect(now.down).toBeCloseTo(looked.down, 2);
         expect(await small.evaluate((button) => button.isConnected)).toBe(true);
         await expect(smallPage(viewer, 2)).toBeFocused();
+      }
+    });
+
+    test("turned, it goes to the place that somebody looked at, where the paper's top had left the screen", async ({
+      page,
+    }) => {
+      const viewer = await lookCloser(page);
+      const { height } = await paperIn(viewer).evaluate((frame) =>
+        frame.getBoundingClientRect(),
+      );
+      await page.locator("#main").evaluate((main, by) => {
+        main.scrollTop += by;
+      }, 0.6 * height);
+      expect((await sightAtRest(page)).within.top).toBeLessThan(0);
+      const looked = await middleOf(page);
+      for (const size of [lying, upright]) {
+        await resize(page, size, 2);
+        await sightAtRest(page);
+        expect(await isShown(page, looked), String(size.width)).toBe(true);
+      }
+    });
+
+    test("turned, it keeps the field that somebody chose on a whole page in sight", async ({
+      page,
+    }) => {
+      await openRead(
+        page,
+        await demoPaper("po-letter-so-0119.pdf", "order by letter.pdf"),
+      );
+      await chooseField(page, /^Total/);
+      await inSight(page);
+      for (const size of [lying, upright, lying]) {
+        await resize(page, size, 1);
+        expect((await sightAtRest(page)).chosen, String(size.width)).toBe(true);
       }
     });
   });

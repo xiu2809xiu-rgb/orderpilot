@@ -68,25 +68,33 @@ function partOnScreen(frame: Box, shown: Stretch): Box {
   return { left: frame.left, width: frame.width, top, height: bottom - top };
 }
 
+/** Whether the middle of a box is in what a person sees of the frame. */
+export function isInView(box: Box, frame: Box, shown: Stretch): boolean {
+  const part = partOnScreen(frame, shown);
+  const { x, y } = middleOf(box);
+  return (
+    x >= part.left &&
+    x <= part.left + part.width &&
+    y >= part.top &&
+    y <= part.top + part.height
+  );
+}
+
 /**
  * The place on the page that a person is looking at: the middle of what they
- * see of the frame, or of the box they chose when that is in it. Null when the
- * page has no size yet.
+ * see of the frame, or of the box they chose when that is in view. Null when
+ * the page has no size yet.
  */
 export function pointInView(
   { page, frame, chosen }: { page: Box; frame: Box; chosen: Box | null },
   shown: Stretch,
 ): PagePoint | null {
   if (page.width <= 0 || page.height <= 0) return null;
-  const part = partOnScreen(frame, shown);
-  const box = chosen && middleOf(chosen);
-  const seen =
-    box &&
-    box.x >= part.left &&
-    box.x <= part.left + part.width &&
-    box.y >= part.top &&
-    box.y <= part.top + part.height;
-  const at = seen ? box : middleOf(part);
+  const at = middleOf(
+    chosen && isInView(chosen, frame, shown)
+      ? chosen
+      : partOnScreen(frame, shown),
+  );
   return {
     x: (at.x - page.left) / page.width,
     y: (at.y - page.top) / page.height,
