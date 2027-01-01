@@ -104,13 +104,19 @@ for (const { where, use } of WINDOWS) {
       await signInAs(page, "SUPPORT");
       await openPalette(page);
       const search = page.getByRole("dialog", { name: "Command palette" });
-      const close = await search
+      const field = await search.getByRole("combobox").elementHandle();
+      // Both in one reading: the window can still be moving to its place.
+      const { beside, apart } = await search
         .getByRole("button", { name: "Close" })
-        .boundingBox();
-      const field = await search.getByRole("combobox").boundingBox();
-      if (!close || !field) throw new Error("the window is not drawn");
-      expect(field.x + field.width).toBeLessThanOrEqual(close.x);
-      const apart = close.y + close.height / 2 - (field.y + field.height / 2);
+        .evaluate((button, input) => {
+          const close = button.getBoundingClientRect();
+          const box = input.getBoundingClientRect();
+          return {
+            beside: close.left - box.right,
+            apart: close.top + close.height / 2 - (box.top + box.height / 2),
+          };
+        }, field);
+      expect(beside).toBeGreaterThanOrEqual(0);
       expect(Math.abs(apart)).toBeLessThanOrEqual(1);
     });
   });
