@@ -133,9 +133,13 @@ test("the items that nobody can say it of come last either way, and are found be
 test("an item's page says first how long its stock lasts and until which day, as the list does", async ({
   page,
 }) => {
+  // One that open orders leave alone, because the line under it says more when they do not.
   const item = await firstThat(
     "cover=1-to-3",
-    ({ qtyOnPurchOrder }) => Number(qtyOnPurchOrder) > 0,
+    ({ qtyOnSalesOrder, qtyOnPurchOrder, availability }) =>
+      Number(qtyOnSalesOrder) === 0 &&
+      Number(qtyOnPurchOrder) > 0 &&
+      availability !== "short",
   );
   const { body } = await callAs(
     "PRODUCT_MANAGER",
@@ -164,7 +168,7 @@ test("an item's page says first how long its stock lasts and until which day, as
   await checkPage(page);
 });
 
-test("an item that is short says so beside its name, and its orders by how much", async ({
+test("an item that is short says so beside its name, that its stock is needed, and its orders by how much", async ({
   page,
 }) => {
   const item = await firstThat("availability=short");
@@ -174,6 +178,9 @@ test("an item that is short says so beside its name, and its orders by how much"
     beside(page).getByText(/^Short: -?[\d,]+ available$/),
   ).toBeVisible();
   await expect(lead(page)).toHaveText(/^Stock lasts /);
+  await expect(note(page)).toHaveText(
+    /^[\d,]+ on hand, all needed by open orders\. [\d,]+ sold in the last three full months\./,
+  );
   await expect(
     page
       .locator(".rec-list")

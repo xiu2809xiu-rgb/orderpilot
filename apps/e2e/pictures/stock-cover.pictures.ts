@@ -38,6 +38,8 @@ async function firstNo(
 }
 
 const onOrder = ({ qtyOnPurchOrder }: ItemRow) => Number(qtyOnPurchOrder) > 0;
+const allNeeded = ({ qtyOnSalesOrder, inventory }: ItemRow) =>
+  Number(qtyOnSalesOrder) >= Number(inventory);
 const inStock = ({ availability }: ItemRow) => availability === "ok";
 
 /** Each state of an item's page, and the item that is in it on this stack. */
@@ -47,8 +49,8 @@ const STATES: readonly (readonly [string, () => Promise<string>])[] = [
     () => firstNo("cover=1-to-3", (item) => onOrder(item) && inStock(item)),
   ],
   [
-    "none-on-order",
-    () => firstNo("", (i) => !onOrder(i) && i.cover.state === "lasts"),
+    "all-needed",
+    () => firstNo("", (i) => allNeeded(i) && i.cover.state === "lasts"),
   ],
   ["short", () => firstNo("availability=short")],
   ["low", () => firstNo("availability=low")],
