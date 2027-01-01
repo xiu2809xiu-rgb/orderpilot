@@ -1,0 +1,800 @@
+[
+ {
+  "id": 619,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 206,
+  "to": 227,
+  "put": "",
+  "line": 5,
+  "what": "item gone",
+  "was": "\"AwaitingPayment\", "
+ },
+ {
+  "id": 620,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 227,
+  "to": 237,
+  "put": "",
+  "line": 6,
+  "what": "item gone",
+  "was": "\"Paid\", "
+ },
+ {
+  "id": 621,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 237,
+  "to": 250,
+  "put": "",
+  "line": 7,
+  "what": "item gone",
+  "was": "\"Packing\", "
+ },
+ {
+  "id": 622,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 250,
+  "to": 264,
+  "put": "",
+  "line": 8,
+  "what": "item gone",
+  "was": "\"Invoiced\", "
+ },
+ {
+  "id": 623,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 264,
+  "to": 278,
+  "put": "",
+  "line": 9,
+  "what": "item gone",
+  "was": "\"Released\", "
+ },
+ {
+  "id": 624,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 274,
+  "to": 305,
+  "put": "",
+  "line": 9,
+  "what": "item gone",
+  "was": ", \"AwaitingShippingDocuments\""
+ },
+ {
+  "id": 625,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 794,
+  "to": 813,
+  "put": "!(status === \"OnHold\")",
+  "line": 28,
+  "what": "choice turned round",
+  "was": "status === \"OnHold\""
+ },
+ {
+  "id": 626,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 801,
+  "to": 804,
+  "put": "!==",
+  "line": 28,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 627,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 841,
+  "to": 884,
+  "put": "!(where === \"Closed\" || where === \"Cancelled\")",
+  "line": 29,
+  "what": "condition turned round",
+  "was": "where === \"Closed\" || where === \"Cancelled\""
+ },
+ {
+  "id": 628,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 860,
+  "to": 862,
+  "put": "&&",
+  "line": 29,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 629,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 841,
+  "to": 884,
+  "put": "(where === \"Closed\")",
+  "line": 29,
+  "what": "right half gone",
+  "was": "where === \"Closed\" || where === \"Cancelled\""
+ },
+ {
+  "id": 630,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 841,
+  "to": 884,
+  "put": "(where === \"Cancelled\")",
+  "line": 29,
+  "what": "left half gone",
+  "was": "where === \"Closed\" || where === \"Cancelled\""
+ },
+ {
+  "id": 631,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 847,
+  "to": 850,
+  "put": "!==",
+  "line": 29,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 632,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 869,
+  "to": 872,
+  "put": "!==",
+  "line": 29,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 633,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 911,
+  "to": 957,
+  "put": "!(where !== null && AFTER_THE_PI.includes(where))",
+  "line": 30,
+  "what": "condition turned round",
+  "was": "where !== null && AFTER_THE_PI.includes(where)"
+ },
+ {
+  "id": 634,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 926,
+  "to": 928,
+  "put": "||",
+  "line": 30,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 635,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 911,
+  "to": 957,
+  "put": "(where !== null)",
+  "line": 30,
+  "what": "right half gone",
+  "was": "where !== null && AFTER_THE_PI.includes(where)"
+ },
+ {
+  "id": 636,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 911,
+  "to": 957,
+  "put": "(AFTER_THE_PI.includes(where))",
+  "line": 30,
+  "what": "left half gone",
+  "was": "where !== null && AFTER_THE_PI.includes(where)"
+ },
+ {
+  "id": 637,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 917,
+  "to": 920,
+  "put": "===",
+  "line": 30,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 638,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1064,
+  "to": 1132,
+  "put": "!(status === \"OnHold\" && !(holds.length === 1 && holds[0] === \"stock\"))",
+  "line": 32,
+  "what": "condition turned round",
+  "was": "status === \"OnHold\" && !(holds.length === 1 && holds[0] === \"stock\")"
+ },
+ {
+  "id": 639,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1084,
+  "to": 1086,
+  "put": "||",
+  "line": 32,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 640,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1064,
+  "to": 1132,
+  "put": "(status === \"OnHold\")",
+  "line": 32,
+  "what": "right half gone",
+  "was": "status === \"OnHold\" && !(holds.length === 1 && holds[0] === \"stock\")"
+ },
+ {
+  "id": 641,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1064,
+  "to": 1132,
+  "put": "(!(holds.length === 1 && holds[0] === \"stock\"))",
+  "line": 32,
+  "what": "left half gone",
+  "was": "status === \"OnHold\" && !(holds.length === 1 && holds[0] === \"stock\")"
+ },
+ {
+  "id": 642,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1071,
+  "to": 1074,
+  "put": "!==",
+  "line": 32,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 643,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1108,
+  "to": 1110,
+  "put": "||",
+  "line": 32,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 644,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1089,
+  "to": 1131,
+  "put": "(holds.length === 1)",
+  "line": 32,
+  "what": "right half gone",
+  "was": "holds.length === 1 && holds[0] === \"stock\""
+ },
+ {
+  "id": 645,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1089,
+  "to": 1131,
+  "put": "(holds[0] === \"stock\")",
+  "line": 32,
+  "what": "left half gone",
+  "was": "holds.length === 1 && holds[0] === \"stock\""
+ },
+ {
+  "id": 646,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1102,
+  "to": 1105,
+  "put": "!==",
+  "line": 32,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 647,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1106,
+  "to": 1107,
+  "put": "2",
+  "line": 32,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 648,
+  "file": "apps/api/src/modules/workflows/domain/po-revision.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1120,
+  "to": 1123,
+  "put": "!==",
+  "line": 32,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 649,
+  "file": "apps/api/src/modules/workflows/workflow-order-handoff.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1349,
+  "to": 1426,
+  "put": "",
+  "line": 35,
+  "what": "property gone",
+  "was": "finished: \"This order is finished, so a new PO version cannot change it.\", "
+ },
+ {
+  "id": 650,
+  "file": "apps/api/src/modules/workflows/workflow-order-handoff.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1426,
+  "to": 1526,
+  "put": "",
+  "line": 36,
+  "what": "property gone",
+  "was": "\"pi-sent\": \"The PI has gone out. Reverse and reissue it before confirming a new PO version.\", "
+ },
+ {
+  "id": 651,
+  "file": "apps/api/src/modules/workflows/workflow-order-handoff.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 1522,
+  "to": 1615,
+  "put": "",
+  "line": 37,
+  "what": "property gone",
+  "was": ", \"on-hold\": \"The order is on hold. Clear its hold before confirming a new PO version.\""
+ },
+ {
+  "id": 652,
+  "file": "apps/api/src/modules/workflows/workflow-order-handoff.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 3991,
+  "to": 4010,
+  "put": "!(revision !== \"open\")",
+  "line": 106,
+  "what": "condition turned round",
+  "was": "revision !== \"open\""
+ },
+ {
+  "id": 653,
+  "file": "apps/api/src/modules/workflows/workflow-order-handoff.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 4000,
+  "to": 4003,
+  "put": "===",
+  "line": 106,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 654,
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 8027,
+  "to": 8030,
+  "put": "!==",
+  "line": 217,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 655,
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 8218,
+  "to": 8354,
+  "put": "",
+  "line": 223,
+  "what": "property gone",
+  "was": "poVersionNo: submitted ? facts.poVersionNo : null, // Where no workflow runs the order, nothing refuses the ve"
+ },
+ {
+  "id": 656,
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 8354,
+  "to": 8421,
+  "put": "",
+  "line": 225,
+  "what": "property gone",
+  "was": "poRevision: submitted ? (entry.poRevision ?? \"open\") : null, "
+ },
+ {
+  "id": 657,
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 8413,
+  "to": 8879,
+  "put": "",
+  "line": 225,
+  "what": "property gone",
+  "was": ", lines: entry.facts.lines.map((line) => ({ lineNo: line.lineNo, itemNo: line.itemNo, description: line.descri"
+ },
+ {
+  "id": 658,
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 8231,
+  "to": 8240,
+  "put": "!(submitted)",
+  "line": 223,
+  "what": "choice turned round",
+  "was": "submitted"
+ },
+ {
+  "id": 659,
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 8366,
+  "to": 8375,
+  "put": "!(submitted)",
+  "line": 225,
+  "what": "choice turned round",
+  "was": "submitted"
+ },
+ {
+  "id": 660,
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "src/modules/workflows/domain/po-revision.test.ts",
+   "src/modules/workflows/workflow-order-status-reader.test.ts",
+   "src/modules/orders/orders.service.test.ts",
+   "test/http/workflow-stock-check.test.ts",
+   "test/http/orders-submit.test.ts",
+   "test/http/po-versions.test.ts"
+  ],
+  "from": 8396,
+  "to": 8398,
+  "put": "&&",
+  "line": 225,
+  "what": "operator changed",
+  "was": "??"
+ }
+]
