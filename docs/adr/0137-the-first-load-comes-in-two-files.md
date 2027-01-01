@@ -7,9 +7,9 @@
 
 ## Context
 
-- Every page waits for the first load: the JavaScript that the entry imports. It may be 250 KB gzip. On 1 Jan 2027 `main` stood at 248.9 KB, and the next stories had no room.
+- Every page waits for the first load: the JavaScript that the entry imports. It may be 250 KB gzip. On 1 Jan 2027 `main` stood at 249.0 KB, and the next stories had no room.
 - It came in 54 files, a number that nobody had chosen. The bundler gives a file of its own to whatever the same parts of the app share, so with more pages the first load was cut into more files.
-- The cutting alone cost 16.8 KB. A small file is packed without knowing the others: the same 54 files, packed as one text, are 235.8 KB. And 234 lines did nothing but tie the files together.
+- The cutting alone cost 16.8 KB. A small file is packed without knowing the others: the same 54 files, packed as one text, are 235.9 KB. And 234 lines did nothing but tie the files together.
 - Every merge is a release ([ADR 0086](0086-the-deployment.md)), and a file that changed gets a new name. So the cut also decides how much somebody who comes back fetches again.
 
 ## Decisions
@@ -26,34 +26,38 @@ KB are 1,000 bytes after gzip, as the check counts. "Needs" is all the script th
 
 | Build                           | First load         | Sign-in needs      | Home needs          |
 | ------------------------------- | ------------------ | ------------------ | ------------------- |
-| `main` before                   | 248.9 KB, 54 files | 334.5 KB, 81 files | 349.8 KB, 102 files |
-| Two files                       | 232.1 KB, 4 files  | 316.5 KB, 31 files | 331.0 KB, 52 files  |
-| Two files, and Home's own names | 232.2 KB, 4 files  | 316.7 KB, 31 files | 276.4 KB, 35 files  |
+| `main` before                   | 249.0 KB, 54 files | 334.6 KB, 81 files | 350.3 KB, 103 files |
+| Two files                       | 232.2 KB, 4 files  | 316.7 KB, 31 files | 331.5 KB, 53 files  |
+| Two files, and Home's own names | 232.3 KB, 4 files  | 316.7 KB, 31 files | 276.8 KB, 36 files  |
 
 Two production images stood side by side behind the live site's own nginx and Caddy, on one of GitHub's machines. Chromium visited them in turn, with an empty cache each time. The figures are the middle of seven visits, and of five with the slower processor. "Can be used" means that the first role's button can be pressed on the sign-in page, and that the task in hand stands on Home.
 
-| Page    | Network (Chromium's own settings)      | Requests     | Script fetched  | First paint      | Can be used    |
-| ------- | -------------------------------------- | ------------ | --------------- | ---------------- | -------------- |
-| Sign-in | Slow 4G                                | 97, now 47   | 369 KB, now 344 | 2.6 s, now 1.8   | 6.5 s, now 6.3 |
-| Home    | Slow 4G                                | 179, now 123 | 518 KB, now 459 | 2.6 s, now 1.8   | 8.5 s, now 7.7 |
-| Sign-in | Fast 4G                                | 100, now 50  | 371 KB, now 347 | 0.62 s, now 0.55 | 2.5 s, now 2.4 |
-| Home    | Fast 4G                                | 179, now 123 | 518 KB, now 459 | 0.62 s, now 0.55 | 2.2 s, now 2.1 |
-| Sign-in | Fast 4G, a processor four times slower | 101, now 51  | 371 KB, now 347 | 0.64 s, now 0.57 | 3.3 s, now 3.1 |
-| Home    | Fast 4G, a processor four times slower | 179, now 123 | 518 KB, now 459 | 0.64 s, now 0.57 | 2.9 s, now 2.7 |
+| Page    | Network (Chromium's own settings)      | Requests     | Script fetched  | First paint      | Can be used      |
+| ------- | -------------------------------------- | ------------ | --------------- | ---------------- | ---------------- |
+| Sign-in | Slow 4G                                | 97, now 47   | 369 KB, now 344 | 2.56 s, now 1.78 | 6.84 s, now 6.58 |
+| Home    | Slow 4G                                | 180, now 124 | 518 KB, now 459 | 2.57 s, now 1.77 | 8.55 s, now 7.70 |
+| Sign-in | Fast 4G                                | 100, now 50  | 371 KB, now 347 | 0.62 s, now 0.56 | 2.84 s, now 2.80 |
+| Home    | Fast 4G                                | 180, now 124 | 518 KB, now 459 | 0.62 s, now 0.56 | 2.24 s, now 2.15 |
+| Sign-in | Fast 4G, a processor four times slower | 102, now 51  | 371 KB, now 347 | 0.66 s, now 0.58 | 3.69 s, now 3.52 |
+| Home    | Fast 4G, a processor four times slower | 180, now 124 | 518 KB, now 459 | 0.64 s, now 0.58 | 2.98 s, now 2.80 |
+
+On the sign-in page the last step is drawing, and GitHub's machine has no graphics card. So on the fast network the time until that page can be used differs more from visit to visit than from build to build.
 
 Home fetches more than it needs, because the shell asks for its menus, the palette and Spark's parts at the same time. That is why decision 5 saves 34 KB here and 55 by the count of imports.
 
+**The look is the same.** 448 pairs of pictures of the two images were compared point by point, without a tolerance. They show every place of the menu, Home as each role sees it, pages that no menu names and what opens over Home, in light and dark, 1440 and 390 wide. They also show a walk through each role's menu without a reload, in light. 443 pairs are the same in every point. In the other five, 1 to 24 points of a soft edge differ, by at most 15 of 255 levels. `main` beside itself gave the same count. The browser does not draw every edge the same way twice, so a pair had up to six pictures of each build. The words of a running time were held still.
+
 ## What a release costs
 
-- **Somebody who comes back.** Each of the last 11 releases that changed the web app was built both ways. On average a browser fetched 119.9 KB of the first load again, and 61.8 KB with the two files. For Home it is 201.2 and 123.5 KB. The file of the packages did not change once.
+- **Somebody who comes back.** Each of the last 12 releases that changed the web app was built both ways. On average a browser fetched 119 KB of the first load again, and 62 KB with the two files. With Home it is 201 and 124 KB. The file of the packages did not change once.
 - **A tab that stays open over a release.** A page that it has not opened yet has a new name in the new release, and its old files are gone. That has been so since the first release. When a word in the first load changes, 65 of the 103 later parts get a new name now, and 55 did before.
-  - For a person nearly nothing changes, because nearly every page had a new name already. After each of the last 8 releases that changed the web app, the same 23 of 24 pages were gone, with the two files and without them.
+  - For a person nearly nothing changes, because nearly every page had a new name already. After each of those 12 releases the same 23 of 24 pages were gone, with the two files and without them.
   - Most of the ten others are effects that an open tab has fetched already, or drawings on pages that are gone anyway. One can be met: an export to Excel in such a tab says that it failed.
   - In the place of a page that is gone stands "Something went wrong", with "Try again" and "Go to home", and the menu stays. "Try again" loads the new release, and the page comes. A browser test holds both.
 
 ## Consequences
 
-- The first load has 17.8 KB of room.
+- The first load has 17.7 KB of room.
 - A package that the entry newly imports, or a new version of one, gives both files new names, and everybody fetches both again once. That is one more reason to load a package with the page that needs it.
 - The first load is still one thing that every page waits for. What a page fetches after it, and in which order, is [#822](https://github.com/xiu2809xiu-rgb/orderpilot/issues/822).
 - Some pairs of rules still hang on the order of the sheets. Once they do not, decision 3 can be looked at again ([#823](https://github.com/xiu2809xiu-rgb/orderpilot/issues/823)).
