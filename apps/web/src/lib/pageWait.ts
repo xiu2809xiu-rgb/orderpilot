@@ -7,9 +7,11 @@ import { whenIdle } from "./deferred";
 
 /**
  * A page that does not come, such as from a server that gives no answer, holds
- * the rest back no longer than this.
+ * the rest back no longer than this. It is long, because on a slow line a page
+ * takes its time, and the rest would come between again. Whoever asks for
+ * something meanwhile gets it at once.
  */
-export const LONGEST_WAIT_MS = 10_000;
+export const LONGEST_WAIT_MS = 30_000;
 
 /** How many placeholders of a page are on the screen. */
 let placeholders = 0;
