@@ -25,6 +25,8 @@ In a test of the web app, the testing library's `findBy` and `waitFor` let React
 
 A state that ends by itself is held by the test until it has looked, or the test passes only while the machine is quick (#787). `held` and `holdBack` keep an answer back, `holdTimers` keeps what the app does after a set time, such as the end of a fade (all in `apps/web/src/test/`), and a faked `setInterval` lets the test make each step itself. A test that runs a script which goes another way at night, as `backup.sh` does, sets the clock for it.
 
+On a database with the sample orders, a test that counts a day's records from the first one takes a day no sample can have, such as one in 2099: the samples are dated around today, so any near day can become one of theirs (#811). A new browser test that compares two places on the page reads both at one moment, since a window can still be moving to its place. Many older ones read them one after the other.
+
 ## 2. Environments
 
 | Environment | What runs there                                                                                                                  | `APP_ENV` | Status             |
