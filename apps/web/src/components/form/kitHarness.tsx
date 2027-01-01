@@ -115,6 +115,8 @@ interface KitFormProps {
   readOnly?: boolean;
   disabled?: boolean;
   draftKey?: string;
+  /** Why the draft leaves the credit limit out: nobody may store it, or the page fills it. */
+  creditLimitIs?: "exclude" | "filled";
   debounceMs?: number;
   lookupDebounceMs?: number;
   /** Starting values, as a loaded record would give. */
@@ -138,6 +140,7 @@ export function KitForm({
   readOnly,
   disabled,
   draftKey = "test.order",
+  creditLimitIs = "exclude",
   debounceMs = 0,
   lookupDebounceMs = 0,
   defaults,
@@ -150,7 +153,7 @@ export function KitForm({
     defaultValues: { ...kitDefaults(), ...defaults },
   });
   const draft = useDraft(draftKey, form, {
-    exclude: ["creditLimit"],
+    [creditLimitIs]: ["creditLimit"],
     debounceMs,
   });
   const save = useFormSave(form, { onSave, draft, serverPaths });

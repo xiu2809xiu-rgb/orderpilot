@@ -485,6 +485,15 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A143 | Text naming no record is held in a lookup, then a line above its row is removed and Save is pressed                                       | Nothing is sent; the message and the focus are on the field at its new path                                                                                             |
 | A144 | Ctrl+S with the cursor still in the cell; a header customer lookup that names no customer                                                 | Nothing is sent, the field says why in the form's words and has the focus                                                                                               |
 
+### An order that was left before it was saved (area 1, #828)
+
+| #    | Case                                                                   | Expected                                                                            | Level                 | Status                                                            |
+| ---- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------- |
+| A676 | A new order is left before it is saved, and opened again               | It comes back with what was typed and with the stock of each item, and can be saved | Component, end-to-end | Today (#828: `OrderForm.restored.test.tsx`, `order-form.spec.ts`) |
+| A677 | A line is added to a saved draft, and the page is left before the save | The line comes back with the rest, and the draft can be saved                       | Component             | Today (#828: `OrderForm.restored.test.tsx`)                       |
+| A678 | The page is left while all that was typed is kept on the device        | The question says that it stays as a draft                                          | Component             | Today (#828: `OrderForm.restored.test.tsx`, `useDraft.test.tsx`)  |
+| A679 | A rule refuses a value in a line where no field shows it               | Save says so at the top of the form, in the rule's words                            | Component             | Today (#828: `serverErrors.test.tsx`)                             |
+
 ### What the PDF reader binds to a text item (area 1, #505)
 
 | #    | Case                                                                                                                          | Expected                                                                                                                          | Level             | Status                                                                                                            |

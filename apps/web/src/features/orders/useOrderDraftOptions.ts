@@ -4,9 +4,10 @@ import { lineDraftOptions } from "@/components/lines-grid";
 
 /**
  * What the typed draft of an order's form keeps. A poll writes the stock and the
- * unit into the form, and neither is the person's to keep: they are left out,
- * so a poll never writes a draft. `version` ties the draft to what it was typed
- * over, such as one version of a document: it does not come back over another.
+ * unit into the form, and neither is the person's to keep: a poll never writes a
+ * draft, and the page fills both in again. `version` ties the draft to what it
+ * was typed over, such as one version of a document: it does not come back over
+ * another.
  */
 export function useOrderDraftOptions(
   priceMasked: boolean,
@@ -16,7 +17,7 @@ export function useOrderDraftOptions(
     const base = lineDraftOptions("lines", priceMasked);
     return {
       ...base,
-      exclude: [...(base.exclude ?? []), "lines.*.unit"],
+      filled: [...base.filled, "lines.*.unit"],
       ...(version === undefined ? {} : { version }),
     };
   }, [priceMasked, version]);

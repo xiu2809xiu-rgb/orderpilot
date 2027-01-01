@@ -18,6 +18,11 @@ export interface DraftOptions {
    * Dotted paths, with `*` for every row: "lines.*.unitPrice".
    */
   exclude?: readonly string[];
+  /**
+   * Fields the page fills by itself, such as the stock of a line's item. They
+   * are never written either, and leaving without them loses nothing.
+   */
+  filled?: readonly string[];
   /** Raise it when the form's fields change, so older drafts are dropped. */
   version?: number;
   debounceMs?: number;
@@ -27,6 +32,12 @@ export interface DraftOptions {
    * one: a deleted line must never hand its neighbour its price.
    */
   rowKey?: string;
+  /**
+   * A row as the form makes a new one. A restored row that the form does not
+   * hold, such as a line added by hand, takes its left-out fields from it. A
+   * row without them fails the schema on a value that no cell shows.
+   */
+  blankRow?: () => unknown;
 }
 
 export interface DraftControl {
@@ -44,7 +55,7 @@ export interface DraftControl {
   /**
    * True when leaving now loses nothing: the draft can be written, and it would
    * bring back every change. False when storage is blocked or a changed field
-   * is one the draft leaves out.
+   * is one the draft leaves out and the page does not fill by itself.
    */
   keeps: () => boolean;
 }
@@ -63,16 +74,20 @@ export function useDraft<T extends FieldValues, O = T>(
   form: UseFormReturn<T, unknown, O>,
   {
     exclude = NOTHING_LEFT_OUT,
+    filled = NOTHING_LEFT_OUT,
     version = 1,
     debounceMs = 400,
     rowKey = "id",
+    blankRow,
   }: DraftOptions = {},
 ): DraftControl {
   const viewerId = useSessionStore((state) => state.session?.user.id);
   const storageKey = viewerId === undefined ? null : draftKey(viewerId, key);
   const [restoredAt, setRestoredAt] = useState<string | null>(null);
   const seenKey = useRef(storageKey);
-  const excluded = useRef(exclude);
+  // A ref, so a list or a function written inline in the caller does not
+  // restart the effect below.
+  const latest = useRef({ exclude, filled, blankRow });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pendingWrite = useRef<(() => void) | null>(null);
   const resync = useRef<((saved: unknown) => void) | null>(null);
@@ -88,9 +103,8 @@ export function useDraft<T extends FieldValues, O = T>(
     write?.();
   }, [cancel]);
 
-  // A ref, so a list written inline in the caller does not restart the effect.
   useLayoutEffect(() => {
-    excluded.current = exclude;
+    latest.current = { exclude, filled, blankRow };
   });
 
   // One effect on purpose. On a new key the old subscription must stop before
@@ -111,7 +125,8 @@ export function useDraft<T extends FieldValues, O = T>(
     if (stored && fitsShape(defaults, stored.values)) {
       // The shape was checked just above; a value in it is still the person's
       // own unfinished typing, which the schema checks at save.
-      form.reset(mergeDraft(defaults, stored.values, rowKey) as T, {
+      const { blankRow: blank } = latest.current;
+      form.reset(mergeDraft(defaults, stored.values, rowKey, blank) as T, {
         keepDefaultValues: true,
       });
       setRestoredAt(stored.savedAt);
@@ -121,8 +136,9 @@ export function useDraft<T extends FieldValues, O = T>(
 
     // Writes the draft, or drops it when the form is back to its defaults.
     function sync(values: unknown, defaultValues: unknown) {
-      const kept = omitPaths(values, excluded.current);
-      const base = omitPaths(defaultValues ?? {}, excluded.current);
+      const leftOut = [...latest.current.exclude, ...latest.current.filled];
+      const kept = omitPaths(values, leftOut);
+      const base = omitPaths(defaultValues ?? {}, leftOut);
       if (JSON.stringify(kept) === JSON.stringify(base)) {
         cancel();
         removeDraft(draftAt);
@@ -180,12 +196,18 @@ export function useDraft<T extends FieldValues, O = T>(
 
   const keeps = useCallback(() => {
     if (storageKey === null || !storageWorks()) return false;
-    const values: unknown = form.getValues();
+    const now = latest.current;
+    // Both sides without what the page fills: that comes back by itself.
+    const typed = omitPaths(form.getValues(), now.filled);
     const defaults: unknown = form.formState.defaultValues ?? {};
-    const kept = omitPaths(values, excluded.current);
+    const back = mergeDraft(
+      defaults,
+      omitPaths(typed, now.exclude),
+      rowKey,
+      now.blankRow,
+    );
     return (
-      JSON.stringify(mergeDraft(defaults, kept, rowKey)) ===
-      JSON.stringify(values)
+      JSON.stringify(omitPaths(back, now.filled)) === JSON.stringify(typed)
     );
   }, [storageKey, form, rowKey]);
 
