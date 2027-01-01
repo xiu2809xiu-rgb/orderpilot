@@ -2,7 +2,7 @@
 
 - **Status:** Accepted for [#727](https://github.com/xiu2809xiu-rgb/orderpilot/issues/727). The three layers, what a customer's page has in each, the late ones first and no currency column are Richie's, of 27 Dec 2026.
 - **Date:** 2026-12-28
-- **Amended:** 1 Jan 2027 ([#156](https://github.com/xiu2809xiu-rgb/orderpilot/issues/156)) by [ADR 0138](0138-how-long-an-items-stock-lasts-is-worked-out-in-one-place.md)): decisions 1 and 2, for an item only. Its first sentence says how long the stock lasts, and the line under it what that is taken from. Short, Low and what is available stand beside the name. By how much an order is short stands in the list, as it did.
+- **Amended:** 1 Jan 2027 ([#156](https://github.com/xiu2809xiu-rgb/orderpilot/issues/156)) by [ADR 0138](0138-how-long-an-items-stock-lasts-is-worked-out-in-one-place.md): decisions 1 and 2, for an item only. Its first sentence says how long the stock lasts, and the line under it what that is taken from. Short, Low and what is available stand beside the name. By how much an order is short stands in the list, as it did.
 - **Story:** #727 (area 1, M1). It follows the rule of [ADR 0114](0114-each-part-of-a-page-shows-one-main-thing-on-a-plain-ground.md). It changes the order the three lists open in, which are still declared as [ADR 0037](0037-a-list-is-declared-and-the-template-draws-it.md) says.
 
 ## Context

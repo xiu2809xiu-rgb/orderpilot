@@ -17,7 +17,7 @@
 1. **One sum.** `runRateOf` and `monthsOfCoverOf` in `packages/shared/src/stock-cover.ts`. The run rate is what was sold in three months, divided by three. The months of cover are the stock on hand divided by that. Each is divided once and then rounded to one decimal. The sample data and the API use the two functions, and the form will.
 2. **One place to ask.** `StockCoverLookup`, which the master data module hands on. The list of items, an item's page and area 2 get the same answer from it, for one item or for all of them (`coverOf`). It is worked out when somebody asks, so it is never older than the stock that stands beside it. The sample items still carry both figures, for the SPRs of the samples. They come from the same two functions, and a test compares all 300.
 3. **The last three full months.** The month that runs is left out, because its sales are not all in. It would make every run rate too low and every stock last too long.
-4. **Goods on order are not in the figure.** They are not there yet, and a delivery can be late. The page says how many are on order and that they are not counted.
+4. **Goods on order are not in the figure.** They are not there yet, and a delivery can be late. The page says how many are on order and that they are not counted. What open orders need is not taken off either: the figure is the stock on hand at the pace of sales, as A-17 has it. When they need all that is on hand, the page says so under the sentence, because the stock goes with them then, whatever the months say.
 5. **No figure where nobody can say.** An item is in one of five states, and only the first two have a figure:
 
    | State          | When                                                     | What the page says                           |
@@ -44,12 +44,13 @@
 - **The page names a day now,** and that day moves with the stock. It is what the stock would do at that pace, not a promise.
 - An item page no longer starts red when the item is short. The mark beside the name is red, and the word Short says it too.
 - A month is taken as a third of the three months, so the day and the figure always agree.
-- On a phone the sentence and the line under it take two lines each. The orders still begin on the first screen.
+- On a phone the sentence takes two lines and the line under it two or three. The orders still begin on the first screen.
 
 ## Alternatives rejected
 
 - **Show the figure that each sample item carries.** It is out of date as soon as stock moves, and Business Central has no field for it.
 - **Count what is on order.** The figure would promise goods that nobody has seen, and a late delivery would hide an empty shelf.
+- **Take off what open orders need.** It may be what Spectra does, but it is not what it told us (A-17), and an order would be in the pace and off the stock at once. It is a question for the next client meeting.
 - **The last 90 days, or the month that runs as well.** Sales are kept by month. A month that has just begun would make a stock look as if it lasted for years.
 - **A new card for it.** The page was made shorter on purpose (ADR 0117), and a sixth part would stand beside the first instead of in its place.
 - **Red under one month.** It would say that one month is too little, and nobody at Spectra has said that.

@@ -3,7 +3,7 @@
 - **Status:** Accepted for the framework, the offline connector, the read path of the Business Central adapter, the cache for cards, the narrow stock read, the `Connector` row, the connectors page and the write path (P-20 steps 1 to 3b, the whole story).
 - **Date:** 2026-12-24 (decisions 1 to 6); amended 2026-12-25 (decisions 7 to 16, 17 to 22 for step 3a, and 23 to 29 for step 3b)
 - **Amended:** 28 Dec 2026 ([#727](https://github.com/xiu2809xiu-rgb/orderpilot/issues/727)) by [ADR 0117](0117-a-record-page-leads-with-what-needs-a-look-in-three-layers.md): decision 21, on the item page only. The line badge and the two totals are gone. One sentence under the sum of the stock says whether On sales orders counts the orders that wait on an SPR.
-- **Amended:** 1 Jan 2027 ([#156](https://github.com/xiu2809xiu-rgb/orderpilot/issues/156)) by [ADR 0138](0138-how-long-an-items-stock-lasts-is-worked-out-in-one-place.md)): decisions 5, 12 and 13. The units each item sold in a month are a fifth kind that stays on the synthetic source, and the two messages name it.
+- **Amended:** 1 Jan 2027 ([#156](https://github.com/xiu2809xiu-rgb/orderpilot/issues/156)) by [ADR 0138](0138-how-long-an-items-stock-lasts-is-worked-out-in-one-place.md): decisions 5, 12 and 13. The units each item sold in a month are a fifth kind that stays on the synthetic source, and the two messages name it.
 - **Story:** [#35](https://github.com/xiu2809xiu-rgb/orderpilot/issues/35) (P-20). It builds on [ADR 0008](0008-nestjs-layered-modules.md) (layers), [ADR 0048](0048-business-central-replaces-navision-in-our-words.md) (Business Central, in our words) and [ADR 0101](0101-mock-external-systems.md) (the mock service).
 
 ## Context
