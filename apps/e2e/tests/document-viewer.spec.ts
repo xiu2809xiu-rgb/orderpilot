@@ -4,6 +4,7 @@ import {
   expect,
   expectPageAt,
   longOrder,
+  moveFingers,
   paperSight,
   putInCabinet,
   sendDocument,
@@ -250,7 +251,6 @@ test.describe("on a laptop", () => {
     const viewer = await openTallPaper(page);
 
     await test.step("wherever the keys turn to, and only what comes into view is drawn small", async () => {
-      expect((await paperSight(page)).small.drawn).not.toContain(MOST_PAGES);
       await smallPage(viewer, 1).focus();
       for (const [key, now] of [
         ["ArrowDown", 2],
@@ -261,6 +261,8 @@ test.describe("on a laptop", () => {
         ["End", MOST_PAGES],
         ["Home", 1],
       ] as const) {
+        const { drawn } = (await paperSight(page)).small;
+        if (now === MOST_PAGES) expect(drawn).not.toContain(MOST_PAGES);
         await page.keyboard.press(key);
         await expect(pageOf(viewer, now, MOST_PAGES)).toBeVisible();
         await expect(smallPage(viewer, now)).toBeFocused();
@@ -383,31 +385,56 @@ test.describe("on a laptop", () => {
 test.describe("on a phone", () => {
   test.use(PHONE);
 
-  /** Moves a finger over the screen, from the middle of what is given. It lets go without a swing. */
-  async function drag(
-    page: Page,
-    from: Locator,
-    { x = 0, y = 0 }: { x?: number; y?: number },
-  ): Promise<void> {
-    const at = await middleOnScreen(from);
-    const screen = await page.context().newCDPSession(page);
-    await screen.send("Input.synthesizeScrollGesture", {
-      ...at,
-      xDistance: x,
-      yDistance: y,
-      gestureSourceType: "touch",
-    });
-  }
-
-  /** The middle of the part of an element that is on the screen. */
+  /** The middle of the part of an element that is on the screen, under the app's bar. */
   function middleOnScreen(of: Locator): Promise<{ x: number; y: number }> {
     return of.evaluate((element) => {
       const { left, right, top, bottom } = element.getBoundingClientRect();
+      const seen = document.querySelector("#main")?.getBoundingClientRect();
+      if (!seen) throw new Error("The app is not on the screen.");
       return {
-        x: (Math.max(left, 0) + Math.min(right, window.innerWidth)) / 2,
-        y: (Math.max(top, 0) + Math.min(bottom, window.innerHeight)) / 2,
+        x: (Math.max(left, seen.left) + Math.min(right, seen.right)) / 2,
+        y: (Math.max(top, seen.top) + Math.min(bottom, seen.bottom)) / 2,
       };
     });
+  }
+
+  /** Where something went: on (towards its end), back, or nowhere. A finger's first few px move nothing. */
+  function wayFrom(before: number, now: number): string {
+    if (now === before) return "nowhere";
+    if (Math.abs(now - before) < 50) return "hardly anywhere";
+    return now > before ? "on" : "back";
+  }
+
+  /**
+   * Moves a finger over a part of the viewer, from its middle, and waits until
+   * the page in its frame and the screen have gone where they should. The screen
+   * never goes sideways.
+   */
+  async function drag(
+    page: Page,
+    from: Locator,
+    by: { x?: number; y?: number },
+    goes: { left?: string; top?: string; screen?: string },
+  ): Promise<void> {
+    const before = await paperSight(page);
+    await moveFingers(page, { from: await middleOnScreen(from), by });
+    await expect
+      .poll(async () => {
+        const { moved, past } = await paperSight(page);
+        return {
+          left: wayFrom(before.moved.left, moved.left),
+          top: wayFrom(before.moved.top, moved.top),
+          screen: wayFrom(before.moved.screen, moved.screen),
+          past,
+        };
+      })
+      .toEqual({
+        left: "nowhere",
+        top: "nowhere",
+        screen: "nowhere",
+        past: 0,
+        ...goes,
+      });
   }
 
   test("a finger enlarges a page, moves it in its frame and turns it, and the screen never moves sideways", async ({
@@ -444,12 +471,7 @@ test.describe("on a phone", () => {
 
     await test.step("a finger on the whole page moves the screen, as it does anywhere", async () => {
       await paper.scrollIntoViewIfNeeded();
-      const before = await paperSight(page);
-      expect(before.past).toBe(0);
-      await drag(page, paper, { y: -200 });
-      const after = await paperSight(page);
-      expect(after.moved.screen).toBeGreaterThan(before.moved.screen + 100);
-      expect(after.moved).toMatchObject({ left: 0, top: 0 });
+      await drag(page, paper, { y: -200 }, { screen: "on" });
     });
 
     await test.step("enlarged, the page moves in its frame and the screen stays", async () => {
@@ -457,33 +479,21 @@ test.describe("on a phone", () => {
       await zoomIn.tap();
       await zoomIn.tap();
       await expectPageAt(page, 2);
-      const before = await paperSight(page);
-      expect(before.past).toBe(0);
-      expect(before.tall).toBeLessThanOrEqual(0.7);
-
-      await drag(page, paper, { x: -100 });
-      const aside = await paperSight(page);
-      expect(aside.moved.left).toBeGreaterThan(before.moved.left + 50);
-      expect(aside).toMatchObject({
-        past: 0,
-        moved: { screen: before.moved.screen },
-      });
-
-      await drag(page, paper, { y: 100 });
-      const up = await paperSight(page);
-      expect(up.moved.top).toBeLessThan(aside.moved.top - 50);
-      expect(up.moved.screen).toBe(before.moved.screen);
+      expect((await paperSight(page)).tall).toBeLessThanOrEqual(0.7);
+      await drag(page, paper, { x: -100 }, { left: "on" });
+      await drag(page, paper, { x: 100 }, { left: "back" });
+      await drag(page, paper, { y: -100 }, { top: "on" });
+      await drag(page, paper, { y: 100 }, { top: "back" });
     });
 
-    await test.step("at the end of the frame the finger moves the screen on", async () => {
-      await paper.evaluate((element) => {
-        element.scrollTop = element.scrollHeight;
-      });
-      const before = await paperSight(page);
-      await drag(page, paper, { y: -200 });
-      const after = await paperSight(page);
-      expect(after.moved.screen).toBeGreaterThan(before.moved.screen + 100);
-      expect(after.moved.top).toBe(before.moved.top);
+    await test.step("at the foot of the frame the same finger moves the screen on", async () => {
+      await drag(page, paper, { y: -400 }, { top: "on" });
+      const toItsFoot = await paper.evaluate(
+        ({ scrollHeight, scrollTop, clientHeight }) =>
+          scrollHeight - scrollTop - clientHeight,
+      );
+      expect(toItsFoot).toBeLessThanOrEqual(1);
+      await drag(page, paper, { y: -200 }, { screen: "on" });
     });
 
     await test.step("a small page under the page turns to it, still as large, and the screen stays", async () => {
@@ -501,16 +511,11 @@ test.describe("on a phone", () => {
     await test.step("the row of the small pages moves under a finger, and the screen stays", async () => {
       const last = smallPage(viewer, PAGES);
       await expect(last).not.toBeInViewport({ ratio: 1 });
-      const before = await paperSight(page);
-      await drag(page, viewer.getByRole("radiogroup"), { x: -200 });
+      await drag(page, viewer.getByRole("radiogroup"), { x: -200 }, {});
       await expect(last).toBeInViewport({ ratio: 1 });
       await expect
         .poll(async () => (await paperSight(page)).small.waiting)
         .toEqual([]);
-      expect(await paperSight(page)).toMatchObject({
-        past: 0,
-        moved: { screen: before.moved.screen },
-      });
     });
 
     await test.step("at its largest it holds no more pixels than one canvas may", async () => {
@@ -524,15 +529,15 @@ test.describe("on a phone", () => {
     });
 
     await test.step("two fingers enlarge the whole screen, which stays the browser's own", async () => {
-      const screen = await page.context().newCDPSession(page);
-      await screen.send("Input.synthesizePinchGesture", {
-        ...(await middleOnScreen(paper)),
-        scaleFactor: 2,
-        gestureSourceType: "touch",
-      });
-      expect(
-        await page.evaluate(() => window.visualViewport?.scale),
-      ).toBeGreaterThan(1.5);
+      const { x, y } = await middleOnScreen(paper);
+      await moveFingers(
+        page,
+        { from: { x: x - 10, y }, by: { x: -90 } },
+        { from: { x: x + 10, y }, by: { x: 90 } },
+      );
+      await expect
+        .poll(() => page.evaluate(() => window.visualViewport?.scale))
+        .toBeGreaterThan(1.5);
       expect((await paperSight(page)).zoom).toBe(4);
     });
   });

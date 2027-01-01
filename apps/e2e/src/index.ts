@@ -14,6 +14,7 @@ export { checkPage, SIZES } from "./check-page.js";
 export { wordsAreCut } from "./cut-words.js";
 export { decideTheFields } from "./decide-fields.js";
 export { BASE_URL, apiUrl } from "./env.js";
+export { moveFingers } from "./fingers.js";
 export {
   changeDraft,
   coverNewOrder,

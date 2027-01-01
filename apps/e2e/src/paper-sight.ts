@@ -7,6 +7,8 @@ const MOST_PIXELS = 16_777_216;
 export interface PaperSight {
   /** How many times the page is as wide as its place. */
   readonly zoom: number;
+  /** The frame that the page stands in is as wide as that place, however large the page. */
+  readonly fills: boolean;
   /** The drawing has a pixel for each of the screen, or as many as a canvas may have: it is no smaller one made larger. */
   readonly sharp: boolean;
   /** The pixels of the page and of all small pages together. */
@@ -48,6 +50,7 @@ export function paperSight(page: Page): Promise<PaperSight> {
     if (!viewer || !frame.parentElement) throw new Error("No viewer is open.");
 
     const wide = sheet.getBoundingClientRect().width;
+    const place = frame.parentElement.getBoundingClientRect().width;
     const drawing = sheet.querySelector("canvas");
     const ratio = Math.min(2, window.devicePixelRatio);
     const picture = sheet.querySelector("img");
@@ -76,10 +79,8 @@ export function paperSight(page: Page): Promise<PaperSight> {
     );
 
     return {
-      zoom:
-        Math.round(
-          (wide / frame.parentElement.getBoundingClientRect().width) * 100,
-        ) / 100,
+      zoom: Math.round((wide / place) * 100) / 100,
+      fills: Math.abs(inFrame.width - place) < 1,
       sharp: drawing
         ? Math.abs(drawing.width - Math.floor(wide * ratio)) <= 1 ||
           area(drawing) > most * 0.99
@@ -123,15 +124,17 @@ export function paperSight(page: Page): Promise<PaperSight> {
   }, MOST_PIXELS);
 }
 
-/** Waits until the page stands so many times as wide as its place, and is drawn for that. */
+/** Waits until the page stands so many times as wide as its place, in a frame that fills it, and is drawn for that. */
 export async function expectPageAt(page: Page, zoom: number): Promise<void> {
+  // A look at a page that is not there yet would end the poll below at once.
+  await expect(page.locator('[data-slot="page-frame"]')).toBeVisible();
   await expect
     .poll(
       async () => {
         const sight = await paperSight(page);
-        return { zoom: sight.zoom, sharp: sight.sharp };
+        return { zoom: sight.zoom, sharp: sight.sharp, fills: sight.fills };
       },
       { message: "the page is drawn at this size", timeout: 20_000 },
     )
-    .toEqual({ zoom, sharp: true });
+    .toEqual({ zoom, sharp: true, fills: true });
 }
