@@ -1,0 +1,991 @@
+diff --git a/apps/web/src/features/directions/screens/upload/FieldsFound.test.tsx b/apps/web/src/features/directions/screens/upload/FieldsFound.test.tsx
+index 2006153e9..51c8ac046 100644
+--- a/apps/web/src/features/directions/screens/upload/FieldsFound.test.tsx
++++ b/apps/web/src/features/directions/screens/upload/FieldsFound.test.tsx
+@@ -25,7 +25,6 @@ import {
+   SAMPLE_FIELDS,
+   serveFields,
+ } from "./fieldsHarness";
+-import { signIn } from "./reviewMount";
+ import { classification } from "./typeHarness";
+ import { servePages, documentView } from "./uploadHarness";
+ 
+@@ -44,7 +43,6 @@ beforeEach(() => {
+   });
+ });
+ afterEach(() => {
+-  signIn(null);
+   Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+ });
+ 
+@@ -96,8 +94,7 @@ const drawnPage = (page: number) =>
+   });
+ 
+ describe("the fields found on a document that needs review", () => {
+-  it("says over the page how many fields were found and how many are to check, and to somebody who may decide that nothing is confirmed", async () => {
+-    signIn("SUPPORT");
++  it("says over the page how many fields were found and how many are to check, and that nothing is confirmed", async () => {
+     serveFields();
+     servePages(TWO_PAGES);
+     mount();
+diff --git a/apps/web/src/features/directions/screens/upload/FieldsFound.waits.test.tsx b/apps/web/src/features/directions/screens/upload/FieldsFound.waits.test.tsx
+index f847e5561..bc8251195 100644
+--- a/apps/web/src/features/directions/screens/upload/FieldsFound.waits.test.tsx
++++ b/apps/web/src/features/directions/screens/upload/FieldsFound.waits.test.tsx
+@@ -107,37 +107,16 @@ describe("a stored document while its fields are on their way", () => {
+   });
+ 
+   it.each([
+-    ["nothing is decided", "PENDING"],
+-    ["somebody decided some of it", "CONFIRMED"],
+-  ] as const)(
+-    "says from the start to a role that may not decide what it says when %s, or the page would move on a phone",
+-    async (_, status) => {
+-      const stand = serveReview();
+-      must(stand.fields[0]).review.status = status;
+-      const come = holdBack("fields");
+-      mountReview({ role: "WAREHOUSE" });
+-      await screen.findByText(READ);
+-      const notYet = "It is not confirmed yet, and no order is made.";
+-      expect(head().inView).toEqual(["a grey block", notYet]);
+-      come();
+-      await fieldList();
+-      expect(head().inView).toEqual([
+-        "Found 7 fields. 3 to check first.",
+-        notYet,
+-      ]);
+-    },
+-  );
+-
+-  it.each([
+-    ["nothing is decided", "PENDING"],
+-    ["some of it is decided", "CONFIRMED"],
++    ["nothing is decided", "PENDING", "SUPPORT"],
++    ["some of it is decided", "CONFIRMED", "SUPPORT"],
++    ["somebody else decided some of it", "CONFIRMED", "WAREHOUSE"],
+   ] as const)(
+     "keeps a line as long as what it says of the decisions when %s, or the page would move on a phone",
+-    async (_, status) => {
++    async (_, status, role) => {
+       const stand = serveReview();
+       must(stand.fields[0]).review.status = status;
+       const come = holdBack("fields");
+-      mountReview();
++      mountReview({ role });
+       await screen.findByText(READ);
+       const [, kept] = linesInView();
+       come();
+diff --git a/apps/web/src/features/directions/screens/upload/FieldsHead.tsx b/apps/web/src/features/directions/screens/upload/FieldsHead.tsx
+index 53339cdaf..767f6a44b 100644
+--- a/apps/web/src/features/directions/screens/upload/FieldsHead.tsx
++++ b/apps/web/src/features/directions/screens/upload/FieldsHead.tsx
+@@ -14,12 +14,12 @@ import { useHasChanged } from "./useHasChanged";
+  * that nothing is confirmed. What the reader noted stands under them when there
+  * is anything, and how the document was read is one press away (ADR 0132). While
+  * the fields are on their way grey blocks keep the place of what is not known
+- * yet. What it can say of the decisions is as long each time, so the page under
+- * it moves only when the reader noted something. It says only that the document
+- * is not confirmed when the fields could not be had, as it does not know then
+- * what somebody has decided, and always to a role that may not decide, as the
+- * decisions are not theirs. It is read out when the fields come, and not again
+- * at each decision, which says for itself what it did and what is left.
++ * yet: the page under it stays where it is, because what it can say of the
++ * decisions is as long each time. It says only that the document is
++ * not confirmed when the fields could not be had, as it does not know then what
++ * somebody has decided, and to a role that may not decide, as the decisions are
++ * not theirs. It is read out when the fields come, and not again at each
++ * decision, which says for itself what it did and what is left.
+  */
+ export function FieldsHead({
+   counts,
+@@ -45,11 +45,11 @@ export function FieldsHead({
+     progress && `${String(progress.toCheck)} ${String(progress.begun)}`,
+   );
+   const state =
+-    !can || !progress
+-      ? "found.notConfirmedDocument"
+-      : progress.begun
++    progress?.begun === false
++      ? "found.notConfirmed"
++      : progress && can
+         ? "found.notConfirmedSome"
+-        : "found.notConfirmed";
++        : "found.notConfirmedDocument";
+   return (
+     <div data-slot="fields-head" className="flex flex-col gap-s2">
+       <div
+@@ -70,11 +70,7 @@ export function FieldsHead({
+           </div>
+         ) : null}
+         <div className="fs-14 text-muted-foreground">
+-          {waiting && can ? (
+-            <StandIn>{t("found.notConfirmed")}</StandIn>
+-          ) : (
+-            t(state)
+-          )}
++          {waiting ? <StandIn>{t("found.notConfirmed")}</StandIn> : t(state)}
+         </div>
+       </div>
+       <ReaderNotes
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/PageCanvas.tsx b/apps/web/src/features/directions/screens/upload/pdf/PageCanvas.tsx
+index d0d252872..7060a698e 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/PageCanvas.tsx
++++ b/apps/web/src/features/directions/screens/upload/pdf/PageCanvas.tsx
+@@ -1,13 +1,8 @@
+-import { useEffect, type RefObject } from "react";
++import type { RefObject } from "react";
+ import { useTranslation } from "react-i18next";
+ import { useMediaQuery, REDUCED_MOTION } from "@/lib/useMediaQuery";
+-import { freeCanvas } from "./freeCanvas";
+ 
+-/**
+- * The canvas that pdf.js draws a page on, over the whole sheet. It fades in once
+- * it is drawn, unless the person asked for less motion. Its pixels are given
+- * back when it goes, and not before: a page stays while it is drawn larger.
+- */
++/** The canvas that pdf.js draws a page on, over the whole sheet. It fades in once it is drawn, unless the person asked for less motion. */
+ export function PageCanvas({
+   canvas,
+   name,
+@@ -24,12 +19,6 @@ export function PageCanvas({
+ }) {
+   const { t } = useTranslation("directions-intake");
+   const reduced = useMediaQuery(REDUCED_MOTION);
+-  useEffect(() => {
+-    const element = canvas.current;
+-    return () => {
+-      if (element) freeCanvas(element);
+-    };
+-  }, [canvas]);
+   return (
+     <canvas
+       ref={canvas}
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/PageRail.test.tsx b/apps/web/src/features/directions/screens/upload/pdf/PageRail.test.tsx
+index d0c2b7914..8f46e6253 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/PageRail.test.tsx
++++ b/apps/web/src/features/directions/screens/upload/pdf/PageRail.test.tsx
+@@ -186,10 +186,6 @@ describe("choosing a page by its small picture", () => {
+ });
+ 
+ describe("drawing the small pages", () => {
+-  afterEach(() => {
+-    vi.restoreAllMocks();
+-  });
+-
+   it("draws none before the page itself is on the screen", async () => {
+     render(<Stateful count={3} />);
+     await settle();
+@@ -199,7 +195,6 @@ describe("drawing the small pages", () => {
+ 
+   it("draws one after another, each as small as it stands, and cleans up after each", async () => {
+     vi.stubGlobal("devicePixelRatio", 2);
+-    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(56);
+     fakePdf.holdRenders = true;
+     render(<Stateful count={3} pdf={await opened(3)} />);
+     await waitFor(() => {
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/PageRail.tsx b/apps/web/src/features/directions/screens/upload/pdf/PageRail.tsx
+index d0dfaad59..34103eed8 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/PageRail.tsx
++++ b/apps/web/src/features/directions/screens/upload/pdf/PageRail.tsx
+@@ -58,7 +58,6 @@ export function PageRail({
+ }: {
+   pages: readonly PaperPage[];
+   current: number;
+-  /** Turns the page, which stands there when this returns. */
+   onPage: (page: number) => void;
+   /** The opened document, once the page itself has been drawn. */
+   pdf: PdfReady | undefined;
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/PaperBody.tsx b/apps/web/src/features/directions/screens/upload/pdf/PaperBody.tsx
+index 9d91eb0f5..a26850db3 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/PaperBody.tsx
++++ b/apps/web/src/features/directions/screens/upload/pdf/PaperBody.tsx
+@@ -1,8 +1,7 @@
+ import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
+-import { flushSync } from "react-dom";
+ import { useTranslation } from "react-i18next";
+ import { cn } from "@/lib/utils";
+-import { showTurned } from "./bringTopBack";
++import { bringTopBack } from "./bringTopBack";
+ import { PageCanvas } from "./PageCanvas";
+ import { PageControls } from "./PageControls";
+ import { PageCover } from "./PageCover";
+@@ -99,12 +98,11 @@ export function PaperBody({
+   const [heard, setHeard] = useState<number | null>(pageNo);
+   if (heard !== null && heard !== pageNo) setHeard(null);
+ 
+-  // At once, for where the new page stands is asked right after: it can be far shorter.
++  // On the screen too, when the person turns it: beside the small pages, which
++  // stay, the top of a tall page can be far above. Under a finger nothing moves.
+   const turn = (next: number) => {
+-    flushSync(() => {
+-      onPage(next);
+-    });
+-    showTurned(frame.current, beside);
++    if (beside) bringTopBack(frame.current);
++    onPage(next);
+   };
+ 
+   // Its key keeps it, with its drawings and the focus, when it changes sides.
+@@ -125,7 +123,7 @@ export function PaperBody({
+ 
+   return (
+     <>
+-      <div className="flex min-h-(--tools) flex-wrap items-center justify-between gap-s2">
++      <div className="flex flex-wrap items-center justify-between gap-s2">
+         <PageControls
+           page={pageNo}
+           total={pages.length}
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/PaperFrame.tsx b/apps/web/src/features/directions/screens/upload/pdf/PaperFrame.tsx
+index 85fcc3515..7fb39147c 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/PaperFrame.tsx
++++ b/apps/web/src/features/directions/screens/upload/pdf/PaperFrame.tsx
+@@ -17,8 +17,8 @@ import "./pdf.css";
+  * never scrolls sideways. While it scrolls it takes a tab stop, for the arrow
+  * keys (WCAG 2.1.1), and a name. It has the page's own shape before anything is
+  * drawn, so nothing moves when the drawing arrives, and its place keeps the room
+- * of the tallest page, up to twice its width, so nothing moves when the page is
+- * turned. Its edge is a ring, not a border: a border would sit inside the box that carries the aspect
++ * of the tallest page, so nothing moves when the page is turned. Its edge is a
++ * ring, not a border: a border would sit inside the box that carries the aspect
+  * ratio, and the canvas would show a pixel or two shorter than it was drawn.
+  */
+ export function PaperFrame({
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx b/apps/web/src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx
+index 4aa847d56..41d780970 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx
++++ b/apps/web/src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx
+@@ -268,7 +268,7 @@ describe("the room that a page has", () => {
+     expect(tallest()).toBe(0);
+   });
+ 
+-  it("holds the words that say why a page could not be drawn, and is as tall with them as with the page", async () => {
++  it("holds the words that say why a page could not be drawn, so that the small pages stay where they are", async () => {
+     pagesAre([600, 800], [600, 800]);
+     mountView();
+     await drawn();
+@@ -281,58 +281,6 @@ describe("the room that a page has", () => {
+   });
+ });
+ 
+-describe("the page after one as long as a till roll, with the small pages under it", () => {
+-  /** A page is 400 wide, as tall as its shape says, and begins 150 down the app's page. The long one is on the screen, which is scrolled so far. */
+-  async function after(top: number) {
+-    pagesAre([600, 800], [600, 3000]);
+-    const { main } = appPageOf(700);
+-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+-      function (this: HTMLElement) {
+-        if (this.id === "main") return new DOMRect(0, 100, 400, 700);
+-        if (this.dataset.slot !== "page-frame") return new DOMRect();
+-        const [wide = 1, tall = 0] = this.style.aspectRatio
+-          .split("/")
+-          .map(Number);
+-        return new DOMRect(0, 150 - main.scrollTop, 400, (400 * tall) / wide);
+-      },
+-    );
+-    mountView();
+-    await drawn();
+-    await userEvent.click(radio(2));
+-    main.scrollTop = top;
+-    const moves: unknown[] = [];
+-    vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(
+-      function (this: HTMLElement, how) {
+-        moves.push([this.dataset.slot ?? this.dataset.page, how]);
+-      },
+-    );
+-    return moves;
+-  }
+-
+-  const ITS_TOP = ["page-frame", { block: "start" }];
+-
+-  it("is brought onto the screen when none of it would be there", async () => {
+-    // The long one is 2,000 tall, and its foot is at 450. The other is 533 tall.
+-    const moves = await after(1700);
+-    await userEvent.click(radio(1));
+-    expect(moves).toEqual([ITS_TOP]);
+-  });
+-
+-  it("is brought there for a key too, and after it the small page that has the focus, no further than it must", async () => {
+-    const moves = await after(1700);
+-    await userEvent.keyboard("{Home}");
+-    expect(radio(1)).toHaveFocus();
+-    expect(moves).toEqual([ITS_TOP, ["1", { block: "nearest" }]]);
+-  });
+-
+-  it("stays where it is under the finger while some of it is on the screen", async () => {
+-    // Its foot is at 183, and the screen shows the app's page from 100 on.
+-    const moves = await after(500);
+-    await userEvent.click(radio(1));
+-    expect(moves).toEqual([]);
+-  });
+-});
+-
+ describe("a page at 100 %", () => {
+   /** How tall the page in the frame is, and how much of that the frame shows. */
+   const tall = (page: number, shown: number) => {
+@@ -460,44 +408,31 @@ describe("what a person looks at when the frame gets another size", () => {
+     expect(scrolled()).toEqual([500, 1775]);
+   });
+ 
+-  it("is the top of a page that they just turned to, as far to the side as they looked before", async () => {
+-    pagesAre([600, 1800], [600, 1800]);
++  it("is the top of a page that nobody moved", async () => {
+     const stand = layOut();
+     mountView();
+     await drawn();
+     await press("Zoom in");
+-    await press("Zoom in");
+-    look(300, 900);
+-    await press("Next page");
+-    expect(scrolled()).toEqual([300, 0]);
++    look(0, 0);
+     stand.width = 600;
+     sizesChange();
+-    // Five eighths across 1,200 is 750, with 300 to each side.
+-    expect(scrolled()).toEqual([450, 0]);
+     stand.tall = 200;
+     sizesChange();
+-    expect(scrolled()).toEqual([450, 0]);
+-    // What they see of it now is its first 200 of 3,600, and the middle of that is at 150 of 5,400.
+-    await press("Zoom in");
+-    expect(scrolled()).toEqual([825, 50]);
++    expect(scrolled()).toEqual([0, 0]);
+   });
+ 
+-  it.each(["at once", "a moment later"])(
+-    "is the top of another page, when its frame gets that page's height %s",
+-    async (when) => {
+-      pagesAre([600, 800], [800, 600]);
+-      const stand = layOut();
+-      mountView();
+-      await drawn();
+-      await press("Zoom in");
+-      look(100, 900);
+-      if (when === "at once") stand.tall = 450;
+-      await press("Next page");
+-      stand.tall = 450;
+-      sizesChange();
+-      expect(scrolled()).toEqual([100, 0]);
+-    },
+-  );
++  it("is the top of another page, however tall its frame is", async () => {
++    pagesAre([600, 800], [800, 600]);
++    const stand = layOut();
++    mountView();
++    await drawn();
++    await press("Zoom in");
++    look(100, 900);
++    stand.tall = 450;
++    await press("Next page");
++    sizesChange();
++    expect(scrolled()).toEqual([100, 0]);
++  });
+ 
+   it("is the middle of what they see of another page, which has its own shape", async () => {
+     pagesAre([600, 1800], [800, 1200]);
+@@ -530,85 +465,6 @@ describe("what a person looks at on a screen that got shorter", () => {
+   });
+ });
+ 
+-describe("what a person looks at when only the screen gets shorter or taller", () => {
+-  /** A page at 100 %, 1,200 tall, in which nothing scrolls. The screen shows the app's page from 100 to 800. */
+-  async function wholePage(from = 150) {
+-    const { main, tall } = appPageOf(700);
+-    const stand = layOut({ from });
+-    stand.scrolled = () => main.scrollTop;
+-    const view = mountView();
+-    await drawn();
+-    return {
+-      main,
+-      /** Chooses a field whose box stands 230 down the page. A box is chosen by being drawn so, and nothing scrolls. */
+-      chooses: () => {
+-        choose(() => new DOMRect(60, from + 230 - main.scrollTop, 80, 20));
+-        view.turnTo(1);
+-      },
+-      goesTo: (top: number) => {
+-        main.scrollTop = top;
+-        fireEvent.scroll(main);
+-      },
+-      /** The screen shows this much of the app's page, from 100 down. Says how far it is scrolled then. */
+-      isTall: (height: number) => {
+-        stand.main = new DOMRect(0, 100, 900, height);
+-        tall.mockReturnValue(height);
+-        sizeChanges(main);
+-        return main.scrollTop;
+-      },
+-    };
+-  }
+-
+-  it("is the top of a page that they see from there, and nothing moves", async () => {
+-    const { isTall } = await wholePage();
+-    expect(isTall(200)).toBe(0);
+-  });
+-
+-  it("is the box that they chose", async () => {
+-    const { chooses, isTall } = await wholePage();
+-    chooses();
+-    // The screen shows from 100 to 300 now, and the box came to the middle of that.
+-    expect(isTall(200)).toBe(390 - 200);
+-  });
+-
+-  it("is the line that they brought the screen to, also once they moved away from the box that they chose", async () => {
+-    const { chooses, goesTo, isTall } = await wholePage();
+-    chooses();
+-    goesTo(400);
+-    // The page shows from 350 down then, and 700 down in it, at 450, is the middle.
+-    expect(isTall(200)).toBe(400 + 450 - 200);
+-    // It is in sight, so nothing moves.
+-    expect(isTall(700)).toBe(650);
+-  });
+-
+-  it.each([
+-    // The page's foot stands 50 over what the screen shows.
+-    { what: "under the paper", from: 150, top: 1300, chosen: false },
+-    {
+-      what: "under the paper, where they chose a field",
+-      from: 150,
+-      top: 1300,
+-      chosen: true,
+-    },
+-    // Its top stands 100 under it.
+-    {
+-      what: "over the paper, where they chose a field",
+-      from: 900,
+-      top: 0,
+-      chosen: true,
+-    },
+-  ])(
+-    "is not the paper for somebody who went on to what stands $what",
+-    async ({ from, top, chosen }) => {
+-      const { chooses, goesTo, isTall } = await wholePage(from);
+-      if (chosen) chooses();
+-      goesTo(top);
+-      expect(isTall(200)).toBe(top);
+-      expect(isTall(700)).toBe(top);
+-    },
+-  );
+-});
+-
+ describe("what a person looks at when the screen is turned", () => {
+   /** A page at 200 %, 2,400 tall in a frame of 600, with five eighths down in its middle. */
+   async function enlarged() {
+@@ -652,6 +508,32 @@ describe("what a person looks at when the screen is turned", () => {
+     expect(main.scrollTop).toBe(560);
+   });
+ 
++  it("is the box that they chose, with the page at 100 % too, and nothing when they chose none or moved away from it", async () => {
++    const { main, tall } = appPageOf(700);
++    const stand = layOut();
++    stand.scrolled = () => main.scrollTop;
++    const view = mountView();
++    await drawn();
++    /** Only the app's page has another size: the frame is as tall as the page in it. */
++    const isTall = (height: number) => {
++      stand.main = new DOMRect(0, 100, 900, height);
++      tall.mockReturnValue(height);
++      sizeChanges(main);
++      return main.scrollTop;
++    };
++    expect(isTall(200)).toBe(0);
++    isTall(700);
++    // A fifth down a page that is 1,200 tall and begins 150 down. It is chosen by being drawn so, and nothing scrolls.
++    choose(() => new DOMRect(60, 380 - main.scrollTop, 80, 20));
++    view.turnTo(1);
++    // The screen shows from 100 to 300 now, and the box came to the middle of that.
++    expect(isTall(200)).toBe(390 - 200);
++    isTall(700);
++    main.scrollTop = 400;
++    fireEvent.scroll(main);
++    expect(isTall(200)).toBe(400);
++  });
++
+   it("comes along when it is a box that they chose at the very edge of the screen", async () => {
+     const { main, stand } = await enlarged();
+     // The frame ends under the foot of the screen, and the box stands 10 px over that.
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/PaperViewer.test.tsx b/apps/web/src/features/directions/screens/upload/pdf/PaperViewer.test.tsx
+index f5701e4e1..0426bb4c0 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/PaperViewer.test.tsx
++++ b/apps/web/src/features/directions/screens/upload/pdf/PaperViewer.test.tsx
+@@ -225,17 +225,6 @@ describe("the zoom of a page", () => {
+     expect(screen.queryByRole("radiogroup")).toBeNull();
+   });
+ 
+-  it("leaves the page its drawing, which is given back when the viewer goes", async () => {
+-    const user = userEvent.setup();
+-    const view = mountView();
+-    await drawn();
+-    const page = canvas();
+-    await user.click(zoomIn());
+-    expect([page.width, page.height]).toEqual([480, 678]);
+-    view.unmount();
+-    expect([page.width, page.height]).toEqual([0, 0]);
+-  });
+-
+   it("is not there while the page cannot be drawn, and its keys do nothing then", async () => {
+     const user = userEvent.setup();
+     fakePdf.renderError = new Error("the page broke");
+@@ -264,12 +253,8 @@ describe("the zoom of a page", () => {
+ });
+ 
+ describe("the place of a paper on its way", () => {
+-  const place = () => screen.getByRole("img", { name: /^Drawing page/u });
+-  /** Where room is kept for the small pages. */
+-  const room = () => ({
+-    beside: place().previousElementSibling !== null,
+-    under: place().nextElementSibling !== null,
+-  });
++  const place = () => screen.getByRole("status", { name: /^Drawing page/u });
++  const keepsRoom = () => place().previousElementSibling !== null;
+ 
+   it("is as tall as a page, and says which one is coming", () => {
+     const view = mountView({ page: 3, total: 6 });
+@@ -278,31 +263,22 @@ describe("the place of a paper on its way", () => {
+     view.unmount();
+   });
+ 
+-  it("is not read out: the cover of the page says the same as soon as its shape is known", () => {
+-    mountView({ total: 6 });
+-    expect(place()).toBeVisible();
+-    expect(screen.queryByRole("status")).toBeNull();
+-  });
++  it("keeps room for the small pages where they will stand beside the page, and only when there will be some", () => {
++    widthsAre({ viewer: WIDE - 1 });
++    const narrow = mountView({ total: 6 });
++    expect(keepsRoom()).toBe(false);
++    narrow.unmount();
+ 
+-  it("keeps room for the small pages where they will stand, and only when there will be some", () => {
+-    for (const [viewer, side] of [
+-      [WIDE, "beside"],
+-      [WIDE - 1, "under"],
++    widthsAre({ viewer: WIDE });
++    for (const [total, room] of [
++      [6, true],
++      [2, true],
++      [1, false],
++      [undefined, false],
+     ] as const) {
+-      widthsAre({ viewer });
+-      for (const [total, some] of [
+-        [6, true],
+-        [2, true],
+-        [1, false],
+-        [undefined, false],
+-      ] as const) {
+-        const view = mountView({ total });
+-        expect(room()).toEqual({
+-          beside: some && side === "beside",
+-          under: some && side === "under",
+-        });
+-        view.unmount();
+-      }
++      const wide = mountView({ total });
++      expect(keepsRoom()).toBe(room);
++      wide.unmount();
+     }
+   });
+ });
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx b/apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx
+index b79741eb0..9af4d6ca8 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx
++++ b/apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx
+@@ -1,15 +1,13 @@
+ import { useTranslation } from "react-i18next";
+ import { Skeleton } from "@/components/ui/skeleton";
+-import { cn } from "@/lib/utils";
+ 
+ /** The shape of an A4 page, for the moment before the server has said what shape this one is. */
+ const A4 = "595.28 / 841.89";
+ 
+ /**
+  * The place of a paper while its pages are on their way: the row of its
+- * controls, an A4 page, and the small pages beside or under it when it is known
+- * to have more than one. So little moves when they come. That a page is being
+- * drawn is read out once, by the page's own cover.
++ * controls, the rail when it is known to have more than one page, and an A4
++ * page. So little moves when they come.
+  */
+ export function PaperWait({
+   page,
+@@ -24,22 +22,15 @@ export function PaperWait({
+   const { t } = useTranslation("directions-intake");
+   return (
+     <>
+-      <Skeleton className="h-(--tools) w-24" />
+-      <div className={cn("flex", !beside && "flex-col gap-s2")}>
++      <Skeleton className="h-8 w-24 pointer-coarse:h-11" />
++      <div className="flex">
+         {total > 1 && beside ? <div className="w-18 shrink-0" /> : null}
+         <Skeleton
+-          role="img"
++          role="status"
+           aria-label={t("pageView.drawing", { page })}
+           style={{ aspectRatio: A4 }}
+           className="dx-paper-wait w-full"
+         />
+-        {total > 1 && !beside ? (
+-          // As tall as the row: a small page over the line of its number.
+-          <div className="flex w-14 flex-col gap-1">
+-            <div style={{ aspectRatio: A4 }} />
+-            <span className="fs-12">{"\u200b"}</span>
+-          </div>
+-        ) : null}
+       </div>
+     </>
+   );
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/appPage.ts b/apps/web/src/features/directions/screens/upload/pdf/appPage.ts
+index d8bc4d876..f7b00f06a 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/appPage.ts
++++ b/apps/web/src/features/directions/screens/upload/pdf/appPage.ts
+@@ -15,12 +15,6 @@ export function shownPart(): Stretch {
+     : { top: 0, bottom: window.innerHeight };
+ }
+ 
+-/** Whether the screen shows any of the frame. */
+-export function isOnScreen(frame: Pick<DOMRect, "top" | "bottom">) {
+-  const { top, bottom } = shownPart();
+-  return frame.bottom > top && frame.top < bottom;
+-}
+-
+ /** In a frame that the screen shows a part of, a place nearer than this to the screen's edge, in px, is not in sight. */
+ const EDGE = 48;
+ 
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts b/apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts
+index 2d79da798..c13cdc7c2 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts
++++ b/apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts
+@@ -1,4 +1,4 @@
+-import { isOnScreen, shownPart } from "./appPage";
++import { shownPart } from "./appPage";
+ 
+ /**
+  * Brings the top of the page's frame back when it has gone out of sight under
+@@ -10,16 +10,3 @@ export function bringTopBack(frame: HTMLElement | null) {
+     frame.scrollIntoView({ block: "start" });
+   }
+ }
+-
+-/**
+- * Has the page that somebody turned to on the screen. Beside the small pages,
+- * which stay there, the top of a tall page can be far above. With the small
+- * pages under it nothing moves under the finger, unless none of the page is on
+- * the screen: that is so after one as long as a till roll, which was far taller.
+- */
+-export function showTurned(frame: HTMLElement | null, beside: boolean) {
+-  if (!frame) return;
+-  if (beside || !isOnScreen(frame.getBoundingClientRect())) {
+-    bringTopBack(frame);
+-  }
+-}
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/freeCanvas.ts b/apps/web/src/features/directions/screens/upload/pdf/freeCanvas.ts
+deleted file mode 100644
+index 6cbfa062e..000000000
+--- a/apps/web/src/features/directions/screens/upload/pdf/freeCanvas.ts
++++ /dev/null
+@@ -1,8 +0,0 @@
+-/**
+- * Gives the pixels of a canvas back. One that nothing holds any more keeps them
+- * until the browser collects it, and one page can be 67 MB of them.
+- */
+-export function freeCanvas(canvas: HTMLCanvasElement) {
+-  canvas.width = 0;
+-  canvas.height = 0;
+-}
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/pdf.css b/apps/web/src/features/directions/screens/upload/pdf/pdf.css
+index 9b60a5089..dd1906b5d 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/pdf.css
++++ b/apps/web/src/features/directions/screens/upload/pdf/pdf.css
+@@ -10,25 +10,18 @@
+ /* How much of the app's page the screen shows (--main-tall, which useRoom.ts
+    measures), and how tall a part of the viewer that scrolls may be. Where one
+    thing scrolls inside another, a person has to see the inner one whole, with
+-   the row of its controls over it, which is taller for a finger (--tools). The
+-   sum is the window without the top bar, for a viewer outside the app's page. */
++   the row of its controls over it. The sum is the window without the top bar,
++   for a viewer outside the app's page. */
+ .dx-viewer {
+   --shown: var(--main-tall, calc(100dvh - 4.25rem));
+-  --tools: 2rem;
+   --viewer-tall: max(8rem, min(70dvh, calc(var(--shown) - 4.25rem)));
+ }
+ 
+-@media (pointer: coarse) {
+-  .dx-viewer {
+-    --tools: 2.75rem;
+-  }
+-}
+-
+ /* On a wide screen that is all of it but the page's own padding, the place where
+    the paper stays, the row of its controls and a little under it. */
+ @media (min-width: 64rem) {
+   .dx-viewer {
+-    --viewer-tall: max(10rem, calc(var(--shown) - var(--tools) - 3.75rem));
++    --viewer-tall: max(10rem, calc(var(--shown) - 5.75rem));
+   }
+ }
+ 
+@@ -46,21 +39,19 @@
+ 
+ /* The frame says that it fills the room, or a browser would make one that may
+    only be so tall as narrow as a page of that height. Brought back onto the
+-   screen, it leaves room over it for the row of the controls. A new size is there
+-   at once, here and on the page in it, for both are measured right after they
+-   changed: what a person looked at is brought back into the frame, and the frame
+-   onto the screen. Where less motion is asked for, index.css gives every change a
+-   moment, and they would still have their old size in it. */
++   screen, it leaves room over it for the row of the controls. */
+ .dx-paper-frame {
+   width: 100%;
+   overflow: hidden;
+   border-radius: var(--radius-control);
+   scroll-margin-top: 4rem;
+-  transition-property: none;
+ }
+ 
+ /* At 100 % the page is as wide as the frame leaves it: a scroll bar beside it
+-   never makes one under it. */
++   never makes one under it. A new size is there at once, for what a person
++   looked at is brought back into the frame by measuring the page right after it
++   grew. Where less motion is asked for, index.css gives every change a moment,
++   and the page would still have its old size in it. */
+ .dx-paper {
+   width: 100%;
+   transition-property: none;
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/pdf.css.test.ts b/apps/web/src/features/directions/screens/upload/pdf/pdf.css.test.ts
+index f6ccf5fc7..4c3fc5074 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/pdf.css.test.ts
++++ b/apps/web/src/features/directions/screens/upload/pdf/pdf.css.test.ts
+@@ -41,17 +41,15 @@ describe("the page's fade", () => {
+     );
+   });
+ 
+-  it("has no transition outside the no-preference block, and says so for the frame and for the page in it", () => {
++  it("has no transition outside the no-preference block, and says so for the page that grows", () => {
+     // index.css gives every change a moment where less motion is asked for, and
+-    // both are measured right after they changed: by a zoom and by a turn.
+-    for (const header of [".dx-paper-frame {", ".dx-paper {"]) {
+-      expect(block(css, header).inside, header).toMatch(
+-        /transition-property:\s*none/u,
+-      );
+-    }
+-    expect(motion().outside.match(/transition[\w-]*:[^;]*;/gu)).toEqual(
+-      Array.from({ length: 2 }, () => "transition-property: none;"),
++    // useZoom measures the page right after it grew.
++    expect(block(css, ".dx-paper {").inside).toMatch(
++      /transition-property:\s*none/u,
+     );
++    expect(motion().outside.match(/transition[\w-]*:[^;]*;/gu)).toEqual([
++      "transition-property: none;",
++    ]);
+   });
+ });
+ 
+@@ -72,15 +70,6 @@ describe("the page in its frame", () => {
+     expect(frame).toMatch(/overflow:\s*hidden auto/u);
+   });
+ 
+-  it("leaves the row of its controls on the screen over it, which a finger has taller", () => {
+-    expect(block(css, "@media (pointer: coarse) {").inside).toMatch(
+-      /--tools:\s*2\.75rem/u,
+-    );
+-    expect(block(css, "@media (min-width: 64rem) {").inside).toMatch(
+-      /--viewer-tall:[^;]*var\(--shown\) - var\(--tools\)/u,
+-    );
+-  });
+-
+   it("asks the columns for their room, and not the window", () => {
+     expect(block(css, ".dx-paper-columns {").inside).toMatch(
+       /container:\s*paper-columns \/ inline-size/u,
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/useDrawnPage.ts b/apps/web/src/features/directions/screens/upload/pdf/useDrawnPage.ts
+index caf773c20..9af6d8b03 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/useDrawnPage.ts
++++ b/apps/web/src/features/directions/screens/upload/pdf/useDrawnPage.ts
+@@ -5,7 +5,6 @@ import type {
+   RenderTask,
+ } from "pdfjs-dist/legacy/build/pdf.mjs";
+ import { canvasScale } from "./canvasScale";
+-import { freeCanvas } from "./freeCanvas";
+ import { PdfFailure } from "./pdfFailure";
+ import type { PdfJs } from "./pdfjsModule";
+ 
+@@ -50,6 +49,12 @@ function putInPlace(from: HTMLCanvasElement, to: HTMLCanvasElement) {
+   context.drawImage(from, 0, 0);
+ }
+ 
++/** A canvas that nothing holds any more keeps its pixels until the browser collects it, and one page can be 67 MB of them. */
++function free(canvas: HTMLCanvasElement) {
++  canvas.width = 0;
++  canvas.height = 0;
++}
++
+ /**
+  * Draws one page of an opened document on a canvas, at the pixel density of
+  * the screen (two at most). `drawn` is true only for the page, document and
+@@ -113,7 +118,7 @@ export function useDrawnPage(
+         // A cancelled drawing rejects too, after `gone` is set: that is not a failure.
+         done(aside ? undefined : new PdfFailure("draw", error), !aside);
+       } finally {
+-        if (aside) freeCanvas(target);
++        if (aside) free(target);
+       }
+     })();
+     return () => {
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts b/apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts
+index 7a7b2955a..81877d57d 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts
++++ b/apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts
+@@ -1,12 +1,6 @@
+ import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
+ import { isTyping } from "@/app/shell/shortcuts";
+-import {
+-  appPage,
+-  bringIntoSight,
+-  isInSight,
+-  isOnScreen,
+-  shownPart,
+-} from "./appPage";
++import { appPage, bringIntoSight, isInSight, shownPart } from "./appPage";
+ import { bringTopBack } from "./bringTopBack";
+ import { scrollsDown } from "./useScrolls";
+ import {
+@@ -32,8 +26,8 @@ interface Places {
+ /** A place on the page, and where the page stood when somebody looked at it. */
+ interface Look {
+   readonly point: PagePoint;
+-  /** Somebody went down the page, or chose something on it. If nobody did, it stands at its top and stays there. */
+-  readonly down: boolean;
++  /** Somebody moved the page there, or chose it. A page at its top with nothing chosen stays at its top. */
++  readonly meant: boolean;
+   readonly inSight: boolean;
+   readonly stood: readonly unknown[];
+ }
+@@ -53,17 +47,11 @@ const heightOf = (point: PagePoint, page: DOMRect) =>
+ 
+ function lookAt(point: PagePoint, now: Places): Look {
+   const { box, frame, page, chosen } = now;
+-  const shown = shownPart();
+-  const isChosen = chosen !== null && isInView(chosen, frame, shown);
+-  // A box leaves the screen with its page, when somebody goes on to what stands under the paper.
+-  const inSight =
+-    (isChosen && isOnScreen(frame)) || isInSight(heightOf(point, page), frame);
+-  // Where nothing scrolls in the frame, a person goes down the page with the screen.
+-  const byScreen = inSight && !scrollsDown(box) && frame.top < shown.top;
++  const isChosen = chosen !== null && isInView(chosen, frame, shownPart());
+   return {
+     point,
+-    down: isChosen || box.scrollTop > 0 || byScreen,
+-    inSight,
++    meant: isChosen || box.scrollTop > 0 || box.scrollLeft > 0,
++    inSight: isChosen || isInSight(heightOf(point, page), frame),
+     stood: stoodAs(now),
+   };
+ }
+@@ -75,10 +63,9 @@ function lookAt(point: PagePoint, now: Places): Look {
+  * is in view, or else what was there. It is taken down while nothing changes,
+  * since a new size is only heard of when it is there, and it holds until the
+  * person moves the page or chooses something: turned back, a tablet shows the
+- * same place. At a new size a page that stands at its top stays there. The app's
+- * page comes along when the place would be out of sight: at a zoom where the
+- * frame does not scroll, and at a new size when it was in sight before. Gives a
+- * function that takes down what is looked at now.
++ * same place. The app's page comes along when the place would be out of sight:
++ * at a zoom where the frame does not scroll, and at a new size when it was in
++ * sight before. Gives a function that takes down what is looked at now.
+  */
+ export function useLookedAt({
+   frame,
+@@ -154,12 +141,9 @@ export function useLookedAt({
+       if (box.offsetWidth === 0 || sizes === settled.current) return;
+       settled.current = sizes;
+       const was = look.current;
+-      if (!was) return;
+-      if (!was.down) {
+-        // As far to the side as before. What they see of it has another middle now.
+-        putBack({ ...was.point, y: 0 }, false);
++      if (!was?.meant) {
++        // It is the middle of other sizes.
+         look.current = null;
+-        takeDown();
+         return;
+       }
+       // Somebody who types looks at their line, which the browser keeps in sight over its own keyboard.
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/useSmallDrawing.test.tsx b/apps/web/src/features/directions/screens/upload/pdf/useSmallDrawing.test.tsx
+index 12683edd9..68da8bf00 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/useSmallDrawing.test.tsx
++++ b/apps/web/src/features/directions/screens/upload/pdf/useSmallDrawing.test.tsx
+@@ -1,6 +1,6 @@
+ import { act, render, waitFor } from "@testing-library/react";
+ import { useRef } from "react";
+-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { describe, expect, it, vi } from "vitest";
+ import { fakePdf } from "@/test/fakePdfjs";
+ import { must } from "@/test/must";
+ import { inTurn, type InTurn } from "./inTurn";
+@@ -39,25 +39,7 @@ const isDrawn = () =>
+     expect(canvas()).toHaveAttribute("data-drawn", "true");
+   });
+ 
+-/** How wide a small page stands. */
+-const isWide = (px: number) =>
+-  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(px);
+-
+-beforeEach(() => {
+-  isWide(56);
+-});
+-afterEach(() => {
+-  vi.restoreAllMocks();
+-});
+-
+ describe("the drawing of a small page", () => {
+-  it("is as wide as the page stands, which is more where the browser's text is larger", async () => {
+-    isWide(70);
+-    render(<Small pdf={await opened()} pageNo={1} turns={inTurn()} />);
+-    await isDrawn();
+-    expect(canvas()).toMatchObject({ width: 70, height: 93 });
+-  });
+-
+   it("is gone as soon as it is for another page, until that one is drawn", async () => {
+     const pdf = await opened();
+     const turns = inTurn();
+diff --git a/apps/web/src/features/directions/screens/upload/pdf/useSmallDrawing.ts b/apps/web/src/features/directions/screens/upload/pdf/useSmallDrawing.ts
+index 733fb7245..d221faa05 100644
+--- a/apps/web/src/features/directions/screens/upload/pdf/useSmallDrawing.ts
++++ b/apps/web/src/features/directions/screens/upload/pdf/useSmallDrawing.ts
+@@ -4,14 +4,15 @@ import type {
+   RenderTask,
+ } from "pdfjs-dist/legacy/build/pdf.mjs";
+ import { canvasScale } from "./canvasScale";
+-import { freeCanvas } from "./freeCanvas";
+ import type { InTurn } from "./inTurn";
+ import type { PaperPage, PdfReady } from "./paper";
+ 
++/** How wide a small page stands, in CSS pixels (`w-14` in SmallPage). */
++export const SMALL_WIDTH = 56;
++
+ /**
+- * Draws a page small, once, when its turn comes, as wide as it stands then:
+- * with a larger text size set in the browser it is larger. True when it is
+- * drawn. A failure is silent: the number under the empty page still turns to it, and
++ * Draws a page small, once, when its turn comes. True when it is drawn. A
++ * failure is silent: the number under the empty page still turns to it, and
+  * the page itself then says what is wrong. The canvas gives its pixels back
+  * when it is for another page or another document, so that it never shows the
+  * old one, and when it goes.
+@@ -44,7 +45,7 @@ export function useSmallDrawing(
+       if (gone()) return;
+       const viewport = source.getViewport({
+         scale: canvasScale(
+-          element.offsetWidth,
++          SMALL_WIDTH,
+           { widthPt, heightPt },
+           window.devicePixelRatio,
+         ),
+@@ -59,7 +60,8 @@ export function useSmallDrawing(
+     return () => {
+       stop.abort();
+       render?.cancel();
+-      freeCanvas(element);
++      element.width = 0;
++      element.height = 0;
+     };
+   }, [canvas, pdf, lib, pageNo, widthPt, heightPt, turns]);
+ 

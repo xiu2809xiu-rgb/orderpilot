@@ -1,0 +1,1621 @@
+[
+ {
+  "id": 1,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 1702,
+  "to": 1704,
+  "put": "||",
+  "line": 57,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 2,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 1686,
+  "to": 1735,
+  "put": "(chosen !== null)",
+  "line": 57,
+  "what": "right half gone",
+  "was": "chosen !== null && isInView(chosen, frame, shown)"
+ },
+ {
+  "id": 3,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 1686,
+  "to": 1735,
+  "put": "(isInView(chosen, frame, shown))",
+  "line": 57,
+  "what": "left half gone",
+  "was": "chosen !== null && isInView(chosen, frame, shown)"
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 1693,
+  "to": 1696,
+  "put": "===",
+  "line": 57,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 1889,
+  "to": 1891,
+  "put": "&&",
+  "line": 60,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 6,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 1857,
+  "to": 1931,
+  "put": "((isChosen && isOnScreen(frame)))",
+  "line": 60,
+  "what": "right half gone",
+  "was": "(isChosen && isOnScreen(frame)) || isInSight(heightOf(point, page), frame)"
+ },
+ {
+  "id": 7,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 1857,
+  "to": 1931,
+  "put": "(isInSight(heightOf(point, page), frame))",
+  "line": 60,
+  "what": "left half gone",
+  "was": "(isChosen && isOnScreen(frame)) || isInSight(heightOf(point, page), frame)"
+ },
+ {
+  "id": 8,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 1867,
+  "to": 1869,
+  "put": "||",
+  "line": 60,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 9,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 1858,
+  "to": 1887,
+  "put": "(isChosen)",
+  "line": 60,
+  "what": "right half gone",
+  "was": "isChosen && isOnScreen(frame)"
+ },
+ {
+  "id": 10,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 1858,
+  "to": 1887,
+  "put": "(isOnScreen(frame))",
+  "line": 60,
+  "what": "left half gone",
+  "was": "isChosen && isOnScreen(frame)"
+ },
+ {
+  "id": 11,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2067,
+  "to": 2069,
+  "put": "||",
+  "line": 62,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 12,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2038,
+  "to": 2091,
+  "put": "(inSight && !scrollsDown(box))",
+  "line": 62,
+  "what": "right half gone",
+  "was": "inSight && !scrollsDown(box) && frame.top < shown.top"
+ },
+ {
+  "id": 13,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2038,
+  "to": 2091,
+  "put": "(frame.top < shown.top)",
+  "line": 62,
+  "what": "left half gone",
+  "was": "inSight && !scrollsDown(box) && frame.top < shown.top"
+ },
+ {
+  "id": 14,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2046,
+  "to": 2048,
+  "put": "||",
+  "line": 62,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 15,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2038,
+  "to": 2066,
+  "put": "(inSight)",
+  "line": 62,
+  "what": "right half gone",
+  "was": "inSight && !scrollsDown(box)"
+ },
+ {
+  "id": 16,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2038,
+  "to": 2066,
+  "put": "(!scrollsDown(box))",
+  "line": 62,
+  "what": "left half gone",
+  "was": "inSight && !scrollsDown(box)"
+ },
+ {
+  "id": 17,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2080,
+  "to": 2081,
+  "put": "<=",
+  "line": 62,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 18,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2119,
+  "to": 2172,
+  "put": "",
+  "line": 65,
+  "what": "property gone",
+  "was": "down: isChosen || box.scrollTop > 0 || byScreen, "
+ },
+ {
+  "id": 19,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2172,
+  "to": 2185,
+  "put": "",
+  "line": 66,
+  "what": "property gone",
+  "was": "inSight, "
+ },
+ {
+  "id": 20,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2179,
+  "to": 2204,
+  "put": "",
+  "line": 66,
+  "what": "property gone",
+  "was": ", stood: stoodAs(now)"
+ },
+ {
+  "id": 21,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2155,
+  "to": 2157,
+  "put": "&&",
+  "line": 65,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 22,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2125,
+  "to": 2166,
+  "put": "(isChosen || box.scrollTop > 0)",
+  "line": 65,
+  "what": "right half gone",
+  "was": "isChosen || box.scrollTop > 0 || byScreen"
+ },
+ {
+  "id": 23,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2125,
+  "to": 2166,
+  "put": "(byScreen)",
+  "line": 65,
+  "what": "left half gone",
+  "was": "isChosen || box.scrollTop > 0 || byScreen"
+ },
+ {
+  "id": 24,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2134,
+  "to": 2136,
+  "put": "&&",
+  "line": 65,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 25,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2125,
+  "to": 2154,
+  "put": "(isChosen)",
+  "line": 65,
+  "what": "right half gone",
+  "was": "isChosen || box.scrollTop > 0"
+ },
+ {
+  "id": 26,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2125,
+  "to": 2154,
+  "put": "(box.scrollTop > 0)",
+  "line": 65,
+  "what": "left half gone",
+  "was": "isChosen || box.scrollTop > 0"
+ },
+ {
+  "id": 27,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2151,
+  "to": 2152,
+  "put": ">=",
+  "line": 65,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 28,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 5477,
+  "to": 5481,
+  "put": "!(!was)",
+  "line": 157,
+  "what": "condition turned round",
+  "was": "!was"
+ },
+ {
+  "id": 29,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 5483,
+  "to": 5490,
+  "put": ";",
+  "line": 157,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 30,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 5501,
+  "to": 5510,
+  "put": "!(!was.down)",
+  "line": 158,
+  "what": "condition turned round",
+  "was": "!was.down"
+ },
+ {
+  "id": 31,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 5607,
+  "to": 5646,
+  "put": ";",
+  "line": 160,
+  "what": "statement gone",
+  "was": "putBack({ ...was.point, y: 0 }, false);"
+ },
+ {
+  "id": 32,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 5617,
+  "to": 5631,
+  "put": "",
+  "line": 160,
+  "what": "property gone",
+  "was": "...was.point, "
+ },
+ {
+  "id": 33,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 5629,
+  "to": 5635,
+  "put": "",
+  "line": 160,
+  "what": "property gone",
+  "was": ", y: 0"
+ },
+ {
+  "id": 34,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 5639,
+  "to": 5644,
+  "put": "true",
+  "line": 160,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 35,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 5684,
+  "to": 5695,
+  "put": ";",
+  "line": 162,
+  "what": "statement gone",
+  "was": "takeDown();"
+ },
+ {
+  "id": 36,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/appPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/appPage.test.ts",
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 763,
+  "to": 765,
+  "put": "||",
+  "line": 21,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 37,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/appPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/appPage.test.ts",
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 744,
+  "to": 784,
+  "put": "(frame.bottom > top)",
+  "line": 21,
+  "what": "right half gone",
+  "was": "frame.bottom > top && frame.top < bottom"
+ },
+ {
+  "id": 38,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/appPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/appPage.test.ts",
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 744,
+  "to": 784,
+  "put": "(frame.top < bottom)",
+  "line": 21,
+  "what": "left half gone",
+  "was": "frame.bottom > top && frame.top < bottom"
+ },
+ {
+  "id": 39,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/appPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/appPage.test.ts",
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 757,
+  "to": 758,
+  "put": ">=",
+  "line": 21,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 40,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/appPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/appPage.test.ts",
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 776,
+  "to": 777,
+  "put": "<=",
+  "line": 21,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 41,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 842,
+  "to": 848,
+  "put": "!(!frame)",
+  "line": 21,
+  "what": "condition turned round",
+  "was": "!frame"
+ },
+ {
+  "id": 42,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 850,
+  "to": 857,
+  "put": ";",
+  "line": 21,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 43,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 864,
+  "to": 916,
+  "put": "!(beside || !isOnScreen(frame.getBoundingClientRect()))",
+  "line": 22,
+  "what": "condition turned round",
+  "was": "beside || !isOnScreen(frame.getBoundingClientRect())"
+ },
+ {
+  "id": 44,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 871,
+  "to": 873,
+  "put": "&&",
+  "line": 22,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 45,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 864,
+  "to": 916,
+  "put": "(beside)",
+  "line": 22,
+  "what": "right half gone",
+  "was": "beside || !isOnScreen(frame.getBoundingClientRect())"
+ },
+ {
+  "id": 46,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 864,
+  "to": 916,
+  "put": "(!isOnScreen(frame.getBoundingClientRect()))",
+  "line": 22,
+  "what": "left half gone",
+  "was": "beside || !isOnScreen(frame.getBoundingClientRect())"
+ },
+ {
+  "id": 47,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 924,
+  "to": 944,
+  "put": ";",
+  "line": 23,
+  "what": "statement gone",
+  "was": "bringTopBack(frame);"
+ },
+ {
+  "id": 48,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperBody.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 3240,
+  "to": 3285,
+  "put": ";",
+  "line": 104,
+  "what": "statement gone",
+  "was": "flushSync(() => { onPage(next); });"
+ },
+ {
+  "id": 49,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperBody.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 3264,
+  "to": 3277,
+  "put": ";",
+  "line": 105,
+  "what": "statement gone",
+  "was": "onPage(next);"
+ },
+ {
+  "id": 50,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperBody.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 3290,
+  "to": 3324,
+  "put": ";",
+  "line": 107,
+  "what": "statement gone",
+  "was": "showTurned(frame.current, beside);"
+ },
+ {
+  "id": 51,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 887,
+  "to": 889,
+  "put": "||",
+  "line": 28,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 52,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 879,
+  "to": 907,
+  "put": "(!beside)",
+  "line": 28,
+  "what": "right half gone",
+  "was": "!beside && \"flex-col gap-s2\""
+ },
+ {
+  "id": 53,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 879,
+  "to": 907,
+  "put": "(\"flex-col gap-s2\")",
+  "line": 28,
+  "what": "left half gone",
+  "was": "!beside && \"flex-col gap-s2\""
+ },
+ {
+  "id": 54,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 1012,
+  "to": 1022,
+  "put": "",
+  "line": 31,
+  "what": "attribute gone",
+  "was": "role=\"img\""
+ },
+ {
+  "id": 55,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 1179,
+  "to": 1199,
+  "put": "!(total > 1 && !beside)",
+  "line": 36,
+  "what": "choice turned round",
+  "was": "total > 1 && !beside"
+ },
+ {
+  "id": 56,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 1189,
+  "to": 1191,
+  "put": "||",
+  "line": 36,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 57,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 1179,
+  "to": 1199,
+  "put": "(total > 1)",
+  "line": 36,
+  "what": "right half gone",
+  "was": "total > 1 && !beside"
+ },
+ {
+  "id": 58,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 1179,
+  "to": 1199,
+  "put": "(!beside)",
+  "line": 36,
+  "what": "left half gone",
+  "was": "total > 1 && !beside"
+ },
+ {
+  "id": 59,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 1185,
+  "to": 1186,
+  "put": ">=",
+  "line": 36,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 60,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 1187,
+  "to": 1188,
+  "put": "2",
+  "line": 36,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 61,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 1349,
+  "to": 1376,
+  "put": "",
+  "line": 39,
+  "what": "attribute gone",
+  "was": "style={{ aspectRatio: A4 }}"
+ },
+ {
+  "id": 62,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 1358,
+  "to": 1373,
+  "put": "",
+  "line": 39,
+  "what": "property gone",
+  "was": "aspectRatio: A4"
+ },
+ {
+  "id": 63,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PageCanvas.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 833,
+  "to": 968,
+  "put": ";",
+  "line": 27,
+  "what": "statement gone",
+  "was": "useEffect(() => { const element = canvas.current; return () => { if (element) freeCanvas(element); }; }, [canv"
+ },
+ {
+  "id": 64,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PageCanvas.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 916,
+  "to": 923,
+  "put": "!(element)",
+  "line": 30,
+  "what": "condition turned round",
+  "was": "element"
+ },
+ {
+  "id": 65,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PageCanvas.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 925,
+  "to": 945,
+  "put": ";",
+  "line": 30,
+  "what": "statement gone",
+  "was": "freeCanvas(element);"
+ },
+ {
+  "id": 66,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PageCanvas.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 959,
+  "to": 965,
+  "put": "",
+  "line": 32,
+  "what": "item gone",
+  "was": "canvas"
+ },
+ {
+  "id": 67,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/freeCanvas.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/useSmallDrawing.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageRail.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 216,
+  "to": 233,
+  "put": ";",
+  "line": 6,
+  "what": "statement gone",
+  "was": "canvas.width = 0;"
+ },
+ {
+  "id": 68,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/freeCanvas.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/useSmallDrawing.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageRail.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 236,
+  "to": 254,
+  "put": ";",
+  "line": 7,
+  "what": "statement gone",
+  "was": "canvas.height = 0;"
+ },
+ {
+  "id": 69,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useDrawnPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 4624,
+  "to": 4629,
+  "put": "!(aside)",
+  "line": 116,
+  "what": "condition turned round",
+  "was": "aside"
+ },
+ {
+  "id": 70,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useDrawnPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 4631,
+  "to": 4650,
+  "put": ";",
+  "line": 116,
+  "what": "statement gone",
+  "was": "freeCanvas(target);"
+ },
+ {
+  "id": 71,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useSmallDrawing.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/useSmallDrawing.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageRail.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2068,
+  "to": 2088,
+  "put": ";",
+  "line": 62,
+  "what": "statement gone",
+  "was": "freeCanvas(element);"
+ },
+ {
+  "id": 72,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 2044,
+  "to": 2061,
+  "put": "!(!can || !progress)",
+  "line": 48,
+  "what": "choice turned round",
+  "was": "!can || !progress"
+ },
+ {
+  "id": 73,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 2049,
+  "to": 2051,
+  "put": "&&",
+  "line": 48,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 74,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 2044,
+  "to": 2061,
+  "put": "(!can)",
+  "line": 48,
+  "what": "right half gone",
+  "was": "!can || !progress"
+ },
+ {
+  "id": 75,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 2044,
+  "to": 2061,
+  "put": "(!progress)",
+  "line": 48,
+  "what": "left half gone",
+  "was": "!can || !progress"
+ },
+ {
+  "id": 76,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 2107,
+  "to": 2121,
+  "put": "!(progress.begun)",
+  "line": 50,
+  "what": "choice turned round",
+  "was": "progress.begun"
+ },
+ {
+  "id": 77,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 2889,
+  "to": 2903,
+  "put": "!(waiting && can)",
+  "line": 73,
+  "what": "choice turned round",
+  "was": "waiting && can"
+ },
+ {
+  "id": 78,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 2897,
+  "to": 2899,
+  "put": "||",
+  "line": 73,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 79,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 2889,
+  "to": 2903,
+  "put": "(waiting)",
+  "line": 73,
+  "what": "right half gone",
+  "was": "waiting && can"
+ },
+ {
+  "id": 80,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 2889,
+  "to": 2903,
+  "put": "(can)",
+  "line": 73,
+  "what": "left half gone",
+  "was": "waiting && can"
+ },
+ {
+  "id": 81,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 1857,
+  "to": 1891,
+  "put": "isChosen ||",
+  "line": 60,
+  "what": "by hand",
+  "was": "a chosen box counts as in sight wherever its frame is: (isChosen && isOnScreen(frame)) ||"
+ },
+ {
+  "id": 82,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2038,
+  "to": 2091,
+  "put": "false",
+  "line": 62,
+  "what": "by hand",
+  "was": "nobody goes down the page with the screen: inSight && !scrollsDown(box) && frame.top < shown.top"
+ },
+ {
+  "id": 83,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2038,
+  "to": 2091,
+  "put": "!scrollsDown(box) && frame.top < shown.top",
+  "line": 62,
+  "what": "by hand",
+  "was": "and somebody who went past the page does: inSight && !scrollsDown(box) && frame.top < shown.top"
+ },
+ {
+  "id": 84,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 2038,
+  "to": 2091,
+  "put": "inSight && frame.top < shown.top",
+  "line": 62,
+  "what": "by hand",
+  "was": "and where the frame scrolls too: inSight && !scrollsDown(box) && frame.top < shown.top"
+ },
+ {
+  "id": 85,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 5607,
+  "to": 5646,
+  "put": "putBack(was.point, false);",
+  "line": 160,
+  "what": "by hand",
+  "was": "a page at its top gets its middle of before: putBack({ ...was.point, y: 0 }, false);"
+ },
+ {
+  "id": 86,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 5607,
+  "to": 5646,
+  "put": "",
+  "line": 160,
+  "what": "by hand",
+  "was": "a page at its top is not put back to the side: putBack({ ...was.point, y: 0 }, false);"
+ },
+ {
+  "id": 87,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useLookedAt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 5647,
+  "to": 5711,
+  "put": "        return;",
+  "line": 161,
+  "what": "by hand",
+  "was": "what is seen of a page at its top is not taken down again:  look.current = null; takeDown(); return;"
+ },
+ {
+  "id": 88,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 864,
+  "to": 916,
+  "put": "!isOnScreen(frame.getBoundingClientRect())",
+  "line": 22,
+  "what": "by hand",
+  "was": "beside the small pages the top does not come back: beside || !isOnScreen(frame.getBoundingClientRect())"
+ },
+ {
+  "id": 89,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 864,
+  "to": 916,
+  "put": "beside",
+  "line": 22,
+  "what": "by hand",
+  "was": "with the small pages under it the page is left off the screen: beside || !isOnScreen(frame.getBoundingClientRect())"
+ },
+ {
+  "id": 90,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/bringTopBack.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 864,
+  "to": 916,
+  "put": "true",
+  "line": 22,
+  "what": "by hand",
+  "was": "the page moves under the finger: beside || !isOnScreen(frame.getBoundingClientRect())"
+ },
+ {
+  "id": 91,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperBody.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 3236,
+  "to": 3285,
+  "put": "    onPage(next);",
+  "line": 104,
+  "what": "by hand",
+  "was": "where the next page stands is asked before it is there:  flushSync(() => { onPage(next); });"
+ },
+ {
+  "id": 92,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PageCanvas.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 925,
+  "to": 944,
+  "put": "",
+  "line": 30,
+  "what": "by hand",
+  "was": "the page keeps its drawing when the viewer goes: freeCanvas(element)"
+ },
+ {
+  "id": 93,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/useSmallDrawing.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/useSmallDrawing.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageRail.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 1599,
+  "to": 1618,
+  "put": "56",
+  "line": 47,
+  "what": "by hand",
+  "was": "a small page is drawn 56 px wide whatever it has: element.offsetWidth"
+ },
+ {
+  "id": 94,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 1178,
+  "to": 1203,
+  "put": "{total > 99 && !beside ? (",
+  "line": 36,
+  "what": "by hand",
+  "was": "no place for the small pages under the page: {total > 1 && !beside ? ("
+ },
+ {
+  "id": 95,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 1178,
+  "to": 1203,
+  "put": "{!beside ? (",
+  "line": 36,
+  "what": "by hand",
+  "was": "a place for small pages that will not come: {total > 1 && !beside ? ("
+ },
+ {
+  "id": 96,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/PaperWait.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.states.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.layer.test.tsx",
+   "src/features/directions/screens/upload/pdf/PageView.test.tsx"
+  ],
+  "from": 1012,
+  "to": 1022,
+  "put": "role=\"status\"",
+  "line": 31,
+  "what": "by hand",
+  "was": "the wait is read out as well: role=\"img\""
+ },
+ {
+  "id": 97,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/appPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 744,
+  "to": 784,
+  "put": "frame.bottom > top",
+  "line": 21,
+  "what": "by hand",
+  "was": "a page below the screen counts as on it: frame.bottom > top && frame.top < bottom"
+ },
+ {
+  "id": 98,
+  "file": "apps/web/src/features/directions/screens/upload/pdf/appPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/pdf/PaperViewer.room.test.tsx",
+   "src/features/directions/screens/upload/pdf/PaperViewer.test.tsx"
+  ],
+  "from": 744,
+  "to": 784,
+  "put": "frame.top < bottom",
+  "line": 21,
+  "what": "by hand",
+  "was": "a page above the screen counts as on it: frame.bottom > top && frame.top < bottom"
+ },
+ {
+  "id": 99,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx"
+  ],
+  "from": 2889,
+  "to": 2905,
+  "put": "waiting ?",
+  "line": 73,
+  "what": "by hand",
+  "was": "a grey line for a role that may not decide: waiting && can ?"
+ },
+ {
+  "id": 100,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx"
+  ],
+  "from": 2044,
+  "to": 2061,
+  "put": "!progress",
+  "line": 48,
+  "what": "by hand",
+  "was": "that role reads about decisions first: !can || !progress"
+ }
+]
