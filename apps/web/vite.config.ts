@@ -85,14 +85,16 @@ export default defineConfig(({ mode }) => {
         output: {
           // Modules run in the order the source imports them, whichever file
           // they are in: zod-setup must run before any shared schema is built
-          // (ADR 0015). The groups below do not replace it. Without it some
-          // later parts ask for their style sheets in another order, and that
-          // order decides between two rules of equal weight (ADR 0137).
+          // (ADR 0015). The groups below do not replace it. The look leans
+          // on it too: where two rules weigh the same, the style sheet that
+          // came last wins, and two pages look different without this option.
+          // But it does not give the sheets the order of the source, and
+          // another cut can change theirs with the option on (ADR 0137, #823).
           strictExecutionOrder: true,
-          // The first load is two files: the packages, which most releases
-          // leave as they are, so a returning browser keeps them, and our own
-          // code. Left alone, the bundler makes a file of every piece that a
-          // later part shares: 54 small files that pack 17 KB worse.
+          // The first load is two files: the packages, which a change of our
+          // code seldom touches, so a returning browser keeps them, and our
+          // own code. Left alone, the bundler makes a file of every piece that
+          // a later part shares: 54 small files that pack 17 KB worse.
           //
           // The groups must not take in what the first load does without, so
           // both ask for "$initial", what the entry imports. And they must not
