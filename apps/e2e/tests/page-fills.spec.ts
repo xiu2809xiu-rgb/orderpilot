@@ -71,6 +71,13 @@ const FOUND: typeof SENT = {
     if (!item) throw new Error("There is no item.");
     return `/master-data/items/${item.no}`;
   },
+  "an SPR": async (page) => {
+    const answer = await page.request.get("/api/v1/sprs?pageSize=1");
+    const { data } = (await answer.json()) as { data: { recordNo: string }[] };
+    const [spr] = data;
+    if (!spr) throw new Error("There is no SPR.");
+    return `/sprs/${spr.recordNo}`;
+  },
 };
 
 const PAGES: readonly (readonly [Role, string])[] = [
@@ -86,6 +93,7 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SUPPORT", "/orders/SO-0001?tab=checks"],
   ["SUPPORT", "/orders/new"],
   ["SUPPORT", "/sprs"],
+  ["SUPPORT", "an SPR"],
   ["SUPPORT", "an order from a purchase order"],
   ["SUPPORT", A_DRAFT],
   ["SUPPORT", "/documents"],

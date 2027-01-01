@@ -20,7 +20,7 @@ import { standingInWords } from "./standingWords";
 const NUMBER_BLOCKS = [
   "h-5 w-36 pointer-coarse:my-3",
   "h-4 w-44 md:hidden",
-  "h-6 w-40 rounded-(--radius-pill) md:hidden",
+  "mt-0.5 h-6 w-40 rounded-(--radius-pill) md:hidden",
   "h-4 w-52 md:hidden",
 ];
 
