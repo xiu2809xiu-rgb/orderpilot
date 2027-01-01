@@ -3,7 +3,7 @@ import type { Env } from "./env.schema.js";
 
 /** The sender of every message, and the one place the mail server's address is held. */
 export interface MailSettings {
-  /** False only in production with no Mailpit address set: the sender then refuses. */
+  /** False where no Mailpit address is set, except on a developer's machine: the sender then refuses. */
   readonly enabled: boolean;
   readonly disabledReason: "not-configured" | null;
   readonly host: string;
@@ -61,15 +61,16 @@ export function parseSender(
 /**
  * The sender's settings from a parsed environment. The schema has already
  * checked the host and the sender, so a failure here is a bug, not input.
- * Production with no Mailpit address set sends nothing (ADR 0104): there is
- * no switch for it, so no flag can be left on by mistake.
+ *
+ * A developer's machine runs a Mailpit, so an address that is not set means that
+ * one. Anywhere else it means that this stack has no test inbox, and nothing is
+ * sent (ADR 0104). The live demo had none and offered a Send that failed every
+ * time (#812). There is no switch, so no flag can be left on by mistake.
  */
 export function buildMailSettings(env: Env): MailSettings {
   const from = parseSender(env.SMTP_FROM);
   if (from === null) throw new Error("The SMTP_FROM setting was not checked.");
-  const enabled = !(
-    env.APP_ENV === "production" && env.SMTP_HOST === undefined
-  );
+  const enabled = env.APP_ENV === "local" || env.SMTP_HOST !== undefined;
   return {
     enabled,
     disabledReason: enabled ? null : "not-configured",
