@@ -268,7 +268,7 @@ function comparePlLines(
     .filter((line) => line.type === "Item")
     .map((line) => {
       const packed =
-        line.no === mismatch?.itemNo ? mismatch.packed : line.quantityShipped;
+        line.no === mismatch?.itemNo ? mismatch.packed : line.quantity;
       const matched = Number(packed) === Number(line.quantity);
       return {
         fromItemNo: line.no,
@@ -283,6 +283,12 @@ function comparePlLines(
         action: matched ? null : "Notify Warehouse",
       };
     });
+}
+
+/** The total a packing list prints: what was packed, over every line of it. */
+function totalPacked(lines: readonly CheckLineResult[]): string {
+  const total = lines.reduce((sum, line) => sum + Number(line.toQuantity), 0);
+  return plainQuantity(String(total));
 }
 
 /**
@@ -777,7 +783,8 @@ export function mockChecks(
       order.scenario.kind === "packing-list-mismatch" ? order.scenario : null;
     const lines = comparePlLines(order, mismatch);
     const failed = lines.some((line) => !line.matched);
-    const { ordered, shipped } = lineTotals(order);
+    const { ordered } = lineTotals(order);
+    const packed = totalPacked(lines);
     const poPlPair = { from: poRef, to: docRef("PACKING_LIST", plDoc.number) };
     const poPlMismatches = failed
       ? mismatchesFromLines(lines, poPlPair.from, poPlPair.to)
@@ -800,7 +807,7 @@ export function mockChecks(
       mismatches: poPlMismatches,
       lines,
       expected: ordered,
-      actual: mismatch ? plainQuantity(mismatch.packed) : shipped,
+      actual: packed,
       tolerance: MOCK_TOLERANCE,
       evidence: [
         {
@@ -813,7 +820,7 @@ export function mockChecks(
           documentId: plDoc.id,
           documentType: "PACKING_LIST",
           location: "lines: total quantity",
-          value: shipped,
+          value: packed,
         },
       ],
       checkedAt,

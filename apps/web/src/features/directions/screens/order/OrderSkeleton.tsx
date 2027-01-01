@@ -74,11 +74,7 @@ export function OrderSkeleton() {
               <Skeleton className="mt-0.5 h-5 w-20" />
             </div>
           </div>
-          {/* Most orders have a reason here, of two lines. */}
-          <div className="od-status-sentence flex flex-col">
-            <Skeleton className="my-0.5 h-4" />
-            <Skeleton className="my-0.5 h-4 w-3/5" />
-          </div>
+          {/* Most orders have no sentence on what is wrong, so none is kept a place. */}
           <div className="od-latest">
             {/* One line, or two on a phone. */}
             <div className="flex w-96 max-w-full flex-col">
