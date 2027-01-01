@@ -1,4 +1,8 @@
-import { compareDecimal, type StockCheckLine } from "@orderpilot/shared";
+import {
+  compareDecimal,
+  sumDecimal,
+  type StockCheckLine,
+} from "@orderpilot/shared";
 import { useTranslation } from "react-i18next";
 import {
   Table,
@@ -12,9 +16,9 @@ import { formatQuantity } from "./format";
 
 /**
  * The order's lines as the product manager judges the stock check: each item
- * and what it asks for beside Business Central's available stock. A line with
- * less available says so in words, not only in colour. It only informs: the
- * answer stays the product manager's.
+ * and what it asks for beside Business Central's available stock. A line whose
+ * item has less than all of its lines ask for says so in words, not only in
+ * colour. It only informs: the answer stays the product manager's.
  */
 export function StockCheckLines({
   lines,
@@ -38,9 +42,16 @@ export function StockCheckLines({
       </TableHeader>
       <TableBody>
         {lines.map((line) => {
+          // The stock is there once for an item, however many lines ask for it.
+          const total = sumDecimal(
+            lines
+              .filter((one) => one.itemNo === line.itemNo)
+              .map((one) => one.quantity),
+          );
           const less =
             line.availableStock !== null &&
-            compareDecimal(line.availableStock, line.quantity) < 0;
+            compareDecimal(line.availableStock, total) < 0;
+          const alone = compareDecimal(total, line.quantity) === 0;
           return (
             <TableRow key={line.lineNo}>
               <TableCell>
@@ -65,7 +76,11 @@ export function StockCheckLines({
                     {formatQuantity(line.availableStock)}
                     {less ? (
                       <span className="block text-sm text-warning">
-                        {t("stockCheck.lines.less")}
+                        {alone
+                          ? t("stockCheck.lines.less")
+                          : t("stockCheck.lines.lessInAll", {
+                              total: formatQuantity(total),
+                            })}
                       </span>
                     ) : null}
                   </>

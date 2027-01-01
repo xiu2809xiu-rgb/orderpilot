@@ -1,6 +1,7 @@
 import type {
   OrderCancellation,
   OrderStep,
+  OrderStockCheck,
   OrderTimelineEvent,
 } from "@orderpilot/shared";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -39,6 +40,8 @@ export interface FlowBody {
   prepaymentPercent?: string;
   /** Why and when the order was cancelled; left out for one that was not. */
   cancelled?: OrderCancellation;
+  /** Where the product manager's stock check stands. */
+  stockCheck?: OrderStockCheck;
 }
 
 /** The workflow's record of one order, whole: a test fills only what it reads. */
@@ -61,6 +64,7 @@ export function flowOf(orderNo: string, body: FlowBody = {}) {
       },
       documents: body.documents ?? [],
       ...(body.cancelled ? { cancelled: body.cancelled } : {}),
+      ...(body.stockCheck ? { stockCheck: body.stockCheck } : {}),
     },
     meta: { mock: true },
   };

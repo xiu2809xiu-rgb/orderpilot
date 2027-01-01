@@ -8,7 +8,13 @@ import { draftDigest } from "./domain/draft-digest.js";
 
 /** Why a request was refused, as the audit row of the refusal names it. */
 export type RefusalRule =
-  "kind-or-subject" | "recipient" | "content" | "cap" | "price-masked";
+  | "kind-or-subject"
+  | "recipient"
+  | "content"
+  | "note-to-writer"
+  | "cap"
+  | "request-open"
+  | "price-masked";
 
 /** Why a send did not leave the system, as the audit row names it. Never the server's own words. */
 export type SendFailureReason = "connect" | "timeout" | "rejected" | "disabled";

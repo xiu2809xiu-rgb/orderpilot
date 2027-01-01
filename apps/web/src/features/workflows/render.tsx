@@ -18,6 +18,8 @@ export function renderWorkflowPage(
     path: string;
     /** Permissions held on top of the role's own, to try a session no role has yet. */
     extraPermissions?: readonly Permission[];
+    /** Permissions of the role's own that a system admin has taken away. */
+    without?: readonly Permission[];
   },
 ) {
   const session = sessionFor(options.role);
@@ -25,7 +27,7 @@ export function renderWorkflowPage(
     ...session,
     permissions: [
       ...new Set([...session.permissions, ...(options.extraPermissions ?? [])]),
-    ],
+    ].filter((one) => !options.without?.includes(one)),
   });
   document.cookie = "op_csrf=csrf-token-1";
   const client = new QueryClient({

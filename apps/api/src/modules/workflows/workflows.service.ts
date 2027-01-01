@@ -137,7 +137,8 @@ export class WorkflowsService {
       (task) =>
         (query.overdue !== "true" || task.overdue) &&
         (!query.kind || task.kind === query.kind) &&
-        (!query.priority || task.priority === query.priority),
+        (!query.priority || task.priority === query.priority) &&
+        (!query.orderNo || task.orderNo === query.orderNo),
     );
     const page = pagedBySource(matching, taskSourceOf, byUrgency, query);
     return {

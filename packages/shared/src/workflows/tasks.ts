@@ -122,6 +122,8 @@ export const tasksQuerySchema = pageQuerySchema.extend({
   overdue: z.enum(["true", "false"]).optional(),
   kind: taskKindSchema.optional(),
   priority: taskPrioritySchema.optional(),
+  /** Keeps the tasks of one order, however far down a long inbox they stand. */
+  orderNo: orderNoSchema.optional(),
   /** Keeps the tasks of stored orders, or those of the samples. Leave out for both. */
   source: orderSourceSchema.optional(),
 });

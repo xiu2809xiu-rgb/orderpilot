@@ -1,3 +1,5 @@
+import { withoutWords } from "./own-words.js";
+
 /** Why a text was refused. The refused text itself is never kept. */
 export type ContentRefusal = "bank-detail" | "link" | "amount";
 
@@ -15,6 +17,7 @@ const IBAN_LENGTHS = { min: 15, max: 34 } as const;
 const IBAN_MIN_DIGITS = 9;
 const LONG_DIGIT_RUN = /\d(?:[ -]?\d){8,}/g;
 const BANK_WORD = /bank|account|iban|swift/i;
+const NUMBER_ONLY = /^[\d ./-]+$/;
 
 // A currency sign, code or word next to a figure, either way round, with up to
 // three marks between them that a price is written with (a space, a colon, a
@@ -37,13 +40,36 @@ const AMOUNT_AFTER =
  * to hold the refused text to explain itself.
  */
 export class DraftContentGuard {
-  check(text: string, source: ContentSource): ContentRefusal | null {
-    if (this.holdsBankDetail(text)) return "bank-detail";
+  /**
+   * `own` are the numbers and names of the order the text is about. They are
+   * not looked at: beside an "Acer Swift" the twelve digits of our order number
+   * would pass for a bank detail, and an "RS-232 adapter" for an amount.
+   */
+  check(
+    text: string,
+    source: ContentSource,
+    own: readonly string[] = [],
+  ): ContentRefusal | null {
+    const written = withoutWords(
+      text,
+      own.filter((word) => this.isHarmless(word)),
+    );
+    if (this.holdsBankDetail(written)) return "bank-detail";
     if (source === "AI") {
       if (this.holdsLink(text)) return "link";
-      if (this.holdsAmount(text)) return "amount";
+      if (this.holdsAmount(written)) return "amount";
     }
     return null;
+  }
+
+  /**
+   * Not a name that carries a bank detail itself, and not a short number: a PO
+   * number of four digits can also be a part of somebody's account number.
+   */
+  private isHarmless(word: string): boolean {
+    const isShortNumber =
+      NUMBER_ONLY.test(word) && word.search(LONG_DIGIT_RUN) < 0;
+    return !isShortNumber && !this.holdsBankDetail(word);
   }
 
   private holdsBankDetail(text: string): boolean {

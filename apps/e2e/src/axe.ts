@@ -173,6 +173,27 @@ export async function axeFaults(
   }
 }
 
+/** One part of the page passes the rules in the light theme and in the dark. */
+export async function expectNoAxeFaultsInBothThemes(
+  page: Page,
+  inside: string,
+): Promise<void> {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    // The page follows its device a moment later, and has its new colours in
+    // the frame after that.
+    await expect(page.locator("html")).toHaveCSS("color-scheme", scheme);
+    await page.evaluate(
+      () =>
+        new Promise((drawn) => {
+          requestAnimationFrame(() => requestAnimationFrame(drawn));
+        }),
+    );
+    await expectNoAxeFaults(page, inside);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
 /** The page passes the accessibility rules, with every word in `inside` judged. */
 export async function expectNoAxeFaults(
   page: Page,

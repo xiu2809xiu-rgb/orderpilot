@@ -93,6 +93,7 @@ export function OrderPage({
           detail: found ?? null,
           checks: events.checks,
           asStock: typedHere,
+          waitsForPo: read.waitsForPo,
           stageLabel,
         });
   const tone = orderTone(late, sentence !== "");
