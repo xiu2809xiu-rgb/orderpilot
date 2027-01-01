@@ -9,6 +9,7 @@ import { untracked } from "./untracked";
 import { useOrderAction } from "./useOrderAction";
 import { useOrderFlow } from "./useOrderFlow";
 import { useOrderJourney } from "./useOrderJourney";
+import { waitsForRevisedPo } from "./waitsForRevisedPo";
 
 const isMissing = (error: unknown) =>
   error instanceof ApiError && error.code === "NOT_FOUND";
@@ -82,6 +83,7 @@ export function useOrderRead(orderNo: string) {
     trackerRefused,
     action,
     acts: record && !asksTracker ? toldToTheEnd(record) : record?.timeline,
+    waitsForPo: waitsForRevisedPo(record),
     inWorkflow: asksFlow,
     toConfirm:
       unconfirmed.data?.data.some((row) => row.orderNo === orderNo) ?? false,

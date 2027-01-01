@@ -12,6 +12,7 @@ export type ProblemKind =
   | "disabled"
   | "content"
   | "recipient"
+  | "unfinished"
   | "limited"
   | "forbidden"
   | "missing"
@@ -24,6 +25,9 @@ export interface Problem {
   /** The draft ended, and the card does not show it as it is now yet. */
   unread?: boolean;
 }
+
+const names = (error: ApiError, path: string): boolean =>
+  error.details.some((issue) => issue.path === path);
 
 /**
  * Why an action on a draft failed, in the card's own terms. The two 409s share
@@ -59,11 +63,8 @@ export async function problemOf(
     case "RATE_LIMITED":
       return as("limited");
     case "VALIDATION_FAILED":
-      return as(
-        error.details.some((issue) => issue.path === "recipient")
-          ? "recipient"
-          : "unknown",
-      );
+      if (names(error, "recipient")) return as("recipient");
+      return as(names(error, "body") ? "unfinished" : "unknown");
     default:
       return as("unknown");
   }
@@ -86,6 +87,7 @@ export function hasEnded(kind: ProblemKind): boolean {
 
 export type CreateProblemKind =
   | "cap"
+  | "open"
   | "refused"
   | "forbidden"
   | "gone"
@@ -105,18 +107,23 @@ export interface CreateProblem {
   write: boolean;
 }
 
-const NO_RETRY: ReadonlySet<CreateProblemKind> = new Set([
+/** Another message of this kind cannot be started, whoever writes it. */
+const NO_ROOM: ReadonlySet<CreateProblemKind> = new Set([
   "cap",
+  "open",
+  "gone",
+]);
+const NO_RETRY: ReadonlySet<CreateProblemKind> = new Set([
+  ...NO_ROOM,
   "refused",
   "forbidden",
-  "gone",
 ]);
 
 function createKind(mode: DraftMode, error: unknown): CreateProblemKind {
   if (!(error instanceof ApiError) || !error.fromEnvelope) return "unknown";
   switch (error.code) {
     case "CONFLICT":
-      return "cap";
+      return names(error, "kind") ? "open" : "cap";
     case "FORBIDDEN":
       return mode === "ai" ? "refused" : "forbidden";
     case "NOT_FOUND":
@@ -141,6 +148,6 @@ export function createProblemOf(
     kind,
     traceId: traceIdOf(error),
     retry: !NO_RETRY.has(kind),
-    write: mode === "ai" && kind !== "cap" && kind !== "gone",
+    write: mode === "ai" && !NO_ROOM.has(kind),
   };
 }

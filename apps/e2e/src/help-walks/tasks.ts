@@ -71,15 +71,15 @@ export const TASK_WALKS = {
   "ask-revised-po": {
     as: "SUPPORT",
     async go(w) {
-      await w.order(await heldOrder(w));
-      await w.see("Mark as asked");
-      await w.tab("Messages");
-      await w.press("New message");
-      await w.see(
-        "Request for a revised PO",
-        "Write it myself",
-        "Draft with AI",
-      );
+      const orderNo = await heldOrder(w);
+      await w.menu("My tasks");
+      await w.press("Ask for a revised PO", { inside: w.row(orderNo) });
+      await w.see("Draft with AI");
+      await w.press("Write it myself");
+      await w.press("Save");
+      await w.see("Send", "Edit", "Mark as asked");
+      await w.press("Ask for a revised PO");
+      await w.see("Send");
     },
   },
   "pi-sent": {

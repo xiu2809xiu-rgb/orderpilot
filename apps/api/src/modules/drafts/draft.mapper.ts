@@ -1,4 +1,6 @@
 import { aiProviderSettingSchema, type Draft } from "@orderpilot/shared";
+import type { DraftOrder } from "./domain/draft-order.js";
+import { quantitiesNow } from "./domain/revision-request.js";
 import type { StoredDraft } from "./draft.repository.js";
 
 const iso = (date: Date | null): string | null =>
@@ -20,11 +22,29 @@ export function peopleOf(rows: readonly StoredDraft[]): string[] {
 }
 
 /**
+ * The lines of a request for a revised PO as they would read now, if it gives
+ * other quantities. A discarded one is only a record, so nobody is told.
+ */
+function quantitiesNowOf(
+  row: StoredDraft,
+  order: DraftOrder | null,
+): string[] | null {
+  if (order === null || row.status === "DISCARDED") return null;
+  return row.kind === "CUSTOMER_REVISE_PO"
+    ? quantitiesNow(row.body, order.short)
+    : null;
+}
+
+/**
  * A stored row as the contract states it. The AI block is built only when the
  * row says the AI wrote it, and the provider name is read back through the
  * contract's own list, so a stored value that is not one fails loudly.
  */
-export function draftOf(row: StoredDraft, names: PersonNames): Draft {
+export function draftOf(
+  row: StoredDraft,
+  names: PersonNames,
+  order: DraftOrder | null,
+): Draft {
   const nameOf = (id: string | null): string | null =>
     id === null ? null : (names.get(id) ?? null);
   const ai =
@@ -54,6 +74,7 @@ export function draftOf(row: StoredDraft, names: PersonNames): Draft {
     origin: row.origin,
     ai,
     status: row.status,
+    quantitiesNow: quantitiesNowOf(row, order),
     version: row.version,
     draftedById: row.draftedById,
     draftedByName: nameOf(row.draftedById),

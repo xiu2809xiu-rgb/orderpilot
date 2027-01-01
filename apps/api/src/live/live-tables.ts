@@ -12,9 +12,10 @@ import type { TableName } from "../database/prisma.service.js";
  */
 export const LISTS_OF_TABLE: Readonly<Record<TableName, readonly LiveList[]>> =
   {
-    // Orders. Master data shows what the open orders hold of an item.
-    SalesOrder: ["orders", "workflows", "master-data"],
-    SalesOrderLine: ["orders", "workflows", "master-data"],
+    // Orders. Master data shows what the open orders hold of an item, and a
+    // request for a revised PO says whether its quantities are still today's.
+    SalesOrder: ["orders", "workflows", "master-data", "drafts"],
+    SalesOrderLine: ["orders", "workflows", "master-data", "drafts"],
     SalesOrderAttachment: ["orders"],
     SalesOrderPoVersion: ["orders"],
     SalesOrderPoVersionLine: ["orders"],
@@ -22,8 +23,14 @@ export const LISTS_OF_TABLE: Readonly<Record<TableName, readonly LiveList[]>> =
     // Workflows. The status of an order comes from its workflow, and so does whether it still has to ship.
     // Where an SPR stands comes from the workflow of the order it covers, and from
     // the task to place its vendor PO.
-    WorkflowDefinition: ["workflows", "orders", "sprs", "master-data"],
-    WorkflowInstance: ["workflows", "orders", "sprs", "master-data"],
+    WorkflowDefinition: [
+      "workflows",
+      "orders",
+      "sprs",
+      "master-data",
+      "drafts",
+    ],
+    WorkflowInstance: ["workflows", "orders", "sprs", "master-data", "drafts"],
     WorkflowTask: ["workflows", "sprs", "master-data"],
     WorkflowRecord: ["workflows"],
     WorkflowNotification: ["workflows"],

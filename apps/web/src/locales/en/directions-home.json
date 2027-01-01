@@ -46,7 +46,7 @@
     "actions": {
       "REVIEW_FIELDS": "Open order",
       "CHECK_STOCK": "Check stock",
-      "REQUEST_PO_REVISION": "Mark as asked",
+      "REQUEST_PO_REVISION": "Ask for a revised PO",
       "RAISE_SPR": "Raise",
       "APPROVE_SPR": "Review",
       "PLACE_VENDOR_PO": "Mark as placed",
@@ -56,8 +56,10 @@
       "RECOUNT_CARTONS": "Mark as counted",
       "ADD_SHIPPING_DOCUMENTS": "Mark documents as added"
     },
+    "markAsked": "Mark as asked",
     "records": {
       "default": "Records that this is done. OrderPilot sends nothing.",
+      "REQUEST_PO_REVISION": "Opens a message to the customer. You read it before you send it.",
       "RAISE_SPR": "Raises the SPR for approval. OrderPilot buys nothing.",
       "CONFIRM_PAYMENT": "Opens the form for the amount, the bank reference and the date."
     },

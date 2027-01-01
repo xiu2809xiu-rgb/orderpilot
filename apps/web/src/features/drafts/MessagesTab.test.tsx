@@ -1,9 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { HttpResponse, http } from "msw";
 import { beforeAll, describe, expect, it } from "vitest";
 import { axeViolations } from "@/test/axe";
-import { server } from "@/test/server";
 import {
   aiDraft,
   draft,
@@ -132,34 +130,6 @@ describe("the Messages tab", () => {
     expect(
       screen.queryByText("The order asks for more than is in stock."),
     ).toBeNull();
-  });
-
-  it("offers to ask for a revised PO when the order is short, with that kind chosen", async () => {
-    serveDrafts({
-      detail: submittedDetail({
-        shortage: {
-          itemNo: "I-0001",
-          ordered: "5",
-          availableStock: "2",
-          shortBy: "3",
-        },
-        shortageCount: 1,
-      }),
-    });
-    const user = userEvent.setup();
-    renderMessages();
-    expect(
-      await screen.findByText("The order asks for more than is in stock."),
-    ).toBeVisible();
-    await user.click(
-      screen.getByRole("button", { name: "Ask the customer for a revised PO" }),
-    );
-    const dialog = await screen.findByRole("dialog", { name: "New message" });
-    const revise = within(dialog).getByRole("radio", {
-      name: "Request for a revised PO",
-    });
-    expect(revise).toBeChecked();
-    expect(revise).toHaveFocus();
   });
 
   it("keeps focus on the panel's heading through a change of page", async () => {
@@ -325,29 +295,5 @@ describe("the Messages tab", () => {
     await user.click(show);
     expect(within(card).getByText(/Your order is being packed/)).toBeVisible();
     expect(within(card).queryByRole("button", { name: "Send" })).toBeNull();
-  });
-
-  it("points to Mark as asked on a sent revision while that task is open", async () => {
-    serveDrafts({
-      drafts: [draft({ kind: "CUSTOMER_REVISE_PO", status: "SENT" })],
-    });
-    server.use(
-      http.get("*/api/v1/workflows/tasks", () =>
-        HttpResponse.json({
-          data: [
-            {
-              id: "t-1",
-              kind: "REQUEST_PO_REVISION",
-              orderNo: "SO-20261109-0001",
-            },
-          ],
-          meta: { page: 1, pageSize: 50, total: 1, mock: true },
-        }),
-      ),
-    );
-    renderMessages();
-    expect(
-      await screen.findByText(/mark it as asked at the top of this page/),
-    ).toBeVisible();
   });
 });

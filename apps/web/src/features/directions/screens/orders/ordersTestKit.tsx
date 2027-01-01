@@ -308,7 +308,7 @@ export interface ApiOptions {
   matchesFail?: boolean;
   /** The matches route answers 403. */
   matchesForbidden?: boolean;
-  tasks?: unknown[];
+  tasks?: Record<string, unknown>[];
   /** What the source read of an order answers: null for an order typed in or a sample. */
   source?: unknown;
   specs?: OrderSpec[];
@@ -487,7 +487,11 @@ export function stubApi(options: ApiOptions = {}): string[] {
           : notFound();
       }
       if (path.endsWith("/workflows/tasks")) {
-        return page(options.tasks ?? []);
+        const orderNo = url.searchParams.get("orderNo");
+        const tasks = (options.tasks ?? []).filter(
+          (task) => orderNo === null || task.orderNo === orderNo,
+        );
+        return page(tasks.slice(0, Number(url.searchParams.get("pageSize"))));
       }
       return notFound();
     }),

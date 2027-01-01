@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useToastStore } from "@/components/common/toast";
 import { useSessionStore } from "@/stores/session";
+import { sessionWithout } from "@/test/fixtures";
 import { must } from "@/test/must";
 import {
   leadSays,
@@ -68,20 +69,6 @@ const CASES: Case[] = [
     // prepayment due from AwaitingPayment straight to the warehouse, so Finance
     // is not always next.
     next: undefined,
-    records: NOTHING,
-  },
-  {
-    role: "SUPPORT",
-    task: makeTask({
-      kind: "REQUEST_PO_REVISION",
-      assigneeRole: "SUPPORT",
-      orderNo: "SO-0094",
-    }),
-    button: "Mark as asked",
-    message: "Marked the revised PO for SO-0094 as asked for",
-    // Marking it asked lifts nothing: the short-stock hold stays until the
-    // revised PO is confirmed (#251, point 4).
-    next: "The order stays on hold until the customer sends a revised PO.",
     records: NOTHING,
   },
   {
@@ -238,6 +225,63 @@ describe("the stock check", () => {
     expect(link).toHaveAttribute("data-task-action");
     await user.click(link);
     expect(served.calls.some((call) => call.startsWith("POST "))).toBe(false);
+  });
+});
+
+// A revised PO is asked for in a message, and sending that finishes the task
+// (#228), so Home leads to the message.
+describe("the request for a revised PO", () => {
+  const request = makeTask({
+    kind: "REQUEST_PO_REVISION",
+    assigneeRole: "SUPPORT",
+    orderNo: "SO-0094",
+  });
+
+  it("opens the message, says that it is read before it leaves, and records nothing itself", async () => {
+    const user = userEvent.setup();
+    const served = serveHome({ tasks: [request] });
+    renderHome("SUPPORT");
+    const link = await screen.findByRole("link", {
+      name: "Ask for a revised PO for SO-0094",
+    });
+    expect(link).toHaveAttribute(
+      "href",
+      "/orders/SO-0094?tab=messages&ask=revised-po",
+    );
+    expect(link).toHaveAccessibleDescription(
+      "Opens a message to the customer. You read it before you send it.",
+    );
+    expect(link).toHaveAttribute("data-task-action");
+    expect(screen.queryByRole("button", { name: /Mark as asked/ })).toBeNull();
+    await user.click(link);
+    expect(served.calls.some((call) => call.startsWith("POST "))).toBe(false);
+  });
+
+  it("is only marked as asked by who may not write a message, and the order stays on hold", async () => {
+    const user = userEvent.setup();
+    serveHome({ tasks: [request] });
+    renderHome("SUPPORT", {
+      permissions: sessionWithout("SUPPORT", "drafts.edit").permissions,
+    });
+    const button = await screen.findByRole("button", {
+      name: "Mark as asked for SO-0094",
+    });
+    expect(button).toHaveAccessibleDescription(NOTHING);
+    expect(screen.queryByRole("link", { name: /revised PO/ })).toBeNull();
+    await user.click(button);
+    await waitFor(() => {
+      expect(useToastStore.getState().items).toHaveLength(1);
+    });
+    const toast = useToastStore.getState().items[0];
+    expect(toast?.message).toBe(
+      "Marked the revised PO for SO-0094 as asked for",
+    );
+    // Marking it asked lifts nothing: the short-stock hold stays until the
+    // revised PO is confirmed (#251, point 4).
+    expect(toast?.description).toBe(
+      "The order stays on hold until the customer sends a revised PO.",
+    );
+    expect(toast?.undo).toBeTypeOf("function");
   });
 });
 
