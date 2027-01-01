@@ -1,14 +1,8 @@
-import { randomUUID } from "node:crypto";
 import {
-  IDEMPOTENCY_KEY_HEADER,
-  itemListSchema,
   sprDetailSchema,
-  sprDraftResponseSchema,
   sprListSchema,
-  vendorListSchema,
   workflowTaskSchema,
   type Role,
-  type SprDraftDetail,
   type SprList,
 } from "@orderpilot/shared";
 import type { Page } from "@playwright/test";
@@ -18,8 +12,10 @@ import {
   expect,
   expectRefused,
   signInAs,
+  storeSprDraft,
   test,
   untilQuiet,
+  voidSprDraft,
 } from "../src/index.js";
 
 // The list of SPRs (#155, ADR 0135): which SPR waits, where and since when. The
@@ -74,30 +70,6 @@ async function vendorPoTask(orderNo: string | null): Promise<string> {
     .find((one) => one.orderNo === orderNo);
   if (!task) throw new Error(`no vendor PO to place for ${String(orderNo)}`);
   return task.id;
-}
-
-/** Stores the draft of an SPR for the first item and the first vendor there are. */
-async function startDraft(): Promise<SprDraftDetail> {
-  const firstOf = (list: string) =>
-    callAs("PRODUCT_MANAGER", "GET", `/master-data/${list}?pageSize=1`);
-  const [item] = itemListSchema.parse((await firstOf("items")).body).data;
-  const [vendor] = vendorListSchema.parse((await firstOf("vendors")).body).data;
-  const { status, body } = await callAs(
-    "PRODUCT_MANAGER",
-    "POST",
-    "/sprs",
-    {
-      itemNo: item?.no,
-      vendorNo: vendor?.no,
-      quantity: "5",
-      reason: "",
-      needBy: null,
-    },
-    undefined,
-    { [IDEMPOTENCY_KEY_HEADER]: randomUUID() },
-  );
-  expect(status, JSON.stringify(body)).toBe(201);
-  return sprDraftResponseSchema.parse(body).data;
 }
 
 /** Somebody else does something to an SPR, through the API, as their own page does. */
@@ -314,7 +286,8 @@ test("an SPR that is raised, approved and ordered stands the same in the list an
 test("a stored draft stands in the list and on its item's page, leads nowhere, and an open list follows when it is given up", async ({
   page,
 }) => {
-  const { recordNo, item } = await startDraft();
+  const draft = await storeSprDraft();
+  const { recordNo, item } = draft;
   const row = page.getByRole("row").filter({ hasText: recordNo });
   await signInAs(page, "PRODUCT_MANAGER");
 
@@ -325,9 +298,14 @@ test("a stored draft stands in the list and on its item's page, leads nowhere, a
     await expect(row.getByRole("link")).toHaveCount(0);
   });
 
-  const stream = page.waitForRequest("**/api/v1/live");
+  let answers = 0;
+  page.on("response", (answer) => {
+    // Not those to the menu, which counts the SPRs that wait.
+    const { pathname, searchParams } = new URL(answer.url());
+    if (pathname === "/api/v1/sprs" && searchParams.get("search") === recordNo)
+      answers += 1;
+  });
   await page.goto(`/sprs?search=${recordNo}`);
-  await stream;
   await test.step("the list says who has it, and has no page to open", async () => {
     await expect(standings(page)).toHaveText(
       /^Draft\s*Product manager since \d{1,2} \w+ \d{4}$/,
@@ -341,14 +319,11 @@ test("a stored draft stands in the list and on its item's page, leads nowhere, a
   });
 
   await test.step("it is given up, and the open list says so", async () => {
+    // When its live updates begin, the page asks once more for what it shows,
+    // and waits for a hand to rest first. From then on only a change makes it ask.
+    await expect.poll(() => answers).toBeGreaterThan(1);
     await untilQuiet(page);
-    const { status } = await callAs(
-      "PRODUCT_MANAGER",
-      "POST",
-      `/sprs/${recordNo}/void`,
-      { version: 1, reason: "Started by a test" },
-    );
-    expect(status).toBe(200);
+    await voidSprDraft(draft);
     await expect(standings(page)).toHaveText(/^Void$/, { timeout: 14_000 });
   });
 });
