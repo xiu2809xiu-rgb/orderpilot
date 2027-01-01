@@ -22,6 +22,7 @@ This ADR records what we now know and what it changes in our words. It changes n
 8. **The personas.** The approver demo persona is Rachel Goh, made up. The other two approvers are Marcus Teo and Farah Ismail, and the coordinator is Michelle Lau, a Support user. All four are invented for the demo, and none is a person at Spectra. The first persona's real first name leaves every text file except prompt 001, which is history.
 9. **The role keeps its stored value.** `APPROVER` stays in the database and the wire. Its label reads "Management approver".
 10. **End-to-end test #1 keeps its steps** for `v0.1-proposal`. Its fourth step still reads "pre-filled from the shortfall". With P-61 the pre-fill moves to stock on hand and the run rate, and P-90 records the switch in the hero journey after the tag.
+    - _Note, 2027-01-01 (P-90, [#228](https://github.com/xiu2809xiu-rgb/orderpilot/issues/228)):_ done. In the test a short order is held, the customer is asked for a revised PO, and that PO joins the order. An SPR raised from stock joins the test with P-100.
 
 ## Conflicts with ADR 0041, for Angelyn to decide
 

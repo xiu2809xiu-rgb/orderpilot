@@ -2,13 +2,15 @@
 
 The story the demo tells, and the four end-to-end tests that prove it. Each area presents the part it built, because each member is marked on their own work.
 
-Part of this runs today, on the synthetic data. Steps 3 to 6, 8 and 9 below have working screens, and step 7's mismatch is shown from seeded data, but the rule that finds it is not built (D-1 left it as `it.todo`). Steps 1 and 2 wait for P-18 and the AI extraction. Step 3 works today from mock Business Central data inside the API; P-19 and P-20 bring the separate mock service and the connector. Each step names the story that brings it. The end-to-end tests run in Playwright with axe: E2E #3 is built in part (`apps/e2e/tests/governance.spec.ts`: the direct call and its audit row; self-approval is tested in the API only, and masked bank details in `session-boundary.spec.ts`), so is E2E #4 (`apps/e2e/tests/vendor-bank-details.spec.ts`: its step 2), and E2E #1 and #2 are not.
+E2E #1 runs in CI on every pull request that changes the app (`apps/e2e/tests/sales-pilot.spec.ts`), on synthetic data, with the Mock AI, mock Business Central and a test inbox. It makes one order from a customer's PO and takes it through steps 1 to 5, 8 and 9 below. Steps 6 and 7 stand on sample orders: a new order is reminded of only after hours, and the rules that find a mismatch are not built yet (D-2, [#42](https://github.com/xiu2809xiu-rgb/orderpilot/issues/42)). OrderPilot does not make the PI itself yet (P-70), so Support marks it as sent. Each step names the story that brings it.
+
+The end-to-end tests run in Playwright with axe. E2E #2 is not built. E2E #3 is built in part (`apps/e2e/tests/governance.spec.ts`: the direct call and its audit row; self-approval is tested in the API only, and masked bank details in `session-boundary.spec.ts`), and so is E2E #4 (`apps/e2e/tests/vendor-bank-details.spec.ts`: its step 2).
 
 ## The story
 
-A synthetic customer in Colombo emails a PO for three lines of IT peripherals. Today, Support would re-type it into Microsoft Dynamics 365 Business Central, check stock by hand, chase the approver for an SPR, compare the packing list by eye and answer "where is my order?" by asking around.
+A synthetic customer in Colombo emails a PO for three lines of IT peripherals. Today, Support would re-type it into Microsoft Dynamics 365 Business Central, check stock by hand, write to the customer when there is not enough, compare the packing list by eye and answer "where is my order?" by asking around.
 
-With OrderPilot, the PO is read once. A person confirms the two fields the AI is unsure of. Stock is checked in mock Business Central, one line is short, and an SPR is raised with a button and approved within the approver's limit. A task left waiting gets a reminder. When the packing list arrives with the wrong quantity on one line, OrderPilot flags it before anything ships. The tracker shows the order's status, who holds it, its history and the exception, and every action is in the audit trail.
+With OrderPilot, the PO is read once. A person confirms the two fields the AI is unsure of and makes the order from it. Stock is checked in mock Business Central, there is less than the customer ordered, and the order is held. Support asks the customer for a revised PO in a message whose quantities are already filled in. The revised PO joins the same order as PO version 2, the stock covers it, and the PI goes out. A task left waiting gets a reminder. When the packing list arrives with the wrong quantity on one line, OrderPilot flags it before anything ships. The tracker shows the order's status, who holds it, its history and the exception, and every action is in the audit trail.
 
 All data in the demo is synthetic and labelled "Synthetic demo data". Mock Business Central and the mock AI provider are labelled "Mock" and "Mock AI".
 
@@ -19,16 +21,16 @@ The Must list, for the Week 4 prototype and the Week 5 proposal. It grows as eac
 | Step | Who             | What happens                                                                                  | What it shows                                                      | Area | Built in                     |
 | ---- | --------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ---- | ---------------------------- |
 | 1    | Support         | Uploads the customer's PO. OrderPilot classifies it as a PO and extracts its fields           | AI reads, with a confidence score and a source link for each field | 1    | P-17, P-18, area 1's stories |
-| 2    | Support         | Confirms two low-confidence fields, marked "Requires approval"                                | A person confirms what the AI is unsure of                         | 1    | Area 1's review screen       |
-| 3    | Support         | Sees stock for each line from mock Business Central. One line is short                        | Data matched on Business Central numbers, never names              | 1    | P-19, P-20                   |
-| 4    | Product Manager | Raises an SPR with a button, pre-filled from the shortfall                                    | The system suggests; a person raises                               | 2    | C-1, C-2                     |
-| 5    | Approver        | Approves the SPR within their limit, with a comment. The approval is logged                   | Rules decide who may approve; people approve                       | 2, 4 | C-3, F-3                     |
+| 2    | Support         | Decides the two fields the AI is unsure of, makes the order from the PO and submits it        | A person confirms what the AI is unsure of                         | 1    | P-18, P-55, P-114            |
+| 3    | Product Manager | Sees each line's stock from mock Business Central and says it is short: the order is held     | Data matched on Business Central numbers, never names              | 1, 2 | P-19, P-20, area 2's hold    |
+| 4    | Support         | Asks the customer for a revised PO. The message lists what was ordered and what there is      | Rules count, the AI words it, a person sends it                    | 1, 2 | P-87, P-90                   |
+| 5    | Support         | Enters the revised PO as PO version 2. The stock covers it now, and the PI is marked as sent  | One order keeps every PO version, and nothing ships in part        | 1, 2 | P-89, P-90, C-2              |
 | 6    | Support         | A task left waiting past its deadline gets a reminder                                         | Nobody has to chase                                                | 2    | C-4                          |
 | 7    | Warehouse       | The packing list arrives with a different quantity on one line. It is flagged as an exception | Documents checked against each other by fixed rules                | 3    | D-1, D-2, D-3                |
-| 8    | Management      | Opens the tracker: the order's status, owner, history and the exception, with overdue flags   | One view of every order                                            | 3    | D-1, D-4                     |
-| 9    | Auditor         | Opens the audit trail for the order: every action, who did it and when, with the chain intact | Every decision is audited and tamper-evident                       | 4    | P-9, F-2                     |
+| 8    | Approver        | Opens the tracker: the order's status, owner, history and the exception, with overdue flags   | One view of every order                                            | 3    | D-1, D-4                     |
+| 9    | System admin    | Opens the audit trail for the order: every action, who did it and when, with the chain intact | Every decision is audited and tamper-evident                       | 4    | P-9, F-2                     |
 
-The briefing of 5 Nov changes step 4: Spectra raises an SPR (a Stock Purchase Requisition) from stock on hand and the last three months' run rate, not from an order's shortfall, and a short order is held while the customer revises the PO. The steps above stay as they are for `v0.1-proposal`. With P-61 the SPR's pre-fill moves from the shortfall to stock on hand and the run rate, and P-90 records the switch in this table after the tag.
+Steps 4 and 5 changed on 1 Jan 2027 (P-90, [#228](https://github.com/xiu2809xiu-rgb/orderpilot/issues/228)). For `v0.1-proposal` they were an SPR raised from the short line and its approval, and the tag keeps that text. At the briefing of 5 Nov Spectra told us that it raises an SPR (a Stock Purchase Requisition) from stock on hand and the last three months' run rate, never from one order's shortfall, and that it holds a short order while the customer revises the PO ([ADR 0049](../adr/0049-the-spr-process-the-client-described.md)). An SPR raised from stock, and decided by one of the three approvers, joins the journey with P-100. Steps 8 and 9 were Management's and the Auditor's, two roles that are being retired ([ADR 0058](../adr/0058-seven-roles-six-teams-and-an-administrator.md)).
 
 As the Should items land, the journey adds: the payment gate (packing waits for Finance), the PI draft, full matching, the AWB/BL and permit follow-ups, and email intake with an update drafted by AI and sent by a person.
 
@@ -63,7 +65,7 @@ Areas 2, 3 and 4, on area 1's documents. The purchase flow starts thin beside th
 
 ## Presenter slots
 
-For the Week 5 proposal demo. Each presenter shows their own area's code and explains one decision in it. The times are a first plan, about 10 minutes in all, and T-5 fixes them.
+For the Week 5 proposal demo, with steps 4 and 5 as they stood then. The team agrees the slots of the technical review itself. Each presenter shows their own area's code and explains one decision in it. The times are a first plan, about 10 minutes in all, and T-5 fixes them.
 
 | Slot | Presenter | Area                                 | Shows                                                                                  | Time    |
 | ---- | --------- | ------------------------------------ | -------------------------------------------------------------------------------------- | ------- |

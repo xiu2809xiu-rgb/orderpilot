@@ -7,7 +7,8 @@ flowchart TB
   p2["OrderPilot's rule<br/>2. Checks stock against the mock Business Central<br/>Today: the workflow step Stock checked<br/>waits on PRODUCT_MANAGER"]
   hold["OrderPilot's rule<br/>Stock is short: the order is held and the customer asked to revise<br/>No SPR is raised for it, by the process<br/>Today: held once the PRODUCT_MANAGER says so<br/>An SPR can still be raised from an order, P-61 ends that"]
   ask["SUPPORT<br/>Asks the customer to revise the PO to the available quantity<br/>Today: a draft with the quantities by rule, P-90,<br/>sent to the test inbox only"]
-  c3["CUSTOMER by email<br/>Revises the PO to the available quantity<br/>It becomes version 2 of the order, ADR 0074"]
+  c3["CUSTOMER by email<br/>Revises the PO to the available quantity"]
+  rev["SUPPORT<br/>Enters the revised PO on the order's own page<br/>Today: PO version 2 of the same order, P-90"]
   s3["SUPPORT<br/>3. Generates the PI with the bank details<br/>Planned: P-70"]
   c4["CUSTOMER by email<br/>4. Pays the PI"]
   f4["FINANCE<br/>4. Confirms the payment<br/>Today: payment gate in the state machine<br/>Planned: P-62 entries"]
@@ -18,13 +19,13 @@ flowchart TB
   l9["LOGISTICS<br/>9. Follows up the AWB or BL and the import permit<br/>Planned: P-63"]
 
   c1 --> s1 --> p2
-  p2 -->|"stock is short"| hold --> ask -.-> c3 -.-> s1
+  p2 -->|"stock is short"| hold --> ask --> c3 --> rev --> p2
   p2 -->|"stock covers"| s3 -.-> c4 -.-> f4
   f4 --> w5 --> s6 -.-> l7 -.-> s8 -.-> l9
 
   classDef built fill:#e8f1fb,stroke:#1f4e79,color:#111
   classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
   classDef outside fill:#eef4ee,stroke:#4f6f4f,color:#111
-  class s1,p2,hold,ask,f4,w5,s8 built
+  class s1,p2,hold,ask,rev,f4,w5,s8 built
   class s3,s6,l7,l9 planned
   class c1,c3,c4 outside

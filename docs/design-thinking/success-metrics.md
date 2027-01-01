@@ -64,4 +64,4 @@ The same work done two ways, by hand and with OrderPilot, timed and counted the 
 | Date | Release | Testers | Orders | Measure | By hand | With OrderPilot | Notes |
 | ---- | ------- | ------- | ------ | ------- | ------- | --------------- | ----- |
 
-No run yet. The first is planned before the Week 5 proposal, once E2E #1 works.
+No run yet. It waited for E2E #1, which works since 1 Jan 2027 (#228).
