@@ -1,0 +1,32 @@
+// In the LAB only: it writes into the files it finds from where it is started.
+//   node breaks.mjs list <share> <shares>   the names of one share of the faults
+//   node breaks.mjs set <name>              which set of tests should notice it
+//   node breaks.mjs make <name>             makes it
+//   node breaks.mjs app <variant>           the faults of one broken app, before its images are built
+import { readFileSync, writeFileSync } from "node:fs";
+import { FAULTS } from "./faults.mjs";
+
+const LIVE = "apps/api/src/live/live-tables.ts";
+const ADDRESSES = "apps/web/src/features/sprs/addresses.ts";
+/** One fault for each app, so that a browser test that fails says which one it noticed. */
+const APPS = {
+  "broken-link": [[ADDRESSES, 'state === "draft" || state === "void" ? undefined', 'state === "void" ? undefined']],
+  "broken-row": [["apps/web/src/features/sprs/SprsPage.tsx", "rowHref={sprPageOf}", 'rowHref={(row) => sprPageOf({ ...row, state: "ordered" })}']],
+  "broken-live": [[LIVE, 'Spr: ["sprs", "master-data"],', 'Spr: ["master-data"],']],
+};
+
+const [, , what, name, shares] = process.argv;
+const make = (edits) => {
+  for (const [file, was, now] of edits) {
+    const text = readFileSync(file, "utf8");
+    if (text.split(was).length !== 2) throw new Error(`not once in ${file}: ${was}`);
+    writeFileSync(file, text.split(was).join(now));
+    console.log("broken:", file);
+  }
+};
+if (what === "list") console.log(Object.keys(FAULTS).filter((_, at) => at % Number(shares) === Number(name) - 1).join("\n"));
+else if (what === "set") console.log(FAULTS[name][0]);
+else if (what === "make") make(FAULTS[name].slice(1));
+else if (what === "app" && APPS[name]) make(APPS[name]);
+else if (what === "app") console.log("nothing to break for", name);
+else throw new Error(`what is ${what}`);

@@ -1,0 +1,6 @@
+// In the LAB only: the SQL of one fault in the table, to make it or to take it back.
+//   node table.mjs list | node table.mjs make <name> | node table.mjs mend <name>
+import { TABLE_FAULTS } from "./faults.mjs";
+const [, , what, name] = process.argv;
+if (what === "list") console.log(Object.keys(TABLE_FAULTS).join("\n"));
+else console.log(`${TABLE_FAULTS[name][what === "make" ? 0 : 1]};`);

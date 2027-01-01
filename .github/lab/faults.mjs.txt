@@ -1,0 +1,118 @@
+// The deliberate faults for the drafts of SPRs, as data alone: nothing here writes.
+// Each has the edits that make it, and the set of tests that should notice it.
+const S = "apps/api/src/modules/sprs/";
+const CONTROLLER = `${S}sprs.controller.ts`;
+const SERVICE = `${S}spr-drafts.service.ts`;
+const REPOSITORY = `${S}spr.repository.ts`;
+const COST = `${S}domain/spr-cost.ts`;
+const DRAFT = `${S}domain/spr-draft.ts`;
+const DETAIL = `${S}domain/spr-draft-detail.ts`;
+const ROW = `${S}domain/spr-row.ts`;
+const ALLOCATOR = `${S}spr-number.allocator.ts`;
+const DIRECTORY = `${S}directory/spr-directory.ts`;
+const LOOKUP = "apps/api/src/modules/master-data/item-to-buy-lookup.ts";
+const MASTER = "apps/api/src/modules/master-data/master-data.service.ts";
+const LIVE = "apps/api/src/live/live-tables.ts";
+const KEY = "apps/api/src/common/idempotency-key.ts";
+const PERMISSIONS = "packages/shared/src/permissions.ts";
+const MATRIX = "packages/shared/src/governance/matrix.ts";
+const CONTRACT = "packages/shared/src/spr-drafts.ts";
+const NO_STORE = '\n  @Header("Cache-Control", "no-store")';
+
+const api = "api"; // the drafts: unit tests, the repository, the table and the routes
+const rights = "rights"; // who holds the permission
+const live = "live"; // what an open page hears
+
+const where = 'where: { recordNo, version: expectedVersion, captureState: "DRAFT" },';
+const save = `${where}\n      data: { ...columnsOf`;
+const end = `${where}\n      data: { captureState: "VOID"`;
+const say = (text, from, to) => {
+  if (!text.includes(from)) throw new Error(`no ${from}`);
+  return text.replace(from, () => to);
+};
+
+export const FAULTS = {
+  "post-needs-only-read": [api, [CONTROLLER, '  @Post()\n  @RequirePermission("spr.raise")', "  @Post()"]],
+  "patch-needs-only-read": [api, [CONTROLLER, '  @Patch(":recordNo")\n  @RequirePermission("spr.raise")', '  @Patch(":recordNo")']],
+  "void-needs-only-read": [api, [CONTROLLER, '  @HttpCode(200)\n  @RequirePermission("spr.raise")', "  @HttpCode(200)"]],
+  "void-answers-201": [api, [CONTROLLER, "  @HttpCode(200)\n", ""]],
+  "read-may-be-kept-on-the-way": [api, [CONTROLLER, `  @Get(":recordNo")${NO_STORE}`, '  @Get(":recordNo")']],
+  "post-may-be-kept-on-the-way": [api, [CONTROLLER, `${NO_STORE}\n  @ApiRequiredIdempotencyKey()`, "\n  @ApiRequiredIdempotencyKey()"]],
+  "patch-may-be-kept-on-the-way": [api, [CONTROLLER, `  @Patch(":recordNo")\n  @RequirePermission("spr.raise")${NO_STORE}`, '  @Patch(":recordNo")\n  @RequirePermission("spr.raise")']],
+  "void-may-be-kept-on-the-way": [api, [CONTROLLER, `  @HttpCode(200)\n  @RequirePermission("spr.raise")${NO_STORE}`, '  @HttpCode(200)\n  @RequirePermission("spr.raise")']],
+  "a-press-without-a-key": [api, [KEY, "headerOf(new ZodValidationPipe(idempotencyKeySchema));", "headerOf(new ZodValidationPipe(idempotencyKeySchema.optional()));"]],
+  "each-press-makes-a-draft": [api, [SERVICE, "        key,\n        actorUserId", "        key: key + String(Math.random()),\n        actorUserId"]],
+  "the-key-is-not-of-the-person": [api, [SERVICE, "        actorUserId: by.user.id,", '        actorUserId: "00000000-0000-4000-8000-00000000000a",']],
+  "the-answer-is-kept-with-its-cost": [api, [SERVICE, "await keep({ recordNo });", "await keep({ recordNo, unitCost } as Saved);"]],
+  "the-number-is-taken-before": [api, [SERVICE, "    return this.database.transaction(async () => {\n      const recordNo = await this.numbers.next(this.clock.now());", "    const recordNo = await this.numbers.next(this.clock.now());\n    return this.database.transaction(async () => {"]],
+  "a-start-is-not-audited": [api, [SERVICE, 'await this.record(by, recordNo, "spr.created", "started", {', 'void this.record; void ({']],
+  "a-change-is-audited-after": [api, [SERVICE, `      await this.record(by, recordNo, "spr.updated", "changed", {
+        fields: draft.changesIn(ask),
+        version: { from: version, to: version + 1 },
+      });
+      return true;
+    });
+    if (!saved) throw await this.whyRefused(recordNo);`, `      return true;
+    });
+    if (!saved) throw await this.whyRefused(recordNo);
+    await this.record(by, recordNo, "spr.updated", "changed", {
+      fields: draft.changesIn(ask),
+      version: { from: version, to: version + 1 },
+    });`]],
+  "giving-up-is-audited-after": [api, [SERVICE, `      await this.record(by, recordNo, "spr.voided", "voided", {
+        reason,
+        version: { from: version, to: version + 1 },
+      });
+      return true;
+    });
+    if (!done) throw await this.whyRefused(recordNo);`, `      return true;
+    });
+    if (!done) throw await this.whyRefused(recordNo);
+    await this.record(by, recordNo, "spr.voided", "voided", {
+      reason,
+      version: { from: version, to: version + 1 },
+    });`]],
+  "an-event-holds-the-cost": [api, [SERVICE, "        fields: draft.changesIn(ask),", "        fields: draft.changesIn(ask),\n        now: ask,"]],
+  "an-event-of-a-start-holds-the-cost": [api, [SERVICE, "        itemNo: body.itemNo,\n        vendorNo: body.vendorNo,\n      });", "        itemNo: body.itemNo,\n        vendorNo: body.vendorNo,\n        unitCost,\n      });"]],
+  "an-event-leads-to-no-request": [api, [SERVICE, "      ip,\n      traceId,\n", '      ip,\n      traceId: "none",\n']],
+  "a-change-keeps-the-old-stock": [api, [SERVICE, "(await this.repository.update(recordNo, version, ask, stockOf(item)))", "(await this.repository.update(recordNo, version, ask, draft.stored.stock))"]],
+  "an-unknown-vendor-is-taken": [api, [SERVICE, "if (!vendor?.name.trim())", "if (vendor && !vendor.name.trim())"]],
+  "only-what-is-sent-is-looked-up": [api, [SERVICE, "      sent.vendorNo ?? draft.stored.vendorNo,", '      sent.vendorNo ?? "V-0001",']],
+  "a-save-forgets-the-version": [api, [REPOSITORY, save, say(save, "version: expectedVersion, ", "")]],
+  "a-save-forgets-the-state": [api, [REPOSITORY, save, say(save, ', captureState: "DRAFT"', "")]],
+  "a-save-forgets-the-number": [api, [REPOSITORY, save, say(save, "recordNo, ", "")]],
+  "giving-up-forgets-the-version": [api, [REPOSITORY, end, say(end, "version: expectedVersion, ", "")]],
+  "giving-up-forgets-the-state": [api, [REPOSITORY, end, say(end, ', captureState: "DRAFT"', "")]],
+  "giving-up-forgets-the-number": [api, [REPOSITORY, end, say(end, "recordNo, ", "")]],
+  "a-list-is-cut-in-silence": [api, [REPOSITORY, "if (rows.length > MAX_STORED_SPRS)", "if (rows.length > MAX_STORED_SPRS * 2)"]],
+  "the-day-is-singapores-midnight": [api, [REPOSITORY, "new Date(`${ask.needBy}T00:00:00.000Z`)", "new Date(`${ask.needBy}T00:00:00.000+08:00`)"]],
+  "two-states-are-swapped": [api, [REPOSITORY, '  unsold: "UNSOLD",\n  new: "NEW",\n  unread', '  unsold: "NEW",\n  new: "UNSOLD",\n  unread']],
+  "anybody-sends-a-cost": [api, [COST, "if (sent !== undefined && !seesCost)", "if (sent !== undefined && !seesCost && role === \"AUDITOR\")"]],
+  "a-card-without-a-cost-is-taken": [api, [COST, "if (SPR_UNIT_COST_PATTERN.test(cost)) return cost;", "if (SPR_UNIT_COST_PATTERN.test(cost) || cost !== sent) return cost;"]],
+  "a-save-loses-the-typed-cost": [api, [DRAFT, "kept: itemNo === was.itemNo ? was.unitCost : undefined,", "kept: undefined,"]],
+  "another-item-keeps-the-cost": [api, [DRAFT, "kept: itemNo === was.itemNo ? was.unitCost : undefined,", "kept: was.unitCost,"]],
+  "the-cost-shows-to-everybody": [api, [DETAIL, "unitCost: maskCost(role, stored.unitCost),", 'unitCost: maskCost("FINANCE", stored.unitCost),']],
+  "the-amount-shows-to-everybody": [api, [ROW, "    amount: maskCost(\n      role,", '    amount: maskCost(\n      "FINANCE",']],
+  "the-numbers-run-into-the-samples": [api, [ALLOCATOR, 'if (sprSourceOf(recordNo) === "sample")', 'if (sprSourceOf(recordNo) === "sample" && at.getTime() === 0)']],
+  "the-number-is-an-orders": [api, [ALLOCATOR, 'this.numbers.next("SPR", at)', 'this.numbers.next("SO", at)']],
+  "a-given-up-one-on-the-items-page": [api, [MASTER, '.filter(({ state }) => state !== "void")', '.filter(({ state }) => state !== "draft" || state.length > 0)']],
+  "the-list-has-samples-alone": [api, [DIRECTORY, "return [...samples, ...stored.map((draft) => draft.toFacts())];", "return [...samples, ...stored.slice(stored.length).map((draft) => draft.toFacts())];"]],
+  "every-item-shows-every-draft": [api, [DIRECTORY, "this.stored.listAll(options),", "this.stored.listAll(),"]],
+  "the-reading-is-dated-after": [api, [LOOKUP, "          readAt,\n", "          readAt: this.clock.now(),\n"]],
+  "the-item-page-is-not-told": [live, [LIVE, 'Spr: ["sprs", "master-data"],', 'Spr: ["sprs"],']],
+  "the-list-is-not-told": [live, [LIVE, 'Spr: ["sprs", "master-data"],', 'Spr: ["master-data"],']],
+  "support-raises-too": [rights, [PERMISSIONS, '    "spr.route",\n    "spark.use",\n    "drafts.read",', '    "spr.route",\n    "spr.raise",\n    "spark.use",\n    "drafts.read",']],
+  "the-administrator-may-raise": [rights, [MATRIX, '  "spr.raise",\n', ""]],
+  "nobody-raises": [rights, [PERMISSIONS, '    "spr.read",\n    "spr.raise",\n', '    "spr.read",\n']],
+  "a-draft-takes-nothing": [api, [CONTRACT, "/^(?!0+(\\.0+)?$)\\d{1,9}(\\.\\d{1,3})?$/", "/^\\d{1,9}(\\.\\d{1,3})?$/"]],
+  "a-day-in-the-year-0": [api, [CONTRACT, '.refine((day) => day >= SPR_NEED_BY_FROM, {', '.refine((day) => day !== SPR_NEED_BY_FROM, {']],
+};
+
+/** The database keeps what its migration made, so these are made in SQL and taken back in SQL. */
+export const TABLE_FAULTS = {
+  "no-check-of-the-sales": ['ALTER TABLE "Spr" DROP CONSTRAINT "Spr_sold3m_check"', `ALTER TABLE "Spr" ADD CONSTRAINT "Spr_sold3m_check" CHECK (("sold3m" IS NULL) = ("stockCover" = 'UNREAD'))`],
+  "no-check-of-the-quantity": ['ALTER TABLE "Spr" DROP CONSTRAINT "Spr_quantity_check"', 'ALTER TABLE "Spr" ADD CONSTRAINT "Spr_quantity_check" CHECK ("quantity" > 0)'],
+  "no-check-of-the-cost": ['ALTER TABLE "Spr" DROP CONSTRAINT "Spr_unitCost_check"', 'ALTER TABLE "Spr" ADD CONSTRAINT "Spr_unitCost_check" CHECK ("unitCost" > 0)'],
+  "no-check-of-the-version": ['ALTER TABLE "Spr" DROP CONSTRAINT "Spr_version_check"', 'ALTER TABLE "Spr" ADD CONSTRAINT "Spr_version_check" CHECK ("version" >= 1)'],
+  "two-sprs-with-one-number": ['DROP INDEX "Spr_recordNo_key"', 'CREATE UNIQUE INDEX "Spr_recordNo_key" ON "Spr"("recordNo")'],
+};
