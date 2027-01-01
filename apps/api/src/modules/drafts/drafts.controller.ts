@@ -149,7 +149,8 @@ export class DraftsController {
   @ApiCreatedResponse({ schema: openApiSchema(draftResponseSchema) })
   @ApiNotFoundResponse({ schema: envelope })
   @ApiConflictResponse({
-    description: "The order already has five open drafts.",
+    description:
+      "The order already has five open drafts, or an open request for a revised PO with today's quantities (a kind detail). Audited.",
     schema: envelope,
   })
   @ApiUnprocessableEntityResponse({
@@ -210,7 +211,7 @@ export class DraftsController {
   @ApiOkResponse({ schema: openApiSchema(draftResponseSchema) })
   @ApiBadRequestResponse({
     description:
-      "The body is not just a version, or the stored recipient is not a reserved test address (a recipient detail). Audited.",
+      "The body is not just a version; or the stored recipient is not a reserved test address (a recipient detail), or a note in brackets for the writer still stands in the text (a body detail), which are audited.",
     schema: envelope,
   })
   @ApiNotFoundResponse({ schema: envelope })

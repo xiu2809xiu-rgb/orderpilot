@@ -27,6 +27,11 @@ export type DraftsList200DataItem = {
   /** @minLength 1 */
   body: string;
   origin: DraftsList200DataItemOrigin;
+  /**
+     * @nullable
+     * @items.minLength 1
+     */
+  quantitiesNow: string[] | null;
   /** @nullable */
   ai: DraftsList200DataItemAi;
   status: DraftsList200DataItemStatus;

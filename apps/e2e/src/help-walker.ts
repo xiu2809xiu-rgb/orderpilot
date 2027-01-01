@@ -112,9 +112,13 @@ export class HelpWalker {
     return this.page.getByRole("dialog").last();
   }
 
-  /** The row of a list that says this. */
+  /** The row of a list that says this. The strip of open records is a list too. */
   row(words: string): Locator {
-    return this.page.getByRole("listitem").filter({ hasText: words }).first();
+    return this.page
+      .getByRole("main")
+      .getByRole("listitem")
+      .filter({ hasText: words })
+      .first();
   }
 
   /**

@@ -11,7 +11,6 @@ import {
   DRAFT_INSTRUCTIONS,
   DRAFT_PROMPT_VERSION,
   DraftPrompt,
-  draftAnswerSchema,
 } from "./domain/draft-prompt.js";
 import type { DraftText } from "./drafts.service.js";
 
@@ -52,6 +51,7 @@ export class DraftAiService {
     // The trace id is the person's request id joined with a fresh id: it is
     // what finds this call's usage record, and nobody else can write it.
     const traceId = `${author.requestId}:${randomUUID()}`;
+    const facts = this.prompt.factsOf(kind, order);
     const { object, mock, usage } = await this.gateway.generateObject(
       {
         feature: DRAFT_FEATURE,
@@ -63,8 +63,8 @@ export class DraftAiService {
       },
       {
         instructions: DRAFT_INSTRUCTIONS,
-        documents: [this.prompt.documentOf(this.prompt.factsOf(kind, order))],
-        schema: draftAnswerSchema,
+        documents: [this.prompt.documentOf(facts)],
+        schema: this.prompt.answerSchemaFor(facts),
       },
     );
     return {

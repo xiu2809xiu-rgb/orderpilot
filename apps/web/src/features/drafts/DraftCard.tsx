@@ -7,6 +7,7 @@ import { CardDialogs, type Asked } from "./CardDialogs";
 import { CardHeading } from "./CardHeading";
 import { DraftBody } from "./DraftBody";
 import { DraftEditor } from "./DraftEditor";
+import { OldQuantities } from "./OldQuantities";
 import { needsRead } from "./problems";
 import { useCardProblem } from "./useCardProblem";
 import { useDraftActions } from "./useDraftActions";
@@ -25,7 +26,7 @@ export function DraftCard({
   onDirty,
   takeFocus,
   onFocused,
-  markAsked,
+  finishTask,
 }: {
   draft: Draft;
   rights: DraftRights;
@@ -36,7 +37,8 @@ export function DraftCard({
   /** A message just made: its heading takes focus. */
   takeFocus: boolean;
   onFocused: () => void;
-  markAsked: boolean;
+  /** Finishes the open task that sending this message does, if there is one. */
+  finishTask: (() => Promise<boolean>) | null;
 }) {
   const { t } = useTranslation("drafts");
   const headingId = useId();
@@ -50,7 +52,7 @@ export function DraftCard({
   const [dirtyOf] = useState(() => (on: boolean) => {
     onDirty(draft.id, on);
   });
-  const { send, save, discard } = useDraftActions();
+  const { send, save, discard } = useDraftActions(finishTask);
   const card = useCardProblem(draft.id, () => {
     onEditing(draft.id, false);
     setFocusOn("heading");
@@ -74,7 +76,7 @@ export function DraftCard({
   };
   const ask = (to: Asked["to"]) => () => {
     card.clear();
-    setAsked({ to, seen: draft });
+    setAsked({ to, seen: draft, finishesTask: finishTask !== null });
   };
   const open = draft.status === "DRAFT";
   // Until it is read again nothing is offered, so nothing is sent blindly.
@@ -99,6 +101,9 @@ export function DraftCard({
       className="space-y-s2 rounded-[var(--radius-control)] border p-s2"
     >
       <CardHeading draft={draft} id={headingId} headingRef={heading} />
+      {open && draft.quantitiesNow ? (
+        <OldQuantities lines={draft.quantitiesNow} />
+      ) : null}
       {editing ? (
         <DraftEditor
           draft={draft}
@@ -129,7 +134,7 @@ export function DraftCard({
           }
         />
       ) : null}
-      {markAsked && draft.status === "SENT" ? (
+      {finishTask && draft.status === "SENT" && !draft.quantitiesNow ? (
         <p className="fs-14 max-w-[72ch]">{t("next.markAsked")}</p>
       ) : null}
       <CardActions

@@ -106,14 +106,17 @@ export const TASK_TOPICS = [
       "what do I do when the stock is short",
     ],
     roles: ["SUPPORT"],
-    page: "orders",
+    page: "tasks",
+    intro:
+      "The message lists the short items, and how many of each we can supply.",
     steps: [
-      "Open the order from **Orders** and press the **Messages** tab.",
-      "Press **New message** and choose **Request for a revised PO**.",
-      "Press **Write it myself** or **Draft with AI**, and send the message when it is right.",
-      "Once the customer has been asked, press **Mark as asked** at the top of the order.",
+      "In **My tasks**, press **Ask for a revised PO** on the task.",
+      "Press **Draft with AI**, or **Write it myself** and then **Save**.",
+      "Read the message, and press **Edit** to change it.",
+      "Press **Send**, read it once more, and press **Send** again. Your task is then done.",
+      "If you asked in another way, press **Mark as asked** at the top of the order.",
     ],
-    note: "The order stays on hold until the revised PO is entered.",
+    note: "The message goes to a test inbox, and no real customer receives it. The order stays on hold until the revised PO is entered.",
   },
   {
     id: "pi-sent",

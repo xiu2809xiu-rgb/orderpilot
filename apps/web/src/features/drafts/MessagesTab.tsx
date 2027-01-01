@@ -9,10 +9,14 @@ import { LeaveDialog } from "./LeaveDialog";
 import { MessageList } from "./MessageList";
 import { MessagesNotes } from "./MessagesNotes";
 import { NewMessageDialog } from "./NewMessageDialog";
+import { useAskByAddress } from "./useAskByAddress";
 import { useCreateDraft, type Choice } from "./useCreateDraft";
 import { useDraftRights } from "./useDraftRights";
+import { useFinishAsked } from "./useFinishAsked";
 import { useLeaveGuard } from "./useLeaveGuard";
 import { useMessages } from "./useMessages";
+
+const REQUEST = "CUSTOMER_REVISE_PO" satisfies DraftKind;
 
 /** A person who is typing, or has a dialog open, keeps their place. */
 function isBusyElsewhere(): boolean {
@@ -34,9 +38,11 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
   const messages = useMessages(orderNo);
   const { create, attempts, dismiss } = useCreateDraft(orderNo);
   const { setDirty, blocker, rememberField, lastField } = useLeaveGuard();
-  const { task } = useOrderAction(orderNo);
+  const { task, coming: taskComing } = useOrderAction(orderNo);
+  const finishAsked = useFinishAsked(task);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [asking, setAsking] = useState<DraftKind | null>(null);
+  /** The question on screen: about any message, or about the one asked for. */
+  const [asking, setAsking] = useState<"any" | typeof REQUEST | null>(null);
   const [editing, setEditing] = useState<ReadonlySet<string>>(new Set());
   const [focusId, setFocusId] = useState<string | null>(null);
 
@@ -64,6 +70,30 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
     });
   };
 
+  // Open or sent, with the quantities of today: the customer needs no other.
+  const requests = messages.list.data?.data.filter(
+    (one) =>
+      one.kind === REQUEST &&
+      one.status !== "DISCARDED" &&
+      one.quantitiesNow === null,
+  );
+  const askRevisedPo = () => {
+    // One is enough: one that is still open is read and sent instead.
+    const open = requests?.find((one) => one.status === "DRAFT");
+    if (open) setFocusId(open.id);
+    else setAsking(REQUEST);
+  };
+  const requestComes = attempts.some(
+    ({ status, choice }) => status === "pending" && choice?.kind === REQUEST,
+  );
+  useAskByAddress(!messages.list.isPending, () => {
+    if (!rights.create) return;
+    // The pressed link may be far above, or on another page. The question gives
+    // the focus back to here, where the message comes.
+    heading.current?.focus();
+    if (!requestComes) askRevisedPo();
+  });
+
   const sendingEnabled = messages.list.data?.meta.sendingEnabled ?? true;
   return (
     <div className="space-y-s3" onFocusCapture={rememberField}>
@@ -72,12 +102,18 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
         rights={rights}
         sendingEnabled={sendingEnabled}
         headingRef={heading}
+        // The task has its own button at the top of the page.
+        offersRequest={
+          !messages.list.isPending &&
+          !taskComing &&
+          !finishAsked &&
+          !requests?.length
+        }
+        hasTask={finishAsked !== null}
         onNew={() => {
-          setAsking("CUSTOMER_ORDER_UPDATE");
+          setAsking("any");
         }}
-        onRevise={() => {
-          setAsking("CUSTOMER_REVISE_PO");
-        }}
+        onRevise={askRevisedPo}
       />
       <MessageList
         messages={messages}
@@ -113,16 +149,13 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
             onDirty={setDirty}
             takeFocus={focusId === draft.id}
             onFocused={onFocused}
-            markAsked={
-              draft.kind === "CUSTOMER_REVISE_PO" &&
-              task?.kind === "REQUEST_PO_REVISION"
-            }
+            finishTask={draft.kind === REQUEST ? finishAsked : null}
           />
         )}
       </MessageList>
       {asking ? (
         <NewMessageDialog
-          initial={asking}
+          about={asking === "any" ? null : asking}
           onClose={() => {
             setAsking(null);
           }}

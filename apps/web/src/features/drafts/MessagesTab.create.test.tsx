@@ -54,6 +54,32 @@ describe("a new message", () => {
     });
   });
 
+  it("starts the kind that was chosen, and marks which one that is", async () => {
+    const requests = serveDrafts();
+    const user = userEvent.setup();
+    renderMessages();
+    await user.click(
+      await screen.findByRole("button", { name: "New message" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "New message" });
+    const update = within(dialog).getByRole("radio", { name: "Order update" });
+    const revised = within(dialog).getByRole("radio", {
+      name: "Request for a revised PO",
+    });
+    await user.click(revised);
+    expect(revised).toBeChecked();
+    expect(revised.querySelector(".lucide-circle-dot")).not.toBeNull();
+    expect(update).not.toBeChecked();
+    expect(update.querySelector(".lucide-circle-dot")).toBeNull();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Draft with AI" }),
+    );
+    await screen.findByRole("article", { name: "Request for a revised PO" });
+    expect(requests.created).toMatchObject([
+      { kind: "CUSTOMER_REVISE_PO", mode: "ai" },
+    ]);
+  });
+
   it("says the AI is writing, then shows the draft with focus on its heading", async () => {
     const { hold, open } = gate();
     const requests = serveDrafts({ hold });

@@ -27,6 +27,11 @@ export type DraftsSend200Data = {
   /** @minLength 1 */
   body: string;
   origin: DraftsSend200DataOrigin;
+  /**
+     * @nullable
+     * @items.minLength 1
+     */
+  quantitiesNow: string[] | null;
   /** @nullable */
   ai: DraftsSend200DataAi;
   status: DraftsSend200DataStatus;

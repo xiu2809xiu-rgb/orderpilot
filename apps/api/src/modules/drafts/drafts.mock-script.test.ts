@@ -7,6 +7,7 @@ import {
   type MockScriptContext,
 } from "../ai/providers/mock-scripts.js";
 import { DraftContentGuard } from "./domain/draft-content-guard.js";
+import { DraftKinds } from "./domain/draft-kinds.js";
 import type { DraftSourceOrder } from "./domain/draft-order.js";
 import {
   DRAFT_FACTS_LABEL,
@@ -39,13 +40,19 @@ const order: DraftSourceOrder = {
       itemNo: "I-0001",
       description: "27 inch monitor",
       quantity: "10",
-      availableQuantity: "6",
     },
     {
       itemNo: "I-0002",
       description: "USB-C dock",
       quantity: "4",
-      availableQuantity: null,
+    },
+  ],
+  short: [
+    {
+      itemNo: "I-0001",
+      description: "27 inch monitor",
+      ordered: "10",
+      available: "6",
     },
   ],
 };
@@ -118,13 +125,49 @@ describe("the Mock AI's script for draft-message", () => {
     ]);
   });
 
-  it("lists the quantity available for each short line of a revise-PO request", () => {
+  it("says that a long order is cut", () => {
+    const lines = Array.from({ length: 25 }, (_, n) => ({
+      itemNo: `I-${String(n)}`,
+      description: "Cable",
+      quantity: "1",
+    }));
     const { body } = answerOf(
-      draftMockScript(contextFor("CUSTOMER_REVISE_PO", order)),
+      draftMockScript(contextFor("CUSTOMER_ORDER_UPDATE", { ...order, lines })),
     );
-    expect(body).toContain("you ordered 10, we can supply 6");
-    expect(body).not.toContain("USB-C dock");
-    expect(body).toContain("revised PO");
+    expect(body).toContain("- 1 x Cable (I-19)");
+    expect(body).not.toContain("I-20");
+    // Apart from the signature, as a note for who reads the draft.
+    expect(body.split("\n").slice(-2)).toEqual([
+      "",
+      "(Only the first lines of a long order are listed here.)",
+    ]);
+  });
+
+  it("writes a request to revise the PO with the words it is given, as a person would start it", () => {
+    const facts = prompt.factsOf("CUSTOMER_REVISE_PO", order);
+    const { subject, body } = prompt
+      .answerSchemaFor(facts)
+      .parse(
+        answerOf(draftMockScript(contextFor("CUSTOMER_REVISE_PO", order))),
+      );
+    expect({ subject, body }).toEqual(
+      new DraftKinds().starterOf("CUSTOMER_REVISE_PO", order),
+    );
+  });
+
+  it("asks how to go on, in the subject too, when we have nothing of the order", () => {
+    const [short] = order.short;
+    if (!short) throw new Error("the order is not short");
+    const nothing: DraftSourceOrder = {
+      ...order,
+      lines: order.lines.slice(0, 1),
+      short: [{ ...short, available: "0" }],
+    };
+    const { subject, body } = answerOf(
+      draftMockScript(contextFor("CUSTOMER_REVISE_PO", nothing)),
+    );
+    expect(subject).toBe("About your order PO-IN-4100");
+    expect(body).toContain("Please tell us how you would like to go on");
   });
 
   it("is the same for the same order, and holds no link and no amount for any kind", () => {

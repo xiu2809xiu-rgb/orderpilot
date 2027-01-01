@@ -3,8 +3,15 @@ import { DomainError, NotFoundError } from "../../common/domain-error.js";
 import { OrderMasking } from "../orders/domain/order-masking.js";
 import { DraftAuditor } from "./draft-auditor.js";
 import type { DraftCaller } from "./draft-caller.js";
+import type { DraftOrder } from "./domain/draft-order.js";
 import { DraftOrderReader } from "./draft-order.reader.js";
 import { DraftRepository, type StoredDraft } from "./draft.repository.js";
+
+/** A draft with the order it is about, which only a draft about an order has. */
+export interface OwnDraft {
+  readonly row: StoredDraft;
+  readonly order: DraftOrder | null;
+}
 
 /** Who may open a draft: the checks every route of the drafts module makes before it reads or changes one. */
 @Injectable()
@@ -33,15 +40,12 @@ export class DraftAccess {
   }
 
   /** The draft, if the person may open its order: an unknown id and an order they cannot open answer alike. */
-  async own(caller: DraftCaller, id: string): Promise<StoredDraft> {
+  async own(caller: DraftCaller, id: string): Promise<OwnDraft> {
     const row = await this.drafts.find(id);
     if (row === null) throw new NotFoundError("Draft");
-    if (
-      row.subjectType === "ORDER" &&
-      !(await this.orders.canOpen(row.subjectNo, caller.role))
-    ) {
-      throw new NotFoundError("Draft");
-    }
-    return row;
+    if (row.subjectType !== "ORDER") return { row, order: null };
+    const order = await this.orders.open(row.subjectNo, caller.role);
+    if (order === null) throw new NotFoundError("Draft");
+    return { row, order };
   }
 }
