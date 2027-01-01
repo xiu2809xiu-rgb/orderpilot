@@ -63,8 +63,10 @@ const FOUND: typeof SENT = {
   ...SENT,
   [A_DRAFT]: async () => `/orders/${(await storeNewDraft()).orderNo}`,
   "an item": async (page) => {
+    // Not the first: other tests order more of that one than there is, and its
+    // page says so, which takes a line more.
     const answer = await page.request.get(
-      "/api/v1/master-data/items?pageSize=1",
+      "/api/v1/master-data/items?pageSize=1&page=2",
     );
     const { data } = (await answer.json()) as { data: { no: string }[] };
     const [item] = data;
@@ -106,6 +108,7 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SUPPORT", "/master-data/vendors/V-0001"],
   ["SUPPORT", "/master-data/items"],
   ["SUPPORT", "an item"],
+  ["SUPPORT", "/master-data/items/I-0004"],
   ["SUPPORT", "/workflows"],
   ["SUPPORT", "/exceptions"],
   ["PRODUCT_MANAGER", "/insights"],
@@ -156,6 +159,7 @@ const UNLIKE_THE_USUAL: ReadonlySet<string> = new Set([
   "/orders/SO-0082",
   "/orders/SO-0082?tab=documents",
   "/master-data/customers/C-0004",
+  "/master-data/items/I-0004",
   A_DRAFT,
   AN_ORDER,
 ]);
