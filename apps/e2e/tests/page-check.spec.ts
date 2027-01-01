@@ -32,3 +32,31 @@ for (const { at, atLeast } of TOO_WIDE) {
     ]);
   });
 }
+
+// The check waits until every change of style has run, because a page that is
+// still on its way measures wrong. What changes in a closed fold stays in the
+// browser's list for as long as the fold is closed, and the check waited with it
+// until its time was over (#829).
+test("the page check does not wait for what changed in a closed fold", async ({
+  page,
+}) => {
+  await signInAs(page, "SUPPORT");
+  await page.goto("/settings");
+  const inside = page.locator("main details:not([open]) > summary + *").first();
+  await expect(inside).toBeAttached();
+  const listed = await inside.evaluate(async (element) => {
+    const margin = () => getComputedStyle(element).marginTop;
+    // Asked for twice, as the page's own code and axe do: a style that nobody
+    // read before has nothing to change from.
+    margin();
+    element.style.marginTop = "1px";
+    margin();
+    await new Promise((drawn) =>
+      requestAnimationFrame(() => requestAnimationFrame(drawn)),
+    );
+    return element.getAnimations().map(({ playState }) => playState);
+  });
+  // What the browser does, without which the next line would show nothing.
+  expect(listed).toEqual(["finished"]);
+  await checkPage(page);
+});

@@ -66,9 +66,14 @@ async function isDrawnFor(width: number): Promise<boolean> {
   await new Promise((drawn) =>
     requestAnimationFrame(() => requestAnimationFrame(drawn)),
   );
+  // One that ended can stay in the list: what a closed fold holds is not drawn,
+  // so a transition in there is listed for as long as the fold is closed.
   const changing = document
     .getAnimations()
-    .some((motion) => motion instanceof CSSTransition);
+    .some(
+      (motion) =>
+        motion instanceof CSSTransition && motion.playState !== "finished",
+    );
   return !changing && matchMedia(`(width: ${String(width)}px)`).matches;
 }
 
