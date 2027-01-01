@@ -9,11 +9,12 @@
 
 /* How much of the app's page the screen shows (--main-tall, which useRoom.ts
    measures), and how tall a part of the viewer that scrolls may be. Where one
-   thing scrolls inside another, a person has to see the inner one whole. The
-   sum is the window without the top bar, for a viewer outside the app's page. */
+   thing scrolls inside another, a person has to see the inner one whole, with
+   the row of its controls over it. The sum is the window without the top bar,
+   for a viewer outside the app's page. */
 .dx-viewer {
   --shown: var(--main-tall, calc(100dvh - 4.25rem));
-  --viewer-tall: max(8rem, min(70dvh, calc(var(--shown) - 3rem)));
+  --viewer-tall: max(8rem, min(70dvh, calc(var(--shown) - 3.5rem)));
 }
 
 /* On a wide screen that is all of it but the page's own padding, the place where
@@ -72,9 +73,9 @@
   width: calc(var(--zoom) * 100cqw);
 }
 
-/* The paper, and what there is to decide about it, which takes 27rem at most.
-   No progress card sticks over what is brought into view here, as one does in
-   the scripted review: --review-bar says so to upload.css. */
+/* The paper, and what there is to decide about it. No progress card sticks over
+   what is brought into view here, as one does in the scripted review:
+   --review-bar says so to upload.css. */
 .dx-paper-columns {
   container: paper-columns / inline-size;
 }
@@ -87,13 +88,14 @@
   gap: 1.5rem;
 }
 
-/* They stand beside each other from where the page gets 24rem, with its small
-   pages (4.5) and the gap (1.5). The paper stays in view then, and a page that
-   is taller than the screen scrolls in its frame: a field that somebody chooses
-   in the list could not come into sight otherwise. */
-@container paper-columns (min-width: 57rem) {
+/* They stand beside each other where the page gets 24rem next to its small ones
+   (4.5), and the other side as much, with the gap between them (1.5). That side
+   grows first, to 27rem, and then the paper does. The paper stays in view, and a
+   page that is taller than the screen scrolls in its frame: a field that
+   somebody chooses in the list could not come into sight otherwise. */
+@container paper-columns (min-width: 54rem) {
   .dx-paper-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+    grid-template-columns: minmax(28.5rem, 1fr) minmax(0, 27rem);
   }
 
   .dx-paper-side {

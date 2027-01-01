@@ -23,7 +23,8 @@ export function useRoom(viewer: RefObject<HTMLElement | null>): {
     if (!node) return;
     const page = appPage();
     const measure = () => {
-      setBeside(node.offsetWidth >= BESIDE_FROM * rem());
+      // A pixel less is only how a browser rounds: pdf.css gives a viewer beside the fields just this width.
+      setBeside(node.offsetWidth >= BESIDE_FROM * rem() - 1);
       if (page)
         node.style.setProperty("--main-tall", `${String(page.clientHeight)}px`);
     };

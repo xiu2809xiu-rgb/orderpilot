@@ -55,7 +55,7 @@ describe("the page's fade", () => {
 
 describe("the page in its frame", () => {
   const beside = () =>
-    block(css, "@container paper-columns (min-width: 57rem) {").inside;
+    block(css, "@container paper-columns (min-width: 54rem) {").inside;
 
   it("leaves the frame as wide as its place, though it may only be so tall", () => {
     expect(block(css, ".dx-paper-frame {").inside).toMatch(

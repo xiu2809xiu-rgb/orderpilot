@@ -114,7 +114,8 @@ export function PageRail({
         className={cn(
           "-m-1 flex gap-2 p-1",
           beside
-            ? "sticky top-3 max-h-[min(100%,var(--viewer-tall))] flex-col overflow-y-auto"
+            ? // A wider bar would lie over the edge of the page.
+              "sticky top-3 max-h-[min(100%,var(--viewer-tall))] flex-col overflow-y-auto [scrollbar-width:thin]"
             : "overflow-x-auto",
         )}
       >

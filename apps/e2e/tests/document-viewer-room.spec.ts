@@ -25,14 +25,14 @@ import {
 // laptop with a mouse does. A screen that stands in for a touch screen has none.
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
-/** From this room on, in px, the paper and its fields stand beside each other (57rem in pdf.css). */
-const ROOM_FOR_BOTH = 912;
+/** From this room on, in px, the paper and its fields stand beside each other (54rem in pdf.css). */
+const ROOM_FOR_BOTH = 864;
 
 /** The least width that a page then has, in px (24rem). */
 const READABLE = 384;
 
-/** From this width of the viewer on, in px, the small pages stand beside the page (28.5rem in useRoom.ts). */
-const ROOM_FOR_SMALL = 456;
+/** From this width of the viewer on, in px, the small pages stand beside the page (28.5rem in useRoom.ts, less a pixel for how a browser rounds). */
+const ROOM_FOR_SMALL = 455;
 
 /** What a frame that scrolls leaves of the app's page on a laptop, in px (5.75rem in pdf.css). */
 const AROUND_THE_FRAME = 92;
@@ -108,23 +108,30 @@ for (const viewport of [
   test.describe(`on a laptop of ${String(viewport.width)} by ${String(viewport.height)}`, () => {
     test.use({ viewport });
 
-    test("a field and a line come into sight wherever they are printed, with the page at 100 %", async ({
+    const inSight = (page: Page) =>
+      expect
+        .poll(async () => (await paperSight(page)).chosen, {
+          message: "what was chosen is on the screen",
+        })
+        .toBe(true);
+
+    test("a field comes into sight wherever it is printed, with the page at 100 %", async ({
       page,
     }) => {
-      const inSight = () =>
-        expect
-          .poll(async () => (await paperSight(page)).chosen, {
-            message: "what was chosen is on the screen",
-          })
-          .toBe(true);
+      const viewer = await openRead(
+        page,
+        await demoPaper("po-letter-so-0119.pdf", "order by letter.pdf"),
+      );
+      // The last one stands near the foot of the page, under the two others.
+      for (const field of [/^Customer/, /^Total/, /^Buyer contact/]) {
+        await chooseField(page, field);
+        await inSight(page);
+      }
 
-      await test.step("the page is taller than the screen, and scrolls down in its frame and never sideways", async () => {
-        const viewer = await openRead(
-          page,
-          await demoPaper("po-letter-so-0119.pdf", "order by letter.pdf"),
-        );
-        const sight = await paperSight(page);
+      await test.step("for the page is taller than the screen, and scrolls down in its frame and never sideways", async () => {
+        const sight = await sightAtRest(page);
         expect(sight.spare).toBeCloseTo(AROUND_THE_FRAME, 0);
+        expect(isWhole(sight)).toBe(true);
         expect(sight.past).toBe(0);
         const { sideways, down, bar } = await frameOf(viewer);
         expect(sideways).toBe(0);
@@ -132,29 +139,28 @@ for (const viewport of [
         expect(bar).toBeGreaterThan(0);
       });
 
-      await test.step("a field, and the one under it near the foot of the page", async () => {
-        for (const field of [/^Total/, /^Buyer contact/, /^Customer/]) {
-          await chooseField(page, field);
-          await inSight();
-        }
+      await test.step("so the frame is a stop of the Tab key, and the arrows move the page in it", async () => {
+        await viewer.getByRole("button", { name: "Zoom in" }).focus();
+        await page.keyboard.press("Tab");
+        await expect(paperIn(viewer)).toBeFocused();
+        const { moved } = await paperSight(page);
+        await page.keyboard.press("Home");
+        await expect
+          .poll(async () => (await paperSight(page)).moved.top)
+          .toBeLessThan(moved.top);
       });
+    });
 
-      await test.step("a line of the payment box, at the foot of a proforma invoice", async () => {
-        const viewer = await openRead(
-          page,
-          vendorInvoice(),
-          "PROFORMA_INVOICE",
-        );
-        const line = viewer.locator('[data-slot="line-box"]');
-        await page
-          .getByRole("button", { name: "Show on page: account number" })
-          .click();
-        await expect(line).toHaveCount(1);
-        await inSight();
-        const sight = await sightAtRest(page);
-        expect(sight.chosen).toBe(true);
-        expect(isWhole(sight)).toBe(true);
-      });
+    test("a line of a payment box at the foot of its page comes into sight, with the page at 100 %", async ({
+      page,
+    }) => {
+      const viewer = await openRead(page, vendorInvoice(), "PROFORMA_INVOICE");
+      await page
+        .getByRole("button", { name: "Show on page: account number" })
+        .click();
+      await expect(viewer.locator('[data-slot="line-box"]')).toHaveCount(1);
+      await inSight(page);
+      expect(isWhole(await sightAtRest(page))).toBe(true);
     });
   });
 }
@@ -241,6 +247,8 @@ for (const { hand, touch } of [
           await page
             .getByRole("button", { name: "Collapse the panel" })
             .click();
+          // At the window's edge the pointer is over no button, whose hint would lie over the viewer.
+          await page.mouse.move(0, 450);
         }
         for (const width of [1280, 1180, 1100, 1024, 820, 640]) {
           await page.setViewportSize({ width, height: 900 });
@@ -273,9 +281,9 @@ for (const { hand, touch } of [
   });
 }
 
-/** Where a small page stands on the screen, to a whole px. */
-const placeOf = (small: Locator): Promise<number[]> =>
-  small.evaluate((element) => {
+/** Where a part of the viewer stands on the screen, and its size, to a whole px. */
+const placeOf = (part: Locator): Promise<number[]> =>
+  part.evaluate((element) => {
     const { left, top, width, height } = element.getBoundingClientRect();
     return [left, top, width, height].map(Math.round);
   });
@@ -302,7 +310,11 @@ for (const { place, use } of [
     }) => {
       const viewer = await openRead(page, orderOfThreeShapes());
       await smallPage(viewer, 2).scrollIntoViewIfNeeded();
-      const all = [smallPage(viewer, 1), smallPage(viewer, 2)];
+      const all = [
+        viewer.getByRole("radiogroup"),
+        smallPage(viewer, 1),
+        smallPage(viewer, 2),
+      ];
       const places = () => Promise.all(all.map(placeOf));
       const before = await places();
       const { moved } = await paperSight(page);

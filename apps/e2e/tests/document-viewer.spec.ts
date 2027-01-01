@@ -93,11 +93,7 @@ test.describe("on a laptop", () => {
         "Zoom 100%",
         "Zoom in",
         "Page 1",
-        // The page is taller than the screen here, so its frame scrolls.
-        "Page 1",
       ]);
-      await page.keyboard.press("Shift+Tab");
-      await expect(paperIn(viewer)).toBeFocused();
       await page.keyboard.press("Shift+Tab");
       await expect(smallPage(viewer, 1)).toBeFocused();
     });
@@ -147,7 +143,7 @@ test.describe("on a laptop", () => {
       }
     });
 
-    await test.step("the frame is a stop of its own, and the arrows move the page in it", async () => {
+    await test.step("the frame is a stop of its own while it scrolls, and the arrows move the page in it", async () => {
       await page.keyboard.press("Tab");
       await expect(paperIn(viewer)).toBeFocused();
       const before = await paperSight(page);

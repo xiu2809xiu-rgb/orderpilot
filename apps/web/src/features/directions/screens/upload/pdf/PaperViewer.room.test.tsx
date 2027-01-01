@@ -279,9 +279,9 @@ describe("what a person looks at when they go back to the whole page", () => {
   });
 
   it("leaves the app's page alone when it is in sight", async () => {
-    const main = await enlarged(300);
+    const main = await enlarged(600);
     await press("Zoom 200%, back to 100%");
-    // A quarter down is 450.
+    // Three eighths down is 600: under the middle of the screen, and well above its foot.
     expect(main.scrollTop).toBe(0);
   });
 });

@@ -1,9 +1,13 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { adoptSession } from "@/lib/api/adopt-session";
-import { getDocumentsPagesQueryKey } from "@/lib/api/generated/endpoints/documents/documents";
+import {
+  getDocumentsPagesQueryKey,
+  useDocumentsPages,
+} from "@/lib/api/generated/endpoints/documents/documents";
 import { queryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
 import { fakePdf } from "@/test/fakePdfjs";
@@ -30,6 +34,11 @@ import { pdfjsModule } from "./pdfjsModule";
 loadPageViewWords();
 
 const tryAgain = () => screen.queryByRole("button", { name: "Try again" });
+
+/** Hears of the pages as the view does, and says when they could not be had again. */
+function Neighbour() {
+  return useDocumentsPages(STORED_ID).isError ? <p>They did not come</p> : null;
+}
 
 describe("when the page cannot be drawn", () => {
   it("removes the canvas when a render fails, says why, and draws again on Try again", async () => {
@@ -119,6 +128,11 @@ describe("when the page cannot be drawn", () => {
   it("keeps the page that is drawn when its pages are asked for again and that fails", async () => {
     const { client } = mountView();
     await drawn();
+    render(
+      <QueryClientProvider client={client}>
+        <Neighbour />
+      </QueryClientProvider>,
+    );
     const standing = canvas();
     server.use(
       http.get("*/api/v1/documents/:id/pages", () =>
@@ -135,9 +149,9 @@ describe("when the page cannot be drawn", () => {
         ),
       ),
     );
-    const pages = { queryKey: getDocumentsPagesQueryKey(STORED_ID) };
-    await act(() => client.refetchQueries(pages));
-    expect(client.getQueryState(pages.queryKey)?.status).toBe("error");
+    const queryKey = getDocumentsPagesQueryKey(STORED_ID);
+    await act(() => client.refetchQueries({ queryKey }));
+    expect(await screen.findByText("They did not come")).toBeVisible();
     expect(canvas()).toBe(standing);
     expect(sheet()).toHaveAttribute("data-drawn", "true");
     expect(screen.queryByText("This page could not be drawn")).toBeNull();

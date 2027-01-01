@@ -90,8 +90,8 @@ export function letCanvasesCopy() {
   } as unknown as CanvasRenderingContext2D);
 }
 
-/** A width that has room for the small pages beside the page, in px: 28.5rem. */
-export const WIDE = 456;
+/** The least width that has room for the small pages beside the page, in px: 28.5rem, or a pixel less as a browser rounds. */
+export const WIDE = 455;
 
 /** Gives the viewer a width, which jsdom has not, and its frame another. Undo it with `vi.restoreAllMocks()`. */
 export function widthsAre({ viewer = 0, frame = 0 }) {
