@@ -25,6 +25,7 @@ import {
   SAMPLE_FIELDS,
   serveFields,
 } from "./fieldsHarness";
+import { signIn } from "./reviewMount";
 import { classification } from "./typeHarness";
 import { servePages, documentView } from "./uploadHarness";
 
@@ -43,6 +44,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  signIn(null);
   Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
 });
 
@@ -94,7 +96,8 @@ const drawnPage = (page: number) =>
   });
 
 describe("the fields found on a document that needs review", () => {
-  it("says over the page how many fields were found and how many are to check, and that nothing is confirmed", async () => {
+  it("says over the page how many fields were found and how many are to check, and to somebody who may decide that nothing is confirmed", async () => {
+    signIn("SUPPORT");
     serveFields();
     servePages(TWO_PAGES);
     mount();
