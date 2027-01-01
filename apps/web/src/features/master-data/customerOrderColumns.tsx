@@ -1,11 +1,14 @@
 import type { TFunction } from "i18next";
 import type { CustomerDetail } from "@orderpilot/shared";
-import type { MaskReason } from "@/components/common";
+import {
+  MaskedColumnHeader,
+  MaskedMoney,
+  QuietDash,
+  type MaskReason,
+} from "@/components/common";
 import { formatDay } from "@/lib/format";
-import { MaskedColumnHeader } from "./MaskedColumnHeader";
 import { OrderNumber } from "./OrderNumber";
 import { OrderState } from "./OrderState";
-import { MaskedMoney, QuietDash } from "./pieces";
 import type { RecordColumn } from "./RecordTable";
 
 type CustomerOrder = CustomerDetail["orders"][number];

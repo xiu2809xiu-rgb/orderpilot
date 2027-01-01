@@ -15,6 +15,7 @@ export const LIVE_LISTS = {
   orders: "orders.read",
   tracker: "tracker.read",
   workflows: "workflows.read",
+  sprs: "spr.read",
   documents: "documents.read",
   exceptions: "exceptions.read",
   drafts: "drafts.read",

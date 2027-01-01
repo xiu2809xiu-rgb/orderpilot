@@ -8,7 +8,7 @@ import {
   wordsAreCut,
 } from "../src/index.js";
 
-// Layout pass 1, part B (issue #541): the eight list pages share one head and
+// Layout pass 1, part B (issue #541): the list pages share one head and
 // one toolbar row, Export and Print sit in a More menu, and the controls are
 // 36 px on a pointer and 44 px on touch. jsdom has no layout, so this is
 // measured in a browser, from bounding boxes (plus or minus 1 px for the
@@ -62,6 +62,15 @@ const PAGES: readonly ListPage[] = [
     role: "SUPPORT",
     list: /\/api\/v1\/master-data\/vendors(\?|$)/,
     pill: true,
+    more: true,
+    primary: false,
+  },
+  {
+    name: "SPRs",
+    path: "/sprs",
+    role: "SUPPORT",
+    list: /\/api\/v1\/sprs(\?|$)/,
+    pill: false,
     more: true,
     primary: false,
   },

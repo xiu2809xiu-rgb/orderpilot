@@ -84,19 +84,6 @@ export interface MasterDataPurchaseOrder {
   readonly total: string;
 }
 
-/** A stock purchase request, as far as master data shows it. */
-export interface MasterDataSpr {
-  readonly recordNo: string;
-  /** The purchase order it became, once approved. */
-  readonly navisionNo: string | null;
-  readonly orderNo: string;
-  readonly status: "suggested" | "submitted" | "approved";
-  readonly itemNo: string;
-  readonly quantity: string;
-  readonly needBy: string;
-  readonly requestedBy: string;
-}
-
 /** A sales order as master data needs it: enough to reach it from an item or a customer. */
 export interface MasterDataSalesOrder {
   readonly no: string;
@@ -162,7 +149,6 @@ export interface MasterDataReader {
   ): Promise<readonly MasterDataBankAccount[]>;
   salesOrders(): Promise<readonly MasterDataSalesOrder[]>;
   purchaseOrders(): Promise<readonly MasterDataPurchaseOrder[]>;
-  sprs(): Promise<readonly MasterDataSpr[]>;
   /** Items the customer never bought are left out. */
   lastAgreedPrices(
     customerNo: string,

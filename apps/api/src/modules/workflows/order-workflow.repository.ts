@@ -157,6 +157,25 @@ export class OrderWorkflowRepository {
     }));
   }
 
+  /**
+   * Which of these orders have the vendor PO placed that their approved SPR
+   * asks for. An approval that is undone closes that task as well, so this is a
+   * question for orders whose SPR is approved.
+   */
+  async withVendorPoPlaced(
+    orderRefs: readonly string[],
+  ): Promise<ReadonlySet<string>> {
+    const rows = await this.database.client.workflowInstance.findMany({
+      where: {
+        orderRef: { in: [...orderRefs] },
+        definition: { key: SALES_FLOW_KEY },
+        tasks: { some: { kind: "PLACE_VENDOR_PO", status: "DONE" } },
+      },
+      select: { orderRef: true },
+    });
+    return new Set(rows.map(({ orderRef }) => orderRef));
+  }
+
   /** Stores a new order's first state and event. Starting one twice is refused by the unique key. */
   async insert(
     orderRef: string,

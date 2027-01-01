@@ -14,7 +14,7 @@ const openOrders = (page: Page) =>
 const ordersTable = (page: Page) =>
   page.getByRole("region", { name: "Orders table" });
 
-test("a page's own styles win over those of the parts it is made of, whichever page came first", async ({
+test("a page's own styles win over those of the parts it is made of, on the first page and on the next", async ({
   page,
 }) => {
   await signInAs(page, "SUPPORT");

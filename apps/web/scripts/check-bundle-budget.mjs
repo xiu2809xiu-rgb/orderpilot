@@ -148,14 +148,12 @@ export function isOwnCode(module) {
 const isOurs = ({ module }) =>
   isOwnCode(module) || module.startsWith("lucide-react/");
 
-/** The bundler's own helpers, which may stand in either file. */
-const isHelper = ({ module }) => /^(rolldown|vite)\//.test(module);
-
 /**
  * The initial files that hold our own code and packages together, each with
  * the modules that are astray there: the lighter of the two kinds. Packages
- * that share a file with our code are sent again at every release. Returns
- * null when the report does not describe these files.
+ * that share a file with our code are sent again at every release. A helper of
+ * the build tools may stand in either file; the report marks it. Returns null
+ * when the report does not describe these files.
  */
 export function findMixedFiles(files, report) {
   const mixed = [];
@@ -163,9 +161,7 @@ export function findMixedFiles(files, report) {
     const modules = report[file];
     if (!modules) return null;
     const ours = modules.filter(isOurs);
-    const packages = modules.filter(
-      (entry) => !isOurs(entry) && !isHelper(entry),
-    );
+    const packages = modules.filter((entry) => !isOurs(entry) && !entry.helper);
     if (ours.length === 0 || packages.length === 0) continue;
     const astray = weightOf(ours) < weightOf(packages) ? ours : packages;
     mixed.push({ file, astray: astray.map(({ module }) => module) });

@@ -499,7 +499,7 @@ Four findings from the walk of 15 Nov as the system administrator and the audito
 - **Copy a role** opens with no roles chosen, and Copy stays off until two different roles are. It says what the target gains and loses, from the matrix the page holds (`copyChange.ts`, `CopyChangeNote.tsx`), and the confirmation says it again. A copy that would change nothing says so.
 - **The Refusals tab** fits a phone: each sample column may shrink, the JSON scrolls in its own box, and the sample trace ID wraps.
 - **The audit log at 1440 px** fitted its card already, since #272. Its browser test now also checks that the side panel is open.
-- **Tests:** `UsersTab.test.tsx`, `CopyRoleDialog.test.tsx`, `copyChange.test.ts`, `test/http/auth-guards.test.ts` (the audited refusal), and two browser tests in `governance.spec.ts`. The Refusals test measures the main panel itself, because `checkPage` measures only the document (#376).
+- **Tests:** `UsersTab.test.tsx`, `CopyRoleDialog.test.tsx`, `copyChange.test.ts`, `test/http/auth-guards.test.ts` (the audited refusal), and two browser tests in `governance.spec.ts`. The Refusals test measures the main panel itself. `checkPage` measured only the document then, and measures the panel too since #376.
 
 ## The administrator's own role (#383)
 

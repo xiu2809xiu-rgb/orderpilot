@@ -40,6 +40,12 @@ export interface ListPageProps<Row> {
   onQueryChange: (query: TableQuery) => void;
   /** The generated query hook's result, as it comes. */
   list: ListResult<Row>;
+  /**
+   * The list holds samples beside the stored records, so its answer says how
+   * many (`meta.samples`). The head then waits for both numbers, and counts the
+   * records without the samples, as the menu does.
+   */
+  hasSamples?: boolean;
   /** False when the list's API cannot search, so no search box is drawn. */
   searchable?: boolean;
   /** What the search finds, shown in its empty box: "PO number or company". */

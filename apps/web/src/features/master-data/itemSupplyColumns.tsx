@@ -1,23 +1,23 @@
 import type { TFunction } from "i18next";
 import type { ItemDetail } from "@orderpilot/shared";
-import { StatusBadge, type MaskReason } from "@/components/common";
+import {
+  amountOf,
+  MaskedColumnHeader,
+  MaskedMoney,
+  QuietDash,
+  SprStateChip,
+  StatusBadge,
+  type MaskReason,
+} from "@/components/common";
 import { formatDay, formatQuantity } from "@/lib/format";
 import { ExpectedOn } from "./ExpectedOn";
-import { MaskedColumnHeader } from "./MaskedColumnHeader";
 import { OrderNumber } from "./OrderNumber";
-import { amountOf, MaskedMoney, QuietDash } from "./pieces";
 import type { RecordColumn } from "./RecordTable";
 import { SprNumber } from "./SprNumber";
 import { sayAll, units } from "./units";
 
 type PurchaseLine = ItemDetail["purchaseLines"][number];
 type Spr = ItemDetail["sprs"][number];
-
-const SPR_TONE = {
-  suggested: "neutral",
-  submitted: "info",
-  approved: "success",
-} as const;
 
 /** What a phone says under a purchase order's number: "300 units, USD 12.00 each, ordered 20 Oct 2026". */
 export const purchaseLinePhoneText =
@@ -111,11 +111,16 @@ export const sprPhoneText =
     purchaseOrderStatus,
   }: Spr): string =>
     sayAll([
-      t("item.sprs.line", {
-        order: orderNo,
-        person: requestedBy,
-        date: formatDay(needBy),
-      }),
+      requestedBy === null
+        ? t("item.sprs.lineSuggested", {
+            order: orderNo,
+            date: formatDay(needBy),
+          })
+        : t("item.sprs.line", {
+            order: orderNo,
+            person: requestedBy,
+            date: formatDay(needBy),
+          }),
       navisionNo && purchaseOrderStatus
         ? t(`item.sprs.lineEnd.${purchaseOrderStatus}`, { po: navisionNo })
         : navisionNo,
@@ -132,11 +137,7 @@ export function sprColumns(t: TFunction): RecordColumn<Spr>[] {
     {
       id: "status",
       header: t("item.sprs.status"),
-      cell: (spr) => (
-        <StatusBadge tone={SPR_TONE[spr.status]}>
-          {t(`item.sprs.statuses.${spr.status}`)}
-        </StatusBadge>
-      ),
+      cell: (spr) => <SprStateChip state={spr.state} />,
       phone: "under",
     },
     {

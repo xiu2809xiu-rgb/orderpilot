@@ -3,7 +3,12 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { VendorRow } from "@orderpilot/shared";
 import {
+  amountOf,
   apiParams,
+  MaskedColumnHeader,
+  maskedColumnReason,
+  MaskedMoney,
+  QuietDash,
   RecordLink,
   useUrlQuery,
   type DataTableColumn,
@@ -17,9 +22,7 @@ import {
 import type { MasterDataVendorsParams } from "@/lib/api/generated/model";
 import { LateCount } from "./LateCount";
 import { readOnlyActions } from "./listActions";
-import { MaskedColumnHeader } from "./MaskedColumnHeader";
 import { paymentTermsLabel } from "./paymentTerms";
-import { amountOf, maskedColumnReason, MaskedMoney, QuietDash } from "./pieces";
 
 const URL_FILTERS = {};
 const SORTABLE = [

@@ -589,6 +589,27 @@ describe("a task that a person decides on its own page", () => {
     );
   });
 
+  it.each(["RAISE_SPR", "PLACE_VENDOR_PO"] as const)(
+    "opens the SPR for a %s task that names no order, and offers no finish",
+    async (kind) => {
+      serveHome({
+        tasks: [
+          makeTask({
+            kind,
+            assigneeRole: "PRODUCT_MANAGER",
+            orderNo: null,
+            ref: { recordNo: "SPR-20261102-0010", navisionNo: null },
+          }),
+        ],
+      });
+      renderHome("PRODUCT_MANAGER");
+      expect(
+        await screen.findByRole("link", { name: / for SPR-20261102-0010$/ }),
+      ).toHaveAttribute("href", "/workflows/sprs/SPR-20261102-0010");
+      expect(within(group("Now")).queryByRole("button")).toBeNull();
+    },
+  );
+
   it("opens the order when the SPR has no number yet", async () => {
     serveHome({
       tasks: [

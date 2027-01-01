@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ItemDetail } from "@orderpilot/shared";
+import { maskedColumnReason } from "@/components/common";
 import { Fold } from "@/components/parts/Fold";
 import {
   purchaseLineColumns,
@@ -7,7 +8,6 @@ import {
   sprColumns,
   sprPhoneText,
 } from "./itemSupplyColumns";
-import { maskedColumnReason } from "./pieces";
 import { RecordTable } from "./RecordTable";
 import "./record.css";
 

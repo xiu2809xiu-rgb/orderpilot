@@ -4,6 +4,7 @@
 - **Date:** 2026-11-08
 - **Amended:** 30 Dec 2026 ([#738](https://github.com/xiu2809xiu-rgb/orderpilot/issues/738)): a stored order is short only while it still needs goods from stock (decision 5).
 - **Amended:** 30 Dec 2026 ([#773](https://github.com/xiu2809xiu-rgb/orderpilot/issues/773)): a submitted order is listed as open only while it has goods to ship (decision 5).
+- **Amended:** 1 Jan 2027 ([#155](https://github.com/xiu2809xiu-rgb/orderpilot/issues/155)) by [ADR 0135](0135-one-list-says-where-each-spr-stands.md): the SPRs of an item's page come from one directory of SPRs, each with where its order has got to, and no longer from the synthetic set alone (the last point of the first consequence).
 - **Story:** P-36
 
 ## Context
