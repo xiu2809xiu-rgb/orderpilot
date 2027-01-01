@@ -39,6 +39,7 @@
 - **A vendor's invoice or packing list is filed under the company that it names as the customer,** which is Spectra. "Invoices from Halvorn" finds none of them, unless the name of the file says it. The help guide says to look for its number.
 - **The day a document came in is no filter.** Spark says so when it is asked for one. The newest stand first.
 - **Not found although it is there:** a PO number of seven digits that is typed without "PO" and with two digits in its middle swapped (0.33), and the gaps that ADR 0130 names.
+- **The two limits for a number cost little time, and the lower one brings more near ones.** Measured once, among 100,000 documents of which 50,000 were one person's: the slowest search took 2.6 seconds, and 3.0 with the limits of before. For a person with 5,000 it took 0.8. One swapped part number brought 500 near ones, the most that a search gives, in place of 89, because the 400,000 part numbers made for the measurement begin alike. A real catalogue can have such families too. The closest stand first.
 
 ## Alternatives rejected
 
