@@ -5,6 +5,7 @@ import type { SalesOrderDetail } from "@orderpilot/shared";
 import { getOrdersOneQueryKey } from "@/lib/api/generated/endpoints/orders/orders";
 import { axeViolations } from "@/test/axe";
 import { held } from "@/test/held";
+import { holdBack } from "@/test/holdBack";
 import { refused } from "./orderTestKit";
 import {
   ADDRESS,
@@ -32,6 +33,8 @@ beforeEach(() => {
 });
 
 const ORDER_AT = "*/api/v1/orders/:orderNo";
+const STOCK = "*/api/v1/master-data/available-stock";
+const LAST_PRICES = "*/api/v1/master-data/customers/:no/last-prices";
 
 describe("the page of a revised PO", () => {
   it.each<[string, Partial<SalesOrderDetail>]>([
@@ -88,6 +91,11 @@ describe("the page of a revised PO", () => {
     expect(
       await screen.findByRole("heading", { name: "That order was not found" }),
     ).toBeVisible();
+    expect(
+      screen.getByText(
+        `There is no order ${EXISTING} for your role. Go back to the list and pick one.`,
+      ),
+    ).toBeVisible();
   });
 
   it("does not ask for an address that can be no order", async () => {
@@ -111,6 +119,43 @@ describe("the page of a revised PO", () => {
     expect(await compareButton()).toHaveAccessibleDescription(
       "Change something first: so far this is PO version 2.",
     );
+  });
+
+  it("draws no form from what another page kept while the order is read", async () => {
+    serveRevision();
+    const giveOrder = holdBack(ORDER_AT);
+    const { client } = renderRevisedPo(ADDRESS, "SUPPORT", submittedOrder());
+    await waitFor(() => {
+      expect(client.isFetching()).toBe(1);
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    giveOrder();
+    expect(await quantity()).toHaveValue("2");
+  });
+
+  it.each([
+    ["the stock", STOCK],
+    ["the last prices", LAST_PRICES],
+  ])("waits with the form until %s of its lines is there", async (_, path) => {
+    serveRevision();
+    const letGo = holdBack(path);
+    const { client, container } = renderRevisedPo();
+    await waitFor(() => {
+      expect(
+        client.isFetching({
+          predicate: ({ queryKey }) =>
+            String(queryKey[0]).includes("/master-data/"),
+        }),
+      ).toBe(1);
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(
+      container.querySelector('[role="status"][aria-busy="true"]'),
+    ).not.toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    letGo();
+    expect(await quantity()).toHaveValue("2");
   });
 
   it("says that the order cannot be read now, though another page kept it", async () => {
@@ -160,7 +205,17 @@ describe("the page of a revised PO", () => {
         name: `Revised PO for ${EXISTING}`,
       }),
     ).toBeVisible();
-    expect(screen.getByRole("link", { name: EXISTING })).toBeVisible();
+    expect(screen.getByRole("link", { name: EXISTING })).toHaveAttribute(
+      "href",
+      `/orders/${EXISTING}`,
+    );
+    // What the head of the form says is known before the order is.
+    expect(screen.getByText("Not saved yet")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Change what the new PO says differently, then compare.",
+      ),
+    ).toBeVisible();
     expect(
       container.querySelector('[role="status"][aria-busy="true"]'),
     ).not.toBeNull();

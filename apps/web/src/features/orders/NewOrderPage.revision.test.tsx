@@ -161,6 +161,16 @@ describe("the offer in the notice of a repeated PO number", () => {
         }),
       `${EXISTING} could not be read, so its state is not known. Open it to see it.`,
     ],
+    [
+      "a submitted order without a PO version",
+      () => submittedOrder({ poVersionNo: null }),
+      `${EXISTING} could not be read, so its state is not known. Open it to see it.`,
+    ],
+    [
+      "a submitted order of which the server does not say whether it takes one",
+      () => submittedOrder({ poRevision: null }),
+      `${EXISTING} could not be read, so its state is not known. Open it to see it.`,
+    ],
   ])(
     "words %s in its own sentence, and offers nothing",
     async (_name, stored, words) => {

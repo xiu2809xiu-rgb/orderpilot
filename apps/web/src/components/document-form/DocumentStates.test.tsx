@@ -56,6 +56,17 @@ describe("a record that is not in hand", () => {
     noForm();
   });
 
+  it("has the head of the form already: the way back and what kind of data it is", () => {
+    signInAs("SUPPORT");
+    const back = { to: "/orders", label: "Orders" };
+    renderDocument({ state: { kind: "loading" }, back, demo: "synthetic" });
+    expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute(
+      "href",
+      "/orders",
+    );
+    expect(screen.getByText(/Synthetic/)).toBeVisible();
+  });
+
   it("shows the server's words and trace id, and Retry asks again", async () => {
     signInAs("SUPPORT");
     const onRetry = vi.fn();

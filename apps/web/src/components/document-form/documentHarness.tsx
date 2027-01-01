@@ -52,6 +52,8 @@ type Over = Partial<
     | "notices"
     | "state"
     | "nextValues"
+    | "back"
+    | "demo"
   >
 > & {
   defaults?: Partial<Input>;

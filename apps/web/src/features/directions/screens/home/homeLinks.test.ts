@@ -29,6 +29,23 @@ describe("where an order leads from Home", () => {
     },
   );
 
+  it("has the page for the revised PO for a role that may change orders, once it has come", () => {
+    signIn(sessionFor("SUPPORT"));
+    const { result } = renderHook(useOrderLinks);
+    expect(result.current.enterRevisedPo(ORDER)).toBe(
+      `/orders/${ORDER}/revised-po`,
+    );
+  });
+
+  it.each(["orders.read", "orders.edit"] as const)(
+    "has no way to that page without %s",
+    (permission) => {
+      signIn(sessionWithout("SUPPORT", permission));
+      const { result } = renderHook(useOrderLinks);
+      expect(result.current.enterRevisedPo(ORDER)).toBeNull();
+    },
+  );
+
   it("follows the rights of the person who is signed in", () => {
     signIn(sessionWithout("SUPPORT", "orders.read", "drafts.edit"));
     const { result } = renderHook(useOrderLinks);

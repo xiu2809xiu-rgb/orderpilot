@@ -152,6 +152,25 @@ describe("a refused preview", () => {
     expect(filled()).toHaveLength(0);
   });
 
+  it("gives the order flow's own words, and sends nobody to its team before anything was confirmed", async () => {
+    await offered({
+      previewReply: refused(
+        409,
+        "CONFLICT",
+        null,
+        "The team that takes this order cannot take a new PO now.",
+        "trace-flow-7",
+      ),
+    });
+    const panel = await panelOf(FAILED);
+    const alert = within(panel).getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "The team that takes this order cannot take a new PO now.",
+    );
+    expect(alert).toHaveTextContent("Trace ID: trace-flow-7");
+    expect(alert).not.toHaveTextContent("Ask whoever handles this order");
+  });
+
   it("says the order is closed, with Open as the one filled button", async () => {
     await offered({
       previewReply: refused(

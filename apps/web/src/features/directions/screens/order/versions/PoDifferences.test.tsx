@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
+import type { PoVersionDifferences } from "@orderpilot/shared";
 import i18n from "@/i18n";
 import { PoDifferences } from "./PoDifferences";
 import { differences, maskedDifferences } from "./versionsTestKit";
@@ -93,6 +94,98 @@ describe("the differences between two PO versions", () => {
     expect(within(header).getByText("USD 100.00 to USD 125.00")).toBeVisible();
   });
 
+  /** The differences, with these fields of the header changed and the total as given. */
+  const headerOf = (
+    changed: readonly string[],
+    total: PoVersionDifferences["total"] = differences().total,
+  ) => {
+    const base = differences();
+    return {
+      ...base,
+      total,
+      header: base.header.map((row) => ({
+        ...row,
+        changed: changed.includes(row.field),
+      })),
+    };
+  };
+  const terms = () =>
+    screen.getAllByRole("term").map((term) => term.textContent);
+
+  it("compact lists the fields that changed, and names the others in one line", () => {
+    render(
+      <PoDifferences
+        currency="USD"
+        differences={headerOf(["shipmentDate"])}
+        compact
+      />,
+    );
+    expect(terms()).toEqual(["Shipment date", "Total"]);
+    expect(
+      screen.getByText("Same as before: Order date, Prepayment, Currency"),
+    ).toBeVisible();
+  });
+
+  it("names no others in one line when each changed, nor where each has its own", () => {
+    const all = differences().header.map((row) => row.field);
+    const { rerender } = render(
+      <PoDifferences currency="USD" differences={headerOf(all)} compact />,
+    );
+    expect(screen.queryByText(/^Same as before/)).toBeNull();
+    rerender(<PoDifferences currency="USD" differences={headerOf([])} />);
+    expect(terms()).toHaveLength(all.length + 1);
+    expect(screen.queryByText(/^Same as before/)).toBeNull();
+  });
+
+  it("marks a total as changed only when it did and the role may see it", () => {
+    const total = () => {
+      const value = screen.getByText("Total").nextElementSibling;
+      if (!value) throw new Error("no total");
+      return value;
+    };
+    const { rerender } = render(
+      <PoDifferences currency="USD" differences={headerOf([])} />,
+    );
+    expect(total()).toHaveTextContent("USD 100.00 to USD 125.00Changed");
+    rerender(
+      <PoDifferences
+        currency="USD"
+        differences={headerOf([], {
+          masked: false,
+          from: "100.00",
+          to: "100.00",
+          changed: false,
+        })}
+      />,
+    );
+    expect(total()).toHaveTextContent(/^Same$/);
+    rerender(
+      <PoDifferences
+        currency="USD"
+        differences={headerOf([], maskedDifferences().total)}
+      />,
+    );
+    expect(total()).toHaveTextContent("Hidden:");
+    expect(total()).not.toHaveTextContent("Changed");
+    expect(total()).not.toHaveTextContent("Same");
+  });
+
+  it("counts a line that was taken out", () => {
+    render(
+      <PoDifferences
+        currency="USD"
+        differences={{
+          ...differences(),
+          counts: { added: 0, removed: 2, changed: 1, moved: 0, unchanged: 0 },
+          lines: [],
+        }}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "2 removed, 1 changed",
+    );
+  });
+
   it("compact shows only changed lines and a button for the unchanged ones", async () => {
     const user = userEvent.setup();
     render(
@@ -108,6 +201,7 @@ describe("the differences between two PO versions", () => {
       name: "Show the 1 unchanged line",
     });
     expect(more).toHaveAttribute("aria-expanded", "false");
+    expect(more).toHaveAttribute("aria-controls", table.id);
     await user.click(more);
     expect(within(table).getByText("I-0004")).toBeVisible();
     expect(

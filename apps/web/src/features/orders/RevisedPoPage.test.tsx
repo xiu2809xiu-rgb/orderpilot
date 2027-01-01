@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { SalesOrderDetail } from "@orderpilot/shared";
+import { takeConfirmedFocus } from "@/features/directions/screens/order/versions/confirmedFocus";
 import { differences } from "@/features/directions/screens/order/versions/versionsTestKit";
 import { getOrdersOneQueryKey } from "@/lib/api/generated/endpoints/orders/orders";
 import { useSessionStore } from "@/stores/session";
@@ -36,8 +37,12 @@ import { maskedPrice, refused } from "./orderTestKit";
 beforeAll(loadRevisedPo);
 beforeEach(() => {
   localStorage.clear();
+  // A confirmation leaves a mark for the next page, which no page took here.
+  takeConfirmedFocus(EXISTING);
 });
 
+const PRICE_HINT = /The price comes from the customer's PO\./;
+const ZERO_TOTAL = "The total of this PO is 0.00.";
 const drafts = () =>
   Object.keys(localStorage).filter((key) => key.includes(".revised"));
 const confirmButton = (version = 2) =>
@@ -82,6 +87,15 @@ describe("the form of a revised PO", () => {
     ).toBeVisible();
     expect(screen.getByText("Not saved yet")).toBeVisible();
     expect(
+      screen.getByText(
+        "Change what the new PO says differently, then compare.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("form", { name: "Revised PO" })).toBeVisible();
+    for (const name of ["Order header", "Lines"]) {
+      expect(screen.getByRole("heading", { name })).toBeVisible();
+    }
+    expect(
       screen.getByRole("textbox", { name: /Unit price, line 1/ }),
     ).toHaveValue("18.40");
     expect(screen.getByRole("textbox", { name: /Prepayment/ })).toHaveValue(
@@ -91,6 +105,9 @@ describe("the form of a revised PO", () => {
       "href",
       `/orders/${EXISTING}`,
     );
+    // The lines say what the stock is and what the prices mean, as a new order's do.
+    expect(screen.getByText(/40 PCS available/)).toBeVisible();
+    expect(screen.getByText(PRICE_HINT)).toBeVisible();
   });
 
   it("keeps the customer and the PO number of the order", async () => {
@@ -169,18 +186,62 @@ describe("what a revised PO changes", () => {
     expect(
       screen.queryByRole("textbox", { name: "Quantity, line 1" }),
     ).toBeNull();
+    const prepayment = screen.getByRole("textbox", { name: /Prepayment/ });
+    await user.type(prepayment, "9");
+    expect(prepayment).toHaveValue("30.00");
+    // Nothing went wrong, so there is no way out to the order, and no warning.
+    expect(within(panel).queryByRole("link")).toBeNull();
+    expect(panel).not.toHaveTextContent(ZERO_TOTAL);
     expect(await axeViolations(container)).toEqual([]);
   });
 
   it("is told without what the person knows already", async () => {
+    serveRevision({
+      stored: submittedOrder({
+        workflowStatus: "On hold",
+        workflowOwnerRole: "SUPPORT",
+      }),
+    });
+    const user = userEvent.setup();
+    renderRevisedPo();
+    await quantity();
+    const prepayment = screen.getByRole("textbox", { name: /Prepayment/ });
+    await user.clear(prepayment);
+    await user.type(prepayment, "50");
+    const panel = await compareQuantity(user);
+    expect(panel).toHaveTextContent("30.00% to 50.00%");
+    // They came from this order, and typed over its own dates.
+    expect(panel).not.toHaveTextContent(`${EXISTING} now:`);
+    expect(panel).not.toHaveTextContent("This order is at On hold.");
+    expect(panel).not.toHaveTextContent("starts with today's date");
+    expect(
+      screen.queryByRole("button", {
+        name: "Keep the order's dates and prepayment",
+      }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Not a revision" })).toBeNull();
+    expect(panel).toHaveTextContent(
+      "The order goes to the stock check, and PO version 1 stays readable.",
+    );
+  });
+
+  it("says when it would reach no team", async () => {
     serveRevision();
     const user = userEvent.setup();
     renderRevisedPo();
-    const panel = await compareQuantity(user);
-    // They came from this order, and typed over its own dates.
-    expect(panel).not.toHaveTextContent(`${EXISTING} now:`);
-    expect(panel).not.toHaveTextContent("starts with today's date");
-    expect(screen.queryByRole("button", { name: "Not a revision" })).toBeNull();
+    expect(await compareQuantity(user)).toHaveTextContent(
+      "No team has a task for this order, so confirming tells nobody.",
+    );
+  });
+
+  it("is worked out without an empty line that stands at the end", async () => {
+    const { requests } = serveRevision();
+    const user = userEvent.setup();
+    renderRevisedPo();
+    await typeQuantity(user, "5");
+    await user.click(screen.getByRole("button", { name: "Add line" }));
+    await compare(user);
+    expect(requests.previews.at(-1)?.lines).toHaveLength(1);
   });
 
   it("is confirmed as the order's next PO version, which leads to its versions", async () => {
@@ -194,6 +255,9 @@ describe("what a revised PO changes", () => {
       expect(router.state.location.pathname).toBe(`/orders/${EXISTING}`);
     });
     expect(router.state.location.search).toBe("?tab=versions");
+    // Back leads to where they came from, and not to the form again.
+    expect(router.state.historyAction).toBe("REPLACE");
+    expect(takeConfirmedFocus(EXISTING)).toBe(true);
     expect(requests.confirms).toEqual([
       { ...requests.previews[0], confirmed: true, expectedPoVersionNo: 1 },
     ]);
@@ -359,6 +423,7 @@ describe("what a revised PO changes", () => {
       await screen.findByText(`PO version 2 saved on ${EXISTING}`),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe(ELSEWHERE);
+    expect(takeConfirmedFocus(EXISTING)).toBe(false);
     // It is saved now, so none of it comes back.
     expect(drafts()).toEqual([]);
   });
@@ -426,16 +491,52 @@ describe("what a revised PO changes", () => {
     expect(drafts()).toEqual([]);
   });
 
+  it("tells somebody else who signed in and went on nothing of a refusal", async () => {
+    const { requests } = serveRevision();
+    const answer = held();
+    let answered = false;
+    answerConfirm(requests, async () => {
+      await answer.promise;
+      answered = true;
+      return refused(409, "CONFLICT", null, "The PI has gone out.")();
+    });
+    const user = userEvent.setup();
+    const { router } = renderRevisedPo();
+    await compareQuantity(user);
+    await user.click(confirmButton());
+    await waitFor(() => {
+      expect(requests.confirms).toHaveLength(1);
+    });
+    act(() => {
+      useSessionStore.setState({ session: sessionFor("WAREHOUSE") });
+    });
+    await act(() => router.navigate(ELSEWHERE));
+    expect(await screen.findByText(ORDER_PAGE)).toBeVisible();
+    answer.release();
+    await waitFor(() => {
+      expect(answered).toBe(true);
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByText(/was not saved/)).toBeNull();
+    expect(screen.queryByText("The PI has gone out.")).toBeNull();
+  });
+
   it("names no price to a role that sees none, and sends none", async () => {
-    const { requests } = serveRevision({
+    const { requests, orderReads } = serveRevision({
       masked: true,
       stored: withoutPrices(),
       differences: (body) => maskedPreviewOf(body),
     });
     const user = userEvent.setup();
     const { container } = renderRevisedPo();
-    await compareQuantity(user);
+    await quantity();
+    expect(screen.queryByRole("textbox", { name: /Unit price/ })).toBeNull();
+    expect(screen.queryByText(PRICE_HINT)).toBeNull();
+    expect(orderReads.lastPriceReads).toBe(0);
+    const panel = await compareQuantity(user);
     expect(container).not.toHaveTextContent("18.40");
+    // A total that is hidden is not a total of nothing.
+    expect(panel).not.toHaveTextContent(ZERO_TOTAL);
     expect(requests.previews).toHaveLength(1);
     expect(JSON.stringify(requests.previews)).not.toContain("unitPrice");
   });
@@ -490,7 +591,7 @@ describe("what was typed of a revised PO", () => {
       expect(await quantity()).toHaveValue("5");
     });
     expect(screen.getByText(/^Draft restored\./)).toBeVisible();
-    expect(screen.getByText(SINCE)).toBeVisible();
+    expect(screen.getByText(SINCE).closest('[role="status"]')).toBeVisible();
     answerConfirm(requests, () => saved(3));
     const panel = await compare(user);
     expect(panel).toHaveTextContent(

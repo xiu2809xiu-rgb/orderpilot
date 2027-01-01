@@ -87,6 +87,19 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
       "You cannot undo this. PO version 1 stays readable.",
     );
     expect(panel).not.toHaveTextContent("stock check");
+    expect(panel).toHaveTextContent(
+      `${EXISTING} now: order date 8 Nov 2026, 1 line, PO version 1. No team has a task for this order, so confirming tells nobody.`,
+    );
+    expect(within(panel).getByText("USD 100.00 to USD 125.00")).toBeVisible();
+    // Only what is the case is said.
+    for (const words of [
+      "was confirmed after you began",
+      "Descriptions you changed",
+      "The total of this PO is 0.00.",
+    ]) {
+      expect(panel).not.toHaveTextContent(words);
+    }
+    expect(within(panel).queryByRole("link")).toBeNull();
   });
 
   it("hides the action bar while the panel is open so the view has one primary", async () => {
@@ -112,6 +125,13 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
     expect(screen.getByRole("textbox", { name: /PO number/ })).toHaveValue(
       "PO-7731",
     );
+    expect(screen.queryByRole("combobox", { name: /^Customer$/ })).toBeNull();
+    // What nobody can type is not asked for.
+    for (const name of [/PO number/, /Prepayment/]) {
+      expect(screen.getByRole("textbox", { name })).not.toHaveAttribute(
+        "aria-required",
+      );
+    }
     await user.click(confirmButton());
     await waitFor(() => {
       expect(requests.confirms).toHaveLength(1);
@@ -298,6 +318,11 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
     await user.click(button);
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAttribute("aria-busy", "true");
+    expect(
+      screen.getByRole("button", {
+        name: "Keep the order's dates and prepayment",
+      }),
+    ).toHaveAttribute("aria-disabled", "true");
     await user.click(button);
     await user.click(button);
     answer.release();
@@ -342,13 +367,20 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
     "sends nobody to the order's team when a %i refused, and keeps Confirm",
     async (status, code, words) => {
       const { user, requests } = await opened();
-      answerConfirm(requests, () => refused(status, code, null, words)());
+      answerConfirm(requests, () =>
+        refused(status, code, null, words, "trace-no-team")(),
+      );
       await user.click(confirmButton());
       const alert = await panelAlert();
       expect(alert).toHaveTextContent("PO version 2 was not saved");
       expect(alert).toHaveTextContent(words);
       expect(alert).not.toHaveTextContent("Ask whoever handles this order");
+      expect(alert).toHaveTextContent("Trace ID: trace-no-team");
       expect(confirmButton()).toBeVisible();
+      // The one in the notice, and the one that a failure brings.
+      expect(
+        screen.getAllByRole("link", { name: `Open ${EXISTING}` }),
+      ).toHaveLength(2);
     },
   );
 
