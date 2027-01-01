@@ -1,0 +1,235 @@
+import {
+  itemListSchema,
+  itemResponseSchema,
+  type ItemRow,
+} from "@orderpilot/shared";
+import type { Page } from "@playwright/test";
+import {
+  callAs,
+  checkPage,
+  expect,
+  signInAs,
+  test,
+  untilQuiet,
+} from "../src/index.js";
+
+// How long the stock of an item lasts (#156, ADR 0138): the first thing on the
+// item's page, and a column of the list. The sample plants one item with none
+// left, one that stopped selling and one that has only begun. They are found
+// here by what the API says of them, so that no number stands in a test.
+
+const MONTHS = "Months of stock";
+const LAPTOP = { viewport: { width: 1440, height: 900 } };
+const PHONE = {
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  isMobile: true,
+};
+
+/** The items that this question finds, as the product manager gets them. */
+async function itemsThat(query: string) {
+  const { body } = await callAs(
+    "PRODUCT_MANAGER",
+    "GET",
+    `/master-data/items?pageSize=200&${query}`,
+  );
+  return itemListSchema.parse(body);
+}
+
+async function firstThat(
+  query: string,
+  is: (item: ItemRow) => boolean = () => true,
+): Promise<ItemRow> {
+  const found = (await itemsThat(query)).data.find(is);
+  if (!found) throw new Error(`no item for ${query}`);
+  return found;
+}
+
+/** What the column says, from the top row down. */
+async function monthsShown(page: Page): Promise<string[]> {
+  const heads = await page.locator("main thead th").allInnerTexts();
+  const at = heads.findIndex((head) => head.trim() === MONTHS);
+  expect(at, "the list has the column").toBeGreaterThan(-1);
+  return page
+    .locator(`main tbody tr > :nth-child(${String(at + 1)})`)
+    .allInnerTexts();
+}
+
+const lead = (page: Page) => page.locator(".rec-lead-big");
+const note = (page: Page) => page.locator(".rec-lead-note");
+/** What stands beside the item's name. */
+const beside = (page: Page) => page.locator(".ph-title");
+
+async function openItem(page: Page, no: string) {
+  await page.goto(`/master-data/items/${no}`);
+  await expect(lead(page)).toBeVisible();
+  await untilQuiet(page);
+}
+
+/** How many lines of text something takes. */
+const linesOf = (page: Page, of: ".rec-lead-big" | ".rec-lead-note") =>
+  page.locator(of).evaluate((el) => {
+    const { height } = el.getBoundingClientRect();
+    return Math.round(height / parseFloat(getComputedStyle(el).lineHeight));
+  });
+
+test("the list says how many months each stock lasts, and sorts what runs out first to the top", async ({
+  page,
+}) => {
+  await signInAs(page, "PRODUCT_MANAGER");
+  await page.goto("/master-data/items");
+  const head = page.getByRole("columnheader", { name: MONTHS });
+  await expect(head).toHaveAttribute("aria-sort", "none");
+  await page.getByRole("button", { name: MONTHS, exact: true }).click();
+  await expect(head).toHaveAttribute("aria-sort", "ascending");
+  // None is left of the first one.
+  await expect
+    .poll(async () => (await monthsShown(page))[0], {
+      message: "what runs out first stands on top",
+    })
+    .toBe("0.0");
+  const rising = (await monthsShown(page)).map(Number);
+  expect(rising.filter(Number.isNaN)).toEqual([]);
+  expect(rising).toEqual(rising.toSorted((a, b) => a - b));
+  await checkPage(page);
+
+  await page.getByRole("button", { name: MONTHS, exact: true }).click();
+  await expect(head).toHaveAttribute("aria-sort", "descending");
+  await expect
+    .poll(async () => Number((await monthsShown(page))[0]), {
+      message: "what lasts longest stands on top",
+    })
+    .toBeGreaterThan(3);
+  const falling = (await monthsShown(page)).map(Number);
+  expect(falling).toEqual(falling.toSorted((a, b) => b - a));
+});
+
+test("the items that nobody can say it of come last either way, and are found behind More filters", async ({
+  page,
+}) => {
+  await signInAs(page, "PRODUCT_MANAGER");
+  const { total } = (await itemsThat("")).meta;
+  const last = String(Math.ceil(total / 25));
+  for (const direction of ["asc", "desc"]) {
+    await page.goto(
+      `/master-data/items?sort=monthsOfCover&direction=${direction}&pageSize=25&page=${last}`,
+    );
+    await expect
+      .poll(async () => (await monthsShown(page)).slice(-2).toSorted())
+      .toEqual(["New", "No sales"]);
+  }
+
+  await page.goto("/master-data/items");
+  await page.getByRole("button", { name: /^More filters/ }).click();
+  await page.getByRole("combobox", { name: MONTHS, exact: true }).click();
+  await page.getByRole("option", { name: "Not known", exact: true }).click();
+  await expect(page).toHaveURL(
+    ({ searchParams }) => searchParams.get("cover") === "unknown",
+  );
+  await expect(page.locator("main tbody tr")).toHaveCount(2);
+  expect((await monthsShown(page)).toSorted()).toEqual(["New", "No sales"]);
+});
+
+test("an item's page says first how long its stock lasts and until which day, as the list does", async ({
+  page,
+}) => {
+  const item = await firstThat(
+    "cover=1-to-3",
+    ({ qtyOnPurchOrder }) => Number(qtyOnPurchOrder) > 0,
+  );
+  const { body } = await callAs(
+    "PRODUCT_MANAGER",
+    "GET",
+    `/master-data/items/${item.no}`,
+  );
+  const { cover } = itemResponseSchema.parse(body).data;
+  expect(cover.monthsOfCover).toBe(item.cover.monthsOfCover);
+
+  // Somebody who sees no prices sees all of it.
+  await signInAs(page, "WAREHOUSE");
+  await openItem(page, item.no);
+  await expect(lead(page)).toHaveText(
+    /^Stock lasts \d+\.\d months, until \d{1,2} \w+ \d{4}$/,
+  );
+  const [figure, day] = (await lead(page).innerText())
+    .slice("Stock lasts ".length)
+    .split(" months, until ");
+  expect(figure).toBe(cover.monthsOfCover);
+  expect(new Date(`${String(day)} UTC`).toISOString().slice(0, 10)).toBe(
+    cover.runsOutOn,
+  );
+  await expect(note(page)).toHaveText(
+    /^[\d,]+ on hand, [\d,]+ sold in the last three full months\. [\d,]+ on order, not counted\.$/,
+  );
+  await checkPage(page);
+});
+
+test("an item that is short says so beside its name, and its orders by how much", async ({
+  page,
+}) => {
+  const item = await firstThat("availability=short");
+  await signInAs(page, "PRODUCT_MANAGER");
+  await openItem(page, item.no);
+  await expect(
+    beside(page).getByText(/^Short: -?[\d,]+ available$/),
+  ).toBeVisible();
+  await expect(lead(page)).toHaveText(/^Stock lasts /);
+  await expect(
+    page
+      .locator(".rec-list")
+      .getByText(/^Short by [\d,]+$/)
+      .first(),
+  ).toBeInViewport({ ratio: 1 });
+});
+
+for (const [size, use, lines] of [
+  ["a laptop", LAPTOP, { sentence: 1, note: 1 }],
+  ["a phone", PHONE, { sentence: 2, note: 3 }],
+] as const) {
+  test.describe(`An item that its sales say little about, on ${size}`, () => {
+    test.use(use);
+
+    test("says so plainly, gives no figure, and its orders still begin on the first screen", async ({
+      page,
+    }) => {
+      const items = [
+        await firstThat("sort=monthsOfCover&direction=asc"),
+        ...(await itemsThat("cover=unknown")).data,
+      ];
+      const said: Record<string, readonly [string, RegExp]> = {
+        out: [
+          "No stock left",
+          /^[\d,]+ sold in the last three full months, [\d,]+ on order\.$/,
+        ],
+        unsold: [
+          "Nothing sold in the last three full months",
+          /^[\d,]+ on hand and [\d,]+ on order\. Without sales, how long it lasts is not known\.$/,
+        ],
+        new: [
+          "Too new to say how long stock lasts",
+          /^[\d,]+ on hand and [\d,]+ on order, [\d,]+ sold in the last three full months, the first in \w+ \d{4}\.$/,
+        ],
+      };
+      await signInAs(page, "PRODUCT_MANAGER");
+      const met: string[] = [];
+      for (const item of items) {
+        met.push(item.cover.state);
+        const [sentence, standsOn] = said[item.cover.state] ?? ["", /^$/];
+        await openItem(page, item.no);
+        await expect(lead(page)).toHaveText(sentence);
+        await expect(note(page)).toHaveText(standsOn);
+        expect(
+          await linesOf(page, ".rec-lead-big"),
+          sentence,
+        ).toBeLessThanOrEqual(lines.sentence);
+        expect(
+          await linesOf(page, ".rec-lead-note"),
+          sentence,
+        ).toBeLessThanOrEqual(lines.note);
+        await expect(page.locator(".rec-list h2")).toBeInViewport({ ratio: 1 });
+      }
+      expect(met.toSorted()).toEqual(["new", "out", "unsold"]);
+      await checkPage(page);
+    });
+  });
+}

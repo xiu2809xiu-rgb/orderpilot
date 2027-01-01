@@ -32,6 +32,7 @@ test.describe("Connectors", () => {
       "Purchase orders",
       "SPRs",
       "Last agreed prices",
+      "Units sold each month",
     ]) {
       await expect(
         kinds

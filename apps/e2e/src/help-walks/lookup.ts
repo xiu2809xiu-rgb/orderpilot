@@ -80,9 +80,25 @@ export const LOOKUP_WALKS = {
     as: "LOGISTICS",
     async go(w) {
       await w.menu("Items");
-      await w.see("Search", "On hand", "Available");
+      await w.see("Search", "Available");
       await firstRecord(w).click();
       await w.press("How Available adds up");
+    },
+  },
+  "stock-lasts": {
+    as: "PRODUCT_MANAGER",
+    async go(w) {
+      await w.menu("Items");
+      await w.press("Months of stock");
+      // The sample has one item with none left, which is what runs out first.
+      const top = w.page.locator("main tbody tr").first();
+      await expect(top.getByRole("cell", { name: "0.0" })).toBeVisible();
+      await firstRecord(w).click();
+      const said = w.page.getByRole("heading", { level: 2 }).first();
+      await expect(said).toHaveText("No stock left");
+      await expect(
+        w.page.getByText(/sold in the last three full months/),
+      ).toBeVisible();
     },
   },
   "customer-credit": {

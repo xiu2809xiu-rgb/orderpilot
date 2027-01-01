@@ -25,10 +25,10 @@ export function ColumnSettings<Row>(props: ColumnChoicesProps<Row>) {
         collisionPadding={16}
         className="w-[min(20rem,calc(100vw-2rem))] space-y-s2"
       >
-        {/* The eleven of Items fit for a mouse. For a finger the list ends in the middle of a row, which says that it goes on. */}
+        {/* The twelve of Items fit for a mouse. For a finger the list ends in the middle of a row, which says that it goes on. */}
         <ColumnChoices
           {...props}
-          listClassName="max-h-[min(24.5rem,calc(100dvh-14rem))] overflow-y-auto pointer-coarse:max-h-[min(22.5rem,calc(100dvh-14rem))]"
+          listClassName="max-h-[min(26.75rem,calc(100dvh-14rem))] overflow-y-auto pointer-coarse:max-h-[min(22.5rem,calc(100dvh-14rem))]"
         />
       </PopoverContent>
     </Popover>
