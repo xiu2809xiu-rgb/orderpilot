@@ -15,9 +15,9 @@ import { canComplete } from "./useCompleteTask";
  * is never approved from here, and a payment is never confirmed from here: the
  * button opens the form that asks for the amount, the bank reference and the
  * date. A stock check opens the order's steps page, where the product manager
- * answers it. The fields read from a PO have no screen of their own for a
- * stored document, so that button only opens the order and says nothing of a
- * review. It carries the task's id and order as data attributes, which the
+ * answers it. The task that confirms the fields read from a PO is on sample
+ * orders alone, whose documents were never uploaded, so that button only opens
+ * the order and says nothing of a review. It carries the task's id and order as data attributes, which the
  * focus and the tests find it by.
  */
 export function TaskButton({
