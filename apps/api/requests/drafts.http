@@ -142,7 +142,7 @@ X-CSRF-Token: {{csrf}}
 ### audited as draft.refused and send nothing. Only a change made behind the API can cause them.
 
 ### 503 UPSTREAM_UNAVAILABLE: Mailpit did not take the message. The draft is kept: send again.
-### 503 MAIL_DISABLED: sending is switched off here (production with no SMTP_HOST). Do not retry.
+### 503 MAIL_DISABLED: sending is switched off here (no SMTP_HOST, unless APP_ENV is local). Do not retry.
 ### Both are audited as draft.send_failed with a reason, and the answer carries a trace id.
 
 ### 401: with no session cookie this answers UNAUTHENTICATED. Send it before you sign in.
