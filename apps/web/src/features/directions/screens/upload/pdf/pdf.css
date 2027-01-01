@@ -174,10 +174,9 @@
   }
 }
 
-/* The page's shape while it is drawn: a still light block with the words on it. */
+/* The page's shape while it is drawn. */
 .dx-pdf-skeleton {
   background: var(--paper-grey);
-  color: var(--paper-ink);
 }
 
 /* The shimmer class sets position: relative, and motion.css has no layer, so it

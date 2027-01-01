@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next";
 
-/** Stands over the frame of a page while it is drawn, and says which page is coming. */
+/**
+ * Stands over the frame of a page while it is drawn. Which page is coming it
+ * says to a screen reader alone: words that a person sees for a moment, at the
+ * first page and at every turn, would only flicker.
+ */
 export function PageCover({
   page,
   news,
@@ -13,9 +17,9 @@ export function PageCover({
   return (
     <div
       role={news ? "status" : undefined}
-      className="dx-pdf-sheet dx-pdf-skeleton dx-shimmer grid place-items-center rounded-(--radius-control)"
+      className="dx-pdf-sheet dx-pdf-skeleton dx-shimmer rounded-(--radius-control)"
     >
-      <span className="fs-14">{t("pageView.drawing", { page })}</span>
+      <span className="sr-only">{t("pageView.drawing", { page })}</span>
     </div>
   );
 }

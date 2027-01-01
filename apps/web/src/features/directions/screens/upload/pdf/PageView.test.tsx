@@ -61,7 +61,7 @@ describe("drawing a stored document's page", () => {
     expect(fakePdf.cleanups).toBe(1);
   });
 
-  it("shows no outline until the page is drawn, and the outlines after", async () => {
+  it("shows no outline and no word until the page is drawn, says so to a screen reader, and shows the outlines after", async () => {
     fakePdf.holdRenders = true;
     mountView();
     await waitFor(() => {
@@ -69,9 +69,10 @@ describe("drawing a stored document's page", () => {
     });
     expect(sheet()).toHaveAttribute("data-drawn", "false");
     expect(outlines()).toHaveLength(0);
-    expect(
-      screen.getByText("Drawing page 1").closest('[role="status"]'),
-    ).not.toBeNull();
+    const words = screen.getByText("Drawing page 1");
+    expect(words.closest('[role="status"]')).not.toBeNull();
+    // Seen for a moment at every turn, they would flicker.
+    expect(words).toHaveClass("sr-only");
     fakePdf.renders[0]?.finish();
     await drawn();
     expect(outlines()).toHaveLength(3);
