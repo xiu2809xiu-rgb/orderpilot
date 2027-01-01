@@ -280,7 +280,8 @@ describe("the database roles", () => {
 
 describe("the observability profile", () => {
   it("runs otel-lgtm at one exact tag, only under the observability profile", () => {
-    expect(compose).toContain("image: grafana/otel-lgtm:0.43.0");
+    // Which one is the compose file's to say, so that an update does not fail here.
+    expect(compose).toMatch(/image: grafana\/otel-lgtm:\d+\.\d+\.\d+\n/);
     expect(compose).toMatch(/otel-lgtm:\n\s+profiles: \["observability"\]/);
   });
 

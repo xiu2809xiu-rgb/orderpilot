@@ -229,7 +229,7 @@ Each row says whether it exists today or which story brings it. Everything marke
 | AI SDK                  | The Vercel AI SDK under `LlmGateway` (`ai` 7.1.4, `@ai-sdk/openai-compatible` 3.0.104, `@ai-sdk/amazon-bedrock` 5.0.160) and `@anthropic-ai/sdk` 1.20.0 for Claude (ADR 0081)   | Today (P-17)                         |
 | AI evaluation           | promptfoo 0.128.0 in `tools/ai-eval`, for documents (ADR 0093, 0097, 0098, 0100), and 31 questions for Spark (ADR 0128). CI runs both on the Mock AI. No real-model figure yet  | Today (E-2, E-3, #733)               |
 | Document output         | React-PDF and ExcelJS 4.4.0 for the template engine                                                                                                                             | Today (P-12): table export; B-3 rest |
-| Optional observability  | Grafana's `otel-lgtm` image 0.43.0 as a compose profile for traces, metrics and logs, and Sentry 11.26.0 for errors in the web app and the API. Both stay off unless configured | Today (G-1, ADRs 0021 and 0022)      |
+| Optional observability  | Grafana's `otel-lgtm` image 0.44.0 as a compose profile for traces, metrics and logs, and Sentry 11.26.0 for errors in the web app and the API. Both stay off unless configured | Today (G-1, ADRs 0021 and 0022)      |
 
 ## 3. Repository layout
 
