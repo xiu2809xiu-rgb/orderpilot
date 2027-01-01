@@ -50,7 +50,7 @@
 
 - **Show the figure that each sample item carries.** It is out of date as soon as stock moves, and Business Central has no field for it.
 - **Count what is on order.** The figure would promise goods that nobody has seen, and a late delivery would hide an empty shelf.
-- **Take off what open orders need.** It may be what Spectra does, but it is not what it told us (A-17), and an order would be in the pace and off the stock at once. It is a question for the next client meeting.
+- **Take off what open orders need.** It may be what Spectra does, but it is not what it told us (A-17), and an order would be in the pace and off the stock at once. It is a question for the next client meeting ([Q-73](../client/questions-for-client.md#for-the-next-client-meeting)).
 - **The last 90 days, or the month that runs as well.** Sales are kept by month. A month that has just begun would make a stock look as if it lasted for years.
 - **A new card for it.** The page was made shorter on purpose (ADR 0117), and a sixth part would stand beside the first instead of in its place.
 - **Red under one month.** It would say that one month is too little, and nobody at Spectra has said that.
