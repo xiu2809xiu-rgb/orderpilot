@@ -23,9 +23,9 @@ export const HOME_ENTRY: MenuEntry = {
 };
 
 /**
- * An entry as this person gets it. A count that is theirs brings the page it
- * counts, so the number and the rows behind it are one list. For anybody else
- * the entry has no number at all.
+ * An entry as this person gets it. A count that is theirs brings the address of
+ * the rows that wait, where the head names the samples among them. For anybody
+ * else the entry has no number at all.
  */
 function entryFor(session: Session, entry: MenuEntry): MenuEntry {
   const { count, ...plain } = entry;
