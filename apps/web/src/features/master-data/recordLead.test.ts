@@ -122,12 +122,18 @@ describe("what a vendor's page says first", () => {
 describe("what an item's page says first", () => {
   const lead = (
     cover: Partial<ItemDetail["cover"]> = {},
-    stock: Partial<Pick<ItemDetail, "inventory" | "qtyOnPurchOrder">> = {},
+    stock: Partial<Omit<Parameters<typeof itemLead>[0], "cover">> = {},
   ) =>
     itemLead(
       {
         inventory: "120",
+        qtyOnSalesOrder: "0",
         qtyOnPurchOrder: "0",
+        salesOrderBreakdown: {
+          listed: "0",
+          heldOut: "0",
+          heldOutCounted: false,
+        },
         ...stock,
         cover: coverOf(cover),
       },
@@ -153,6 +159,35 @@ describe("what an item's page says first", () => {
       );
     }
   });
+
+  it.each([
+    ["120", "0", false, true],
+    ["119", "0", false, false],
+    // Those that no purchase order covers yet are beside the source's figure.
+    ["30", "90", false, true],
+    ["30", "89", false, false],
+    // Or in it, and then they are not added twice.
+    ["119", "90", true, false],
+    ["120", "90", true, true],
+  ])(
+    "with 120 on hand, %s on sales orders and %s more (counted: %s), says that open orders need all: %s",
+    (qtyOnSalesOrder, heldOut, heldOutCounted, needed) => {
+      const { sentence, note } = lead(
+        {},
+        {
+          qtyOnSalesOrder,
+          qtyOnPurchOrder: "15",
+          salesOrderBreakdown: { listed: "0", heldOut, heldOutCounted },
+        },
+      );
+      expect(sentence).toBe("Stock lasts 1.2 months, until 8 Dec 2026");
+      expect(note).toBe(
+        needed
+          ? "120 on hand, all needed by open orders. 300 sold in the last three full months. 15 on order, not counted."
+          : "120 on hand, 300 sold in the last three full months. 15 on order, not counted.",
+      );
+    },
+  );
 
   it("gives the day alone when the stock is gone before the figure can say", () => {
     expect(

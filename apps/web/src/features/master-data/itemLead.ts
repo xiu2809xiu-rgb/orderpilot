@@ -13,7 +13,14 @@ const MONTH = new Intl.DateTimeFormat("en-SG", {
 const inWords = (month: string | null): string =>
   month === null ? "" : MONTH.format(new Date(`${month}-01`));
 
-type LeadItem = Pick<ItemDetail, "cover" | "inventory" | "qtyOnPurchOrder">;
+type LeadItem = Pick<
+  ItemDetail,
+  | "cover"
+  | "inventory"
+  | "qtyOnSalesOrder"
+  | "qtyOnPurchOrder"
+  | "salesOrderBreakdown"
+>;
 
 /** "Stock lasts 1.2 months, until 6 Feb 2027". */
 function howLong({ cover }: LeadItem, t: TFunction): string {
@@ -26,11 +33,18 @@ function howLong({ cover }: LeadItem, t: TFunction): string {
     : t("item.lead.lastsUntil", { date });
 }
 
+/** Whether open orders need all that is on hand, those that no purchase order covers yet too. */
+function allNeeded(item: LeadItem): boolean {
+  const { heldOut, heldOutCounted } = item.salesOrderBreakdown;
+  const apart = heldOutCounted ? 0 : Number(heldOut);
+  return Number(item.qtyOnSalesOrder) + apart >= Number(item.inventory);
+}
+
 /**
  * What matters first about an item: how long its stock lasts, or why nobody can
- * say (ADR 0138). The line under it is what that stands on. Goods on order are
- * not in the figure, so the line says so, whether there are few or more of them
- * than on hand.
+ * say (ADR 0138). The line under it is what that stands on. Two things are not
+ * in the figure, so the line says them: the goods on order, whether there are
+ * few or more of them than on hand, and open orders that need all there is.
  */
 export function itemLead(item: LeadItem, t: TFunction): RecordLead {
   const { state, sold3m, firstSoldIn } = item.cover;
@@ -59,9 +73,12 @@ export function itemLead(item: LeadItem, t: TFunction): RecordLead {
       return {
         sentence: howLong(item, t),
         tone: "calm",
-        note: ordered
-          ? t("item.lead.lastsNoteOrdered", said)
-          : t("item.lead.lastsNote", said),
+        note: [
+          allNeeded(item)
+            ? t("item.lead.lastsNoteNeeded", said)
+            : t("item.lead.lastsNote", said),
+          ...(ordered ? [t("item.lead.notCounted", said)] : []),
+        ].join(" "),
       };
     case "unsold":
       return {
