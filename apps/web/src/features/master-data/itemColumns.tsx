@@ -10,7 +10,7 @@ import {
   type MaskReason,
 } from "@/components/common";
 import { formatQuantity } from "@/lib/format";
-import { AvailabilityBadge } from "./pieces";
+import { AvailabilityBadge, stockMark } from "./pieces";
 import { StockRule } from "./StockRule";
 
 export const ITEM_SORTABLE = [
@@ -86,8 +86,8 @@ export function itemColumns(
           <StockRule />
         </span>
       ),
-      cell: (row) => <AvailabilityBadge availability={row.availability} />,
-      exportValue: (row) => t(`availability.${row.availability}`),
+      cell: (row) => <AvailabilityBadge item={row} />,
+      exportValue: (row) => t(`availability.${stockMark(row)}`),
     },
     {
       id: "availableStock",

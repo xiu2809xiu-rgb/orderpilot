@@ -40,7 +40,8 @@
   "availability": {
     "short": "Short",
     "low": "Low",
-    "ok": "OK"
+    "ok": "OK",
+    "onOrder": "On order"
   },
   "categories": {
     "COMPONENTS": "Components",
@@ -110,20 +111,18 @@
       "lasts": "Stock lasts {{months}} months, until {{date}}",
       "lastsUntil": "Stock lasts until {{date}}",
       "lastsYears": "Stock lasts more than ten years",
-      "lastsNote": "{{onHand}} on hand, {{sold}} sold in the last three full months.",
-      "lastsNoteNeeded": "{{onHand}} on hand, all needed by open orders. {{sold}} sold in the last three full months.",
-      "notCounted": "{{onOrder}} on order, not counted.",
-      "stock": "{{onHand}} on hand",
-      "stockAndOrder": "{{onHand}} on hand and {{onOrder}} on order",
       "out": "No stock left",
-      "outNote": "{{sold}} sold in the last three full months.",
-      "outNoteOrdered": "{{sold}} sold in the last three full months, {{onOrder}} on order.",
       "unsold": "Nothing sold in the last three full months",
-      "unsoldNote": "{{stock}}. Without sales, how long it lasts is not known.",
       "new": "Too new to say how long stock lasts",
-      "newNote": "{{stock}}, {{sold}} sold in the last three full months, the first in {{month}}.",
       "unread": "Not known how long stock lasts",
-      "unreadNote": "{{stock}}. What it sold could not be read."
+      "onHand": "{{onHand}} on hand.",
+      "onHandNeeded": "{{onHand}} on hand, all needed by open orders.",
+      "sold": "{{sold}} sold in the last three full months.",
+      "soldSince": "{{sold}} sold in the last three full months, the first in {{month}}.",
+      "onOrder": "{{onOrder}} on order.",
+      "notCounted": "{{onOrder}} on order, not counted.",
+      "unsoldWhy": "Without sales, how long it lasts is not known.",
+      "unreadWhy": "What it sold could not be read."
     },
     "delivery": {
       "label": "Next delivery",

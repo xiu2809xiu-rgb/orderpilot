@@ -382,6 +382,69 @@ describe("the items list", () => {
     ]);
   });
 
+  /** An item with none on hand, so that all it has is on order. */
+  const allOnOrder = (no: string, availability: "short" | "low" | "ok") => ({
+    ...row(no, availability),
+    inventory: "0",
+    qtyOnPurchOrder: "126",
+  });
+
+  it("does not tick off an item with none on hand: the mark says that it is on order, in the file too", async () => {
+    await load();
+    answer("items", [
+      allOnOrder("I-0004", "short"),
+      allOnOrder("I-0005", "low"),
+      allOnOrder("I-0006", "ok"),
+      { ...allOnOrder("I-0007", "ok"), inventory: "1" },
+    ]);
+    renderAt("/master-data/items");
+    await screen.findByText("Synthetic switch I-0006");
+    const at = heads().indexOf("Availability");
+    const marks = screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((line) => must(within(line).getAllByRole("cell")[at]))
+      .map(({ textContent, firstElementChild }) => [
+        textContent,
+        firstElementChild?.getAttribute("data-family"),
+      ]);
+    expect(marks).toEqual([
+      ["Short", "blocked"],
+      ["Low", "waiting"],
+      ["On order", "neutral"],
+      ["OK", "ready"],
+    ]);
+    const [, ...lines] = await csvOfTheList();
+    expect(lines.map((line) => line.split(",")[at])).toEqual([
+      "Short",
+      "Low",
+      "On order",
+      "OK",
+    ]);
+  });
+
+  it("says so on a phone too, in the row's first cell, and finds such an item under OK", async () => {
+    onAPhone();
+    await load();
+    const user = userEvent.setup();
+    const asked = answer("items", [allOnOrder("I-0006", "ok")]);
+    renderAt("/master-data/items");
+    const link = await screen.findByRole("link", { name: "I-0006" });
+    const first = must(link.closest("td"));
+    expect(within(first).getByText("On order")).toHaveAttribute(
+      "data-family",
+      "neutral",
+    );
+    await user.click(screen.getByRole("combobox", { name: "Availability" }));
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["Any availability", "Short", "Low", "OK"]);
+    await user.click(screen.getByRole("option", { name: "OK" }));
+    await waitFor(() => {
+      expect(asked.at(-1)?.get("availability")).toBe("ok");
+    });
+  });
+
   it("says in a word why an item has no months of stock, in the file too", async () => {
     await load();
     answer("items", [

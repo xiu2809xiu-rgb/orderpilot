@@ -33,11 +33,27 @@ function howLong({ cover }: LeadItem, t: TFunction): string {
     : t("item.lead.lastsUntil", { date });
 }
 
-/** Whether open orders need all that is on hand, those that no purchase order covers yet too. */
+/**
+ * Whether open orders need all that is on hand. Business Central's figure can
+ * leave out the ones that no purchase order covers yet, and it has none of those
+ * entered in OrderPilot. The page lists them all, so the larger sum holds.
+ */
 function allNeeded(item: LeadItem): boolean {
-  const { heldOut, heldOutCounted } = item.salesOrderBreakdown;
+  const { listed, heldOut, heldOutCounted } = item.salesOrderBreakdown;
   const apart = heldOutCounted ? 0 : Number(heldOut);
-  return Number(item.qtyOnSalesOrder) + apart >= Number(item.inventory);
+  const needed = Math.max(
+    Number(item.qtyOnSalesOrder) + apart,
+    Number(listed) + Number(heldOut),
+  );
+  return needed >= Number(item.inventory);
+}
+
+/** The first sentence under every item that has stock. */
+function onHand(item: LeadItem, t: TFunction): string {
+  const stock = { onHand: formatQuantity(item.inventory) };
+  return allNeeded(item)
+    ? t("item.lead.onHandNeeded", stock)
+    : t("item.lead.onHand", stock);
 }
 
 /**
@@ -48,59 +64,44 @@ function allNeeded(item: LeadItem): boolean {
  */
 export function itemLead(item: LeadItem, t: TFunction): RecordLead {
   const { state, sold3m, firstSoldIn } = item.cover;
-  const ordered = Number(item.qtyOnPurchOrder) > 0;
   const said = {
-    onHand: formatQuantity(item.inventory),
-    onOrder: formatQuantity(item.qtyOnPurchOrder),
     sold: formatQuantity(sold3m ?? "0"),
+    onOrder: formatQuantity(item.qtyOnPurchOrder),
+    month: inWords(firstSoldIn),
   };
-  const stock = ordered
-    ? t("item.lead.stockAndOrder", said)
-    : t("item.lead.stock", said);
+  const ordered = Number(item.qtyOnPurchOrder) > 0;
+  const onOrder = ordered ? [t("item.lead.onOrder", said)] : [];
   // That none is left is certain, also when nothing was sold or nobody could read what was.
-  if (state === "out" || Number(item.inventory) <= 0) {
-    const sold = ordered
-      ? t("item.lead.outNoteOrdered", said)
-      : t("item.lead.outNote", said);
+  if (state === "out" || Number(item.inventory) <= 0)
     return {
       sentence: t("item.lead.out"),
       tone: "low",
-      note: sold3m === null ? t("item.lead.unreadNote", { stock }) : sold,
+      note: (sold3m === null
+        ? [...onOrder, t("item.lead.unreadWhy")]
+        : [t("item.lead.sold", said), ...onOrder]
+      ).join(" "),
     };
-  }
+  const calm = (sentence: string, ...rest: string[]): RecordLead => ({
+    sentence,
+    tone: "calm",
+    note: [onHand(item, t), ...rest].join(" "),
+  });
   switch (state) {
     case "lasts":
-      return {
-        sentence: howLong(item, t),
-        tone: "calm",
-        note: [
-          allNeeded(item)
-            ? t("item.lead.lastsNoteNeeded", said)
-            : t("item.lead.lastsNote", said),
-          ...(ordered ? [t("item.lead.notCounted", said)] : []),
-        ].join(" "),
-      };
+      return calm(
+        howLong(item, t),
+        t("item.lead.sold", said),
+        ...(ordered ? [t("item.lead.notCounted", said)] : []),
+      );
     case "unsold":
-      return {
-        sentence: t("item.lead.unsold"),
-        tone: "calm",
-        note: t("item.lead.unsoldNote", { stock }),
-      };
+      return calm(t("item.lead.unsold"), ...onOrder, t("item.lead.unsoldWhy"));
     case "new":
-      return {
-        sentence: t("item.lead.new"),
-        tone: "calm",
-        note: t("item.lead.newNote", {
-          ...said,
-          stock,
-          month: inWords(firstSoldIn),
-        }),
-      };
+      return calm(
+        t("item.lead.new"),
+        t("item.lead.soldSince", said),
+        ...onOrder,
+      );
     case "unread":
-      return {
-        sentence: t("item.lead.unread"),
-        tone: "calm",
-        note: t("item.lead.unreadNote", { stock }),
-      };
+      return calm(t("item.lead.unread"), ...onOrder, t("item.lead.unreadWhy"));
   }
 }

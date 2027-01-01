@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   ItemAvailability,
-  ItemDetail,
+  ItemRow,
   MaskedField,
 } from "@orderpilot/shared";
 import {
@@ -35,50 +35,51 @@ export function MaskedText({
   return <span className={mono ? "font-mono" : undefined}>{field.value}</span>;
 }
 
-// Short is blocked, low is waiting for the next purchase, ok is ready to promise.
-const AVAILABILITY_FAMILY: Record<ItemAvailability, StatusFamily> = {
+type StockFigures = Pick<
+  ItemRow,
+  "availability" | "availableStock" | "inventory"
+>;
+
+/** Goods on order count as available, so with none on hand they are all of it. */
+const allOnOrder = ({ availableStock, inventory }: StockFigures) =>
+  Number(inventory) <= 0 && Number(availableStock) > 0;
+
+/** What an item's mark says: OK only when some of its stock is on hand. */
+export const stockMark = (item: StockFigures) =>
+  item.availability === "ok" && allOnOrder(item)
+    ? "onOrder"
+    : item.availability;
+
+// Short is blocked, low is waiting for the next purchase, ok is ready to
+// promise. Goods that are all on order are none of these, and get no tick.
+const MARK_FAMILY: Record<
+  ReturnType<typeof stockMark>,
+  StatusFamily | undefined
+> = {
   short: "blocked",
   low: "waiting",
   ok: "ready",
+  onOrder: undefined,
 };
 
-export function AvailabilityBadge({
-  availability,
-}: {
-  availability: ItemAvailability;
-}) {
+export function AvailabilityBadge({ item }: { item: StockFigures }) {
   const { t } = useTranslation("master-data");
+  const mark = stockMark(item);
   return (
-    <StatusChip family={AVAILABILITY_FAMILY[availability]}>
-      {t(`availability.${availability}`)}
+    <StatusChip family={MARK_FAMILY[mark]}>
+      {t(`availability.${mark}`)}
     </StatusChip>
   );
 }
 
-/**
- * The same mark beside an item's name, with how much of it is available. Goods
- * on order count as available, so with none on hand they are all of it. The
- * mark then says so, and has no green tick beside "No stock left".
- */
-export function AvailableNow({
-  item,
-}: {
-  item: Pick<ItemDetail, "availability" | "availableStock" | "inventory">;
-}) {
+/** The same mark beside an item's name, with how much of it is available. */
+export function AvailableNow({ item }: { item: StockFigures }) {
   const { t } = useTranslation("master-data");
-  const { availability, availableStock, inventory } = item;
-  const allOnOrder = Number(inventory) <= 0 && Number(availableStock) > 0;
-  const available = formatQuantity(availableStock);
+  const available = formatQuantity(item.availableStock);
   return (
-    <StatusChip
-      family={
-        allOnOrder && availability === "ok"
-          ? undefined
-          : AVAILABILITY_FAMILY[availability]
-      }
-    >
-      {t(`item.availableNow.${availability}`, {
-        stock: allOnOrder
+    <StatusChip family={MARK_FAMILY[stockMark(item)]}>
+      {t(`item.availableNow.${item.availability}`, {
+        stock: allOnOrder(item)
           ? t("item.availableNow.allOnOrder", { available })
           : t("item.availableNow.stock", { available }),
       })}

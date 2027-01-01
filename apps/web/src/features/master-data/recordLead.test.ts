@@ -145,7 +145,7 @@ describe("what an item's page says first", () => {
     expect(lead()).toEqual({
       sentence: "Stock lasts 1.2 months, until 8 Dec 2026",
       tone: "calm",
-      note: "120 on hand, 300 sold in the last three full months.",
+      note: "120 on hand. 300 sold in the last three full months.",
     });
   });
 
@@ -155,36 +155,85 @@ describe("what an item's page says first", () => {
       ["1400", "1,400 on order, not counted."],
     ] as const) {
       expect(lead({}, { qtyOnPurchOrder }).note).toBe(
-        `120 on hand, 300 sold in the last three full months. ${expected}`,
+        `120 on hand. 300 sold in the last three full months. ${expected}`,
       );
     }
   });
 
   it.each([
-    ["120", "0", false, true],
-    ["119", "0", false, false],
+    ["120", "120", "0", false, true],
+    ["119", "119", "0", false, false],
     // Those that no purchase order covers yet are beside the source's figure.
-    ["30", "90", false, true],
-    ["30", "89", false, false],
+    ["30", "30", "90", false, true],
+    ["30", "30", "89", false, false],
     // Or in it, and then they are not added twice.
-    ["119", "90", true, false],
-    ["120", "90", true, true],
+    ["119", "29", "90", true, false],
+    ["120", "30", "90", true, true],
+    // An order entered in OrderPilot is on the page, and not in that figure.
+    ["0", "120", "0", false, true],
+    ["0", "119", "0", false, false],
+    ["30", "60", "60", false, true],
+    ["30", "60", "59", false, false],
+    ["90", "60", "60", true, true],
+    // The source's figure counts too when the page lists fewer.
+    ["120", "0", "0", false, true],
   ])(
-    "with 120 on hand, %s on sales orders and %s more (counted: %s), says that open orders need all: %s",
-    (qtyOnSalesOrder, heldOut, heldOutCounted, needed) => {
+    "with 120 on hand, %s on sales orders, %s on the page and %s that wait (counted: %s), says that open orders need all: %s",
+    (qtyOnSalesOrder, listed, heldOut, heldOutCounted, needed) => {
       const { sentence, note } = lead(
         {},
         {
           qtyOnSalesOrder,
           qtyOnPurchOrder: "15",
-          salesOrderBreakdown: { listed: "0", heldOut, heldOutCounted },
+          salesOrderBreakdown: { listed, heldOut, heldOutCounted },
         },
       );
       expect(sentence).toBe("Stock lasts 1.2 months, until 8 Dec 2026");
       expect(note).toBe(
         needed
           ? "120 on hand, all needed by open orders. 300 sold in the last three full months. 15 on order, not counted."
-          : "120 on hand, 300 sold in the last three full months. 15 on order, not counted.",
+          : "120 on hand. 300 sold in the last three full months. 15 on order, not counted.",
+      );
+    },
+  );
+
+  it.each([
+    [
+      "sold none",
+      { ...NO_FIGURE, state: "unsold", sold3m: "0.00" },
+      "15 on order. Without sales, how long it lasts is not known.",
+    ],
+    [
+      "is new",
+      {
+        ...NO_FIGURE,
+        state: "new",
+        sold3m: "38.00",
+        firstSoldIn: "2026-09",
+      },
+      "38 sold in the last three full months, the first in September 2026. 15 on order.",
+    ],
+    [
+      "has sales that could not be read",
+      { ...NO_FIGURE, state: "unread", sold3m: null, runRate3m: null },
+      "15 on order. What it sold could not be read.",
+    ],
+  ] as const)(
+    "says that open orders need all of an item that %s too",
+    (_which, cover, rest) => {
+      const needed = {
+        qtyOnPurchOrder: "15",
+        salesOrderBreakdown: {
+          listed: "120",
+          heldOut: "0",
+          heldOutCounted: false,
+        },
+      };
+      expect(lead(cover, needed).note).toBe(
+        `120 on hand, all needed by open orders. ${rest}`,
+      );
+      expect(lead(cover, { qtyOnPurchOrder: "15" }).note).toBe(
+        `120 on hand. ${rest}`,
       );
     },
   );
@@ -210,7 +259,7 @@ describe("what an item's page says first", () => {
     expect(lead(out, { inventory: "0", qtyOnPurchOrder: "247" })).toEqual({
       sentence: "No stock left",
       tone: "low",
-      note: "300 sold in the last three full months, 247 on order.",
+      note: "300 sold in the last three full months. 247 on order.",
     });
     expect(lead(out, { inventory: "0" }).note).toBe(
       "300 sold in the last three full months.",
@@ -222,14 +271,17 @@ describe("what an item's page says first", () => {
     expect(lead(unsold, { inventory: "0", qtyOnPurchOrder: "50" })).toEqual({
       sentence: "No stock left",
       tone: "low",
-      note: "0 sold in the last three full months, 50 on order.",
+      note: "0 sold in the last three full months. 50 on order.",
     });
     const unread = { ...NO_FIGURE, state: "unread", sold3m: null } as const;
     expect(lead(unread, { inventory: "-4" })).toEqual({
       sentence: "No stock left",
       tone: "low",
-      note: "-4 on hand. What it sold could not be read.",
+      note: "What it sold could not be read.",
     });
+    expect(lead(unread, { inventory: "0", qtyOnPurchOrder: "50" }).note).toBe(
+      "50 on order. What it sold could not be read.",
+    );
   });
 
   it("says that nothing was sold, and that nobody can say how long it lasts", () => {
@@ -237,7 +289,7 @@ describe("what an item's page says first", () => {
     expect(lead(unsold, { qtyOnPurchOrder: "364" })).toEqual({
       sentence: "Nothing sold in the last three full months",
       tone: "calm",
-      note: "120 on hand and 364 on order. Without sales, how long it lasts is not known.",
+      note: "120 on hand. 364 on order. Without sales, how long it lasts is not known.",
     });
     expect(lead(unsold).note).toBe(
       "120 on hand. Without sales, how long it lasts is not known.",
@@ -255,7 +307,7 @@ describe("what an item's page says first", () => {
     ).toEqual({
       sentence: "Too new to say how long stock lasts",
       tone: "calm",
-      note: "120 on hand, 38 sold in the last three full months, the first in September 2026.",
+      note: "120 on hand. 38 sold in the last three full months, the first in September 2026.",
     });
   });
 
@@ -268,7 +320,7 @@ describe("what an item's page says first", () => {
     ).toEqual({
       sentence: "Not known how long stock lasts",
       tone: "calm",
-      note: "120 on hand and 15 on order. What it sold could not be read.",
+      note: "120 on hand. 15 on order. What it sold could not be read.",
     });
   });
 });
