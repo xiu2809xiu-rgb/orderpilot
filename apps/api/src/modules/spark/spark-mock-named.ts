@@ -85,18 +85,17 @@ function poNumberAt(
   sentence: Sentence,
   at: number,
 ): { readonly text: string; readonly next: number } | null {
-  const { words, used } = sentence;
+  const { words } = sentence;
   const word = words[at];
-  if (word === undefined || used.has(at)) return null;
+  if (word === undefined) return null;
   if (PO_NUMBER.test(word.typed)) return { text: ownOf(word), next: at + 1 };
   const spelt = word.low === "purchase" && words[at + 1]?.low === "order";
   if (word.low !== "po" && !spelt) return null;
   let place = at + (spelt ? 2 : 1);
   while (SAYS_NUMBER.has(words[place]?.low ?? "")) place += 1;
   // "PO BD 4380": a few letters are part of the number.
-  const { typed: letters = "", low = "", ends } = words[place] ?? {};
-  const some =
-    /^\p{L}{2,3}$/u.test(letters) && !isKnown(low) && !ends && !used.has(place);
+  const { typed: letters = "", low = "" } = words[place] ?? {};
+  const some = /^\p{L}{2,3}$/u.test(letters) && !isKnown(low);
   const digits = digitsFrom(sentence, place + (some ? 1 : 0));
   const [first] = digits;
   if (first === undefined) return null;
@@ -114,12 +113,11 @@ function partAt(
   if (!/^(?:parts?|p\/n|pn|sku)$/.test(words[at]?.low ?? "")) return null;
   let place = at + 1;
   while (SAYS_NUMBER.has(words[place]?.low ?? "")) place += 1;
-  const pieces = words.slice(place, place + 4);
+  const pieces = words.slice(place);
   const last = pieces.findIndex(({ low }) => HAS_DIGIT.test(low));
   const own = pieces.slice(0, last + 1);
   const whole = own.every(
-    ({ low, ends }, index) =>
-      !used.has(place + index) && !isKnown(low) && (index === last || !ends),
+    ({ low }, index) => !used.has(place + index) && !isKnown(low),
   );
   return own.length > 0 && whole
     ? {
@@ -187,7 +185,7 @@ export function numbersIn(sentence: Sentence): Numbers {
 
 /** Something of the trade or of a question, and so not the beginning of a company's name. */
 const NOT_A_NAME = setOf(
-  "order orders item items product products goods stock shipment shipments shipping delivery payment payments price prices amount total approval approvals review checking confirmation audit auditor auditors customs warehouse finance support logistics management manager approver approvers team boss staff colleague admin sales purchase export import air sea example reference free work job task tasks today yesterday tomorrow day week month quarter year time date dates page pages tablet phone computer email mail mailbox outlook whatsapp inbox folder drive desktop laptop zip excel erp type types kind kinds status state line lines quantity overdue late unpaid paid old open draft missing duplicate wrong final original revised signed scanned printed empty blank other another several few more same different next first second previous current urgent whole full commercial tax pieces pcs units cartons boxes usd sgd confirmed unconfirmed checked unchecked reviewed unreviewed pending failed waiting awaiting needing outstanding received important big small large digital electronic matching unmatched related similar incoming outgoing complete incomplete processed attached linked internal external official",
+  "order orders item items product products goods stock shipment shipments shipping delivery payment payments price prices amount total approval approvals review checking confirmation audit auditor auditors customs warehouse finance support logistics management manager approver approvers team boss staff colleague admin sales purchase export import air sea example reference free work job task tasks today yesterday tomorrow morning afternoon evening tonight day week month quarter year time date dates page pages tablet phone computer email mail mailbox outlook whatsapp inbox folder drive desktop laptop zip excel erp type types kind kinds status state line lines quantity overdue late unpaid paid old open draft missing duplicate wrong final original revised signed scanned printed empty blank other another several few more same different next first second previous current urgent whole full commercial tax pieces pcs units cartons boxes usd sgd confirmed unconfirmed checked unchecked reviewed unreviewed pending failed waiting awaiting needing outstanding received important big small large digital electronic matching unmatched related similar incoming outgoing complete incomplete processed attached linked internal external official",
 );
 const BEFORE_A_NAME = setOf("from for of by");
 /** After these only a word with a capital is taken for a name: "documents with prices", "documents with Quillon on them". */
@@ -212,27 +210,28 @@ const isNameWord = (sentence: Sentence, at: number): boolean => {
   );
 };
 
-export interface Name {
-  readonly text: string;
-  readonly at: number;
-}
+const isCapitalisedAt = ({ words }: Sentence, at: number): boolean => {
+  const word = words[at];
+  return word !== undefined && isCapitalised(word);
+};
+const isWrittenAt = (sentence: Sentence, at: number): boolean =>
+  isNameWord(sentence, at) && isCapitalisedAt(sentence, at);
 
-function nameOf(sentence: Sentence, from: number, to: number): Name {
+function nameOf(sentence: Sentence, from: number, to: number): string {
   const own = sentence.words.slice(from, to);
   for (let at = from; at < to; at += 1) sentence.used.add(at);
-  const text = own
+  return own
     .map(({ typed, owner }, index) =>
       index === own.length - 1 ? (owner ?? typed) : typed,
     )
     .join(" ");
-  return { text, at: from };
 }
 
 /** The words of a name from `start` on, up to a comma or a word that is none of it. */
 function endOfName(
   sentence: Sentence,
   start: number,
-  isPart: (at: number) => boolean = (at) => isNameWord(sentence, at),
+  isPart: (sentence: Sentence, at: number) => boolean,
 ): number {
   const { words } = sentence;
   let end = start;
@@ -240,32 +239,24 @@ function endOfName(
     const linked =
       end > start &&
       LINKS.has(words[end]?.low ?? "") &&
-      isNameWord(sentence, end + 1) &&
-      isCapitalisedAt(sentence, end + 1);
-    if (!linked && !isPart(end)) break;
+      isWrittenAt(sentence, end + 1);
+    if (!linked && !isPart(sentence, end)) break;
     end += 1;
     if (words[end - 1]?.ends) break;
   }
   return end;
 }
 
-const isCapitalisedAt = ({ words }: Sentence, at: number): boolean => {
-  const word = words[at];
-  return word !== undefined && isCapitalised(word);
-};
-
-/** "from Quillon Trading", "by our vendor Halvorn". */
-function nameAfter(sentence: Sentence): Name | null {
-  const { words, used } = sentence;
-  for (const [at, { low, ends }] of words.entries()) {
+/** "from Quillon Trading", "by our vendor, Halvorn". */
+function nameAfter(sentence: Sentence): string | null {
+  const { words } = sentence;
+  for (const [at, { low }] of words.entries()) {
     const written = BEFORE_A_WRITTEN_NAME.has(low);
-    if (used.has(at) || ends || !(written || BEFORE_A_NAME.has(low))) continue;
+    if (!written && !BEFORE_A_NAME.has(low)) continue;
     let start = at + 1;
-    while (PARTY.has(words[start]?.low ?? "") && !words[start]?.ends) {
-      start += 1;
-    }
+    while (PARTY.has(words[start]?.low ?? "")) start += 1;
     if (written && !isCapitalisedAt(sentence, start)) continue;
-    const end = endOfName(sentence, start);
+    const end = endOfName(sentence, start, isNameWord);
     if (end > start) return nameOf(sentence, start, end);
   }
   return null;
@@ -283,17 +274,17 @@ const SEARCHES = setOf(
  * "Quillon's packing list", "the Halvorn invoices", and in small letters only
  * "quillon invoices" alone, or "find quillon invoices" with nothing else before it.
  */
-function nameBefore(sentence: Sentence, kindAt: number): Name | null {
+function nameBefore(sentence: Sentence, kindAt: number): string | null {
   const { words } = sentence;
   let end = kindAt;
   while (STANDS_BETWEEN.has(words[end - 1]?.low ?? "")) end -= 1;
   let start = end;
-  while (
-    isNameWord(sentence, start - 1) &&
-    isCapitalisedAt(sentence, start - 1)
-  ) {
-    start -= 1;
-  }
+  // "Barrow & Sons"
+  const isLinked = () =>
+    start < end &&
+    LINKS.has(words[start - 1]?.low ?? "") &&
+    isWrittenAt(sentence, start - 2);
+  while (isWrittenAt(sentence, start - 1) || isLinked()) start -= 1;
   if (start === end && isNameWord(sentence, end - 1)) {
     let first = end - 1;
     while (isNameWord(sentence, first - 1)) first -= 1;
@@ -311,13 +302,9 @@ function nameBefore(sentence: Sentence, kindAt: number): Name | null {
 const SENDS = setOf("sent gave issued made raised wrote emailed shipped");
 
 /** "The invoice Quillon sent", written with a capital and with nothing more said of it. */
-function nameBehind(sentence: Sentence, next: number): Name | null {
+function nameBehind(sentence: Sentence, next: number): string | null {
   const { words, used } = sentence;
-  const end = endOfName(
-    sentence,
-    next,
-    (at) => isNameWord(sentence, at) && isCapitalisedAt(sentence, at),
-  );
+  const end = endOfName(sentence, next, isWrittenAt);
   const follows = words[end];
   const whole =
     follows === undefined || used.has(end) || SENDS.has(follows.low);
@@ -328,7 +315,7 @@ function nameBehind(sentence: Sentence, next: number): Name | null {
 export function nameIn(
   sentence: Sentence,
   kinds: readonly { readonly at: number; readonly next: number }[],
-): Name | null {
+): string | null {
   const after = nameAfter(sentence);
   if (after !== null) return after;
   for (const { at, next } of kinds) {

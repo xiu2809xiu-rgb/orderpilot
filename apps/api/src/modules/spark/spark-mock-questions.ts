@@ -101,13 +101,9 @@ export function papersFor(
   const { order, filters } = papers;
   const wantsToSeeOne =
     ASKS_WHERE_IT_IS.test(question) &&
-    (order !== undefined || filters.search !== undefined) &&
+    filters.search !== undefined &&
     !asksToAct(question);
-  // "What is PO-BD-4380?" asks for that one, and not what a PO is.
-  const isForTheGuide =
-    (asksForATask(question) && !wantsToSeeOne) ||
-    (order === undefined && asksForAMeaning(question));
-  if (offered.has(SEARCH_HELP) && isForTheGuide) return null;
+  if (asksForATask(question) && !wantsToSeeOne) return null;
   // "The invoice of SO-0051" asks for a paper of it, and not for the order.
   const ofAnOrder = order !== undefined && !ITEM_NO.test(question);
   return ofAnOrder || lookupFor(question, offered) === null ? papers : null;

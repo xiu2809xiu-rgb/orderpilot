@@ -103,6 +103,11 @@ describe("what the mock says of what it found", () => {
         "dated from 1 February 2026 to 27 February 2026",
       ],
       [
+        "2026-12-05",
+        "2026-12-31",
+        "dated from 5 December 2026 to 31 December 2026",
+      ],
+      [
         "2025-12-01",
         "2026-12-31",
         "dated from 1 December 2025 to 31 December 2026",

@@ -89,10 +89,8 @@ export function kindsIn({ words, used }: Sentence): readonly KindAt[] {
     kinds.push({ type: kind.type, at, next, many });
     for (let place = at; place < next; place += 1) used.add(place);
   }
-  for (const { type, at } of kinds) {
-    if (type !== null && SAYS_KIND.has(words[at - 1]?.low ?? "")) {
-      used.add(at - 1);
-    }
+  for (const { at } of kinds) {
+    if (SAYS_KIND.has(words[at - 1]?.low ?? "")) used.add(at - 1);
   }
   // "The PO number on my last invoice" is a line of the invoice, and no PO.
   return kinds.filter(

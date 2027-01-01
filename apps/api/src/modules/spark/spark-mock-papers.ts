@@ -4,7 +4,6 @@ import { kindsIn, typeOf, type KindAt } from "./spark-mock-kinds.js";
 import {
   nameIn,
   numbersIn,
-  type Name,
   type Numbers,
   type OrderNamed,
 } from "./spark-mock-named.js";
@@ -60,9 +59,9 @@ const WHICH_FAILED =
 const TASKS = setOf(
   "add approve arrange attach cancel change clear correct create delete download draft edit email enter export fix issue key make mark pack pay place post print put raise reissue reject release remove reopen send ship submit turn undo update upload void write",
 );
-/** How a thing is done, and what may be uploaded. "How many" is not such a question. */
+/** How a thing is done, what a word means, and what may be uploaded. "How many" is not such a question. */
 const ABOUT_THE_APP =
-  /\bhow\b(?!\s+(?:many|much)\b)|\b(?:can|could|may)\s+(?:(?:i|we|you)\s+)?upload\b/i;
+  /\bhow\b(?!\s+(?:many|much)\b)|\bwhat\s+(?:do|does)\b.*\bmean\b|\b(?:can|could|may)\s+(?:(?:i|we|you)\s+)?upload\b/i;
 const isAboutTheApp = (text: string, { words }: Sentence): boolean =>
   ABOUT_THE_APP.test(text) ||
   words.some(({ low }, at) => TASKS.has(low) && words[at - 1]?.low === "to");
@@ -89,7 +88,7 @@ const asksOfTheOrder = (
 const BY_ITS_ARRIVAL =
   /\b(?:uploaded|added|stored|came in|come in|put in|sent in)\b|\b(?:i|we)\s+(?:just\s+)?upload\b|\buploads\b/i;
 const BY_ITS_DATE = /\bdated?\b/i;
-const JUST_NOW = setOf("today yesterday morning");
+const JUST_NOW = setOf("today yesterday morning afternoon evening tonight");
 
 /** "Has PO 4500123 been confirmed?" asks how it stands with one paper. */
 const HOW_IT_STANDS =
@@ -134,7 +133,7 @@ const ASKS_FOR = setOf(
 const ASKS_ABOUT = setOf("who when how summarise summarize explain describe");
 const WANTS = setOf("need want like looking find search see");
 const BEFORE_A_KIND = setOf(
-  "a an the my our own all any some every each both this that these those latest last newest most recent uploaded confirmed unconfirmed new customer vendor supplier today yesterday",
+  "a an the my our own all any some every each both this that these those latest last newest most recent uploaded confirmed unconfirmed new customer vendor supplier today yesterday morning afternoon evening",
 );
 
 /** Whether a sentence asks for papers, or only speaks of them: "The customer sent the invoice twice." */
@@ -173,19 +172,24 @@ function pageIn({ words, used }: Sentence): number | undefined {
   return Number(words[at + 1]?.low);
 }
 
-/** Whether one paper is named, with one of these words before it. */
+/**
+ * Whether one paper is named, with one of these words close before it. A name or
+ * a time between them is passed over, and not another paper: "the last POs and
+ * the invoice" asks for no last invoice.
+ */
 const oneAfter = (
   { words, used }: Sentence,
   kinds: readonly KindAt[],
   before: ReadonlySet<string>,
 ): boolean =>
-  kinds.some(
-    ({ at, many }) =>
-      !many &&
-      [at - 1, at - 2, at - 3].some(
-        (place) => !used.has(place) && before.has(words[place]?.low ?? ""),
-      ),
-  );
+  kinds.some(({ at, many }, index) => {
+    const from = kinds[index - 1]?.next ?? 0;
+    const close = words
+      .slice(from, at)
+      .filter((_, place) => !used.has(from + place))
+      .slice(-3);
+    return !many && close.some(({ low }) => before.has(low));
+  });
 
 /** "my latest upload", "the last invoice from Halvorn": one paper, and the newest of them. */
 const meansTheNewest = (
@@ -209,6 +213,10 @@ function asksOfOne(
   const { words } = sentence;
   const first = words.find(({ low }) => !POLITE.has(low))?.low ?? "";
   const starts = new Set(kinds.map(({ at }) => at));
+  const saysNoMoreAfter = ({ next }: KindAt): boolean => {
+    const low = words[next]?.low ?? "the";
+    return isKnown(low) || JUST_NOW.has(low);
+  };
   return (
     (ASKS_ABOUT.has(first) || asksForThem(sentence, starts)) &&
     (asksWhatItSays(text) || A_FIELD.test(text) || TO_CHECK.test(text)) &&
@@ -216,7 +224,7 @@ function asksOfOne(
       oneAfter(sentence, kinds, OWN) ||
       JUST_UPLOADED.test(text) ||
       (dated && !kinds.some(({ many }) => many))) &&
-    kinds.every(({ next }) => isKnown(words[next]?.low ?? "the"))
+    kinds.every(saysNoMoreAfter)
   );
 }
 
@@ -245,7 +253,7 @@ function timeIn(
 
 /** What was understood of a sentence besides its kinds and its numbers. */
 interface Understood {
-  readonly name: Name | null;
+  readonly name: string | null;
   /** By a state or by printed dates. */
   readonly narrowed: boolean;
   readonly stands: boolean;
@@ -297,7 +305,6 @@ function asksWithoutNumber(
   const { words } = sentence;
   const { name, narrowed, time } = understood;
   const starts = new Set(kinds.map(({ at }) => at));
-  if (name !== null) starts.add(name.at);
   if (!asksForThem(sentence, starts)) return false;
   if (name !== null) return true;
   // "Which of my uploads has this part number on it?" does not say which number.
@@ -357,7 +364,7 @@ function papersIn(text: string, today: string | null): PapersAsked | null {
       : kinds.length > 0 || asksByNumber(sentence, numbers, understood);
   if (!asks) return null;
 
-  const search = [...numbers.texts, ...(name === null ? [] : [name.text])]
+  const search = [...numbers.texts, ...(name === null ? [] : [name])]
     .join(" ")
     .slice(0, SEARCH_MAX)
     .trim();

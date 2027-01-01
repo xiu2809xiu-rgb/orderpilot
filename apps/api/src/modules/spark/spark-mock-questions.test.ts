@@ -317,6 +317,18 @@ describe("the tool the mock asks for", () => {
     ]);
   });
 
+  it("reads an upload by its id, at the page that is named, and only for a role that may", () => {
+    const id = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
+    const question = `What does ${id.toUpperCase()} say on page 2?`;
+    expect(callOf(question)).toEqual({
+      name: "get_document",
+      input: { documentId: id, page: 2 },
+    });
+    const refused = `Why was ${id} refused?`;
+    expect(toolOf(refused)).toBe("get_document");
+    expect(toolOf(refused, WITHOUT_UPLOADS)).toBe("search_help");
+  });
+
   it("looks up everything that no other tool is for", () => {
     for (const question of [
       "Hello",

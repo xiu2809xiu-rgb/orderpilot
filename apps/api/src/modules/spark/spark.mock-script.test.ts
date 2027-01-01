@@ -368,6 +368,14 @@ describe("the step after a tool", () => {
     expect(text).toContain("12 orders match; these are the 2 most recent.");
     expect(text).toContain("- **SO-1** for C-0001, dated 2026-11-02, draft");
     expect(text).toContain("short of stock on 1 item");
+    const all = { found: true, matched: 2, orders: [row("SO-1"), row("SO-2")] };
+    expect(
+      textOf(
+        sparkMockScript(
+          contextOf([user("latest orders")], [resultOf("find_orders", all)]),
+        ),
+      ),
+    ).toMatch(/^2 orders match\.\n- \*\*SO-1\*\*/);
     // A single one is the answer by itself.
     const only = { found: true, matched: 1, orders: [row("SO-1")] };
     expect(
@@ -733,6 +741,11 @@ describe("asked to open a place", () => {
         { search: "PO 4500123", type: "PACKING_LIST" },
       ],
       ["Go to the documents from Halvorn", { search: "Halvorn" }],
+      // A page is called Orders, and these are papers.
+      [
+        "Open the purchase orders from Halvorn",
+        { search: "Halvorn", type: "CUSTOMER_PO" },
+      ],
       ["Open PK-5512", { search: "PK-5512" }],
     ] as const) {
       expect(reply(question, withUploads), question).toEqual({
@@ -751,6 +764,9 @@ describe("asked to open a place", () => {
   it("still opens a page or a record that is named beside the uploads", () => {
     for (const [question, opened] of [
       ["Open the documents page", { place: "documents" }],
+      // All of them are what that page lists.
+      ["Open my documents", { place: "documents" }],
+      ["Open the exceptions for PO 4500123", { place: "exceptions" }],
       ["Take me to the upload page", { place: "upload" }],
       [
         "Open the documents of SO-0001",

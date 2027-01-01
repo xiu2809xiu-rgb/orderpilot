@@ -78,6 +78,13 @@ const openCallFor = (
   input: target.kind === "place" ? { ...target.input } : { place: "document" },
 });
 
+/** The pages that a word for papers names as well: "documents from Halvorn", "purchase orders". */
+const CALLED_LIKE_PAPERS: ReadonlySet<string> = new Set([
+  "documents",
+  "upload",
+  "orders",
+]);
+
 /**
  * The papers that are asked to be opened, or null when it is something else:
  * "Open the packing list for PO 4500123" names a paper to look for, and "Open
@@ -93,10 +100,10 @@ function papersToOpen(
   if (papers === null || !canLookFor(papers, offered)) return null;
   if (papers.order === undefined && !offered.has(FIND_DOCUMENTS)) return null;
   if (target.kind !== "place") return papers;
-  const { place, id } = target.input;
-  const isPage =
-    (place === "documents" || place === "upload") && id === undefined;
-  return isPage && Object.keys(papers.filters).length > 0 ? papers : null;
+  const isNarrowed = Object.keys(papers.filters).length > 0;
+  return isNarrowed && CALLED_LIKE_PAPERS.has(target.input.place)
+    ? papers
+    : null;
 }
 
 /** What was asked of the uploads, for a result that came although the question names none. */

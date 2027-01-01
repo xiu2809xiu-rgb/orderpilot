@@ -7,6 +7,7 @@ import {
   SPARK_REFUSED_REPLY,
   SPARK_UNREADABLE_REPLY,
 } from "./spark-mock-answers.js";
+import { SPARK_CANNOT_OPEN } from "./spark-mock-open.js";
 import { SPARK_NO_UPLOADS } from "./spark-mock-order-papers.js";
 import { sparkMockScript } from "./spark.mock-script.js";
 import { findOf, PAPER_ID, paperWith } from "./testing/spark-paper.contract.js";
@@ -374,15 +375,37 @@ describe("papers of no order, for a role that uploads nothing", () => {
     }
   });
 
-  it("are a question for the guide when no order could be looked up either", () => {
-    const tools = ["check_stock", "search_help"];
-    const world = { tools, instead: { search_help: "refused" } };
-    expect(ask("What is in my latest upload?", world).calls).toEqual([
-      {
-        name: "search_help",
-        input: { question: "What is in my latest upload?" },
-      },
-    ]);
+  it("are left to the other rules when no order could be looked up either", () => {
+    const instead = { search_help: "refused", get_order: "refused" };
+    for (const [question, tools, looked] of [
+      [
+        "What is in my latest upload?",
+        ["check_stock", "search_help"],
+        "search_help",
+      ],
+      // Each of these lacks the one tool that its question needs.
+      [
+        "The packing list for PO-BD-4380",
+        ["offer_to_open", "search_help"],
+        "search_help",
+      ],
+      [
+        "The packing list of SO-0051",
+        ["find_orders", "get_order", "search_help"],
+        "get_order",
+      ],
+    ] as const) {
+      const { calls } = ask(question, { tools, instead });
+      expect(
+        calls.map(({ name }) => name),
+        question,
+      ).toEqual([looked]);
+    }
+    // And "open" has an answer of its own.
+    const open = ask("Open the packing list for PO-BD-4380", {
+      tools: ["offer_to_open", "search_help"],
+    });
+    expect(open).toEqual({ calls: [], text: SPARK_CANNOT_OPEN });
   });
 });
 

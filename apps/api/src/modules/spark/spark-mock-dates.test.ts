@@ -90,6 +90,7 @@ describe("a day", () => {
       "2026-02-29",
       "00/12/2026",
       "32/12/2026",
+      "14/00/2026",
     ]) {
       expect(daysIn(written), written).toBeNull();
     }
@@ -98,6 +99,7 @@ describe("a day", () => {
   it("is no printed date when the word only says that something is wanted soon", () => {
     expect(daysIn("I need the invoice today")).toBeNull();
     expect(daysIn("Show me today's POs")).toBeNull();
+    expect(daysIn("the invoices from today's mail")).toBeNull();
   });
 });
 
@@ -157,6 +159,7 @@ describe("two times that are joined", () => {
       expect(daysIn(said), said).toBe("2026-12-01 2026-12-15");
     }
     expect(daysIn("in October and November")).toBe("2026-10-01 2026-11-30");
+    expect(daysIn("from 14 to 14 December")).toBe("2026-12-14 2026-12-14");
   });
 
   it("begins with the latest start that has begun, and ends with the next end after it", () => {
@@ -204,12 +207,44 @@ describe("the words that speak of a time", () => {
     );
   });
 
+  it("end where the time does, in every way to say one", () => {
+    for (const time of [
+      "this week",
+      "last week",
+      "this month",
+      "last month",
+      "this year",
+      "last year",
+      "last december",
+      "in december",
+      "in december 2025",
+      "in 2026",
+      "of 2026-12-14",
+      "of 14/12/2026",
+      "from today",
+      "from yesterday",
+      "dated 14 december",
+      "dated 14th of december 2026",
+      "dated december 14",
+      "since 14 december",
+      "after december",
+      "before december 2026",
+      "until december",
+      "between 1 and 15 december",
+      "from october to december 2025",
+    ]) {
+      const sentence = `the invoices ${time} from Quillon`;
+      expect(timeWordsIn(sentence), sentence).toBe(time);
+    }
+  });
+
   it("are named, and nothing is placed, when the rules cannot follow them", () => {
     for (const [said, words] of [
       ["invoices of the last quarter", "quarter"],
       ["what came in recently", "recently"],
       ["three days ago", "days ago"],
       ["in Q4", "q4"],
+      ["invoices from Monday", "monday"],
     ] as const) {
       expect(daysIn(said), said).toBeNull();
       expect(timeWordsIn(said), said).toBe(words);

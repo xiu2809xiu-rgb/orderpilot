@@ -8,7 +8,7 @@ export interface Word {
   readonly low: string;
   /** "Quillon" in "Quillon's", or null. */
   readonly owner: string | null;
-  /** A comma or another mark after it ends what it belongs to. A dot does not: "Pte. Ltd." */
+  /** A comma or another mark after it ends what it belongs to. A dot does not, and no brackets of its own: "(Pvt) Ltd." */
   readonly ends: boolean;
 }
 
@@ -24,6 +24,7 @@ export const sentencesOf = (question: string): readonly string[] =>
 const MARKS_BEFORE = /^["'`#([{\u2018\u201c]+/;
 const MARKS_AFTER = /["'`)\]},;:.?!\u2019\u201d]+$/;
 const ENDS_A_PHRASE = /[),;:?!]/;
+const IN_BRACKETS = /^\([^()]+\)\.?$/;
 
 /** Letters with a dot or a slash after each: "P.O.", "B/L", and "B/Ls". */
 const ABBREVIATION = /^(?:\p{L}[./])+\p{L}s?$/u;
@@ -46,7 +47,7 @@ export function wordsOf(sentence: string): readonly Word[] {
         typed,
         low: ABBREVIATION.test(low) ? low.replace(/[./]/g, "") : low,
         owner,
-        ends: ENDS_A_PHRASE.test(after),
+        ends: ENDS_A_PHRASE.test(after) && !IN_BRACKETS.test(piece),
       },
     ];
   });

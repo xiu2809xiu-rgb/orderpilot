@@ -91,7 +91,7 @@ function monthAt(
   today: string,
 ): Named | null {
   const first = dateOf(words[at]);
-  const of = first !== null && words[at + 1]?.low === "of" ? 1 : 0;
+  const of = words[at + 1]?.low === "of" ? 1 : 0;
   const place = first === null ? at : at + 1 + of;
   const month = monthOf(words[place]);
   if (month === null) return null;
@@ -266,7 +266,11 @@ function spanAt(
 }
 
 const SAYS_A_TIME =
-  /^(?:days?|weeks?|months?|quarters?|years?|q[1-4]|recently|lately|ago|spring|summer|autumn|winter|christmas)$/;
+  /^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)?days?|weeks?|months?|quarters?|years?|q[1-4]|recently|lately|ago|spring|summer|autumn|winter|christmas)$/;
+
+const speaksOfTime = (word: Word): boolean =>
+  SAYS_A_TIME.test(word.low) ||
+  (monthOf(word) !== null && !ALSO_A_VERB.has(word.low));
 
 /** The printed dates that a sentence names. `today` is null when nobody said which day it is. */
 export function datesIn(
@@ -284,11 +288,6 @@ export function datesIn(
       return { days: found.days, used: new Set(places.slice(at, found.next)) };
     }
   }
-  const spoken = places.filter((at) => {
-    const word = words[at];
-    if (word === undefined) return false;
-    const month = monthOf(word) !== null && !ALSO_A_VERB.has(word.low);
-    return month || SAYS_A_TIME.test(word.low);
-  });
+  const spoken = words.flatMap((word, at) => (speaksOfTime(word) ? [at] : []));
   return { days: null, used: new Set(spoken) };
 }

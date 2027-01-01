@@ -68,13 +68,23 @@ describe("the words of a sentence", () => {
     expect(dont).toMatchObject({ low: "don't", owner: null });
   });
 
-  it("knows that a comma ends a phrase, and that the dot of 'Pte.' does not", () => {
-    expect(
-      wordsOf("Quillon Pte. Ltd., the (late) one").map(({ ends }) => ends),
-    ).toEqual([false, false, true, false, true, false]);
+  it("knows that a comma ends a phrase, and that neither the dot of 'Pte.' nor the brackets of '(Pvt)' do", () => {
+    const endsIn = (sentence: string) =>
+      wordsOf(sentence).flatMap(({ typed, ends }) => (ends ? [typed] : []));
+    expect(endsIn("Quillon Pte. Ltd., the last one")).toEqual(["Ltd"]);
+    expect(endsIn("Selvaran (Pvt) Ltd (the late one) and (Pvt), too")).toEqual([
+      "one",
+      "Pvt",
+    ]);
   });
 
-  it("reads each dash that stands alone as one word", () => {
+  it("reads each dash that stands alone as one word, which ends nothing", () => {
+    expect(wordsOf("PO-4500123 \u2014 December")[1]).toEqual({
+      typed: "-",
+      low: "-",
+      owner: null,
+      ends: false,
+    });
     expect(lowOf("1 - 15 \u2013 20 \u2014 December")).toEqual([
       "1",
       "-",
