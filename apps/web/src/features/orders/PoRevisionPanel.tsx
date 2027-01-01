@@ -1,13 +1,12 @@
 import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { countsText } from "@/features/directions/screens/order/versions/differenceText";
-import { PoDifferences } from "@/features/directions/screens/order/versions/PoDifferences";
 import { formatDay } from "@/lib/format";
 import type { ExistingOrder } from "./useExistingOrder";
 import { FailureAlert } from "./FailureAlert";
-import { KeepHeader } from "./KeepHeader";
 import { RevisionButtons } from "./RevisionButtons";
-import { headerDiffers, type RevisionPhase } from "./revisionRun";
+import { RevisionChanges } from "./RevisionChanges";
+import type { RevisionPhase } from "./revisionRun";
 
 /**
  * The inline panel of a revised PO: what it would change in the order, and the
@@ -70,8 +69,6 @@ export function PoRevisionPanel({
       : phase.kind === "previewFailed"
         ? phase.failure
         : null;
-  const zeroTotal =
-    data !== null && !data.total.masked && Number(data.total.to) === 0;
   let title = t("form.revision.loading");
   if (phase.kind === "previewFailed")
     title = t("form.revision.previewFailedTitle");
@@ -124,49 +121,15 @@ export function PoRevisionPanel({
         </p>
       ) : null}
       {data && phase.kind !== "identical" ? (
-        <>
-          <p className="max-w-[70ch] text-sm">
-            {revises !== null && data.fromPoVersionNo > revises
-              ? `${t("form.revision.movedOn", { current })} `
-              : null}
-            {t(asked ? "form.revision.introAsked" : "form.revision.intro", {
-              current,
-            })}
-          </p>
-          {!asked && headerDiffers(data) ? (
-            <KeepHeader
-              busy={phase.kind === "confirming"}
-              onKeep={holdFocus(onKeepHeader)}
-            />
-          ) : null}
-          <PoDifferences
-            differences={data}
-            currency={existing?.currency ?? "USD"}
-            compact
-            liveCounts={false}
-          />
-          {describesAnew ? (
-            <p className="max-w-[70ch] text-sm">
-              {t("form.revision.descriptions")}
-            </p>
-          ) : null}
-          {zeroTotal ? (
-            <p className="text-sm font-medium text-destructive">
-              {t("form.revision.zeroTotal")}
-            </p>
-          ) : null}
-          {/* Where a confirmation takes the order, which a refused one did not. */}
-          {failure ? null : (
-            <p className="max-w-[70ch] text-sm text-muted-foreground">
-              {t(
-                submitted?.stage
-                  ? "form.revision.backToStock"
-                  : "form.revision.consequence",
-                { current },
-              )}
-            </p>
-          )}
-        </>
+        <RevisionChanges
+          data={data}
+          existing={existing}
+          revises={revises}
+          describesAnew={describesAnew}
+          busy={phase.kind === "confirming"}
+          failed={failure !== null}
+          onKeepHeader={holdFocus(onKeepHeader)}
+        />
       ) : null}
       {phase.kind === "identical" ? (
         <p className="max-w-[70ch] text-sm">

@@ -31,11 +31,11 @@ const NOTHING = {
 /**
  * Reads the order that a refused create named, so the notice can say what it is
  * and what can be done: edit it if it is a draft, add a PO version if it is
- * submitted and takes one. Asked only for a repeated PO number from a create; the read is made
- * once and never repeated on a refocus or a reconnect, so the notice does not
- * change its words under a person's eyes. A session without `orders.read` does
- * not ask: the read would be a refused, audited request, so the order is
- * `unknown` to it.
+ * submitted and takes one. Asked only for a repeated PO number from a create; the
+ * read is made once and never repeated on a refocus or a reconnect, so the notice
+ * does not change its words under a person's eyes. A session without
+ * `orders.read` does not ask: the read would be a refused, audited request, so
+ * the order is `unknown` to it.
  */
 export function useExistingOrder(orderNo: string | null): ExistingOrder | null {
   const mayRead = useSessionStore((state) =>
