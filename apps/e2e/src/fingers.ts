@@ -16,8 +16,9 @@ const REST_S = 0.5;
 /**
  * Moves fingers over the screen, all at the same time, and lifts them. The
  * browser makes a scroll or a pinch of it, as on a phone. Each touch says its
- * own time, the last one now, so nobody waits for it here. (`Input.synthesizeScrollGesture` would
- * be shorter, but it moves nothing in a page that stands in for a phone.)
+ * own time, the last one now, so nobody waits for it here.
+ * (`Input.synthesizeScrollGesture` would be shorter, but it moves nothing in a
+ * page that stands in for a phone.)
  */
 export async function moveFingers(
   page: Page,

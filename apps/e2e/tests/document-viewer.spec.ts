@@ -82,6 +82,18 @@ async function toTheFoot(page: Page, viewer: Locator): Promise<void> {
   expect((await paperSight(page)).within.top).toBeLessThan(0);
 }
 
+/** How far under the foot of the frame the words about its page begin, in px. */
+const roomUnder = (viewer: Locator): Promise<number> =>
+  viewer
+    .getByRole("region", { name: "What the outlines mean" })
+    .evaluate((words) => {
+      const frame = document.querySelector('[data-slot="page-frame"]');
+      if (!frame) throw new Error("No page is open.");
+      return (
+        words.getBoundingClientRect().top - frame.getBoundingClientRect().bottom
+      );
+    });
+
 /** The names of what Tab reaches in the viewer, from the control that has the focus until Tab leaves it. */
 async function tabStops(page: Page, viewer: Locator): Promise<string[]> {
   const names: string[] = [];
@@ -249,6 +261,10 @@ test.describe("on a laptop", () => {
     page,
   }) => {
     const viewer = await openTallPaper(page);
+
+    await test.step("the words about the page stand right under it, however many small ones there are", async () => {
+      expect(await roomUnder(viewer)).toBeLessThan(40);
+    });
 
     await test.step("wherever the keys turn to, and only what comes into view is drawn small", async () => {
       await smallPage(viewer, 1).focus();
