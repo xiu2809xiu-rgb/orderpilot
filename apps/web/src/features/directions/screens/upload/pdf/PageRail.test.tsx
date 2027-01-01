@@ -290,21 +290,50 @@ describe("the page on the screen, in the rail", () => {
     );
   }
 
-  it("is brought into view by scrolling the rail alone, both ways, with room for its edge", async () => {
+  const at = (page: number) => (
+    <PageRail
+      pages={pagesOf(9)}
+      current={page}
+      onPage={() => undefined}
+      pdf={undefined}
+      beside
+    />
+  );
+
+  it("is brought into view by scrolling the rail alone when something else turned to it, both ways, with room for its edge", () => {
     layOut();
-    const scrolledIntoView = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
-    const user = userEvent.setup();
-    render(<Stateful count={9} />);
+    const screenMoved = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+    const view = render(at(1));
     const rail = screen.getByRole("radiogroup");
     expect([rail.scrollLeft, rail.scrollTop]).toEqual([0, 0]);
-    await user.tab();
-    await user.keyboard("{End}");
+    view.rerender(at(9));
     // Page 9 ends at 900 down and 870 across; the rail shows 400 and 80, less 4 for the edge.
     expect(rail.scrollTop).toBe(900 + 4 - 400);
     expect(rail.scrollLeft).toBe(870 + 4 - 80);
-    await user.keyboard("{Home}");
+    view.rerender(at(1));
     expect(rail.scrollTop).toBe(10 - 4);
     expect(rail.scrollLeft).toBe(10 - 4);
-    expect(scrolledIntoView).not.toHaveBeenCalled();
+    expect(screenMoved).not.toHaveBeenCalled();
+  });
+
+  it("is brought onto the screen when a key turned to it, as far as it must be, for the focus has to be seen", async () => {
+    const shown: unknown[] = [];
+    vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(
+      function (this: HTMLElement, how) {
+        shown.push([this.dataset.page, how]);
+      },
+    );
+    const focused = vi.spyOn(HTMLElement.prototype, "focus");
+    const user = userEvent.setup();
+    render(<Stateful count={9} />);
+    await user.tab();
+    await user.keyboard("{End}");
+    expect(radio(9)).toHaveFocus();
+    // The browser's own way to show the focus would put it in the middle.
+    expect(focused).toHaveBeenLastCalledWith({ preventScroll: true });
+    expect(shown).toEqual([["9", { block: "nearest" }]]);
+    // A press is on the screen already.
+    await user.click(radio(3));
+    expect(shown).toHaveLength(1);
   });
 });

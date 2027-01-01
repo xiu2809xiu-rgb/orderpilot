@@ -49,50 +49,56 @@ export interface PagePoint {
 
 type Box = Pick<DOMRect, "left" | "top" | "width" | "height">;
 
+const middleOf = (box: Box): PagePoint => ({
+  x: box.left + box.width / 2,
+  y: box.top + box.height / 2,
+});
+
+/** The part of the frame that is on the screen, or the whole frame when none of it is. */
+function partOnScreen(frame: Box, windowHeight: number): Box {
+  const top = Math.max(frame.top, 0);
+  const bottom = Math.min(frame.top + frame.height, windowHeight);
+  if (bottom <= top) return frame;
+  return { left: frame.left, width: frame.width, top, height: bottom - top };
+}
+
 /**
- * The place on the page that a person is looking at: the middle of the part of
- * the frame that is on the screen, or of the box they chose when that is in it.
- * Null when the page has no size yet.
+ * The place on the page that a person is looking at: the middle of what they
+ * see of the frame, or of the box they chose when that is in it. Null when the
+ * page has no size yet.
  */
 export function pointInView(
   { page, frame, chosen }: { page: Box; frame: Box; chosen: Box | null },
   windowHeight: number,
 ): PagePoint | null {
   if (page.width <= 0 || page.height <= 0) return null;
-  const top = Math.max(frame.top, 0);
-  const bottom = Math.min(frame.top + frame.height, windowHeight);
-  const right = frame.left + frame.width;
-  const middle = (box: Box) => ({
-    x: box.left + box.width / 2,
-    y: box.top + box.height / 2,
-  });
-  const box = chosen && middle(chosen);
+  const part = partOnScreen(frame, windowHeight);
+  const box = chosen && middleOf(chosen);
   const seen =
     box &&
-    box.x >= frame.left &&
-    box.x <= right &&
-    box.y >= top &&
-    box.y <= bottom;
-  // A frame that is off the screen whole has no part in view: its own middle stands in.
-  const at = seen
-    ? box
-    : bottom > top
-      ? { x: middle(frame).x, y: (top + bottom) / 2 }
-      : middle(frame);
+    box.x >= part.left &&
+    box.x <= part.left + part.width &&
+    box.y >= part.top &&
+    box.y <= part.top + part.height;
+  const at = seen ? box : middleOf(part);
   return {
     x: (at.x - page.left) / page.width,
     y: (at.y - page.top) / page.height,
   };
 }
 
-/** How far to scroll a frame so that a place on the page stands in its middle. The browser stops at the page's edges. */
+/**
+ * How far to scroll a frame so that a place on the page stands in the middle of
+ * what a person sees of the frame. The browser stops at the page's edges.
+ */
 export function scrollToMiddle(
   point: PagePoint,
-  page: { width: number; height: number },
-  frame: { width: number; height: number },
+  { page, frame }: { page: Pick<Box, "width" | "height">; frame: Box },
+  windowHeight: number,
 ): { left: number; top: number } {
+  const middle = middleOf(partOnScreen(frame, windowHeight));
   return {
-    left: point.x * page.width - frame.width / 2,
-    top: point.y * page.height - frame.height / 2,
+    left: point.x * page.width - (middle.x - frame.left),
+    top: point.y * page.height - (middle.y - frame.top),
   };
 }

@@ -38,9 +38,11 @@ function toReach(
 
 /**
  * The pages of a paper, small, beside the page on a wide screen and in a row
- * under it on a narrow one. It is one radio group: one tab stop however many
- * pages there are, and the arrow keys, Home and End turn the page. It ends at
- * the first and the last page instead of going round, as pages have an order.
+ * under it on a narrow one. Beside it they are never taller than the page or
+ * the window, and stay on the screen while a person moves down a tall page. It
+ * is one radio group: one tab stop however many pages there are, and the arrow
+ * keys, Home and End turn the page. It ends at the first and the last page
+ * instead of going round, as pages have an order.
  */
 export function PageRail({
   pages,
@@ -84,13 +86,19 @@ export function PageRail({
     event.preventDefault();
     if (next === page) return;
     onPage(next);
-    rail.current
-      ?.querySelector<HTMLElement>(`[data-page="${String(next)}"]`)
-      ?.focus({ preventScroll: true });
+    const button = rail.current?.querySelector<HTMLElement>(
+      `[data-page="${String(next)}"]`,
+    );
+    // The focus has to be seen, so the screen moves too when it must, and no
+    // further than that: the browser's own way puts it in the middle.
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView({ block: "nearest" });
   };
 
   return (
-    <div className={cn("min-w-0", beside && "relative w-18 shrink-0")}>
+    // Its own pages do not count for its height: it is as tall as the page
+    // beside it, which is what `100%` means to the rail in it.
+    <div className={cn("min-w-0", beside && "w-18 shrink-0 contain-size")}>
       <div
         ref={rail}
         role="radiogroup"
@@ -100,7 +108,7 @@ export function PageRail({
         className={cn(
           "-m-1 flex gap-2 p-1",
           beside
-            ? "absolute inset-0 flex-col overflow-y-auto"
+            ? "sticky top-3 max-h-[min(100%,var(--viewer-tall))] flex-col overflow-y-auto"
             : "overflow-x-auto",
         )}
       >

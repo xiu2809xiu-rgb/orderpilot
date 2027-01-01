@@ -6,6 +6,7 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { bringTopBack } from "./bringTopBack";
 import {
   moveOfKey,
   moveZoom,
@@ -24,8 +25,8 @@ const CHOSEN = '[data-selected="true"]';
  * How large the page stands in its frame, and the ways to change it: `move` for
  * the buttons, and the keys + - and 0 while the focus is in the viewer, and
  * nowhere else on the page (WCAG 2.1.4). What a person was looking at stays in
- * the middle of the frame: the chosen box when it is in view, or else the
- * middle of what is on the screen.
+ * the middle of what they see of the frame: the chosen box when it is in view,
+ * or else what was there.
  */
 export function useZoom({
   viewer,
@@ -68,11 +69,16 @@ export function useZoom({
   useLayoutEffect(() => {
     const point = lookedAt.current;
     if (!point || !frame.current || !sheet.current) return;
-    const page = sheet.current.getBoundingClientRect();
-    const { left, top } = scrollToMiddle(point, page, {
-      width: frame.current.clientWidth,
-      height: frame.current.clientHeight,
-    });
+    // Zoomed, the frame of a tall page is shorter: for somebody further down the page all of it can be gone.
+    bringTopBack(frame.current);
+    const { left, top } = scrollToMiddle(
+      point,
+      {
+        page: sheet.current.getBoundingClientRect(),
+        frame: frame.current.getBoundingClientRect(),
+      },
+      window.innerHeight,
+    );
     frame.current.scrollLeft = left;
     frame.current.scrollTop = top;
   }, [zoom, frame, sheet]);

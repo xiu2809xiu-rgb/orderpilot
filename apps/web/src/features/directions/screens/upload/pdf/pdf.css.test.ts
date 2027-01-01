@@ -41,8 +41,23 @@ describe("the page's fade", () => {
     );
   });
 
-  it("has no transition outside the no-preference block", () => {
-    expect(motion().outside).not.toContain("transition");
+  it("has no transition outside the no-preference block, and says so for the page that grows", () => {
+    // index.css gives every change a moment where less motion is asked for, and
+    // useZoom measures the page right after it grew.
+    expect(block(css, ".dx-paper {").inside).toMatch(
+      /transition-property:\s*none/u,
+    );
+    expect(motion().outside.match(/transition[\w-]*:[^;]*;/gu)).toEqual([
+      "transition-property: none;",
+    ]);
+  });
+});
+
+describe("the page made larger, in its frame", () => {
+  it("keeps a drag past its side from being the browser's way back, and lets one past its top or its foot go on", () => {
+    const frame = block(css, '.dx-paper-frame[data-zoomed="true"] {').inside;
+    expect(frame).toMatch(/overscroll-behavior-x:\s*contain/u);
+    expect(css.match(/overscroll-behavior/gu)).toHaveLength(1);
   });
 });
 

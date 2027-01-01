@@ -47,7 +47,7 @@ export function PaperViewer({
       aria-label={t("pageView.region", { name })}
       // Focus lands here when Try again removes the button that had it, and when a person presses on the paper's surroundings.
       tabIndex={-1}
-      className="flex flex-col gap-s2"
+      className="dx-viewer flex flex-col gap-s2"
     >
       {failure ? (
         <PageFailure error={failure.error} onRetry={failure.retry} />

@@ -200,33 +200,41 @@ describe("the zoom of a page", () => {
   });
 });
 
-describe("what a person looks at while the page grows", () => {
-  /** A frame of 400 by 600 at the top of the window, and the page in it as large and as far scrolled as it is. */
-  function layOut(chosen?: DOMRect) {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      function (this: HTMLElement) {
-        const box = this.closest<HTMLElement>('[data-slot="page-frame"]');
-        if (!box) return new DOMRect();
-        if (box === this) return new DOMRect(0, 0, 400, 600);
-        if (this.dataset.selected) return chosen ?? new DOMRect();
-        const times = Number(this.style.getPropertyValue("--zoom"));
-        return new DOMRect(
-          -box.scrollLeft,
-          -box.scrollTop,
-          400 * times,
-          600 * times,
-        );
-      },
-    );
-    for (const [side, size] of [
-      ["clientWidth", 400],
-      ["clientHeight", 600],
-    ] as const) {
-      vi.spyOn(HTMLElement.prototype, side, "get").mockReturnValue(size);
-    }
-    vi.stubGlobal("innerHeight", 900);
-  }
+/**
+ * A frame of 400 by 600, as far down a window of 900 as it is said to stand, and
+ * the page in it as large and as far scrolled as it is.
+ */
+function layOut({ top = 0, chosen }: { top?: number; chosen?: DOMRect } = {}) {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const box = this.closest<HTMLElement>('[data-slot="page-frame"]');
+      if (!box) return new DOMRect();
+      if (box === this) return new DOMRect(0, top, 400, 600);
+      if (this.dataset.selected) return chosen ?? new DOMRect();
+      const times = Number(this.style.getPropertyValue("--zoom"));
+      return new DOMRect(
+        -box.scrollLeft,
+        top - box.scrollTop,
+        400 * times,
+        600 * times,
+      );
+    },
+  );
+  vi.stubGlobal("innerHeight", 900);
+}
 
+/** What the screen was asked to bring into view, and how. */
+function screenMoves() {
+  const moves: unknown[] = [];
+  vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(
+    function (this: HTMLElement, how) {
+      moves.push([this.dataset.slot, how]);
+    },
+  );
+  return moves;
+}
+
+describe("what a person looks at while the page grows", () => {
   it("stays in the middle: the middle of the page at first, and then wherever they scrolled to", async () => {
     layOut();
     const user = userEvent.setup();
@@ -243,14 +251,47 @@ describe("what a person looks at while the page grows", () => {
     expect(frame().scrollTop).toBeCloseTo((1 / 3) * 1200 - 300);
   });
 
+  it("stays in the middle of what they see, when a part of the frame is under the window's foot", async () => {
+    layOut({ top: 700 });
+    const user = userEvent.setup();
+    mountView();
+    await drawn();
+    frame().scrollTop = 200;
+    await user.click(zoomIn());
+    // They saw the first 200 of the frame, so 300 of the page's 600, which is now 450 of 900.
+    expect(frame().scrollTop).toBeCloseTo(450 - 100);
+  });
+
   it("is the chosen box when it is in view", async () => {
-    layOut(new DOMRect(300, 400, 40, 20));
+    layOut({ chosen: new DOMRect(300, 400, 40, 20) });
     const user = userEvent.setup();
     mountView({ layer: () => <span data-selected="true" /> });
     await drawn();
     await user.click(zoomIn());
     expect(frame().scrollLeft).toBeCloseTo((320 / 400) * 600 - 200);
     expect(frame().scrollTop).toBeCloseTo((410 / 600) * 900 - 300);
+  });
+
+  it("is brought back onto the screen with the frame, when the top of it had gone out over the edge", async () => {
+    layOut({ top: -500 });
+    const moves = screenMoves();
+    const user = userEvent.setup();
+    mountView();
+    await drawn();
+    expect(moves).toEqual([]);
+    await user.click(zoomIn());
+    expect(moves).toEqual([["page-frame", { block: "start" }]]);
+  });
+
+  it("stays where it is on the screen while the top of the frame is in sight", async () => {
+    layOut();
+    const moves = screenMoves();
+    const user = userEvent.setup();
+    mountView();
+    await drawn();
+    await user.click(zoomIn());
+    await user.click(zoomOut());
+    expect(moves).toEqual([]);
   });
 });
 
@@ -277,6 +318,41 @@ describe("the small pages", () => {
       "aria-orientation",
       "vertical",
     );
+  });
+
+  it("bring the top of a tall page back when a person turns it beside them, and leave the screen alone under a finger", async () => {
+    pagesOf(3);
+    layOut({ top: -500 });
+    const moves = screenMoves();
+    const user = userEvent.setup();
+    const narrow = mountView();
+    await drawn();
+    await user.click(screen.getByRole("radio", { name: "Page 3" }));
+    await screen.findByText("Page 3 of 3");
+    expect(moves).toEqual([]);
+    narrow.unmount();
+
+    windowThat((query) => query.includes("min-width: 64rem"));
+    mountView();
+    await drawn();
+    await user.click(screen.getByRole("radio", { name: "Page 3" }));
+    await screen.findByText("Page 3 of 3");
+    expect(moves).toEqual([["page-frame", { block: "start" }]]);
+    await user.click(screen.getByRole("button", { name: "Previous page" }));
+    await screen.findByText("Page 2 of 3");
+    expect(moves).toHaveLength(2);
+  });
+
+  it("leave the screen alone when a field on another page turned it", async () => {
+    pagesOf(3);
+    layOut({ top: -500 });
+    windowThat((query) => query.includes("min-width: 64rem"));
+    const moves = screenMoves();
+    const view = mountView({ page: 1 });
+    await drawn();
+    view.turnTo(2);
+    await screen.findByText("Page 2 of 3");
+    expect(moves).toEqual([]);
   });
 
   it("turn the page, and the row of the page says so", async () => {

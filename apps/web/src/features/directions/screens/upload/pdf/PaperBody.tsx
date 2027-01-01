@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useMediaQuery } from "@/lib/useMediaQuery";
+import { bringTopBack } from "./bringTopBack";
 import { PageCanvas } from "./PageCanvas";
 import { PageControls } from "./PageControls";
 import { PageFailure } from "./PageFailure";
@@ -95,12 +96,19 @@ export function PaperBody({
     if (frame.current) frame.current.scrollTop = 0;
   }, [pageNo]);
 
+  // On the screen too, when the person turns it: beside the small pages, which
+  // stay, the top of a tall page can be far above. Under a finger nothing moves.
+  const turn = (next: number) => {
+    if (beside) bringTopBack(frame.current);
+    onPage(next);
+  };
+
   const rail =
     pages.length > 1 ? (
       <PageRail
         pages={pages}
         current={pageNo}
-        onPage={onPage}
+        onPage={turn}
         pdf={started === ready ? ready : undefined}
         beside={beside}
       />
@@ -109,7 +117,7 @@ export function PaperBody({
   return (
     <>
       <div className="flex items-center justify-between gap-s2">
-        <PageControls page={pageNo} total={pages.length} onPage={onPage} />
+        <PageControls page={pageNo} total={pages.length} onPage={turn} />
         {failure ? null : <ZoomControls zoom={zoom} onMove={move} />}
       </div>
       <div className="flex max-lg:flex-col max-lg:gap-s2">

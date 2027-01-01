@@ -144,12 +144,15 @@ describe("the place on the page a person looks at", () => {
 });
 
 describe("scrolling a place to the middle of the frame", () => {
-  it("puts it half a frame from the left and from the top", () => {
+  it("puts it half a frame from the left and from the top, wherever the frame stands", () => {
     expect(
       scrollToMiddle(
         { x: 0.5, y: 0.25 },
-        { width: 1600, height: 2400 },
-        { width: 400, height: 600 },
+        {
+          page: { width: 1600, height: 2400 },
+          frame: box(100, 50, 400, 600),
+        },
+        900,
       ),
     ).toEqual({ left: 600, top: 300 });
   });
@@ -158,9 +161,26 @@ describe("scrolling a place to the middle of the frame", () => {
     expect(
       scrollToMiddle(
         { x: 0, y: 0 },
-        { width: 800, height: 1200 },
-        { width: 400, height: 600 },
+        { page: { width: 800, height: 1200 }, frame: box(0, 0, 400, 600) },
+        900,
       ),
     ).toEqual({ left: -200, top: -300 });
+  });
+
+  it("means the middle of what is on the screen of the frame", () => {
+    const point = { x: 0.5, y: 0.5 };
+    const page = { width: 800, height: 1200 };
+    // Only its first 200 are over the window's foot: 100 is their middle.
+    expect(
+      scrollToMiddle(point, { page, frame: box(0, 700, 400, 600) }, 900).top,
+    ).toBe(600 - 100);
+    // Only its last 200 are under the window's head: 500 is their middle.
+    expect(
+      scrollToMiddle(point, { page, frame: box(0, -400, 400, 600) }, 900).top,
+    ).toBe(600 - 500);
+    // None of it is on the screen.
+    expect(
+      scrollToMiddle(point, { page, frame: box(0, 1000, 400, 600) }, 900).top,
+    ).toBe(600 - 300);
   });
 });

@@ -7,10 +7,23 @@
   background-color: var(--paper-white);
 }
 
+/* How tall a part of the viewer that scrolls may be. Where one thing scrolls
+   inside another, a person has to see the inner one whole. */
+.dx-viewer {
+  --viewer-tall: 70dvh;
+}
+
+/* Beside the fields that is the window without the top bar, the page's own
+   padding and the row of the viewer's controls: 10rem with the room under it. */
+@media (min-width: 64rem) {
+  .dx-viewer {
+    --viewer-tall: calc(100dvh - 10rem);
+  }
+}
+
 /* The paper in its frame. The room is what 100 % is as wide as, so that a scroll
-   bar in the frame takes nothing from the page. Zoomed, the page scrolls in the
-   frame, and the frame is no taller than the window leaves it: where one thing
-   scrolls inside another, a person has to see the inner one whole. */
+   bar in the frame takes nothing from the page. Brought back onto the screen,
+   the frame leaves room over it for the row of the controls. */
 .dx-paper-room {
   container-type: inline-size;
 }
@@ -18,26 +31,24 @@
 .dx-paper-frame {
   overflow: hidden;
   border-radius: var(--radius-control);
+  scroll-margin-top: 4rem;
 }
 
+/* A new size is there at once, for what a person looked at is brought back into
+   the frame by measuring the page right after it grew. Where less motion is
+   asked for, index.css gives every change a moment, and the page would still
+   have its old size in it. */
 .dx-paper {
   width: calc(var(--zoom, 1) * 100cqw);
+  transition-property: none;
 }
 
 .dx-paper-frame[data-zoomed="true"] {
-  max-height: 70dvh;
+  max-height: var(--viewer-tall);
   overflow: auto;
   /* A drag past the left or right edge must not become the browser's "back".
      Past the top or bottom it goes on to the page around it, on purpose. */
   overscroll-behavior-x: contain;
-}
-
-/* Beside the fields the frame stands under the top bar, the page's own padding
-   and the row of its controls: 10rem with the room under it. */
-@media (min-width: 64rem) {
-  .dx-paper-frame[data-zoomed="true"] {
-    max-height: calc(100dvh - 10rem);
-  }
 }
 
 .dx-pdf-outline {

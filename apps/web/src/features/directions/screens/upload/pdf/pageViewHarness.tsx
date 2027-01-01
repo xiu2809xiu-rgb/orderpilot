@@ -29,18 +29,23 @@ export function mountView(
 ) {
   FakeResizeObserver.width = options.width === undefined ? 480 : options.width;
   const client = options.client ?? createQueryClient();
-  const view = render(
+  const viewAt = (page: number | undefined) => (
     <QueryClientProvider client={client}>
       <PageView
         documentId={STORED_ID}
         name={options.name ?? "po.pdf"}
-        page={options.page}
+        page={page}
         onPage={options.onPage}
         layer={options.layer}
       />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { client, ...view };
+  const view = render(viewAt(options.page));
+  /** Turns to a page as its parent does, when somebody chooses a field on it. */
+  const turnTo = (page: number) => {
+    view.rerender(viewAt(page));
+  };
+  return { client, turnTo, ...view };
 }
 
 /** The box the page is drawn in. */

@@ -46,7 +46,7 @@ export function SmallPage({
       data-page={page.pageNo}
       onClick={onChoose}
       onKeyDown={onKeyDown}
-      className="group flex w-14 shrink-0 flex-col items-center gap-1 rounded-(--radius-control)"
+      className="group flex w-14 shrink-0 scroll-m-1 flex-col items-center gap-1 rounded-(--radius-control)"
     >
       <canvas
         ref={canvas}
