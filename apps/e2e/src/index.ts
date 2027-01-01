@@ -8,7 +8,11 @@ export {
   vendorDenies,
   type BankHold,
 } from "./bank-holds.js";
-export { axeFaults, expectNoAxeFaults } from "./axe.js";
+export {
+  axeFaults,
+  expectNoAxeFaults,
+  expectNoAxeFaultsInBothThemes,
+} from "./axe.js";
 export { attachToOrder, putInCabinet, sendDocument } from "./cabinet.js";
 export { checkPage, SIZES } from "./check-page.js";
 export { wordsAreCut } from "./cut-words.js";

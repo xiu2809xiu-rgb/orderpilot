@@ -13,7 +13,7 @@
   },
   "oldQuantities": {
     "changed": "The quantities in this request are not today's. Today they are:",
-    "covered": "Our stock covers the whole order today, so the customer may not need to revise the PO."
+    "covered": "The app finds no short item on this order today, so the customer may not need to revise the PO."
   },
   "sendingOff": "Sending is switched off here. You can still write, edit and discard messages.",
   "sendingOffWithTask": "Sending is switched off here. Ask in another way, then press Mark as asked at the top of this page.",
@@ -102,7 +102,7 @@
   },
   "toast": {
     "sent": "Message sent to the test inbox",
-    "asked": "Your task is done too. The order stays on hold until a revised PO comes or the order is cancelled.",
+    "asked": "Your task is done too. The order stays on hold.",
     "saved": "Message saved",
     "discarded": "Message discarded"
   },

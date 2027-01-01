@@ -231,6 +231,13 @@ describe("DraftPrompt", () => {
     );
   });
 
+  // Only these words keep terms and promises out: no check of the answer looks for them.
+  it("tells the model to write no money, terms, bank details or links, and to promise nothing", () => {
+    expect(DRAFT_INSTRUCTIONS).toContain(
+      "Do not write an amount of money, payment terms, bank details, phone numbers or links, and do not promise anything beyond the facts.",
+    );
+  });
+
   it("asks for a subject of 1 to 150 characters and a body of 1 to 2,000", () => {
     expect(
       draftAnswerSchema.safeParse({ subject: "Hi", body: "Text" }).success,

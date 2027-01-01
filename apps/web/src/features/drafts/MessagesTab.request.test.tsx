@@ -428,8 +428,7 @@ describe("sending the request while it is the person's task", () => {
     expect(toasts()).toEqual([
       {
         message: "Message sent to the test inbox",
-        description:
-          "Your task is done too. The order stays on hold until a revised PO comes or the order is cancelled.",
+        description: "Your task is done too. The order stays on hold.",
         // A message that has left cannot be taken back, so neither can its task.
         undo: false,
       },
@@ -593,7 +592,7 @@ describe("a request whose quantities are not today's", () => {
   const CHANGED =
     "The quantities in this request are not today's. Today they are:";
   const COVERED =
-    "Our stock covers the whole order today, so the customer may not need to revise the PO.";
+    "The app finds no short item on this order today, so the customer may not need to revise the PO.";
 
   it("says so on its card, and once more before it is sent", async () => {
     serveDrafts({ drafts: [request({ quantitiesNow: [NOW] })] });

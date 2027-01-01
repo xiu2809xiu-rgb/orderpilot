@@ -72,7 +72,6 @@ export const TASK_WALKS = {
     as: "SUPPORT",
     async go(w) {
       const orderNo = await heldOrder(w);
-      await w.menu("Home");
       await w.menu("My tasks");
       await w.press("Ask for a revised PO", { inside: w.row(orderNo) });
       await w.see("Draft with AI");

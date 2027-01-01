@@ -136,9 +136,11 @@ describe("the Mock AI's script for draft-message", () => {
     );
     expect(body).toContain("- 1 x Cable (I-19)");
     expect(body).not.toContain("I-20");
-    expect(
-      body.endsWith("(Only the first lines of a long order are listed here.)"),
-    ).toBe(true);
+    // Apart from the signature, as a note for who reads the draft.
+    expect(body.split("\n").slice(-2)).toEqual([
+      "",
+      "(Only the first lines of a long order are listed here.)",
+    ]);
   });
 
   it("writes a request to revise the PO with the words it is given, as a person would start it", () => {

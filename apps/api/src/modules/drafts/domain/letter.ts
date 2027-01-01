@@ -15,7 +15,7 @@ const REFERENCE_MAX_LENGTH = 60;
 /**
  * The customer's own number for the PO, folded to one line and cut: the
  * subject is one line of at most 150 characters (a database CHECK), and the
- * longest words around the number are 26 characters, so a starter can never
+ * longest words around the number are 25 characters, so a starter can never
  * break the constraint.
  */
 export function tidyReference(poRef: string): string {

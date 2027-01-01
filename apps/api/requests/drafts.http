@@ -32,8 +32,8 @@ X-CSRF-Token: {{csrf}}
 ### The model is given the order's facts and no price. origin stays AI after an edit.
 ### For CUSTOMER_REVISE_PO it is given one ready line for each short item, with the quantity we can
 ### supply. An answer without every one of them as it stands, or with another figure of its own, is
-### not taken, and no draft is made. quantitiesNow is null while the draft gives today's quantities,
-### and otherwise holds the lines as they would read now.
+### asked for again, and no draft is made when none comes right. quantitiesNow is null while the
+### draft gives today's quantities, and otherwise holds the lines as they would read now.
 ### 422 DRAFT_CONTENT_REFUSED when the drafted text holds a link, an amount or a bank detail.
 ### A real DATA_ORIGIN or the daily ceiling refuses the call and makes no draft.
 POST {{baseUrl}}/api/v1/drafts

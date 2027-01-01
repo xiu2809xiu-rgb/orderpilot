@@ -1,7 +1,7 @@
 import { chooseWriter, discardIfOpen, storeRequest } from "../src/drafts.js";
 import {
   expect,
-  expectNoAxeFaults,
+  expectNoAxeFaultsInBothThemes,
   holdShortOrder,
   revisePo,
   signInAs,
@@ -46,7 +46,7 @@ test.describe("Asking for a revised PO", () => {
     await expect(page).toHaveURL(
       new URL(`/orders/${orderNo}?tab=messages`, page.url()).href,
     );
-    await expectNoAxeFaults(page, "[role=dialog]");
+    await expectNoAxeFaultsInBothThemes(page, "[role=dialog]");
     draftId = await chooseWriter(page, "Ask for a revised PO", "Draft with AI");
 
     // The item stands on two lines of the order and once in the message, with
@@ -59,13 +59,14 @@ test.describe("Asking for a revised PO", () => {
       "Please send us a revised PO with these quantities, under the same PO number and at the same prices.",
     );
     await expect(card.getByText(/you ordered/)).toHaveCount(1);
-    await expectNoAxeFaults(page, "article");
+    await expectNoAxeFaultsInBothThemes(page, "article");
 
     const subject = `Please revise your order ${order.externalDocumentNo}`;
     await expect(card.getByText(subject)).toBeVisible();
     await card.getByRole("button", { name: "Send" }).click();
     const last = page.getByRole("dialog", { name: "Send this message?" });
     await expect(last).toContainText("Sending it also finishes your task.");
+    await expectNoAxeFaultsInBothThemes(page, "[role=dialog]");
     const shown = await last
       .getByRole("region", { name: "The message to be sent" })
       .locator("p")
@@ -74,9 +75,9 @@ test.describe("Asking for a revised PO", () => {
 
     await expect(card.getByText(/Sent by /)).toBeVisible();
     await expect(
-      page.getByText(
-        "Your task is done too. The order stays on hold until a revised PO comes or the order is cancelled.",
-      ),
+      page.getByText("Your task is done too. The order stays on hold.", {
+        exact: true,
+      }),
     ).toBeVisible();
     // The page itself says why the order waits, and asks for nothing more.
     await expect(
@@ -122,10 +123,10 @@ test.describe("Asking for a revised PO", () => {
     await page.reload();
     await expect(card.getByText(old)).toBeVisible();
     await expect(card).toContainText("(I-0001): you ordered 5,000, we can");
-    await expectNoAxeFaults(page, "article");
+    await expectNoAxeFaultsInBothThemes(page, "article");
     await card.getByRole("button", { name: "Send" }).click();
     const last = page.getByRole("dialog", { name: "Send this message?" });
     await expect(last.getByText(old)).toBeVisible();
-    await expectNoAxeFaults(page, "[role=dialog]");
+    await expectNoAxeFaultsInBothThemes(page, "[role=dialog]");
   });
 });
