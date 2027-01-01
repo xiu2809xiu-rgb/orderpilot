@@ -48,7 +48,7 @@ const STATES: readonly (readonly [string, () => Promise<string>])[] = [
   ],
   [
     "none-on-order",
-    () => firstNo("cover=over-3", (item) => !onOrder(item) && inStock(item)),
+    () => firstNo("", (i) => !onOrder(i) && i.cover.state === "lasts"),
   ],
   ["short", () => firstNo("availability=short")],
   ["low", () => firstNo("availability=low")],

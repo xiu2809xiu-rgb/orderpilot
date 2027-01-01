@@ -275,6 +275,44 @@ describe("an item", () => {
     }
   });
 
+  it("says of an empty shelf that what is available is all on order, and ticks nothing off", async () => {
+    await load();
+    for (const [availability, words, family] of [
+      ["ok", "247 available, all on order", "neutral"],
+      ["low", "Low: 247 available, all on order", "waiting"],
+      ["short", "Short: 247 available, all on order", "blocked"],
+    ] as const) {
+      server.use(
+        getMasterDataItemMockHandler(
+          itemRecord({ availability, inventory: "0", availableStock: "247" }),
+        ),
+      );
+      const view = renderAt("/master-data/items/I-0004");
+      expect(await screen.findByText(words)).toHaveAttribute(
+        "data-family",
+        family,
+      );
+      view.unmount();
+    }
+    // With some on hand, or nothing available at all, there is no more to say.
+    for (const [stock, words] of [
+      [{ inventory: "1", availableStock: "247" }, "247 available"],
+      [{ inventory: "0", availableStock: "0" }, "0 available"],
+    ] as const) {
+      server.use(
+        getMasterDataItemMockHandler(
+          itemRecord({ availability: "ok", ...stock }),
+        ),
+      );
+      const view = renderAt("/master-data/items/I-0004");
+      expect(await screen.findByText(words)).toHaveAttribute(
+        "data-family",
+        "ready",
+      );
+      view.unmount();
+    }
+  });
+
   it("calls a line covered by its approved SPR's purchase order, until that has come", async () => {
     const user = userEvent.setup();
     await load();

@@ -100,9 +100,11 @@
     "notFoundTitle": "No such item",
     "notFoundDescription": "Business Central has no item numbered {{no}}.",
     "availableNow": {
-      "short": "Short: {{available}} available",
-      "low": "Low: {{available}} available",
-      "ok": "{{available}} available"
+      "short": "Short: {{stock}}",
+      "low": "Low: {{stock}}",
+      "ok": "{{stock}}",
+      "stock": "{{available}} available",
+      "allOnOrder": "{{available}} available, all on order"
     },
     "lead": {
       "lasts": "Stock lasts {{months}} months, until {{date}}",

@@ -227,6 +227,12 @@ for (const [size, use, lines] of [
           sentence,
         ).toBeLessThanOrEqual(lines.note);
         await expect(page.locator(".rec-list h2")).toBeInViewport({ ratio: 1 });
+        // Nothing green beside an empty shelf: what is available is on its way.
+        if (item.cover.state === "out") {
+          await expect(
+            beside(page).getByText(/^[\d,]+ available, all on order$/),
+          ).toHaveAttribute("data-family", "neutral");
+        }
       }
       expect(met.toSorted()).toEqual(["new", "out", "unsold"]);
       await checkPage(page);

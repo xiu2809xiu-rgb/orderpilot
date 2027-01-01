@@ -55,17 +55,32 @@ export function AvailabilityBadge({
   );
 }
 
-/** The same mark beside an item's name, with how much of it is available. */
+/**
+ * The same mark beside an item's name, with how much of it is available. Goods
+ * on order count as available, so with none on hand they are all of it. The
+ * mark then says so, and has no green tick beside "No stock left".
+ */
 export function AvailableNow({
   item,
 }: {
-  item: Pick<ItemDetail, "availability" | "availableStock">;
+  item: Pick<ItemDetail, "availability" | "availableStock" | "inventory">;
 }) {
   const { t } = useTranslation("master-data");
+  const { availability, availableStock, inventory } = item;
+  const allOnOrder = Number(inventory) <= 0 && Number(availableStock) > 0;
+  const available = formatQuantity(availableStock);
   return (
-    <StatusChip family={AVAILABILITY_FAMILY[item.availability]}>
-      {t(`item.availableNow.${item.availability}`, {
-        available: formatQuantity(item.availableStock),
+    <StatusChip
+      family={
+        allOnOrder && availability === "ok"
+          ? undefined
+          : AVAILABILITY_FAMILY[availability]
+      }
+    >
+      {t(`item.availableNow.${availability}`, {
+        stock: allOnOrder
+          ? t("item.availableNow.allOnOrder", { available })
+          : t("item.availableNow.stock", { available }),
       })}
     </StatusChip>
   );
