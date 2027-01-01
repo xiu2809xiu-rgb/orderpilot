@@ -504,11 +504,14 @@ test.describe("on a phone", () => {
 
     await test.step("at the foot of the frame the same finger moves the screen on", async () => {
       await drag(page, paper, { y: -400 }, { top: "on" });
-      const toItsFoot = await paper.evaluate(
-        ({ scrollHeight, scrollTop, clientHeight }) =>
-          scrollHeight - scrollTop - clientHeight,
-      );
-      expect(toItsFoot).toBeLessThanOrEqual(1);
+      await expect
+        .poll(() =>
+          paper.evaluate(
+            ({ scrollHeight, scrollTop, clientHeight }) =>
+              scrollHeight - scrollTop - clientHeight,
+          ),
+        )
+        .toBeLessThanOrEqual(1);
       await drag(page, paper, { y: -200 }, { screen: "on" });
     });
 
