@@ -25,6 +25,9 @@ const RELATES = setOf(
 const JOINS = setOf(
   "go goes going along match matches matching refer refers referring relate relates correspond corresponds corresponding accompany accompanies accompanying attached linked connected tied associated addressed pertain pertains pertaining follow follows following behind quote quotes quoting carry carries carrying cover covers covering bear bears bearing show shows lists state states stating",
 );
+/** Whether a word can join a paper to what names it: "the invoice that mentions PO 4500123". */
+export const mayJoin = (low: string): boolean =>
+  RELATES.has(low) || JOINS.has(low);
 /** "With reference to", "on record for", "in connection with". */
 const JOINS_BEHIND = setOf(
   "reference relation respect regard regards connection record",

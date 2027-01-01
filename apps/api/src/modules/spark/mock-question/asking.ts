@@ -2,11 +2,13 @@ import type { KindAt } from "./kinds.js";
 import type { NumberAt } from "./numbers.js";
 import {
   isOpenAt,
+  isSentAway,
   isSentToMe,
   isSmall,
   lowAt,
   SENDS,
   setOf,
+  type Place,
   type Sentence,
 } from "./words.js";
 
@@ -32,6 +34,12 @@ const TASKS = setOf(
 /** How a thing is done, what a word means, what may be uploaded and who may do what. "How many" and "how about" are no such questions. */
 const ABOUT_THE_APP =
   /\bhow\b(?!\s+(?:many|much|about)\b)|\bwhat\s+(?:do|does)\b.*\bmean\b|\bwhat\s+happens\b|\b(?:can|could|may|should|must|shall)\s+(?:(?:i|we|you)\s+)?upload\b|\b(?:where|when)\s+(?:do|can|should|must)\s+(?:i|we)\s+(?:check|confirm|review)\b|^\s*who\s+(?:can|could|may|should|must|(?!is\b|was\b|has\b|does\b)\w+s)\b/i;
+/** "Can POs be confirmed by Finance?", and not "Can the invoice 88020 be confirmed?" */
+const WHAT_MAY_BE =
+  /^\W*(?:can|could|may|should|must|shall)\s+(?:[a-z-]+\s+){1,4}be\s/i;
+/** "Upload PO 4500123" is a task, and "upload from Quillon" a paper. */
+const TO_UPLOAD =
+  /^\W*(?:let (?:me|us) |(?:please|pls|kindly) )?upload\s+(?!(?:from|of|for|with|by|in|on|dated|since|before|after|that|which|is|was|has)\b)\S/i;
 /** "Where do I upload it?" and "can we change it?", and not "did I send it?" */
 const isAskedToDo = (sentence: Sentence, at: number): boolean =>
   /^(?:i|we)$/.test(lowAt(sentence, at - 1)) &&
@@ -41,6 +49,8 @@ const OF_A_DUTY =
   /^\s*(?:(?:do|does)\s+(?:i|we)\s+(?:(?:still|really|always|even)\s+)?have\s+to|(?:must|should|shall)\s+(?:i|we))\b|^\s*(?:do|does)\s+(?:i|we)\b.{0,10}\bneed\b|\b(?:do|does)\s+(?:i|we)\s+(?:(?:still|really|always|even)\s+)?need\b(?!\s+to\s+(?:be\s+)?(?:check|confirm|review))/i;
 export const isAboutTheApp = (text: string, sentence: Sentence): boolean =>
   ABOUT_THE_APP.test(text) ||
+  TO_UPLOAD.test(text) ||
+  WHAT_MAY_BE.test(text) ||
   OF_STOCK.test(text) ||
   sentence.words.some(
     ({ low }, at) =>
@@ -84,7 +94,7 @@ export function isAboutTheWork(
 
 /** How it stands with the order of a PO, which no upload tells. */
 const OF_THE_ORDER =
-  /\b(?:paid|pay|payments?|status|state|stage|step|stuck|late|due|overdue|delay(?:ed)?|ship(?:ped|ping|ment)?|deliver(?:y|ed)?|packed|held|hold|approved|stock|track(?:ing)?|cancel(?:led)?)\b/i;
+  /\b(?:paid|pay|payments?|status|state|stage|step|stuck|late|due|overdue|delay(?:ed)?|ship(?:ped|ping|ment)?|deliver(?:y|ed)?|packed|held|hold|approved|stock|track(?:ing)?|cancel(?:led)?|(?:news|updates?)\s+(?:on|about|of|for))\b/i;
 /** With a paper named, only a question about a state is one: "shipping documents" are papers. */
 const HOW_ITS_ORDER_STANDS =
   /^\s*(?:is|are|was|were|has|have|did|when|why|what(?:['\u2019]?s)?)\b.*\b(?:paid|status|state|stage|late|due|overdue|delayed|shipped|delivered|packed|held|approved|cancelled)\b/i;
@@ -132,37 +142,49 @@ const POLITE = setOf(
   "please pls kindly just only also actually maybe yes no hi hey hello spark ok okay so and but now then can could may might would will you can't cant cannot couldn't urgent urgently asap first",
 );
 const ASKS_FOR = setOf(
-  "find show search look list get got give fetch locate see any which what whats where wheres have has is are was were need want pull bring display check tell open read did do does go take send checking",
+  "find show search searching look list get got give fetch locate retrieve see view any which what whats where wheres have has is are was were need want pull bring display check tell open read did do does go take send checking trying",
 );
 /** They ask about one paper, and for none. */
 const ASKS_ABOUT = setOf("who when how summarise summarize explain describe");
 const WANTS = setOf("need want mean meant like looking find search see");
 const SHOWS = setOf("show find get give fetch locate bring list pull send");
 const MUST = setOf("should must was were");
+/** "Let me see", "let's have a look at", and not "let me know when it comes". */
+const LETS = setOf("see have look view check find open read");
+/** "I have to check the PO", "we should have the PO" and "I think we have the PO", and not "I think we have to sign it". */
+const BELIEVES =
+  /^(?:(?:i|we) have to (?:see|check|find|look|review|compare)\b|(?:i (?:think|thought|believe|guess) (?:i|we)|(?:i|we) (?:should|must|might)) have (?!to\b))/;
 /** Whose wish it is may come first: "My boss wants the invoices from Quillon". */
 const IS_WANTED = setOf("needs wants asks asked asking looking chasing");
 const BEFORE_A_KIND = setOf(
-  "a an the my our own all any some every each both either already still this that these those latest last newest most recent uploaded confirmed unconfirmed new customer vendor supplier from two three four five six ten few couple of and or & actual relevant respective particular specific specifically list copy copies",
+  "a an the my our own all any some every each one both either already still this that these those latest last newest most recent uploaded confirmed unconfirmed new customer vendor supplier from two three four five six ten few couple of and or & actual relevant respective particular specific specifically list copy copies",
 );
 
 /** The place of the first word that says something: "pls" may be packing lists, and "May" a month. */
-const startOf = ({ words, used }: Sentence): number =>
-  words.findIndex(({ low }, at) => used.has(at) || !POLITE.has(low));
+const startOf = ({ words, used }: Sentence, from = 0): number =>
+  words.findIndex(
+    ({ low }, at) => at >= from && (used.has(at) || !POLITE.has(low)),
+  );
 /** "Summarise the PO from Quillon", and not "explain the packing list". */
 export const asksAbout = (sentence: Sentence): boolean =>
   ASKS_ABOUT.has(lowAt(sentence, startOf(sentence)));
 
-/** "Translate the invoice 88020": a verb that no rule knows is for the guide. */
-export function startsUnknown(sentence: Sentence): boolean {
+/** "Translate the invoice 88020", "Approve Quillon's PO" and "Send it to Quillon": what no rule knows, or can do, is for the guide. */
+export function startsUnknown(
+  sentence: Sentence,
+  names: readonly Place[],
+): boolean {
   const at = startOf(sentence);
-  return (
+  const isOpenVerb =
     isOpenAt(sentence, at) &&
     !ASKS_ABOUT.has(lowAt(sentence, at)) &&
+    !ASKS_FOR.has(lowAt(sentence, at)) &&
     !lowAt(sentence, at).endsWith("n't") &&
-    /^(?:the|a|an|my|our|your|his|her|their|this|that|these|those|all|me|us)$/.test(
+    (/^(?:the|a|an|my|our|your|his|her|their|this|that|these|those|all|me|us)$/.test(
       lowAt(sentence, at + 1),
-    )
-  );
+    ) ||
+      names.some((one) => one.at === at + 1));
+  return isOpenVerb || isSentAway(sentence, at);
 }
 
 /** "Invoices from Halvorn in December": the papers themselves, and no verb. */
@@ -175,11 +197,41 @@ function beginsWithThem(
   const isKind = (at: number): boolean => kinds.some((kind) => kind.at === at);
   const mayLead = (at: number): boolean =>
     used.has(at) || silent.has(at) || BEFORE_A_KIND.has(lowAt(sentence, at));
-  let at = from;
-  while (!isKind(at) && mayLead(at)) at += 1;
-  // "The overdue invoice from Halvorn", and not "they sent invoices".
+  const pastLeads = (start: number): number => {
+    let at = start;
+    while (!isKind(at) && mayLead(at)) at += 1;
+    return at;
+  };
+  const at = pastLeads(from);
+  // "The overdue December invoices", and not "they sent invoices".
   const isDescribed = isOpenAt(sentence, at) && !SENDS.has(lowAt(sentence, at));
-  return isKind(at) || (isDescribed && isKind(at + 1));
+  return isKind(at) || (isDescribed && isKind(pastLeads(at + 1)));
+}
+
+/** Whether what begins at a place asks for papers: "where is", "I need", "do we have". */
+function asksFrom(sentence: Sentence, start: number): boolean {
+  const { words } = sentence;
+  const first = lowAt(sentence, start);
+  const next = words.slice(start + 1, start + 4);
+  if (first === "let") return next.some(({ low }) => LETS.has(low));
+  // "I need", "I'm looking for" and "we'd like to see".
+  if (/^(?:i|we)(?:'\p{L}+)?$/u.test(first)) {
+    const mayI = /^(?:can|could|may|might)$/.test(lowAt(sentence, start - 1));
+    const said = words.slice(start, start + 6).map(({ low }) => low);
+    return (
+      mayI ||
+      next.some(({ low }) => WANTS.has(low)) ||
+      BELIEVES.test(said.join(" "))
+    );
+  }
+  if (first === "how") return next[0]?.low === "many";
+  // "Help me find the PO", and not "help me upload it"
+  if (first === "help") return next.some(({ low }) => SHOWS.has(low));
+  // "There should be one"
+  if (first === "there" && MUST.has(next[0]?.low ?? "")) return true;
+  return (
+    ASKS_FOR.has(first) || first.endsWith("n't") || isSentToMe(sentence, start)
+  );
 }
 
 /** Whether a sentence asks for papers, or only speaks of them: "The customer sent the invoice twice." */
@@ -189,30 +241,30 @@ export function asksForThem(
 ): boolean {
   const { words } = sentence;
   const start = startOf(sentence);
-  const first = lowAt(sentence, start);
-  const next = words.slice(start + 1, start + 4);
   // "I uploaded it last week, show it to me"
   const isOnlyThen = words.some(
     ({ low }, at) => words[at - 1]?.ends === true && SHOWS.has(low),
   );
-  if (isOnlyThen) return true;
-  // "I need", "I'm looking for" and "we'd like to see".
-  if (/^(?:i|we)(?:'\p{L}+)?$/u.test(first)) {
-    const mayI = /^(?:can|could|may|might)$/.test(lowAt(sentence, start - 1));
-    return mayI || next.some(({ low }) => WANTS.has(low));
-  }
-  if (first === "how") return next[0]?.low === "many";
-  // "Help me find the PO", and not "help me upload it"
-  if (first === "help") return next.some(({ low }) => SHOWS.has(low));
-  // "There should be one", and "there is one that I cannot find"
-  if (first === "there" && MUST.has(next[0]?.low ?? "")) return true;
+  // "I uploaded it but can't find it", "there is one that I cannot see"
   const isMissed = words.some(
     ({ low }, at) =>
-      low === "find" && /^(?:cannot|can't)$/.test(lowAt(sentence, at - 1)),
+      /^(?:find|see|locate)$/.test(low) &&
+      /^(?:cannot|can't|couldn't)$/.test(lowAt(sentence, at - 1)),
   );
-  if (isMissed) return true;
-  if (ASKS_FOR.has(first) || first.endsWith("n't")) return true;
-  if (isSentToMe(sentence, start)) return true;
+  // "The customer called again, where is the invoice?"
+  const isBehindAComma = words
+    .slice(0, kinds[0]?.at ?? 0)
+    .some(
+      (_, at) =>
+        words[at - 1]?.ends === true &&
+        asksFrom(sentence, startOf(sentence, at)),
+    );
+  if (isOnlyThen || isMissed || isBehindAComma || asksFrom(sentence, start)) {
+    return true;
+  }
+  // "I asked Priya to find it" and "how do I find it" say nothing else of a wish.
+  const first = lowAt(sentence, start);
+  if (/^(?:let|how|help|(?:i|we)(?:'\p{L}+)?)$/u.test(first)) return false;
   // "From Quillon I need the packing list"
   const isWish = words
     .slice(0, kinds[0]?.at ?? 0)
@@ -349,7 +401,16 @@ export function asksForPapers(
     const isWhich = kinds.some(({ at }) =>
       /^(?:which|any)$/.test(lowAt(sentence, at - 1)),
     );
-    return (understood.isChosen || (isWhich && isNarrowed)) && !saysMore;
+    // "Has the PO from December been paid?" asks how it is with one, and "have you got an urgent one?" for it.
+    const said = words.slice(0, 3).map(({ low }) => low);
+    const asksOfIt =
+      /^(?:is|are|was|were|has|have|do|does|did) (?!there\b|any\b|(?:i|we|you) (?:have|got|get|received?|see|find|upload(?:ed)?)\b)/.test(
+        said.join(" "),
+      );
+    return (
+      (understood.isChosen || (isWhich && isNarrowed)) &&
+      !(saysMore && asksOfIt)
+    );
   }
   if (isNarrowed) return true;
   // "The papers for the auditors": what any papers are for does not say which are meant.

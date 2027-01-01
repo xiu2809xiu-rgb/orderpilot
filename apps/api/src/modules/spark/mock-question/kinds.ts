@@ -110,6 +110,11 @@ function asksWhatItIs(
   return isNamed && /^(?:is|was)$/.test(lowAt(sentence, start));
 }
 
+/** Behind one of these "upload" is what somebody does. */
+const UPLOADS_IT = setOf(
+  "i we you he she they to anyone anybody someone somebody",
+);
+
 /** "What do we have from Quillon?" and "What did Quillon send us?" ask for papers without the word. */
 const asksWhatCame = ({ words }: Sentence): boolean =>
   words[0]?.low === "what" &&
@@ -157,8 +162,14 @@ export function kindsIn(sentence: Sentence): readonly KindAt[] {
   if (kinds.length === 0 && asksWhatCame(sentence)) {
     return [{ type: null, at: 0, next: 1, many: true, vague: true }];
   }
+  // "Did I upload the packing list?" names one paper, and "what did I upload?" them all.
+  const papers = kinds.filter(
+    ({ at }) =>
+      lowAt(sentence, at) !== "upload" ||
+      !UPLOADS_IT.has(lowAt(sentence, at - 1)),
+  );
   // "The PO number on my last invoice" is a line of the invoice, and no PO.
-  return kinds.filter(
+  return (papers.length > 0 ? papers : kinds).filter(
     ({ next }) => used.has(next) || !A_LINE_OF_IT.has(lowAt(sentence, next)),
   );
 }

@@ -24,6 +24,8 @@ describe("the time", () => {
       ["my uploads dated in December", DECEMBER],
       ["last December's invoices", { type: INVOICE, ...DECEMBER }],
       ["invoices from last month", { type: INVOICE, ...DECEMBER }],
+      ["invoices from the month of December", { type: INVOICE, ...DECEMBER }],
+      ["the 12/2026 invoices", { type: INVOICE, ...DECEMBER }],
       // It is the PO's own, and when it was sent is as good as its date.
       [
         "the PO that Quillon sent in December",
@@ -32,6 +34,15 @@ describe("the time", () => {
       [
         "the invoice we made for Quillon in December",
         { search: "Quillon", type: INVOICE, ...DECEMBER },
+      ],
+      // What joins a paper to its number says nothing of the time behind it.
+      [
+        "the invoice that mentions PO 4500123 in December",
+        { search: "PO 4500123", type: INVOICE, ...DECEMBER },
+      ],
+      [
+        "the invoice from Quillon covering PO 4500123 in December",
+        { search: "PO 4500123 Quillon", type: INVOICE, ...DECEMBER },
       ],
     ] as const) {
       expectSearches([[question, filters]]);
@@ -45,6 +56,39 @@ describe("the time", () => {
     const question = "POs from our overseas customers last month";
     expectSearches([[question, { type: PO, ...DECEMBER }]]);
     expectLeftOut([[question, "overseas customers"]]);
+  });
+
+  it("is that of the papers that it stands straight before, whatever was said before it", () => {
+    const ofQuillon = {
+      search: "Quillon",
+      type: INVOICE,
+      ...DECEMBER,
+    } as const;
+    for (const question of [
+      "Can you open the December invoice from Quillon?",
+      "Check if we have the December invoice from Quillon",
+      "Did we get the December invoice from Quillon?",
+      "Find the December invoice from Quillon in my uploads",
+      "Have a look at the December invoice from Quillon",
+    ]) {
+      expect(wantedIn(question), question).toMatchObject({
+        searches: [{ filters: ofQuillon }],
+        time: "none",
+        leftOut: [],
+      });
+    }
+    expectSearches([
+      [
+        "Show me the confirmed December POs",
+        { type: PO, state: "confirmed", ...DECEMBER },
+      ],
+      ["the unpaid December invoices from Quillon", ofQuillon],
+    ]);
+    expectLeftOut([["the unpaid December invoices from Quillon", "unpaid"]]);
+    // These came in on that day.
+    for (const question of ["my December uploads", "today's invoices"]) {
+      expect(wantedIn(question)?.time, question).toBe("upload-day");
+    }
   });
 
   it("tells one paper from the others, when nothing more is said of it", () => {

@@ -14,8 +14,27 @@ import {
 // such words. What only says who asks, and how, is none of it.
 
 const ASKS = setOf(
-  "find show search searching look looking list get got give fetch locate see any which what what's whats who where where's wheres have has is are was were need needs want wants asked asking pull bring display check tell open read did do does go take send me us there about",
+  "find show search searching look looking list get got give fetch locate see any which what what's whats who where where's wheres have has is are was were need needs want wants mean meant lost asked asking pull bring display check tell open read explain describe did do does go take send pass hand me us there about",
 );
+/** "I am after PO 4500123", "any sign of it", "a link to it". */
+const ASKS_IN_TWO = [
+  ["am", "after"],
+  ["i'm", "after"],
+  ["we're", "after"],
+  ["sign", "of"],
+  ["link", "to"],
+] as const;
+/** Whether a word asks for what comes after it. "The price list" asks for nothing, and "list the POs" does. */
+function asksAt(sentence: Sentence, at: number): boolean {
+  const [before, low] = [lowAt(sentence, at - 1), lowAt(sentence, at)];
+  const isThing = low === "list" && isOpenAt(sentence, at - 1);
+  return (
+    (ASKS.has(low) && !isThing) ||
+    (at === 0 && low.endsWith("n't")) ||
+    (before === "to" && !sentence.used.has(at)) ||
+    ASKS_IN_TWO.some(([one, two]) => one === before && two === low)
+  );
+}
 const WHICH = setOf("which what whose");
 
 /**
@@ -24,14 +43,11 @@ const WHICH = setOf("which what whose");
  * is no paper of the lists: "the contract and the invoice from Quillon".
  */
 export function passWhatLeads(sentence: Sentence, first: number): void {
-  const { words, used } = sentence;
+  const { words } = sentence;
   let end = 0;
   let hasAsked = false;
   for (let at = 0; at < first; at += 1) {
-    const isAsking =
-      ASKS.has(lowAt(sentence, at)) ||
-      (at === 0 && lowAt(sentence, at).endsWith("n't")) ||
-      (lowAt(sentence, at - 1) === "to" && !used.has(at));
+    const isAsking = asksAt(sentence, at);
     hasAsked = isAsking || (hasAsked && words[at - 1]?.ends !== true);
     const isVerb =
       (!hasAsked || /^ha(?:ve|s|d)$/.test(lowAt(sentence, at - 1))) &&

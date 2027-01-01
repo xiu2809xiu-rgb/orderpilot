@@ -95,7 +95,38 @@ function latest(
   return now !== null && now.from <= today ? now : inYear(yearIn(today) - 1);
 }
 
-/** "December", "December 2025", "14 December", "14th of December 26" and "December 14, 2026". */
+/** "Who may upload" and "may file" are verbs. */
+const PAPERS =
+  /^(?:invoices?|p[oi]s?|proformas?|packing|documents?|docs?|uploads|papers?|files|awbs?|bills?)$/;
+const HAS_A_NUMBER =
+  /^packing list$|\b(?:p[oi]|invoice|proforma|awb|lading|document|order|item|part|no|nr|num|number)$/;
+/** "The 2026 invoices", "our 5/12 POs" and "the May invoices" tell a date, "PO 2026 invoice" a number, and "3-4 invoices" how many. */
+function isOfPapers(words: readonly Word[], at: number): boolean {
+  const low = (place: number) => lowAt({ words }, place);
+  return (
+    PAPERS.test(low(at + 1)) &&
+    !HAS_A_NUMBER.test(`${low(at - 2)} ${low(at - 1)}`) &&
+    !/^\d+-\d+$/.test(low(at))
+  );
+}
+
+/** "2025", "last year" and "of this year" behind a month, with the place after it. */
+function yearAt(
+  words: readonly Word[],
+  at: number,
+  today: string,
+): { readonly year: number; readonly next: number } | null {
+  const low = (place: number) => lowAt({ words }, place);
+  const start = low(at) === "of" ? at + 1 : at;
+  const year = yearOf(low(start));
+  if (year !== null) return { year, next: start + 1 };
+  const which = low(start + 1) === "year" ? low(start) : "";
+  if (which !== "this" && which !== "last") return null;
+  const back = which === "last" ? 1 : 0;
+  return { year: yearIn(today) - back, next: start + 2 };
+}
+
+/** "December", "December 2025", "14 December last year", "14th of December 26" and "December 14, 2026". */
 function monthAt(
   words: readonly Word[],
   at: number,
@@ -112,13 +143,17 @@ function monthAt(
   const date = first ?? second;
   const inYear = (year: number): Span | null => daysOf(year, month, date);
   const short = first !== null && /^[23]\d$/.test(low(after));
-  const year = short ? 2000 + Number(low(after)) : yearOf(low(after));
-  if (year !== null) {
-    const span = inYear(year);
-    return span && { ...span, next: after + 1 };
+  const told = short
+    ? { year: 2000 + Number(low(after)), next: after + 1 }
+    : yearAt(words, after, today);
+  if (told !== null) {
+    const span = inYear(told.year);
+    return span && { ...span, next: told.next };
   }
   const led =
-    BEFORE_A_TIME.has(low(at - 1)) || (words[place]?.owner ?? null) !== null;
+    BEFORE_A_TIME.has(low(at - 1)) ||
+    (words[place]?.owner ?? null) !== null ||
+    isOfPapers(words, place);
   if (date === null && !led && ALSO_A_VERB.has(low(place))) return null;
   const span = latest(inYear, today);
   return span && { ...span, next: after, inYear };
@@ -210,7 +245,10 @@ function namedAt(
   const before = lowAt({ words }, at - 1);
   const next = at + 1;
   // "Invoices 2026" names a year and "invoices 2/12" a day, and "PO 2026" a number.
-  const led = BEFORE_A_TIME.has(before) || /[a-z]s$/.test(before);
+  const led =
+    BEFORE_A_TIME.has(before) ||
+    /[a-z]s$/.test(before) ||
+    isOfPapers(words, at);
   const day = shortDay(low);
   if (led && day !== null) {
     const span = latest(day, today);
@@ -297,6 +335,17 @@ function nearest(named: Named, today: string): Span {
   return coming !== null && far(coming) < far(named) ? coming : named;
 }
 
+/** "From October until now" and "since May to date" end today or later, and so does "from October on". */
+const UNTIL_NOW = /^(?:until|till|up to|to) (?:now|date)\b/;
+function endsNow(words: readonly Word[], at: number, lead: string): number {
+  const said = [0, 1, 2].map((one) => lowAt({ words }, at + one));
+  const [now = ""] = UNTIL_NOW.exec(said.join(" ")) ?? [];
+  if (now !== "") return at + now.split(" ").length;
+  return lead === "from" && /^(?:on|onwards?)$/.test(said[0] ?? "")
+    ? at + 1
+    : at;
+}
+
 /** One time with the word before it, which may leave an end open: "since November", "before 5 December", "from 5 December on". */
 function spanAt(
   words: readonly Word[],
@@ -311,9 +360,10 @@ function spanAt(
   const one = namedAt(words, start, today);
   if (one === null) return null;
   const { from, to, next } = one;
+  const open = endsNow(words, next, lead);
   switch (lead) {
     case "since":
-      return { days: { documentDateFrom: from }, at, next };
+      return { days: { documentDateFrom: from }, at, next: open };
     case "after":
       return { days: { documentDateFrom: plusDays(to, 1) }, at, next };
     case "before": {
@@ -328,8 +378,8 @@ function spanAt(
       return { days: { documentDateTo: end }, at, next };
     }
   }
-  return /^(?:on|onwards?)$/.test(low(next)) && lead === "from"
-    ? { days: { documentDateFrom: from }, at, next: next + 1 }
+  return open > next
+    ? { days: { documentDateFrom: from }, at, next: open }
     : { days: { documentDateFrom: from, documentDateTo: to }, at, next };
 }
 

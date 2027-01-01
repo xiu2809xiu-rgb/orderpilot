@@ -135,6 +135,103 @@ describe("two things in one sentence", () => {
     ]);
   });
 
+  it("are two where the month of the second stands before it", () => {
+    const november = { type: INVOICE, ...NOVEMBER } as const;
+    expectSearches([
+      [
+        "Show me PO 7700412 and the November invoices",
+        { search: "PO 7700412" },
+        november,
+      ],
+      [
+        "the packing list for PO 4500123 and the November invoices",
+        { search: "PO 4500123", type: LIST },
+        november,
+      ],
+      [
+        "the PIs that need checking, and November's invoices",
+        { type: "PROFORMA_INVOICE", state: "needs_review" },
+        november,
+      ],
+      [
+        "POs from December and the November invoices",
+        { type: PO, ...DECEMBER },
+        november,
+      ],
+      // Here the kind is said once, behind both months.
+      [
+        "October or December POs",
+        {
+          type: PO,
+          documentDateFrom: "2026-10-01",
+          documentDateTo: "2026-10-31",
+        },
+        { type: PO, ...DECEMBER },
+      ],
+    ]);
+  });
+
+  it("take nothing from each other where both are of one kind, and each is told in its own way", () => {
+    expectSearches([
+      [
+        "the confirmed invoices and the invoices from Quillon",
+        { type: INVOICE, state: "confirmed" },
+        { search: "Quillon", type: INVOICE },
+      ],
+      [
+        "the invoices from Quillon and the November invoices",
+        { search: "Quillon", type: INVOICE },
+        { type: INVOICE, ...NOVEMBER },
+      ],
+      [
+        "the packing lists from December and my last packing list",
+        { type: LIST, ...DECEMBER },
+        { type: LIST },
+      ],
+      // Both say how they stand, so the company is said once for both.
+      [
+        "confirmed POs and unconfirmed POs from Quillon",
+        { search: "Quillon", type: PO, state: "confirmed" },
+        { search: "Quillon", type: PO, state: "needs_review" },
+      ],
+      // "My last" is one that is meant by itself.
+      [
+        "the invoices from Quillon and my last packing list",
+        { search: "Quillon", type: INVOICE },
+        { type: LIST },
+      ],
+      [
+        "my last PO and invoice from Quillon",
+        { search: "Quillon", type: PO },
+        { search: "Quillon", type: INVOICE },
+      ],
+    ]);
+  });
+
+  it("are joined by 'and/or', by a slash and by a plus as well", () => {
+    for (const both of ["and/or", "/", "+"]) {
+      expectSearches([
+        [
+          `the PO ${both} invoice from Quillon`,
+          { search: "Quillon", type: PO },
+          { search: "Quillon", type: INVOICE },
+        ],
+      ]);
+    }
+    expectSearches([
+      [
+        "PO/invoice from Quillon",
+        { search: "Quillon", type: PO },
+        { search: "Quillon", type: INVOICE },
+      ],
+      [
+        "invoice+packing list for PO 4500123",
+        { search: "PO 4500123", type: INVOICE },
+        { search: "PO 4500123", type: LIST },
+      ],
+    ]);
+  });
+
   it("are a list each, and no one paper of them is read", () => {
     expect(
       wantedIn("What is on the invoice 88020 and on PK-5512, page 2?")
@@ -210,6 +307,11 @@ describe("how it stands with one of two papers, and its date", () => {
         "POs from Quillon in December and invoices from Barrow",
         { search: "Quillon", type: PO, ...DECEMBER },
         { search: "Barrow", type: INVOICE },
+      ],
+      [
+        "the POs from Quillon and the unconfirmed ones from Barrow",
+        { search: "Quillon", type: PO },
+        { search: "Barrow", type: PO, state: "needs_review" },
       ],
     ]);
   });

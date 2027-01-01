@@ -63,10 +63,19 @@ describe("how it stands with a paper", () => {
 
   it("is no filter where it is asked who checked a paper, or when", () => {
     const po = { search: "PO 4500123" } as const;
+    const confirmed = {
+      search: "Quillon",
+      type: PO,
+      state: "confirmed",
+    } as const;
     expectSearches([
       ["Who confirmed PO 4500123?", po],
       ["When was PO 4500123 confirmed?", po],
       ["Show me PO 4500123. Who checked it?", po],
+      // Here it says which one is meant.
+      ["Who has the confirmed PO from Quillon?", confirmed],
+      ["Who has the PO from Quillon that is confirmed?", confirmed],
+      ["Who has Quillon's confirmed PO?", confirmed],
     ]);
     expectLeftOut([
       ["Who confirmed PO 4500123?", "Who confirmed"],
@@ -90,6 +99,56 @@ describe("how it stands with a paper", () => {
       ["any POs left to confirm?", { type: PO, state: "needs_review" }],
       // What somebody checks is a reason to ask, and no state.
       ["I need to check my invoices", { type: INVOICE }],
+      // To get the confirmed ones is not to get them confirmed.
+      ["Get me the confirmed POs", { type: PO, state: "confirmed" }],
+      [
+        "Can I get the checked invoices?",
+        { type: INVOICE, state: "confirmed" },
+      ],
+      ["Get confirmed POs", { type: PO, state: "confirmed" }],
+      ["I need to get confirmed POs", { type: PO, state: "confirmed" }],
+      ["There should be confirmed POs", { type: PO, state: "confirmed" }],
+      ["Show me the to be confirmed POs", { type: PO, state: "needs_review" }],
+      [
+        "Did we get any confirmed POs from Quillon?",
+        { search: "Quillon", type: PO, state: "confirmed" },
+      ],
+      [
+        "Which POs still have to get confirmed?",
+        { type: PO, state: "needs_review" },
+      ],
+      [
+        "Which POs need to be properly checked?",
+        { type: PO, state: "needs_review" },
+      ],
+      [
+        "I need confirmed and unconfirmed POs",
+        { type: PO, state: "confirmed" },
+        { type: PO, state: "needs_review" },
+      ],
+      [
+        "Show me confirmed, unconfirmed and failed POs",
+        { type: PO, state: "confirmed" },
+        { type: PO, state: "needs_review" },
+        { type: PO, state: "failed" },
+      ],
+      [
+        "I need Quillon's confirmed POs",
+        { search: "Quillon", type: PO, state: "confirmed" },
+      ],
+      [
+        "Did I upload the confirmed PO from Quillon?",
+        { search: "Quillon", type: PO, state: "confirmed" },
+      ],
+      // "That needs checking" says which one, in a question with "did", too.
+      [
+        "Did I upload the PO from Quillon that needs checking?",
+        { search: "Quillon", type: PO, state: "needs_review" },
+      ],
+      [
+        "Is the PO from Quillon that is not confirmed here?",
+        { search: "Quillon", type: PO, state: "needs_review" },
+      ],
     ]);
   });
 
@@ -266,6 +325,8 @@ describe("a 'not' in a question", () => {
       ["Is there an invoice from Quillon or not?", ofQuillon],
       ["Show me the invoice from Quillon instead", ofQuillon],
       ["But I need the invoice from Quillon", ofQuillon],
+      ["I uploaded the invoice from Quillon but can't find it", ofQuillon],
+      ["I uploaded the invoice from Quillon but I cannot see it", ofQuillon],
     ]);
   });
 });

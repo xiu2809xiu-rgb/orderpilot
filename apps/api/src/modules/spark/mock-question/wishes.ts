@@ -82,11 +82,18 @@ function groupsOf(sentence: Sentence, all: Group): readonly Group[] {
   for (const [index, item] of items.entries()) {
     const last = items[index - 1];
     const since = starts.at(-1) ?? 0;
-    const isSecond = sorts.some(
-      (sort) =>
-        sort.some(({ at }) => at === item.at) &&
-        sort.some(({ at }) => at >= since && at < item.at),
-    );
+    const isSecondOf = (one: Place): boolean =>
+      sorts.some(
+        (sort) =>
+          sort.some(({ at }) => at === one.at) &&
+          sort.some(({ at }) => at >= since && at < item.at),
+      );
+    // "PO 4500123 and the November invoices": the month is that of the papers behind it.
+    const next = items[index + 1];
+    const isOfNext =
+      isDate(item) && all.kinds.some(({ at }) => at === item.next);
+    const isSecond = isSecondOf(item);
+    const isByDate = isDate(item) && (isSecond || !isOfNext);
     const isNumber = all.numbers.some(({ at }) => at === item.at);
     // What stands before a paper is said of it: "and the unconfirmed invoices".
     // "And November" begins with its "and".
@@ -96,11 +103,14 @@ function groupsOf(sentence: Sentence, all: Group): readonly Group[] {
       item.at + (isDate(item) ? 1 : 0),
     );
     // "POs from Quillon and from December" are one thing, and no date is one by itself.
-    const begins = isDate(item)
+    const begins = isByDate
       ? isSecond && join !== -1
       : !items.slice(0, index).every(isDate) &&
         last !== undefined &&
-        beginsAnother(sentence, last, item, { isSecond, isNumber });
+        beginsAnother(sentence, last, item, {
+          isSecond: isOfNext && next ? isSecondOf(next) : isSecond,
+          isNumber,
+        });
     if (index === 0) starts.push(0);
     else if (begins) starts.push(join === -1 ? item.at : join);
   }
@@ -147,6 +157,35 @@ const isNamed = ({ numbers, names }: Group): boolean =>
 const areBehind = ({ kinds }: Group, places: readonly Place[]): boolean =>
   places.some(({ at }) => kinds[0] === undefined || at > kinds[0].at);
 
+/** What tells a paper of the group from others of its kind, for each way to say it. */
+const WAYS: readonly ((group: Group) => readonly string[])[] = [
+  ({ states }) => states.map(({ state }) => state),
+  ({ dated }) => dated.map(({ days }) => JSON.stringify(days)),
+  ({ numbers, names }) => [...numbers, ...names].map(({ text }) => text),
+];
+const LATEST = setOf("last latest newest recent");
+/** "My last packing list" is one that is meant by itself. */
+const isLatest = ({ words }: Sentence, { kinds }: Group): boolean =>
+  kinds.some(({ at, many }) => !many && LATEST.has(lowAt({ words }, at - 1)));
+/**
+ * "The confirmed invoices and the invoices from Quillon": each says in its own
+ * way which invoices are meant, so neither takes anything from the other. In
+ * "confirmed POs and unconfirmed POs from Quillon" both are of Quillon.
+ */
+function areToldApart(sentence: Sentence, one: Group, two: Group): boolean {
+  const isOfAKind =
+    one.kinds.length > 0 &&
+    two.kinds.length > 0 &&
+    kindOf(one)?.type === kindOf(two)?.type;
+  const isTold = (group: Group): boolean =>
+    isLatest(sentence, group) || WAYS.some((way) => way(group).length > 0);
+  const differ = WAYS.some((way) => {
+    const [first, second] = [way(one).join(), way(two).join()];
+    return first !== "" && second !== "" && first !== second;
+  });
+  return isOfAKind && isTold(one) && isTold(two) && !differ;
+}
+
 const isOnOnePaper = (group: Group): boolean =>
   group.numbers.some(({ isFile }) => isFile) ||
   group.kinds.some((kind) => numberOf(kind, group)?.order === null);
@@ -171,8 +210,12 @@ function saidOf<T extends Place>(
   const group = groups[index];
   if (group === undefined) return [];
   if (of(group).length > 0) return of(group);
-  const earlier = groups.slice(0, index).findLast((one) => of(one).length > 0);
-  const later = groups.slice(index + 1).find((one) => of(one).length > 0);
+  const mayShare = (one: Group): boolean =>
+    of(one).length > 0 && !areToldApart(sentence, group, one);
+  const earlier = isLatest(sentence, group)
+    ? undefined
+    : groups.slice(0, index).findLast(mayShare);
+  const later = groups.slice(index + 1).find(mayShare);
   const [kind] = group.kinds;
   if (kind === undefined) {
     if (earlier && sharesKind(earlier, group)) return of(earlier);
@@ -185,7 +228,14 @@ function saidOf<T extends Place>(
     named.numbers.some(({ order }) => order !== null) ||
     named.kinds.some((one) => numberOf(one, named) !== undefined);
   if (isOne) return [];
-  if (later && areBehind(later, of(later))) return of(later);
+  // "POs and invoices that need checking", and not "the POs and the unconfirmed ones from Barrow"
+  const first = [
+    ...(later?.kinds ?? []),
+    ...(later?.numbers ?? []),
+    ...(later?.names ?? []),
+  ].map(({ at }) => at);
+  const isLast = later && of(later).some(({ at }) => at > Math.min(...first));
+  if (isLast) return of(later);
   if (earlier === undefined) return [];
   // "The confirmed POs and the invoices", "POs from Quillon in December and invoices from Barrow"
   const before = lowAt(sentence, kind.at - 1);
@@ -203,25 +253,30 @@ export function wishesIn(sentence: Sentence, all: Group): readonly Wish[] {
   const groups = groupsOf(sentence, all);
   const kindAt = (index: number): KindAt | undefined => {
     const group = groups[index];
-    const [last, next] = [groups[index - 1], groups[index + 1]];
+    const last = groups[index - 1];
     if (group === undefined) return undefined;
     const own = kindOf(group);
     if (own !== undefined) return own;
     if (last !== undefined && sharesKind(last, group)) return kindAt(index - 1);
-    // "Quillon and Barrow invoices"
-    const [name] = next?.names ?? [];
+    // "Quillon, Halvorn and Barrow invoices", "October or December POs"
+    const isBare = ({ kinds, numbers }: Group): boolean =>
+      kinds.length + numbers.length === 0;
+    const next = groups.slice(index + 1).find((one) => !isBare(one));
     const kind = next && kindOf(next);
-    const isSaidBehind =
-      name !== undefined && kind !== undefined && name.at < kind.at;
-    return isSaidBehind && group.kinds.length + group.numbers.length === 0
-      ? kind
-      : undefined;
+    const isSaidBehind = (of: (one: Group) => readonly Place[]): boolean =>
+      of(group).length > 0 &&
+      of(next ?? group).some(({ at }) => at < (kind?.at ?? 0));
+    const isBehind =
+      isSaidBehind(({ names }) => names) || isSaidBehind(({ dated }) => dated);
+    return isBare(group) && isBehind ? kind : undefined;
   };
   return groups.flatMap((group, index) => {
     const kind = kindAt(index);
     // "The invoice of 18 December and PO 4500123": its own date tells which one is meant.
     const mayBeNamedBy = (one: Group): boolean =>
-      isNamed(one) && (group.dated.length === 0 || one.numbers.length === 0);
+      isNamed(one) &&
+      (group.dated.length === 0 || one.numbers.length === 0) &&
+      !areToldApart(sentence, group, one);
     // "The PO and the invoice from Quillon", "PO 4500123 and its packing list"
     const beside = isNamed(group)
       ? group
@@ -232,7 +287,9 @@ export function wishesIn(sentence: Sentence, all: Group): readonly Wish[] {
               mayBeNamedBy(one) &&
               areBehind(one, [...one.numbers, ...one.names]),
           ) ??
-        groups.slice(0, index).findLast(mayBeNamedBy) ??
+        (isLatest(sentence, group)
+          ? group
+          : groups.slice(0, index).findLast(mayBeNamedBy)) ??
         group);
     // Each row names the PO of its paper, so a PO beside another kind is not left out.
     const others = typedIn(group).filter(({ type }) => type !== "CUSTOMER_PO");

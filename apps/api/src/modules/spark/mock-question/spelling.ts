@@ -5,6 +5,12 @@
 
 const BEFORE_IT =
   /^(?:(?:hi|hey|hello|dear|good (?:morning|afternoon|evening|day))(?:\s+(?:spark|team|all|there|everyone|both|sir|madam|sir\/madam))*[\s,.!:]+(?=\S)(?!(?:spark|team|all|there|everyone|both|sir|madam)\b)|(?:re|fwd?|subj(?:ect)?|attn|attention)\s*:\s*|(?:please |pls |kindly )?do the needful[\s,.!:]*)+/iu;
+/** "Quick question: ...", "Hmm, ...", "Wrong one. ..." and "1) ..." only lead to it, and "No. 4500123" is a number. */
+const LEADS_TO_IT =
+  /^(?:(?:(?:@spark|fyi|btw|excuse me|pardon me|oh and)\b[\s,.:!-]*|(?:(?:quick|one|last|next|another|one more|one last)\s+)?(?:question|thing|one)\s*[,.:!-]+|(?:h+m+|well|oh|oops|right|alright|nice|cool|perfect|next|again|first|no|yes|so|ok(?:ay)?|(?:ok(?:ay)? )?(?:thanks|great|good|sorry)|by the way|as discussed|(?:as|like) i said|(?:just )?checking|help me|to do|task|morning|afternoon|evening|(?:(?:that|this)(?:['\u2019]?s| is| was) )?(?:the )?wrong one|not (?:that|this) one)\s*[,.:!]+|[-*>\u2022]+|\(?(?:\d{1,2}|[a-h])\))(?:\s+(?![\d#])|\s*$))+/iu;
+/** "Would you be able to find ..." and "is it possible to see ..." ask to find and to see, and "are you able to read ..." what Spark can do. */
+const POLITELY =
+  /^(?:(?:are|can|could|will|would) you (?:be )?(?:able to|(?:so (?:kind|good)|kind enough) (?:(?:as )?to|and))|(?:is|would) it (?:be )?possible to|i(?: would|['\u2019]d) (?:be grateful|appreciate it) if you (?:can|could|would))\s+(?=(?:please )?(?:find|see|show|get|have|send|give|look|search|check|list|pull|share|forward)\b)/iu;
 const A_REQUEST = /^(?:request(?:ing)?|requir(?:e|ed|ing))\b[\s:]*(?=\S)/iu;
 const THE_SAME =
   /\b(?:the )?same(?: question| thing| search| again)?\s+(?=(?:for|with|from|of)\s)/giu;
@@ -16,6 +22,8 @@ const OR_NOT = /\banot\b/giu;
 export const withoutFrills = (sentence: string): string =>
   sentence
     .replace(BEFORE_IT, "")
+    .replace(LEADS_TO_IT, "")
+    .replace(POLITELY, "")
     .replace(A_REQUEST, "need ")
     .replace(THE_SAME, "")
     .replace(AT_THE_END, "")

@@ -29,13 +29,43 @@ describe("the sentences of a question", () => {
     }
   });
 
+  it("ends at the dot of a day only where the next one begins", () => {
+    expect(sentencesOf("the 5.12. invoices")).toEqual(["the 5.12 invoices"]);
+    expect(sentencesOf("The PO of 5.12. Show me the invoice.")).toEqual([
+      "The PO of 5.12.",
+      "Show me the invoice.",
+    ]);
+  });
+
+  it("says a month and a year without the word for it", () => {
+    expect(sentencesOf("from the month of December in the year 2026")).toEqual([
+      "from December in 2026",
+    ]);
+    expect(sentencesOf("the year of the PO, and this month")).toEqual([
+      "the year of the PO, and this month",
+    ]);
+  });
+
   it("goes on with what was said when the next one only takes something away", () => {
     expect(sentencesOf("Show me the POs. Only those from Quillon.")).toEqual([
       "Show me the POs, Only those from Quillon.",
     ]);
-    expect(sentencesOf("My documents. But not the invoices. Thanks!")).toEqual([
-      "My documents, But not the invoices.",
-      "Thanks!",
+    expect(
+      sentencesOf("My documents. But not the invoices. Who sent them?"),
+    ).toEqual(["My documents, But not the invoices.", "Who sent them?"]);
+  });
+
+  it("is none that only leads to another, thanks somebody, or says who wrote it", () => {
+    expect(
+      sentencesOf("Quick question. Where is PO 4500123? Thanks, Priya Nair"),
+    ).toEqual(["Where is PO 4500123?"]);
+    expect(sentencesOf("No. Show me PO 4500123. Thanks!")).toEqual([
+      "Show me PO 4500123.",
+    ]);
+    // These are numbers.
+    expect(sentencesOf("No. 4500123")).toEqual(["No. 4500123"]);
+    expect(sentencesOf("2 invoices from Quillon")).toEqual([
+      "2 invoices from Quillon",
     ]);
   });
 

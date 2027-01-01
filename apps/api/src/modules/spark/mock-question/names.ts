@@ -29,7 +29,7 @@ export const LEAST_SURE = 3;
 
 /** Something of the trade or of a question, and so not the beginning of a company's name. */
 const NOT_A_NAME = setOf(
-  "order orders item items product products goods stock shipment shipments shipping delivery payment payments price prices amount total approval approvals review checking confirmation audit auditor auditors customs warehouse finance support logistics management manager approver approvers team boss staff colleague admin sales purchase export import air sea example reference free work job task tasks today yesterday tomorrow morning afternoon evening tonight day week month quarter year time dates page pages tablet phone computer email mail mailbox outlook whatsapp inbox folder drive desktop laptop zip excel erp type types kind kinds status state older newer later bigger smaller send sends sent emailed mailed forwarded shared line lines quantity overdue early mid late unpaid paid old oldest open draft missing duplicate wrong final original revised amended signed scanned printed empty blank other another several few more same different next first second third previous earlier current urgent whole full half commercial tax pieces pcs units cartons boxes usd sgd confirmed unconfirmed checked unchecked reviewed unreviewed unread pending failed waiting awaiting needing outstanding important big biggest small smallest large largest digital electronic matching unmatched related similar incoming outgoing complete incomplete processed attached linked internal external official customer customers vendor vendors supplier suppliers buyer buyers client clients company companies cancelled canceled approved rejected closed between among above below over under after before during through within outside inside behind beside near since until against across along around beyond per than like unlike",
+  "order orders item items product products goods stock shipment shipments shipping delivery payment payments price prices amount total approval approvals review checking confirmation audit auditor auditors customs warehouse finance support logistics management manager approver approvers team boss staff colleague admin sales purchase export import air sea example reference free work job task tasks today yesterday tomorrow morning afternoon evening tonight day week month quarter year time dates page pages tablet phone computer email mail mailbox outlook whatsapp inbox folder drive desktop laptop zip excel erp type types kind kinds status state older newer later bigger smaller send sends sent emailed mailed forwarded shared line lines quantity overdue early mid late unpaid paid old oldest open draft missing duplicate wrong final original revised amended signed scanned printed empty blank other another several few more same different next first second third previous earlier current urgent whole full half commercial tax pieces pcs units cartons boxes usd sgd confirmed unconfirmed checked unchecked reviewed unreviewed unread pending failed waiting awaiting needing outstanding important big biggest small smallest large largest digital electronic matching unmatched related similar incoming outgoing complete incomplete processed attached linked internal external official nothing sorry hurry correct understood regards ta kthx customer customers vendor vendors supplier suppliers buyer buyers client clients company companies cancelled canceled approved rejected closed between among above below over under after before during through within outside inside behind beside near since until against across along around beyond per than like unlike",
 );
 
 /** Words of a company's name that are often typed in small letters: "Quillon trading pte ltd". */
@@ -51,6 +51,11 @@ const AFTER_AND = setOf(
 /** No company in the lists has a name of more words. */
 const NAME_WORDS_MAX = 6;
 
+/** "Translate invoices" and "Check Quillon's PO" say what to do with them, and no company begins with such a word. */
+const ACTS = setOf(
+  "accept add amend analyse analyze answer approve archive arrange ask assign attach audit block browse calculate call cancel change chase check clean clear close collect combine compare complete confirm contact convert copy correct count create decline deliver describe dig dispatch download draft drop duplicate edit email enter escalate examine explain export extract file fill filter finish fix flag follow forward generate grab group hand handle hide highlight hold ignore import inspect investigate issue keep label link log mail make manage mark match merge modify move notify organise organize pack pass pay pick place post postpone prepare present print process produce publish push put query raise recheck reconcile redo refuse regenerate register reject release remind rename reopen repeat replace reply request reschedule resend resolve restore resubmit return reverse review revise save schedule send share ship sign skip sort split stamp start stop submit sum summarise summarize suspend tag take test tick trace track transfer translate turn unlock update upload use validate verify void withdraw write",
+);
+
 const mayBeName = (sentence: Sentence, at: number): boolean => {
   const low = lowAt(sentence, at);
   return (
@@ -62,6 +67,12 @@ const mayBeName = (sentence: Sentence, at: number): boolean => {
 };
 const isWrittenAt = (sentence: Sentence, at: number): boolean =>
   sentence.words[at]?.capital === true && mayBeName(sentence, at);
+/** "Check Quillon's PO", and not "Print Solutions' PO": whether a question begins with what somebody wants done. */
+const beginsWithAct = (sentence: Sentence, at: number): boolean =>
+  at === 0 &&
+  ACTS.has(lowAt(sentence, at)) &&
+  mayBeName(sentence, at + 1) &&
+  !OF_A_COMPANY.has(lowAt(sentence, at + 1));
 
 /** The place after a name that begins at `start`, at a comma at the latest. */
 function endOfWritten(sentence: Sentence, start: number): number {
@@ -85,19 +96,33 @@ function endOfWritten(sentence: Sentence, start: number): number {
   return end;
 }
 
+/** "From quillon unsigned", "due this month", "totalling 5000 USD": said of the paper, behind the company. */
+const IS_SAID_BEHIND = /^(?:due|ready|worth|held)$|(?:ed|ing)$/;
+
 /** Without an article or a word of the trade in it, and not across a comma. */
 function endOfGuessed(sentence: Sentence, start: number): number {
   let end = start + 1;
   while (sentence.words[end - 1]?.ends !== true) {
+    const low = lowAt(sentence, end);
     const isAndSons =
-      lowAt(sentence, end) === "and" && AFTER_AND.has(lowAt(sentence, end + 1));
+      /^(?:and|&)$/.test(low) && AFTER_AND.has(lowAt(sentence, end + 1));
     const isPart =
-      mayBeName(sentence, end) ||
-      (isOpenAt(sentence, end) && OF_A_COMPANY.has(lowAt(sentence, end)));
+      (mayBeName(sentence, end) && !IS_SAID_BEHIND.test(low)) ||
+      (isOpenAt(sentence, end) && OF_A_COMPANY.has(low));
     if (!isAndSons && !isPart) break;
     end += isAndSons ? 2 : 1;
   }
   return end;
+}
+
+/** Whether a company in small letters may end before a place: "from quillon trading for the meeting". */
+export function mayEndName(sentence: Sentence, at: number): boolean {
+  let start = at - 1;
+  while (OF_A_COMPANY.has(lowAt(sentence, start))) start -= 1;
+  return (
+    mayBeName(sentence, start) &&
+    /^(?:from|of)$/.test(lowAt(sentence, start - 1))
+  );
 }
 
 /** "Did somebody reread quillon's invoices?": the owner is the last word, with what goes on with it. */
@@ -256,13 +281,23 @@ function nameOf(
 
 type Ranked = Omit<NameAt, "rank"> & { readonly rank: number | null };
 
-/** Whether only a comma or an "and" stands between two names. */
+/**
+ * Whether only a comma or an "and" stands between two names. The first word of
+ * the next sentence has its capital anyway, so it is one when it stands alone:
+ * "From Quillon. Barrow?", and not "From Quillon. Working on it."
+ */
 function areJoined(
   sentence: Sentence,
   one: Ranked | undefined,
   two: Ranked | undefined,
+  begins: number,
 ): boolean {
   if (one === undefined || two === undefined) return false;
+  const isAlone =
+    two.next - two.at > 1 ||
+    sentence.words[two.next - 1]?.owner !== null ||
+    /^(?:|too|also|as|and|or|please|pls)$/.test(lowAt(sentence, two.next));
+  if (two.at === begins && begins > 0 && !isAlone) return false;
   return one.next === two.at
     ? sentence.words[one.next - 1]?.ends === true
     : one.next === two.at - 1 &&
@@ -273,6 +308,7 @@ function areJoined(
 function joined(
   sentence: Sentence,
   runs: readonly Ranked[],
+  begins: number,
 ): readonly NameAt[] {
   const names: NameAt[] = [];
   for (const [index, run] of runs.entries()) {
@@ -280,9 +316,9 @@ function joined(
     const next = runs.slice(index + 1).find((one) => one.rank !== null);
     // "Quillon, Dhaka" is one company and where it is.
     const isItsPlace = run.guessed && last?.guessed === false;
-    const isSecond = areJoined(sentence, last, run) && !isItsPlace;
+    const isSecond = areJoined(sentence, last, run, begins) && !isItsPlace;
     const before = isSecond ? last?.rank : undefined;
-    const isFirst = areJoined(sentence, run, runs[index + 1]);
+    const isFirst = areJoined(sentence, run, runs[index + 1], begins);
     const after = isFirst ? next?.rank : undefined;
     const rank = run.rank ?? before ?? after ?? null;
     if (rank !== null) names.push({ ...run, rank });
@@ -291,19 +327,30 @@ function joined(
   return names;
 }
 
-/** The companies that are written with a capital, in their order. */
+/** "Quillon is asking for it": who a sentence speaks of first, or null when that is nobody's name. */
+export function whoBegins(sentence: Sentence): string | null {
+  if (!isWrittenAt(sentence, 0) || beginsWithAct(sentence, 0)) return null;
+  const next = endOfWritten(sentence, 0);
+  const does =
+    /^(?:is|are|was|has|keeps?|ask(?:s|ed)|needs|wants|call(?:s|ed)|says|said|requested)$/;
+  return does.test(lowAt(sentence, next))
+    ? nameOf(sentence, 0, next).text
+    : null;
+}
+
+/** The companies that are written with a capital, in their order. The next sentence begins at `begins`, when two are read together. */
 export function namesIn(
   sentence: Sentence,
   kinds: readonly KindAt[],
   numbers: readonly NumberAt[],
+  begins: number,
 ): readonly NameAt[] {
   const runs: Ranked[] = [];
   let at = 0;
   while (at < sentence.words.length) {
-    const next = isWrittenAt(sentence, at)
-      ? endOfWritten(sentence, at)
-      : at + 1;
-    if (isWrittenAt(sentence, at)) {
+    const isName = isWrittenAt(sentence, at) && !beginsWithAct(sentence, at);
+    const next = isName ? endOfWritten(sentence, at) : at + 1;
+    if (isName) {
       const rank = rankOf(sentence, kinds, numbers, at, next);
       const guessed = sentence.words
         .slice(at, next)
@@ -312,15 +359,15 @@ export function namesIn(
     }
     at = next;
   }
-  return joined(sentence, runs);
+  return joined(sentence, runs, begins);
 }
 
 const SEARCHES = setOf(
-  "find show list get got give search look see any there have need want fetch locate open which where",
+  "find show list get got give search look see view any there have need want fetch locate retrieve open check review share which where",
 );
-/** "Translate invoices" says what to do with them, and only its form is that of "quillon invoices". */
-const DOES =
-  /ly$|^(?:add|analy[sz]e|answer|approve|archive|arrange|attach|browse|calculate|cancel|change|clear|close|combine|compare|complete|copy|correct|count|create|describe|download|draft|edit|enter|explain|extract|fill|filter|fix|generate|group|handle|hide|highlight|issue|keep|link|make|manage|mark|match|merge|move|pack|pay|place|post|prepare|print|process|produce|put|raise|reconcile|reject|release|rename|reopen|reply|return|save|share|ship|sign|skip|sort|split|start|submit|sum|summari[sz]e|take|test|track|translate|update|use|validate|verify|void|write)$/;
+/** Only the form of "translate invoices" and of "mostly invoices" is that of "quillon invoices". */
+const mayNotLead = (low: string): boolean =>
+  ACTS.has(low) || low.endsWith("ly");
 
 /** How sure a place for a name in small letters is. Behind an article there is none: "for the meeting". */
 function guessOf(
@@ -362,12 +409,12 @@ export function guessedIn(
   const isAsked =
     words.some(({ low }) => SEARCHES.has(low)) ||
     (mayBeName(sentence, first) &&
-      !DOES.test(lowAt(sentence, first)) &&
+      !mayNotLead(lowAt(sentence, first)) &&
       isBeforeKind(sentence, kinds, endOfGuessed(sentence, first)));
   const runs: Ranked[] = [];
   let at = 0;
   while (at < words.length) {
-    if (!mayBeName(sentence, at)) {
+    if (!mayBeName(sentence, at) || beginsWithAct(sentence, at)) {
       at += 1;
       continue;
     }
@@ -385,5 +432,5 @@ export function guessedIn(
   const explained = runs.filter(({ rank }) => rank !== null);
   const isMore =
     open.length > explained.reduce((sum, one) => sum + one.next - one.at, 0);
-  return isUnsure && isMore ? [] : joined(sentence, runs);
+  return isUnsure && isMore ? [] : joined(sentence, runs, 0);
 }

@@ -120,6 +120,80 @@ describe("what becomes of what is found", () => {
 describe("what is said in more than one step", () => {
   const ofQuillon = { search: "Quillon", type: INVOICE } as const;
 
+  it("is the same wish, whatever somebody writes before and after it", () => {
+    const WISH = "I need the invoice from Quillon";
+    const ASKED = "where is the invoice from Quillon?";
+    for (const question of [
+      `Quick question: ${ASKED}`,
+      `Sorry, one more question - ${ASKED}`,
+      `Hmm, ${ASKED}`,
+      `Well, ${ASKED}`,
+      `By the way, ${ASKED}`,
+      `FYI ${ASKED}`,
+      `@Spark ${ASKED}`,
+      `Excuse me, ${ASKED}`,
+      `Afternoon, ${ASKED}`,
+      `1) ${ASKED}`,
+      `- ${ASKED}`,
+      `For the audit: ${ASKED}`,
+      "For the audit, can you find the invoice from Quillon?",
+      `Ok great, ${WISH}`,
+      `Oh and ${ASKED}`,
+      `The customer called again, ${ASKED}`,
+      `No. ${WISH}`,
+      `Wrong one. ${WISH}`,
+      `That is the wrong one, ${WISH}`,
+      "Next: invoice from Quillon",
+      `${WISH}. Nothing else.`,
+      `${WISH}. Sorry for the trouble.`,
+      `${WISH}. Working on the audit.`,
+      `${WISH}. Hurry.`,
+      `${WISH}. Correct?`,
+      `${WISH}. Ta`,
+      `${WISH}. Regards, Priya`,
+      `${WISH}.\n\nBest regards,\nPriya Nair`,
+      `${WISH}.\nThanks and regards\nPriya`,
+      `${WISH}. Thanks, Priya`,
+    ]) {
+      expect(wantedIn(question), question).toEqual({
+        searches: [{ filters: ofQuillon, then: "list" }],
+        time: "none",
+        leftOut: [],
+      });
+    }
+  });
+
+  it("has a second company all the same, where the next sentence names one", () => {
+    const ofBarrow = { search: "Barrow", type: INVOICE } as const;
+    expectSearches([
+      ["Show me the invoices from Quillon. Barrow?", ofQuillon, ofBarrow],
+      ["Show me the invoices from Quillon. Barrow too.", ofQuillon, ofBarrow],
+      [
+        "Show me the invoices from Quillon. Barrow Trading's as well.",
+        ofQuillon,
+        { search: "Barrow Trading", type: INVOICE },
+      ],
+      ["Show me the invoices.\nQuillon", ofQuillon],
+      ["Invoices for:\nQuillon\nBarrow", ofQuillon, ofBarrow],
+    ]);
+    // Who asks for it may be a colleague as well, so that is only named.
+    for (const question of [
+      "Do we have the invoice? Quillon is asking for it.",
+      "Do we have the invoice? Quillon needs it.",
+    ]) {
+      expectSearches([[question, { type: INVOICE }]]);
+      expectLeftOut([[question, "Quillon"]]);
+    }
+    expectLeftOut([
+      ["Do we have the invoice from Quillon? Priya needs it."],
+      ["Do we have the invoice? The customer is asking for it."],
+    ]);
+    // With something wrong with the paper itself, the guide has the answer.
+    expectNone([
+      "I uploaded the wrong one, where is the invoice from Quillon?",
+    ]);
+  });
+
   it("is one wish, when the next sentence says more of the same papers", () => {
     expectSearches([
       [

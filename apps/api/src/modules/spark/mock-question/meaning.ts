@@ -41,8 +41,10 @@ export interface Before {
   readonly isAsked: boolean;
   /** So many words at its beginning only tell something: "Quillon is on the phone." */
   readonly story: number;
+  /** The place where the second sentence begins. */
+  readonly begins: number;
 }
-export const ALONE: Before = { isAsked: false, story: 0 };
+export const ALONE: Before = { isAsked: false, story: 0, begins: 0 };
 
 /** What a sentence says of the papers that it names. */
 export interface Meaning extends Read {
@@ -87,7 +89,7 @@ export const areVague = (kinds: readonly KindAt[]): boolean =>
 export function meaningOf(
   read: Read,
   today: string | null,
-  { isAsked, story }: Before,
+  { isAsked, story, begins }: Before,
 ): Meaning | null {
   const { sentence, times, page, numbers, kinds, only } = read;
   const { words } = sentence;
@@ -109,7 +111,7 @@ export function meaningOf(
   const asides = asidesIn(sentence, when);
   const { dated, time } = timeIn(sentence, times, kinds, asides, today);
   const isDated = dated.some(({ days }) => days !== null);
-  const written = namesIn(sentence, kinds, numbers);
+  const written = namesIn(sentence, kinds, numbers, begins);
   const named = [...kinds, ...numbers, ...written];
   const isMeant = ({ at }: Place): boolean => at > (only?.at ?? -1);
   const standing = stateIn(sentence, named.filter(isMeant), {
@@ -149,9 +151,15 @@ export function meaningOf(
   // "Quillon says the packing list is missing. Do we have it?": nothing that is
   // told may be passed over, when nothing else says which papers are meant.
   if (saysWhich) pass(sentence, 0, story);
-  if (startsUnknown(sentence)) return null;
+  if (startsUnknown(sentence, names)) return null;
+  // "Check the PO 4500123 from quillon": beside a number, whose it is can only be named.
+  const whose = [...words.keys()].filter(
+    (at) => lowAt(sentence, at - 1) === "from" && isOpenAt(sentence, at),
+  );
+  for (const at of whose) sentence.left.add(at);
   const isUnknown =
     stillOpen.length > 0 ||
+    whose.length > 0 ||
     [...words.keys()].some(
       (at) => isOpenAt(sentence, at) && !sentence.left.has(at),
     );

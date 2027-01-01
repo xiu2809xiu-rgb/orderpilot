@@ -1,5 +1,6 @@
 import type { PrintedDays, TimeAt } from "./dates.js";
 import type { KindAt } from "./kinds.js";
+import { mayJoin } from "./relations.js";
 import {
   isBehindFrom,
   isOpenAt,
@@ -71,7 +72,9 @@ function meantBy(
   kinds: readonly KindAt[],
   asides: ReadonlySet<number>,
 ): Meant {
-  if (lowAt(sentence, time.at) === "dated") return "printed";
+  // "Check the December invoice": the month is that of the papers it stands before.
+  const isBeforeThem = kinds.some((kind) => kind.at === time.next);
+  if (isBeforeThem || lowAt(sentence, time.at) === "dated") return "printed";
   if (time.at === 0) return meantBehind(sentence, time, kinds);
   const isJustNow = JUST_NOW.has(lowAt(sentence, time.next - 1));
   for (let at = time.at - 1; at >= 0; at -= 1) {
@@ -83,11 +86,12 @@ function meantBy(
     const isPaper = low === "ones" || kinds.some((kind) => kind.at === at);
     if (isPaper) return "printed";
     if (SENDS.has(low)) return isJustNow ? "arrival" : "printed";
-    const isWhose =
+    const isOfIt =
       PARTIES.has(low) ||
       sentence.words[at]?.capital === true ||
-      isBehindFrom(sentence, at);
-    if (HAPPENS.test(low) || (isOpenAt(sentence, at) && !isWhose)) {
+      isBehindFrom(sentence, at) ||
+      (at + 1 < time.at && mayJoin(low));
+    if (HAPPENS.test(low) || (isOpenAt(sentence, at) && !isOfIt)) {
       return "other";
     }
   }
@@ -125,7 +129,9 @@ function saysUploads(
 ): boolean {
   const last = sentence.words[next - 1];
   const isOwner = (last?.owner ?? null) !== null;
-  const areUploads = kinds.some((kind) =>
+  // "The December invoice in my uploads" has its month printed on it.
+  const before = kinds.filter((kind) => kind.at === next);
+  const areUploads = (before.length > 0 ? before : kinds).some((kind) =>
     /^uploads$/.test(lowAt(sentence, kind.at)),
   );
   const isDated = [at - 1, at].some((one) =>

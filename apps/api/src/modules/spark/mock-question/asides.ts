@@ -1,4 +1,5 @@
 import type { KindAt } from "./kinds.js";
+import { mayEndName } from "./names.js";
 import {
   DETERMINERS,
   isSmall,
@@ -267,7 +268,8 @@ export function asidesIn(
       at > 0 &&
       !sentence.used.has(at - 1) &&
       !isSmall(before) &&
-      sentence.words[at - 1]?.capital !== true;
+      sentence.words[at - 1]?.capital !== true &&
+      !mayEndName(sentence, at);
     if (isSaidOfIt) continue;
     const end = endOfAside(sentence, at, times);
     for (let place = at; place < end; place += 1) asides.add(place);

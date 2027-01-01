@@ -8,6 +8,7 @@ import {
   meaningOf,
   type Meaning,
 } from "./meaning.js";
+import { whoBegins } from "./names.js";
 import type { OrderNamed } from "./numbers.js";
 import { wishOf } from "./reading.js";
 import type { TimeAsked } from "./times.js";
@@ -194,9 +195,11 @@ function saidTogether(
   const hadAsked = isRequestIn(last.text, today);
   const asks = isRequestIn(sentence, today);
   const isStory = asks && !hadAsked && last.wanted === null;
+  const begins = wordsOf(last.text).length;
   const wanted = papersIn(text, today, {
     isAsked: hadAsked || asks,
-    story: isStory ? wordsOf(last.text).length : 0,
+    story: isStory ? begins : 0,
+    begins,
   });
   const isAsked = last.wanted !== null && ASKS_OF_THEM.test(sentence);
   // A wish that was clear by itself is only made closer by words that were all understood.
@@ -207,6 +210,21 @@ function saidTogether(
   return isCloser || (isAsked && areTheSame(wanted, last.wanted))
     ? { text, wanted }
     : null;
+}
+
+/**
+ * "Do we have the invoice? Quillon is asking for it.": that may be whose it is,
+ * or a colleague, so it is named and not searched for.
+ */
+function withWhoAsks(last: Said, sentence: string, today: string | null): Said {
+  const { wanted } = last;
+  const who = whoBegins(wishOf(sentence, today).sentence);
+  const isOpen = wanted?.searches.every(
+    ({ filters }) => filters.search === undefined,
+  );
+  return wanted === null || who === null || isOpen !== true
+    ? last
+    : { ...last, wanted: { ...wanted, leftOut: [...wanted.leftOut, who] } };
 }
 
 /**
@@ -228,6 +246,7 @@ function wantedIn(
     const both = goesOn ? saidTogether(last, text, today) : null;
     if (both !== null) all.splice(-1, 1, both);
     else if (wanted !== null || !last?.wanted) all.push({ text, wanted });
+    else all.splice(-1, 1, withWhoAsks(last, text, today));
   }
   return all.flatMap(({ wanted }) => wanted ?? []);
 }
@@ -237,7 +256,7 @@ export function papersAskedOf(
   question: string,
   today: string | null,
 ): PapersWanted | null {
-  if (isInTrouble(question)) return null;
+  if (isInTrouble(sentencesOf(question).join(" "))) return null;
   const wanted = wantedIn(question, today);
   const all = new Map(
     wanted

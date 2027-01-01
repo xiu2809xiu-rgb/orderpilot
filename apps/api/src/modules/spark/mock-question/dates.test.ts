@@ -60,6 +60,22 @@ describe("a month", () => {
     expect(daysIn("this December", "2026-12-31")).toBe(DECEMBER);
   });
 
+  it("is that of last year, or of this one, when somebody says so", () => {
+    expect(daysIn("from December last year", "2027-01-01")).toBe(DECEMBER);
+    expect(daysIn("in December of last year", "2026-12-20")).toBe(
+      "2025-12-01 2025-12-31",
+    );
+    expect(daysIn("in May this year", "2026-12-20")).toBe(
+      "2026-05-01 2026-05-31",
+    );
+    expect(daysIn("on 5 May last year", "2026-12-20")).toBe(
+      "2025-05-05 2025-05-05",
+    );
+    expect(timeWordsIn("from December last year")).toBe(
+      "from december last year",
+    );
+  });
+
   it("is a month and no verb: 'May I', and 'invoices for May'", () => {
     expect(daysIn("May I see the invoices")).toBeNull();
     expect(daysIn("Show the invoices for May")).toBe("2026-05-01 2026-05-31");
@@ -166,7 +182,45 @@ describe("a week, a month and a year that are told from today", () => {
   });
 });
 
+describe("a day, a month or a year straight before the papers", () => {
+  it("is their date, in numbers as well", () => {
+    for (const [said, days] of [
+      ["the 05/12 invoices", "2026-12-05 2026-12-05"],
+      ["our 12/2026 POs", DECEMBER],
+      ["Show me the 2026 invoices", "2026-01-01 2026-12-31"],
+      ["all 2025 documents", "2025-01-01 2025-12-31"],
+      ["List 2025 documents", "2025-01-01 2025-12-31"],
+      ["Show me the May invoices", "2026-05-01 2026-05-31"],
+      ["our march POs", "2026-03-01 2026-03-31"],
+    ] as const) {
+      expect(daysIn(said), said).toBe(days);
+    }
+    // These are numbers of papers, and how many of something there are.
+    for (const said of [
+      "PO 2026 invoice",
+      "the PO no 2026 packing list",
+      "the packing list 2026 invoice",
+      "Who may upload invoices?",
+      "the invoice 12/2026",
+      "2026 pcs",
+    ]) {
+      expect(daysIn(said), said).toBeNull();
+    }
+  });
+});
+
 describe("an end that stays open", () => {
+  it("is now, when somebody says until then", () => {
+    for (const said of [
+      "from October until now",
+      "October till now",
+      "from October to date",
+    ]) {
+      expect(daysIn(said), said).toBe("2026-10-01 ");
+      expect(timeWordsIn(said), said).toBe(said.toLowerCase());
+    }
+  });
+
   it("follows the word before the time", () => {
     for (const [said, days] of [
       ["since November", "2026-11-01 "],

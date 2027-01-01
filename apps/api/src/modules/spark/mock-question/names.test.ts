@@ -188,6 +188,41 @@ describe("the company", () => {
     expectNone(["Find Quillon and invoices"]);
   });
 
+  it("does not begin with what somebody wants done, though both have a capital", () => {
+    const ofQuillon = { search: "Quillon", type: LIST } as const;
+    expectSearches([
+      ["Check Quillon's packing list", ofQuillon],
+      ["Check Quillon packing lists", ofQuillon],
+      ["Share Quillon's packing list", ofQuillon],
+      ["Review Quillon's packing list", ofQuillon],
+      ["Describe Quillon's packing list", ofQuillon],
+      ["Retrieve Quillon's packing list", ofQuillon],
+      [
+        "Please check quillon's packing list",
+        { search: "quillon", type: LIST },
+      ],
+      ["check quillon packing lists", { search: "quillon", type: LIST }],
+      // A word of many companies' names is none by itself.
+      [
+        "Print Solutions' packing lists",
+        { search: "Print Solutions", type: LIST },
+      ],
+    ]);
+    // What is to be done with a paper is for the guide, whoever's paper it is.
+    expectNone([
+      "Approve Quillon's PO",
+      "Cancel Quillon's PO",
+      "Print Quillon's packing list",
+      "Chase Quillon's packing list",
+      "Print quillon's packing list",
+      "Amend Quillon's PO",
+      "Reverse Quillon's invoice",
+      "Turn Quillon's packing list into a PDF",
+      "Upload Quillon's packing list",
+      "Upload the packing list from Quillon",
+    ]);
+  });
+
   it("stands behind the kind with a capital, when it is said to have sent it, or alone", () => {
     expectSearches([
       [
@@ -351,6 +386,29 @@ describe("a word that is only taken for a company", () => {
       ["Quillon invoices for laptops", { search: "Quillon", type: INVOICE }],
     ]);
     expectLeftOut([["Quillon invoices for laptops", "laptops"]]);
+  });
+
+  it("ends in small letters before what is said of its paper", () => {
+    for (const [said, ...leftOut] of [
+      ["due this month", "due this month"],
+      ["ready for shipping", "ready for shipping"],
+      ["unsigned", "unsigned"],
+      ["totalling 5000 USD", "totalling 5000 USD"],
+      ["worth 5000 USD", "worth 5000 USD"],
+      ["held at customs", "held at customs"],
+      ["etc."],
+    ] as const) {
+      const question = `the invoices from quillon ${said}`;
+      expectSearches([[question, { search: "quillon", type: INVOICE }]]);
+      expectLeftOut([[question, ...leftOut]]);
+    }
+    expectSearches([
+      [
+        "the invoices from quillon trading",
+        { search: "quillon trading", type: INVOICE },
+      ],
+      ["invoices from barrow & co", { search: "barrow & co", type: INVOICE }],
+    ]);
   });
 
   it("is not guessed where the words around it say more than it can explain", () => {

@@ -25,20 +25,37 @@ const WHICH_ONES =
 /** "PO No. 4500123", "P.O. 4500123" and "Quillon Pte. Ltd." have dots that end no sentence. */
 const BETWEEN_SENTENCES =
   /(?<=[!?])\s+|(?<=\.)(?<!(?<!\p{L})(?:\p{L}|no|nr|num|ref|rev|inv|approx|pte|pvt|ltd|co|corp|inc|llc|sdn|bhd|mr|mrs|ms|dr|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.)\s+(?![\d#])|\n+/iu;
-const ONCE_MORE = /\b(?:(?:once|one) more(?: time)?|any ?more)\b/giu;
+const ONCE_MORE =
+  /\b(?:(?:once|one) more(?: time)?(?! (?:question|thing)\b)|any ?more)\b/giu;
 /** "If not, the invoice" asks for that one as well. */
 const IF_NOT = /[.!?,]?\s+if (?:not|there is none),?\s+/giu;
+const AND_OR = /\band ?\/ ?or\b/giu;
+/** "Thanks, Priya" at the end says who wrote it. */
+const SIGNED =
+  /(?<=[.,!?\s])(?:[Tt]hanks?(?: you)?|[Cc]heers|(?:[Bb]est |[Kk]ind |[Ww]arm )?[Rr]egards|[Ss]incerely)(?: (?:and|&) (?:best |kind )?regards)?[\s,.!-]+\p{Lu}\p{L}+(?: \p{Lu}\p{L}+){0,2}\.?\s*$/u;
+/** "No. Show me the PO" begins with a no, and "No. 4500123" with a number. */
+const SAYS_NO = /^\s*no\.\s+(?![\d#])/iu;
+/** "The 5.12. invoices" has a day with a dot behind it, and no sentence ends there. */
+const DAY_WITH_DOT = /\b(\d{1,2}\.\d{1,2})\.(?=\s+\p{Ll})/gu;
+/** "The month of December" and "the year 2026" are December and 2026. */
+const TIME_OF =
+  /\b(?:the\s+)?(?:month\s+of\s+(?=(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))|year\s+(?:of\s+)?(?=(?:19|20)\d\d\b))/giu;
 /** "The invoice along with its packing list" wants both, and "that came along with PO 4500123" joins one to the other. */
 const AS_WELL =
   /(?<!\b(?:comes?|came|coming|go|goes|went|sent|arrived|received) )\b(?:(?:along|together) with|as well as)\b/giu;
 
 export const sentencesOf = (question: string): readonly string[] =>
   question
+    .replace(SIGNED, "")
+    .replace(SAYS_NO, "no, ")
     .replace(GOES_ON, ", ")
     .replace(WHICH_ONES, ", ")
     .replace(ONCE_MORE, "again")
     .replace(IF_NOT, ", and ")
     .replace(AS_WELL, "and")
+    .replace(AND_OR, "or")
+    .replace(DAY_WITH_DOT, "$1")
+    .replace(TIME_OF, "")
     .split(BETWEEN_SENTENCES)
     .map(withoutFrills)
     .filter((sentence) => sentence !== "");
@@ -54,6 +71,9 @@ const IN_ONE_WORD =
 /** "4500123/4500124" are two numbers, and "1-15 December" is from one day to another. */
 const TWO_IN_ONE =
   /(?<!\S)((?:po )?\d{5,}|\d{1,2}(?:st|nd|rd|th)?)([/-])(?=\d{5,}(?:[\s,.;:?!)]|$)|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/giu;
+/** "PO/invoice" and "invoice+packing list" are two papers, and "B/L" and "PO/BD/4380" are none of them. */
+const TWO_KINDS =
+  /(?<=(?:^|\s)(?:pos?|pis?|proformas?|invoices?|lists?|awbs?|documents?))([/+&])(?=(?:pos?|pis?|proformas?|invoices?|packing|awbs?|documents?)\b)/giu;
 const MARKS_BEFORE = /^["'`#([{\u2018\u201c]+/;
 const MARKS_AFTER = /["'`)\]},;:.?!#\u2019\u201d]+$/;
 const ENDS_A_PHRASE = /[),;:?!]/;
@@ -74,6 +94,7 @@ export function wordsOf(sentence: string): readonly Word[] {
     .replace(SIGN_BETWEEN, "$1 ")
     .replace(IN_ONE_WORD, "$1$2 ")
     .replace(TWO_IN_ONE, "$1 $2 ")
+    .replace(TWO_KINDS, " $1 ")
     .split(/\s+/);
   return pieces.flatMap((piece) => {
     if (piece === "=") return [];
@@ -172,21 +193,35 @@ export const PARTIES = setOf(
 );
 /** How a paper comes to somebody. */
 export const SENDS = setOf("send sends sent emailed mailed forwarded shared");
+/** Whether such a word comes later, and then somebody: the person who asks, or anybody else. */
+const comesTo = (
+  sentence: Sentence,
+  at: number,
+  word: string,
+  isMe: boolean,
+): boolean =>
+  sentence.words.some(
+    ({ low }, place) =>
+      place > at &&
+      low === word &&
+      /^(?:me|us)$/.test(lowAt(sentence, place + 1)) === isMe,
+  );
 /** "Email me the invoice" and "kindly share the invoice" ask to see it, and tell nobody to send anything. */
 export function isSentToMe(sentence: Sentence, at: number): boolean {
-  const isToMe = (place: number): boolean =>
-    /^(?:me|us)$/.test(lowAt(sentence, place));
   if (lowAt(sentence, at) === "share") {
-    const others = sentence.words.findIndex(
-      ({ low }, place) => place > at && low === "with" && !isToMe(place + 1),
-    );
-    return others === -1;
+    return !comesTo(sentence, at, "with", false);
   }
   return (
-    /^(?:send|e?-?mail|forward|print)$/.test(lowAt(sentence, at)) &&
-    isToMe(at + 1)
+    /^(?:send|e?-?mail|forward|print|pass|hand)$/.test(lowAt(sentence, at)) &&
+    (/^(?:me|us)$/.test(lowAt(sentence, at + 1)) ||
+      comesTo(sentence, at, "to", true))
   );
 }
+/** "Send the invoice to Quillon" is a thing to do, and nothing to look for. */
+export const isSentAway = (sentence: Sentence, at: number): boolean =>
+  lowAt(sentence, at) === "send" &&
+  !isSentToMe(sentence, at) &&
+  comesTo(sentence, at, "to", false);
 
 /**
  * The small words of a question. They name nothing and they narrow nothing, so
@@ -194,7 +229,7 @@ export function isSentToMe(sentence: Sentence, at: number): boolean {
  * what is asked. Nor is any word that says more of a paper than that it is there.
  */
 const SMALL = setOf(
-  "a an the this that these those all any some every each both either my our mine ours own your his her their i'd i'm i've i'll we'd we're we've we'll i we you me us it it's its they them he she one ones is are was were be been being am do does did have has had having can could may might will would shall should must in on at of for from by with to into onto about as and or plus via per yes yeah what what's which who who's whom whose where where's when why how if whether many much two three four five there there's here now still so far already yet ever also too only just even well very quite pretty please pls plz kindly thanks thank thx cheers hi hey hello dear spark ok okay then than find finding show showing search searching look looking looks list listing get getting got give giving fetch locate see seeing view need needs needed want wants wanted like pull bring display tell know known wonder wondering say says saying read summarise summarize summary stand stands think believe remember hope help let lets let's sure maybe perhaps actually really exactly exact right quick quickly urgently asap soon possible possibly immediately again back copy copies uploaded upload added stored put came come comes coming arrive arrives arrived receive receives received receiving issued made raised written drawn system orderpilot latest last newest recent recently new number numbers nr part parts called named dated date exist exists existing available around up tab together actual relevant respective particular specific specifically else instead cannot can't couldn't don't didn't haven't anywhere somewhere everywhere sometime inside previously somebody someone anybody anyone everybody everyone & -",
+  "a an the this that these those all any some every each both either my our mine ours own your his her their i'd i'm i've i'll we'd we're we've we'll i we you me us it it's its they them he she one ones is are was were be been being am do does did have has had having can could may might will would shall should must in on at of for from by with to into onto about among as and or plus via per yes yeah what what's which who who's whom whose where where's when why how if whether many much two three four five there there's here now still so far already yet ever also too only just even well very quite pretty please pls plz kindly thanks thank thx cheers hi hey hello dear spark ok okay then than find finding show showing search searching look looking looks list listing get getting got give giving fetch locate retrieve see seeing view need needs needed want wants wanted like pull bring display tell know known wonder wondering say says saying read summarise summarize summary stand stands think believe remember hope help let lets let's sure maybe perhaps actually really exactly exact right quick quickly urgently asap soon possible possibly immediately again back copy copies uploaded upload added stored put came come comes coming arrive arrives arrived receive receives received receiving issued made raised written drawn system orderpilot latest last newest recent recently new number numbers nr part parts called named dated date exist exists existing available around up tab together actual relevant respective particular specific specifically else instead cannot can't couldn't don't didn't haven't anywhere somewhere everywhere sometime inside previously somebody someone anybody anyone everybody everyone etc & -",
 );
 export const isSmall = (low: string): boolean => SMALL.has(low);
 

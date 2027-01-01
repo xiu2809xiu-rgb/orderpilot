@@ -213,6 +213,8 @@ describe("the order that a question names", () => {
       ["Has PO-4500123 shipped?", true],
       ["Why is PO 4500123 late?", true],
       ["When is PO 4500123 due?", true],
+      ["Any news on PO 4500123?", true],
+      ["Any update on PO 4500123?", true],
       ["Which order is PO-BD-4380?", true],
       ["Has the invoice for PO 4500123 been paid?", true],
       ["the invoice for PO 4500123 that is paid", undefined],

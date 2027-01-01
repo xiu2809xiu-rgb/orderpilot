@@ -37,6 +37,23 @@ describe("what somebody says around a wish", () => {
       ].map((aside) => `I need the invoice from Quillon ${aside}`),
     );
     expectSilent(["For the meeting: the invoice from Quillon"]);
+    // Behind a company in small letters it is the same.
+    for (const name of ["quillon", "quillon trading"]) {
+      for (const aside of ["for the meeting", "before noon"]) {
+        const question = `I need the invoice from ${name} ${aside}`;
+        expect(wantedIn(question), question).toEqual({
+          searches: [
+            {
+              filters: { search: name, type: "SALES_INVOICE" },
+              then: "list",
+              guessed: true,
+            },
+          ],
+          time: "none",
+          leftOut: [],
+        });
+      }
+    }
   });
 
   it("is why, and who asked", () => {

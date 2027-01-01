@@ -1,7 +1,9 @@
 import type { DocumentState } from "@orderpilot/shared";
 import {
   joinBetween,
+  JOINS,
   lowAt,
+  pass,
   setOf,
   use,
   type Place,
@@ -16,6 +18,7 @@ import {
 
 const DONE = /^(?:confirm|check|review)ed$/;
 const UNDONE = /^un(?:confirm|check|review)ed$/;
+const IS_STATE = /^(?:un)?(?:confirm|check|review)ed$/;
 const TASK = /^(?:check|confirm|review)(?:s|ing|ation)?$/;
 
 const NEEDED = setOf(
@@ -84,10 +87,43 @@ function isWantedDone(
   return false;
 }
 
+/** Whether a word of a check stands in a clause of its own: "the PO that still needs checking". */
+function isInClause(sentence: Sentence, at: number): boolean {
+  let place = at - 1;
+  while (
+    BETWEEN.has(lowAt(sentence, place)) ||
+    NEEDED.has(lowAt(sentence, place)) ||
+    IS_NOT.test(lowAt(sentence, place))
+  ) {
+    place -= 1;
+  }
+  return /^(?:that|which)$/.test(lowAt(sentence, place));
+}
+
 /** What somebody checks comes behind it: "check the invoice", "checking on PO 4500123". */
 const IS_CHECKED = setOf(
   "the a an my our your his her their this that these those if whether all every any each it them on up in of",
 );
+
+/**
+ * "Has to be properly checked" and "still has to get confirmed". "Get me the
+ * confirmed POs" asks for the opposite, so nothing else may stand between, and
+ * so does "get confirmed POs". The place of that word, or -1.
+ */
+function toBeBefore(
+  sentence: Sentence,
+  at: number,
+  isOfAPaper: boolean,
+): number {
+  let place = at - 1;
+  while (/^(?:still|also|been|\p{L}+ly)$/u.test(lowAt(sentence, place))) {
+    place -= 1;
+  }
+  const isToBe =
+    lowAt(sentence, place) === "be" && lowAt(sentence, place - 1) === "to";
+  const isOne = isToBe || /^(?:be|get)$/.test(lowAt(sentence, place));
+  return isOne && (isToBe || !isOfAPaper) ? place : -1;
+}
 
 /** The state that one word of a check asks for. "Silent" is only what somebody does, and null says something else. */
 function stateAt(
@@ -99,21 +135,38 @@ function stateAt(
   const low = lowAt(sentence, at);
   if (UNDONE.test(low)) return "needs_review";
   if (DONE.test(low)) {
-    const toBe = before(sentence, at, (one) => /^(?:be|get)$/.test(one));
+    /** Whether a paper comes next, with only such words before it. */
+    const leadsToOne = (mayStand: (low: string) => boolean): boolean => {
+      let place = at + 1;
+      const isOne = (): boolean => named.some((one) => one.at === place);
+      while (
+        !isOne() &&
+        (used.has(place) || mayStand(lowAt(sentence, place)))
+      ) {
+        place += 1;
+      }
+      return isOne();
+    };
+    // "I need Quillon's confirmed December POs", and not "I need the PO confirmed"
+    const isBefore = words[at]?.ends !== true && leadsToOne(() => false);
+    const toBe = toBeBefore(sentence, at, isBefore);
     if (toBe !== -1) return neededAt(sentence, toBe) ?? "needs_review";
     const not = before(sentence, at, (one) => IS_NOT.test(one));
     if (not !== -1) {
       use(sentence, not);
       return "needs_review";
     }
-    // "Which POs still need confirmed?", and not "I need confirmed POs"
-    const isNeed =
-      /^need(?:s|ing)?$/.test(lowAt(sentence, at - 1)) &&
-      !named.some((one) => one.at === at + 1);
-    if (isNeed) return "needs_review";
-    return isWantedDone(sentence, at, named) ? null : "confirmed";
+    // "Which POs still need confirmed?", and neither "I need confirmed POs" nor
+    // "I need confirmed and unconfirmed POs"
+    const isNeed = /^need(?:s|ing)?$/.test(lowAt(sentence, at - 1));
+    if (isNeed && !leadsToOne((one) => JOINS.has(one) || IS_STATE.test(one))) {
+      return "needs_review";
+    }
+    return !isBefore && isWantedDone(sentence, at, named) ? null : "confirmed";
   }
   const next = lowAt(sentence, at + 1);
+  // "I think we have it. Can you check?"
+  if (lowAt(sentence, at - 1) === "you") return "silent";
   const isDone =
     words[at]?.ends !== true &&
     (IS_CHECKED.has(next) ||
@@ -163,11 +216,28 @@ export interface StateAt extends Place {
   readonly state: DocumentState;
 }
 
-/** "Who confirmed it?" and "when was it checked?" ask for what no search tells. The place of that word, or -1. */
-function whoOrWhen({ words }: Sentence, at: number): number {
-  let place = at - 1;
-  while (place >= 0 && words[place]?.ends !== true) {
-    if (/^(?:who|when)$/.test(words[place]?.low ?? "")) return place;
+/**
+ * "Who confirmed it?" and "when was it checked?" ask for what no search tells.
+ * "Who has the confirmed PO?", "Quillon's confirmed PO" and "the one that is
+ * confirmed" say which is meant. The place of that word, or -1.
+ */
+function whoOrWhen(
+  { words }: Sentence,
+  at: number,
+  named: readonly Place[],
+): number {
+  const lowOf = (place: number): string => words[place]?.low ?? "";
+  const saysWhich =
+    /^(?:the|an?|my|our|any)$/.test(lowOf(at - 1)) ||
+    (named.some(({ next }) => next === at) &&
+      named.some((one) => one.at === at + 1));
+  let place = saysWhich ? -1 : at - 1;
+  while (
+    place >= 0 &&
+    words[place]?.ends !== true &&
+    !/^(?:that|which)$/.test(lowOf(place))
+  ) {
+    if (/^(?:who|when)$/.test(lowOf(place))) return place;
     place -= 1;
   }
   return -1;
@@ -234,13 +304,16 @@ export function stateIn(
     }
     if (!DONE.test(low) && !UNDONE.test(low) && !TASK.test(low)) continue;
     if (isEitherOne(sentence, at)) continue;
-    const asked = DONE.test(low) ? whoOrWhen(sentence, at) : -1;
+    const asked = DONE.test(low) ? whoOrWhen(sentence, at, named) : -1;
     if (asked !== -1) {
       if (isNarrowed) left.add(asked).add(at);
       continue;
     }
     const isBefore = named.some((one) => one.at === at + 1);
-    const paper = kinds.findLast((one) => one.at < at);
+    // "I uploaded the confirmed PO" names one paper.
+    const paper = kinds.findLast(
+      (one) => one.at < at && lowAt(sentence, one.at) !== "uploaded",
+    );
     const isOfTheNext =
       isBefore &&
       paper !== undefined &&
@@ -252,7 +325,7 @@ export function stateIn(
       continue;
     }
     use(sentence, at);
-    if (mayStand && !isBefore) stands = true;
+    if (mayStand && !isBefore && !isInClause(sentence, at)) stands = true;
     else if (state !== "silent") add(at, state);
     // "The invoice that needs checking", and not "what needs checking on it"
     const isClause = words
@@ -287,13 +360,20 @@ const IS_ASKED = setOf(
 );
 const LOOKS = setOf("find found see seen locate get got receive received seem");
 
-/** "Don't we have an invoice?", "I cannot find it", "is it there or not?" and "but only those" deny nothing. */
+/** "Cannot find", "can't see", "don't see". */
+const isMissedAt = (sentence: Sentence, at: number): boolean =>
+  /n't$|^cannot$/.test(lowAt(sentence, at)) &&
+  LOOKS.has(lowAt(sentence, at + 1));
+
+/** "Don't we have an invoice?", "I cannot find it", "is it there or not?" and "I sent it but can't find it" deny nothing. */
 function onlyAsks(sentence: Sentence, at: number): boolean {
   const { words, used } = sentence;
   const [low, next] = [lowAt(sentence, at), lowAt(sentence, at + 1)];
   switch (low) {
     case "but":
-      return at === 0;
+      return (
+        at === 0 || isMissedAt(sentence, at + (/^(?:i|we)$/.test(next) ? 2 : 1))
+      );
     case "instead":
       return next !== "of";
     case "no":
@@ -305,17 +385,17 @@ function onlyAsks(sentence: Sentence, at: number): boolean {
       return next === "sure" || LOOKS.has(next);
     default:
       return (
-        (/n't$|^cannot$/.test(low) && LOOKS.has(next)) ||
+        isMissedAt(sentence, at) ||
         (at === 0 && low.endsWith("n't") && (IS_ASKED.has(next) || used.has(1)))
       );
   }
 }
 
-/** Whether a "not", a "without" or a "but" is left that turns round what is asked. */
+/** Whether a "not", a "without" or a "but" is left that turns round what is asked. One that does not says nothing. */
 export const isTurnedRound = (sentence: Sentence): boolean =>
-  sentence.words.some(
-    (_, at) =>
-      !sentence.used.has(at) &&
-      turnsRound(sentence, at) &&
-      !onlyAsks(sentence, at),
-  );
+  sentence.words.some((_, at) => {
+    if (sentence.used.has(at) || !turnsRound(sentence, at)) return false;
+    const denies = !onlyAsks(sentence, at);
+    if (!denies) pass(sentence, at);
+    return denies;
+  });

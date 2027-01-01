@@ -38,6 +38,23 @@ describe("the ways to ask", () => {
       "a list of the packing lists from Quillon",
       "the relevant packing lists from Quillon",
       "I uploaded the packing lists from Quillon, show them to me",
+      "Let me see the packing lists from Quillon",
+      "Let me have a look at the packing lists from Quillon",
+      "Let's see the packing lists from Quillon",
+      "View the packing lists from Quillon",
+      "Retrieve the packing lists from Quillon",
+      "Searching for the packing lists from Quillon",
+      "Trying to find the packing lists from Quillon",
+      "I have to check the packing lists from Quillon",
+      "Send the packing lists from Quillon to me",
+      "Pass me the packing lists from Quillon",
+      "I think we have packing lists from Quillon",
+      "We should have packing lists from Quillon",
+      "one of the packing lists from Quillon",
+      "Would you be able to find the packing lists from Quillon?",
+      "Could you be so kind as to send me the packing lists from Quillon?",
+      "Is it possible to see the packing lists from Quillon?",
+      "I'd be grateful if you could find the packing lists from Quillon",
     ]) {
       expectSearches([[question, { search: "Quillon", type: LIST }]]);
     }
@@ -55,6 +72,11 @@ describe("the ways to ask", () => {
       "The list of documents is empty",
       "Share the packing lists from Quillon with Barrow",
       "I have sent our purchase order to the supplier",
+      "Let me know when the PO from Quillon comes in",
+      "Let me upload the packing list from Quillon",
+      "Trying to upload the packing list from Quillon",
+      "We should have a PO for every order",
+      "I think we have to sign the PO from Quillon",
     ]);
   });
 });
@@ -168,6 +190,10 @@ describe("a question that asks for no paper", () => {
       "I need to produce an invoice for PO 4500123",
       "Where do I have to send the invoice from Quillon?",
       "I want to upload the packing list for PO 4500123",
+      "Upload PO 4500123",
+      "please upload PK-5512",
+      "Upload December invoices",
+      "Upload Quillon packing lists",
       "Where do I upload an invoice?",
       "Where do I confirm a PO?",
       "Can I change the PO from Quillon?",
@@ -175,6 +201,9 @@ describe("a question that asks for no paper", () => {
       "What happens after I confirm PO 4500123?",
       "Who can see the invoices from Quillon?",
       "Who approves the invoice from Quillon?",
+      "Can POs be confirmed by Finance?",
+      "May a confirmed invoice be deleted?",
+      "Should uploaded packing lists be checked by two people?",
     ]);
     // "How many" is not how a thing is done.
     expectSearches([
@@ -182,12 +211,18 @@ describe("a question that asks for no paper", () => {
         "How many invoices do I have from Quillon?",
         { search: "Quillon", type: INVOICE },
       ],
+      [
+        "Can the invoice 88020 be confirmed?",
+        { search: "88020", type: INVOICE, state: "needs_review" },
+      ],
     ]);
   });
 
   it("is about what Spark can do, or what somebody has to do", () => {
     expectNone([
       "Do you read scans?",
+      "Are you able to read scans?",
+      "Is it possible to confirm a PO from Quillon?",
       "Can you read my invoices?",
       "What can you do with my documents?",
       "Can Spark translate the invoice 88020?",
@@ -211,6 +246,37 @@ describe("a question that asks for no paper", () => {
         "I need help with the invoice 88020",
         { search: "88020", type: INVOICE },
       ],
+    ]);
+  });
+
+  it("is about sending one to somebody else", () => {
+    expectNone([
+      "Send the invoice to Quillon",
+      "please send the invoice 88020 to Quillon",
+      "Can you send the packing list to Quillon?",
+      "Send Quillon's packing list to Barrow",
+    ]);
+    // What was sent, or is to come to the person, is looked for.
+    expectSearches([
+      [
+        "Send me the invoice that we sent to Quillon",
+        { search: "Quillon", type: INVOICE },
+      ],
+      [
+        "Can you send the invoice from Quillon to me?",
+        { search: "Quillon", type: INVOICE },
+      ],
+      [
+        "Which invoices did we send to Quillon?",
+        { search: "Quillon", type: INVOICE },
+      ],
+    ]);
+  });
+
+  it("is no upload to make where the word is the paper itself", () => {
+    expectSearches([
+      ["Upload from Quillon", { search: "Quillon" }],
+      ["Upload for PO 4500123", { search: "PO 4500123" }],
     ]);
   });
 

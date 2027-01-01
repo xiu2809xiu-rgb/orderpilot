@@ -39,6 +39,8 @@ describe("what no search can follow", () => {
       ["Do you still have any documents which mention HX-MK-750B?"],
       ["My colleague would like to see the documents regarding PO 4500123"],
       ["the vendor's invoice for the Quillon order"],
+      ["Describe Quillon's packing list"],
+      ["Explain PO 4500123"],
       ["the documents that the customer sent us for PO 4500123"],
     ]);
   });
@@ -67,12 +69,49 @@ describe("what no search can follow", () => {
       ["the packing list for the order number SO-0051"],
       ["Quillon asked for their invoice"],
       ["Quillon is still chasing us for their invoice"],
+      ["Sorry, I meant PO 4500123"],
+      ["No, I mean PO 4500123"],
+      ["I lost PO 4500123"],
+      ["I am after PO 4500123"],
+      ["Any sign of PO 4500123?"],
+      ["Can I have a link to PO 4500123?"],
+      ["Is PO 4500123 among my documents?"],
+      ["I think we have the PO from Quillon. Can you check?"],
+      ["PO 4500123, can you check?"],
     ]);
     expectSearches([
       [
         "Quillon is still chasing us for their invoice",
         { search: "Quillon", type: "SALES_INVOICE" },
       ],
+    ]);
+  });
+
+  it("is a condition of one paper, too, when a date or a state is beside it", () => {
+    const december = {
+      type: "CUSTOMER_PO",
+      documentDateFrom: "2026-12-01",
+      documentDateTo: "2026-12-31",
+    } as const;
+    expectSearches([
+      ["Show me the urgent PO in December", december],
+      ["Is there an urgent PO in December?", december],
+      ["Have you got the urgent PO from December?", december],
+      [
+        "the confirmed PO that is overdue",
+        { type: "CUSTOMER_PO", state: "confirmed" },
+      ],
+    ]);
+    expectLeftOut([
+      ["Show me the urgent PO in December", "urgent"],
+      ["the confirmed PO that is overdue", "overdue"],
+    ]);
+    // These ask how it is with one, and no paper tells.
+    expectNone([
+      "Was the PO from December amended?",
+      "Is the December invoice overdue?",
+      "Has the PO from December been paid?",
+      "Show me the urgent PO",
     ]);
   });
 
@@ -86,6 +125,10 @@ describe("what no search can follow", () => {
       ["Is there a signed copy of the invoice 88020?", "signed"],
       ["Which contract belongs to the invoice 88020?", "contract"],
       ["Any news on the PO from Quillon?", "news"],
+      // "List" asks for something only where it is what somebody has to do.
+      ["the quotation list for PO 4500123", "quotation"],
+      ["Show me the price list for PO 4500123", "price"],
+      ["Please list the papers of PO 4500123"],
     ]);
     // These say who asks, how, and what happened.
     expectLeftOut([
@@ -117,6 +160,11 @@ describe("what no search can follow", () => {
       ["the last invoice from Quillon that is signed", "signed"],
       // What is asked of the paper is no condition.
       ["What is the total on the last invoice from Quillon?"],
+      // Whose paper it is was asked for all the same.
+      [
+        "Check the packing list for PO 4500123 from quillon in December",
+        "quillon",
+      ],
     ]);
   });
 
