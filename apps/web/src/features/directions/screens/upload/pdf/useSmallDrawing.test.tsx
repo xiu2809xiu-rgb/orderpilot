@@ -1,6 +1,6 @@
 import { act, render, waitFor } from "@testing-library/react";
 import { useRef } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakePdf } from "@/test/fakePdfjs";
 import { must } from "@/test/must";
 import { inTurn, type InTurn } from "./inTurn";
@@ -39,7 +39,25 @@ const isDrawn = () =>
     expect(canvas()).toHaveAttribute("data-drawn", "true");
   });
 
+/** How wide a small page stands. */
+const isWide = (px: number) =>
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(px);
+
+beforeEach(() => {
+  isWide(56);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("the drawing of a small page", () => {
+  it("is as wide as the page stands, which is more where the browser's text is larger", async () => {
+    isWide(70);
+    render(<Small pdf={await opened()} pageNo={1} turns={inTurn()} />);
+    await isDrawn();
+    expect(canvas()).toMatchObject({ width: 70, height: 93 });
+  });
+
   it("is gone as soon as it is for another page, until that one is drawn", async () => {
     const pdf = await opened();
     const turns = inTurn();

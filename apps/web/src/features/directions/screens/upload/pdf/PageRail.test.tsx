@@ -186,6 +186,10 @@ describe("choosing a page by its small picture", () => {
 });
 
 describe("drawing the small pages", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("draws none before the page itself is on the screen", async () => {
     render(<Stateful count={3} />);
     await settle();
@@ -195,6 +199,7 @@ describe("drawing the small pages", () => {
 
   it("draws one after another, each as small as it stands, and cleans up after each", async () => {
     vi.stubGlobal("devicePixelRatio", 2);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(56);
     fakePdf.holdRenders = true;
     render(<Stateful count={3} pdf={await opened(3)} />);
     await waitFor(() => {

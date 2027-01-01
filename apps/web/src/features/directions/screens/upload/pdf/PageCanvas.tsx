@@ -1,8 +1,13 @@
-import type { RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useMediaQuery, REDUCED_MOTION } from "@/lib/useMediaQuery";
+import { freeCanvas } from "./freeCanvas";
 
-/** The canvas that pdf.js draws a page on, over the whole sheet. It fades in once it is drawn, unless the person asked for less motion. */
+/**
+ * The canvas that pdf.js draws a page on, over the whole sheet. It fades in once
+ * it is drawn, unless the person asked for less motion. Its pixels are given
+ * back when it goes, and not before: a page stays while it is drawn larger.
+ */
 export function PageCanvas({
   canvas,
   name,
@@ -19,6 +24,12 @@ export function PageCanvas({
 }) {
   const { t } = useTranslation("directions-intake");
   const reduced = useMediaQuery(REDUCED_MOTION);
+  useEffect(() => {
+    const element = canvas.current;
+    return () => {
+      if (element) freeCanvas(element);
+    };
+  }, [canvas]);
   return (
     <canvas
       ref={canvas}

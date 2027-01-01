@@ -225,6 +225,17 @@ describe("the zoom of a page", () => {
     expect(screen.queryByRole("radiogroup")).toBeNull();
   });
 
+  it("leaves the page its drawing, which is given back when the viewer goes", async () => {
+    const user = userEvent.setup();
+    const view = mountView();
+    await drawn();
+    const page = canvas();
+    await user.click(zoomIn());
+    expect([page.width, page.height]).toEqual([480, 678]);
+    view.unmount();
+    expect([page.width, page.height]).toEqual([0, 0]);
+  });
+
   it("is not there while the page cannot be drawn, and its keys do nothing then", async () => {
     const user = userEvent.setup();
     fakePdf.renderError = new Error("the page broke");
@@ -253,8 +264,12 @@ describe("the zoom of a page", () => {
 });
 
 describe("the place of a paper on its way", () => {
-  const place = () => screen.getByRole("status", { name: /^Drawing page/u });
-  const keepsRoom = () => place().previousElementSibling !== null;
+  const place = () => screen.getByRole("img", { name: /^Drawing page/u });
+  /** Where room is kept for the small pages. */
+  const room = () => ({
+    beside: place().previousElementSibling !== null,
+    under: place().nextElementSibling !== null,
+  });
 
   it("is as tall as a page, and says which one is coming", () => {
     const view = mountView({ page: 3, total: 6 });
@@ -263,22 +278,31 @@ describe("the place of a paper on its way", () => {
     view.unmount();
   });
 
-  it("keeps room for the small pages where they will stand beside the page, and only when there will be some", () => {
-    widthsAre({ viewer: WIDE - 1 });
-    const narrow = mountView({ total: 6 });
-    expect(keepsRoom()).toBe(false);
-    narrow.unmount();
+  it("is not read out: the cover of the page says the same as soon as its shape is known", () => {
+    mountView({ total: 6 });
+    expect(place()).toBeVisible();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 
-    widthsAre({ viewer: WIDE });
-    for (const [total, room] of [
-      [6, true],
-      [2, true],
-      [1, false],
-      [undefined, false],
+  it("keeps room for the small pages where they will stand, and only when there will be some", () => {
+    for (const [viewer, side] of [
+      [WIDE, "beside"],
+      [WIDE - 1, "under"],
     ] as const) {
-      const wide = mountView({ total });
-      expect(keepsRoom()).toBe(room);
-      wide.unmount();
+      widthsAre({ viewer });
+      for (const [total, some] of [
+        [6, true],
+        [2, true],
+        [1, false],
+        [undefined, false],
+      ] as const) {
+        const view = mountView({ total });
+        expect(room()).toEqual({
+          beside: some && side === "beside",
+          under: some && side === "under",
+        });
+        view.unmount();
+      }
     }
   });
 });

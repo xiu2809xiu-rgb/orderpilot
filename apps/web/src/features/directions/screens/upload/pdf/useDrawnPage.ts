@@ -5,6 +5,7 @@ import type {
   RenderTask,
 } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { canvasScale } from "./canvasScale";
+import { freeCanvas } from "./freeCanvas";
 import { PdfFailure } from "./pdfFailure";
 import type { PdfJs } from "./pdfjsModule";
 
@@ -47,12 +48,6 @@ function putInPlace(from: HTMLCanvasElement, to: HTMLCanvasElement) {
   to.width = from.width;
   to.height = from.height;
   context.drawImage(from, 0, 0);
-}
-
-/** A canvas that nothing holds any more keeps its pixels until the browser collects it, and one page can be 67 MB of them. */
-function free(canvas: HTMLCanvasElement) {
-  canvas.width = 0;
-  canvas.height = 0;
 }
 
 /**
@@ -118,7 +113,7 @@ export function useDrawnPage(
         // A cancelled drawing rejects too, after `gone` is set: that is not a failure.
         done(aside ? undefined : new PdfFailure("draw", error), !aside);
       } finally {
-        if (aside) free(target);
+        if (aside) freeCanvas(target);
       }
     })();
     return () => {

@@ -4,15 +4,14 @@ import type {
   RenderTask,
 } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { canvasScale } from "./canvasScale";
+import { freeCanvas } from "./freeCanvas";
 import type { InTurn } from "./inTurn";
 import type { PaperPage, PdfReady } from "./paper";
 
-/** How wide a small page stands, in CSS pixels (`w-14` in SmallPage). */
-export const SMALL_WIDTH = 56;
-
 /**
- * Draws a page small, once, when its turn comes. True when it is drawn. A
- * failure is silent: the number under the empty page still turns to it, and
+ * Draws a page small, once, when its turn comes, as wide as it stands then:
+ * with a larger text size set in the browser it is larger. True when it is
+ * drawn. A failure is silent: the number under the empty page still turns to it, and
  * the page itself then says what is wrong. The canvas gives its pixels back
  * when it is for another page or another document, so that it never shows the
  * old one, and when it goes.
@@ -45,7 +44,7 @@ export function useSmallDrawing(
       if (gone()) return;
       const viewport = source.getViewport({
         scale: canvasScale(
-          SMALL_WIDTH,
+          element.offsetWidth,
           { widthPt, heightPt },
           window.devicePixelRatio,
         ),
@@ -60,8 +59,7 @@ export function useSmallDrawing(
     return () => {
       stop.abort();
       render?.cancel();
-      element.width = 0;
-      element.height = 0;
+      freeCanvas(element);
     };
   }, [canvas, pdf, lib, pageNo, widthPt, heightPt, turns]);
 
