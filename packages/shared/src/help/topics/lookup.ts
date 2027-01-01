@@ -111,7 +111,7 @@ export const LOOKUP_TOPICS = [
     roles: rolesWith("spr.read"),
     page: null,
     steps: [
-      "Open **SPRs**. The ones that wait stand first, the longest wait on top.",
+      "Open **SPRs**. The ones that wait stand first, the longest wait on top. An approver gets those to decide; clear the filter to see them all.",
       "Read **Status**: where the SPR stands, who has it and since when.",
       "Press its number for the whole request.",
     ],
