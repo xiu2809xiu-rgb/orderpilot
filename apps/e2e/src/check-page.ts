@@ -60,6 +60,36 @@ function rawKeys(page: Page): Promise<string[]> {
   });
 }
 
+/** Runs in the page: whether it is drawn for a window of this width. */
+async function isDrawnFor(width: number): Promise<boolean> {
+  // Two frames, so the app has answered the width too.
+  await new Promise((drawn) =>
+    requestAnimationFrame(() => requestAnimationFrame(drawn)),
+  );
+  const changing = document
+    .getAnimations()
+    .some((motion) => motion instanceof CSSTransition);
+  return !changing && matchMedia(`(width: ${String(width)}px)`).matches;
+}
+
+/**
+ * Gives the window a size, and waits until the page is drawn for it. The browser
+ * takes a new size in its own time. Then every change of style runs as a
+ * transition, with less motion too (0.01 ms, index.css), and a reading in its
+ * first frame is the old value: a box as wide as the last window.
+ */
+async function resize(
+  page: Page,
+  size: { width: number; height: number },
+): Promise<void> {
+  await page.setViewportSize(size);
+  await expect
+    .poll(() => page.evaluate(isDrawnFor, size.width), {
+      message: "the page should be drawn for the new size of the window",
+    })
+    .toBe(true);
+}
+
 /**
  * What scrolls sideways: the page, or the shell's main panel. The shell scrolls
  * inside `main`, so a page that is too wide for it leaves the document as wide
@@ -118,14 +148,7 @@ export async function checkPage(page: Page): Promise<void> {
   const original = page.viewportSize();
   try {
     for (const size of SIZES) {
-      await page.setViewportSize(size);
-      // Two frames, so the layout has answered the new width.
-      await page.evaluate(
-        () =>
-          new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
-          ),
-      );
+      await resize(page, size);
       const at = `at ${String(size.width)} by ${String(size.height)}`;
       const faults = [
         ...(await sidewaysScrolls(page)),

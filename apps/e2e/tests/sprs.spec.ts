@@ -295,22 +295,22 @@ test.describe("on a phone", () => {
     await untilQuiet(page);
     for (const width of [390, 820, 1024]) {
       await page.setViewportSize({ width, height: 844 });
+      // With the width, because the browser takes a new one in its own time.
       await expect
-        .poll(
-          () =>
-            page.locator("main").evaluate((main) => {
-              const cards = [...main.querySelectorAll("section")];
-              const ends = cards.map(
-                (card) => card.getBoundingClientRect().right,
-              );
-              return {
-                across: main.scrollWidth - main.clientWidth,
-                past: ends.filter((end) => end > innerWidth).length,
-              };
-            }),
-          { message: `${String(width)} px wide` },
+        .poll(() =>
+          page.locator("main").evaluate((main) => {
+            const cards = [...main.querySelectorAll("section")];
+            const ends = cards.map(
+              (card) => card.getBoundingClientRect().right,
+            );
+            return {
+              width: innerWidth,
+              across: main.scrollWidth - main.clientWidth,
+              past: ends.filter((end) => end > innerWidth).length,
+            };
+          }),
         )
-        .toEqual({ across: 0, past: 0 });
+        .toEqual({ width, across: 0, past: 0 });
     }
   });
 });

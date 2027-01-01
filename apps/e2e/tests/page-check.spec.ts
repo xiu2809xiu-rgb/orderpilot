@@ -26,7 +26,9 @@ for (const { at, atLeast } of TOO_WIDE) {
       wide.style.height = "1px";
     }, atLeast);
     const said = await checkPage(page).then(() => "nothing", String);
-    expect(said).toContain(`at ${at}: the main panel scrolls sideways`);
-    expect(said.match(/scrolls sideways/g)).toHaveLength(1);
+    const lines = said.split("\n").filter((line) => line.includes("sideways"));
+    expect(lines).toEqual([
+      expect.stringContaining(`at ${at}: the main panel scrolls sideways`),
+    ]);
   });
 }
