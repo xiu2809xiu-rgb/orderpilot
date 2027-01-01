@@ -1,0 +1,41 @@
+// Runs faults whose tests are node --test: node run-node.mjs <mutants.json> <share, from 1> <shares>
+// One line for each: M|id|noticed or MISSED or ERROR never ended|ms|names of the tests that failed.
+import { spawn } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+const [file, share, shares] = process.argv.slice(2);
+const all = JSON.parse(readFileSync(file, "utf8"));
+const mine = all.filter((_, at) => at % Number(shares) === Number(share) - 1);
+const run = (tests, limitMs) =>
+  new Promise((resolve) => {
+    const started = Date.now();
+    let said = "";
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", ...tests], { stdio: ["ignore", "pipe", "ignore"], detached: true });
+    child.stdout.on("data", (part) => { said += part; });
+    const timer = setTimeout(() => { try { process.kill(-child.pid, "SIGKILL"); } catch { /* over */ } }, limitMs);
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      const failed = [...said.matchAll(/^\s*not ok \d+ - (.*)$/gm)].map((m) => m[1]);
+      resolve({ code, ms: Date.now() - started, failed });
+    });
+  });
+const limits = new Map();
+for (const m of mine) {
+  const set = m.tests.join(" ");
+  if (limits.has(set)) continue;
+  const clean = await run(m.tests, 300_000);
+  if (clean.code !== 0) { console.log(`CLEAN RUN FAILED|${set}|${clean.failed.join(" ~~ ")}`); process.exit(1); }
+  console.log(`CLEAN|${set}|${clean.ms} ms`);
+  limits.set(set, clean.ms * 3 + 60_000);
+}
+for (const m of mine) {
+  const text = readFileSync(m.file, "utf8");
+  writeFileSync(m.file, text.slice(0, m.from) + m.put + text.slice(m.to));
+  try {
+    const { code, ms, failed } = await run(m.tests, limits.get(m.tests.join(" ")));
+    const end = code === 0 ? "MISSED" : failed.length > 0 ? "noticed" : "ERROR never ended";
+    console.log(`M|${m.id}|${end}|${ms}|${failed.join(" ~~ ")}`);
+  } finally {
+    writeFileSync(m.file, text);
+  }
+}
+console.log("ALL DONE");

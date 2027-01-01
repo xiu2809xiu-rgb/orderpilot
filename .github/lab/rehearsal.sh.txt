@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# The live server gets its test inbox (#812), with real images: what main runs today is released to this
+# branch. PostgreSQL and MinIO stand in for Neon and S3, and "docker login" and the pull of our own three
+# images do nothing. Every other pull is real.
+set -uo pipefail
+ROOT=$PWD; OUT=$ROOT/lab-out; mkdir -p "$OUT"
+OLD_SHA=6d31d9df950ff2636c680f8efcf2c4e0af0e071c
+OLD=${OLD_SHA:0:12}; NEW=$(git rev-parse HEAD); NEW=${NEW:0:12}
+status=0
+tell() { echo "$*" | tee -a "$OUT/result.txt"; }
+ok()  { tell "OK     $*"; }
+bad() { tell "WRONG  $*"; status=1; }
+note() { tell "       $*"; }
+say() { tell "== $(date +%T) $*"; }
+expect() { if [ "$2" = "$3" ]; then ok "$1: $3"; else bad "$1: expected '$2', got '$3'"; fi; }
+IMAGE=$(sed -n 's/^    image: \(axllent.*\)$/\1/p' infra/deploy/docker-compose.prod.yml)
+note "the inbox: $IMAGE"
+
+docker compose down -v > /dev/null 2>&1
+sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /opt/ghc
+git fetch -q --depth 1 origin "$OLD_SHA" && git worktree add -q "$RUNNER_TEMP/old" "$OLD_SHA" || { bad "the old commit"; exit 1; }
+build() {
+  docker buildx build --builder default -q --target runtime --build-arg GIT_SHA="$2" -f "$1/apps/api/Dockerfile" -t "rehearsal/orderpilot-api:$2" "$1" \
+    && docker buildx build --builder default -q --target migrate -f "$1/apps/api/Dockerfile" -t "rehearsal/orderpilot-migrate:$2" "$1" \
+    && docker buildx build --builder default -q -f "$1/apps/web/Dockerfile" -t "rehearsal/orderpilot-web:$2" "$1"
+}
+say "building"
+build "$RUNNER_TEMP/old" "$OLD" > "$OUT/build-old.txt" 2>&1 & a=$!
+build "$ROOT" "$NEW" > "$OUT/build-new.txt" 2>&1 & b=$!
+wait $a || { bad "the old images"; tail -40 "$OUT/build-old.txt"; exit 1; }
+wait $b || { bad "the new images"; tail -40 "$OUT/build-new.txt"; exit 1; }
+# This machine may have the inbox from its own stack. The server has not.
+docker image ls -q axllent/mailpit | sort -u | xargs -r docker image rm -f > /dev/null 2>&1
+expect "the inbox's image is not here yet" "" "$(docker image ls -q axllent/mailpit)"
+
+say "the server as it is today"
+sudo install -d -o "$USER" /opt/orderpilot /var/backups/orderpilot; cd /opt/orderpilot || exit 1
+files="docker-compose.prod.yml Caddyfile deploy.sh backup.sh reset-demo.sh init-env.sh"
+take_files() {
+  for f in $files; do cp "$1/infra/deploy/$f" .; done
+  sed -i -e 's|^  S3_REGION: .*|&\n  S3_ENDPOINT: http://minio:9000|' \
+    -e 's|S3_FORCE_PATH_STYLE: "false"|S3_FORCE_PATH_STYLE: "true"|' \
+    -e 's|S3_CREATE_BUCKET: "false"|S3_CREATE_BUCKET: "true"|' \
+    -e 's|^      AWS_PAGER: ""|&\n      AWS_ENDPOINT_URL_S3: http://minio:9000|' docker-compose.prod.yml
+}
+take_files "$RUNNER_TEMP/old"
+bash init-env.sh > /dev/null
+put() { if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi; }
+put DEPLOY_DOMAIN localhost
+put DATABASE_URL "postgresql://orderpilot@postgres:5432/orderpilot"; put DIRECT_URL "postgresql://orderpilot@postgres:5432/orderpilot"
+put S3_BUCKET rehearsal; put S3_ACCESS_KEY_ID rehearsal; put S3_SECRET_ACCESS_KEY rehearsal-secret
+put BACKUP_S3_BUCKET backups; put BACKUP_S3_ACCESS_KEY_ID rehearsal; put BACKUP_S3_SECRET_ACCESS_KEY rehearsal-secret
+put REGISTRY_PREFIX rehearsal/orderpilot; put IMAGE_TAG "$OLD"
+C="docker compose --env-file .env -f docker-compose.prod.yml"
+$C up -d redis > "$OUT/start.txt" 2>&1
+docker run -d --name rehearsal-postgres --network orderpilot_default --network-alias postgres \
+  -e POSTGRES_USER=orderpilot -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=orderpilot pgvector/pgvector:0.8.7-pg18-trixie > /dev/null
+docker run -d --name rehearsal-minio --network orderpilot_default --network-alias minio \
+  -e MINIO_ROOT_USER=rehearsal -e MINIO_ROOT_PASSWORD=rehearsal-secret "$(docker image ls --format '{{.Repository}}:{{.Tag}}' orderpilot/minio | head -1)" > /dev/null
+for _ in $(seq 1 60); do docker exec rehearsal-postgres pg_isready -h 127.0.0.1 -U orderpilot > /dev/null 2>&1 && break; sleep 1; done
+$C --profile tools run --rm migrate >> "$OUT/start.txt" 2>&1 || { bad "the migrations"; tail -30 "$OUT/start.txt"; exit 1; }
+$C --profile tools run --rm migrate node dist/database/seed/seed.js >> "$OUT/start.txt" 2>&1 || { bad "the seed"; tail -30 "$OUT/start.txt"; exit 1; }
+$C --profile tools run --rm --no-deps backup-upload s3 mb s3://backups >> "$OUT/start.txt" 2>&1 || { bad "the backup bucket"; tail -30 "$OUT/start.txt"; }
+$C up -d >> "$OUT/start.txt" 2>&1
+code() { curl -sk -m 3 -o /dev/null -w '%{http_code}' https://localhost/api/v1/auth/me; }
+answers() { for _ in $(seq 1 "${1:-120}"); do [ "$(code)" = 401 ] && return 0; sleep 0.5; done; return 1; }
+answers 240; expect "the site answers" 401 "$(code)"; [ "$(code)" = 401 ] || { $C logs --tail 40 api caddy; exit 1; }
+$C cp caddy:/data/caddy/pki/authorities/local/root.crt root.crt > /dev/null 2>&1
+export NODE_EXTRA_CA_CERTS=/opt/orderpilot/root.crt
+smoke() { answers; if node "$ROOT/scripts/stack-smoke.mjs" https://localhost --swagger-off > "$OUT/smoke-$1.txt" 2>&1; then ok "$1: the site works from outside"; else bad "$1: the smoke test"; cat "$OUT/smoke-$1.txt"; fi; }
+export SENDER_JAR=$RUNNER_TEMP/jar.json
+support() { node "$ROOT/lab-sender.mjs" https://localhost "$@" 2>&1 | tail -1; }
+running() { $C ps --format '{{.Image}}' "$1" | sed -n '1s/.*://p'; }
+# Without jq on the server: what the runbook tells a person to type, and its count.
+inbox() { $C exec -T mailpit wget -qO- http://127.0.0.1:8025/api/v1/messages 2> /dev/null; }
+held() { inbox | sed -n 's/.*"total":\([0-9]*\).*/\1/p'; }
+cgroup() { $C exec -T mailpit cat "/sys/fs/cgroup/$1" 2> /dev/null; }
+memory() { note "$1: the inbox uses $(( $(cgroup memory.current) / 1048576 )) MiB, at most $(( $(cgroup memory.peak) / 1048576 )) of $(( $(cgroup memory.max) / 1048576 )), killed $(cgroup memory.events | sed -n 's/^oom_kill //p') times"; }
+cat > "$RUNNER_TEMP/stand-ins.sh" <<'STAND'
+date() { if [ "$*" = "-u +%H" ]; then echo "${FAKE_HOUR:-05}"; else command date "$@"; fi; }
+docker() {
+  case "$*" in
+    login*) cat > /dev/null; return 0 ;;
+    logout*) return 0 ;;
+    *" pull api migrate web")
+      local tag; tag=$(sed -n 's/^IMAGE_TAG=//p' .env)
+      for i in api migrate web; do
+        command docker image inspect "rehearsal/orderpilot-$i:$tag" > /dev/null 2>&1 || { echo "no such image: $i:$tag" >&2; return 1; }
+      done
+      return 0 ;;
+  esac
+  command docker "$@"
+}
+STAND
+release() { echo token | BASH_ENV="$RUNNER_TEMP/stand-ins.sh" GHCR_USER=rehearsal bash deploy.sh release "$1" > "$OUT/release-$2.txt" 2>&1; }
+reset_now() { BASH_ENV="$RUNNER_TEMP/stand-ins.sh" bash backup.sh reset > "$OUT/$1.txt" 2>&1; }
+
+expect "today: the list says that it can send" "200 true" "$(support can)"
+expect "today: a message is written" "201 200" "$(support write SO-0001 "$RUNNER_TEMP/first.json")"
+expect "today: it cannot be sent" "503 UPSTREAM_UNAVAILABLE" "$(support send "$RUNNER_TEMP/first.json")"
+
+say "the release"
+take_files "$ROOT"
+( while :; do printf '%s %s\n' "$(date +%s.%N)" "$(code)"; sleep 0.25; done > "$OUT/poll.txt" ) & poll=$!
+t=$(date +%s.%N)
+release "$NEW" first; expect "the release: exit code" 0 $?
+awk -v a="$t" -v b="$(date +%s.%N)" 'BEGIN { printf "       it took %.0f s\n", b - a }' | tee -a "$OUT/result.txt"
+answers; kill $poll
+awk -v from="$t" '$1 >= from && $2 != 401 { if (!first) first = $1; last = $1 } END { if (first) printf "       the API did not answer for %.1f s\n", last - first + 0.3; else print "       the API always answered" }' "$OUT/poll.txt" | tee -a "$OUT/result.txt"
+expect "what runs" "$NEW" "$(running api)"
+expect "the inbox runs" running "$($C ps --format '{{.State}}' mailpit)"
+grep -a -i "mailpit" "$OUT/release-first.txt" | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | tr -d '\r' | sort -u | head -6
+smoke release
+sleep 12
+expect "the inbox is well" healthy "$($C ps --format '{{.Health}}' mailpit)"
+expect "it is empty" 0 "$(held)"
+memory "empty"
+
+say "the same message, now"
+expect "the list says that it can send" "200 true" "$(support can)"
+expect "the message from before is sent" "200 SENT" "$(support send "$RUNNER_TEMP/first.json")"
+expect "the inbox holds it" 1 "$(held)"
+subject=$(sed 's/.*"subject":"\([^"]*\)".*/\1/' "$RUNNER_TEMP/first.json"); listed=$(inbox)
+case "$listed" in *"$subject"*) ok "it is the message that was written: $subject" ;; *) bad "another message: ${listed:0:600}" ;; esac
+
+say "nobody outside can open it"
+expect "published ports" "" "$(docker port orderpilot-mailpit-1)"
+expect "ports of this machine that lead to it" 0 "$(sudo ss -Hltn | awk '{ print $4 }' | grep -Ec ':(1025|8025)$')"
+expect "on the machine's own address" 000 "$(curl -s -m 3 -o /dev/null -w '%{http_code}' http://localhost:8025/)"
+expect "through the site" 404 "$(curl -sk -m 5 -o /dev/null -w '%{http_code}' https://localhost/api/v1/messages)"
+expect "capabilities" "[ALL] [no-new-privileges:true]" "$(docker inspect -f '{{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}}' orderpilot-mailpit-1)"
+expect "its files are in memory" "tmpfs" "$($C exec -T mailpit sed -n 's|^[^ ]* /tmp \([^ ]*\) .*|\1|p' /proc/mounts)"
+note "/tmp: $($C exec -T mailpit sh -c 'df -h /tmp | tail -1' | tr -s ' ')"
+note "its files: $($C exec -T mailpit sh -c 'ls -la /tmp | tail -n +2' | tr -s ' ' | tr '\n' ';')"
+
+say "back to the version before, and forward again"
+bash deploy.sh rollback > "$OUT/rollback.txt" 2>&1; expect "the roll-back: exit code" 0 $?
+note "$(tail -1 "$OUT/rollback.txt")"
+expect "what runs" "$OLD" "$(running api)"
+smoke old
+expect "the version before, told of the inbox: a message is written" "201 200" "$(support write SO-0003 "$RUNNER_TEMP/old.json")"
+expect "and sent" "200 SENT" "$(support send "$RUNNER_TEMP/old.json")"
+expect "the inbox holds both" 2 "$(held)"
+bash deploy.sh rollback > "$OUT/forward.txt" 2>&1; expect "forward: exit code" 0 $?
+expect "what runs" "$NEW" "$(running api)"
+
+say "as many messages as anybody could send"
+for n in 200 500 2000; do
+  note "$n messages of 4,000 characters: $($C exec -T api node - "$n" < "$ROOT/lab-flood.js" 2>&1 | tail -2 | tr '\n' ' ')"
+  memory "after them"
+done
+note "it says that it holds $(held)"; sleep 75; note "a minute later: $(held)"; memory "a minute later"
+expect "it still runs" running "$($C ps --format '{{.State}}' mailpit)"
+expect "starts of the container" 0 "$(docker inspect -f '{{.RestartCount}}' orderpilot-mailpit-1)"
+expect "one more message is written" "201 200" "$(support write SO-0002 "$RUNNER_TEMP/second.json")"
+expect "and sent" "200 SENT" "$(support send "$RUNNER_TEMP/second.json")"
+docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' | tee -a "$OUT/result.txt"
+
+say "the same release once more, while Docker Hub does not answer"
+hub_away() { echo "127.0.0.1 registry-1.docker.io auth.docker.io index.docker.io" | sudo tee -a /etc/hosts > /dev/null; }
+hub_back() { sudo sed -i '/registry-1.docker.io/d' /etc/hosts; }
+hub_away
+if docker pull -q alpine:3.20 > "$OUT/hub.txt" 2>&1; then bad "Docker Hub still answers"; else ok "Docker Hub does not answer: $(tail -1 "$OUT/hub.txt" | cut -c1-200)"; fi
+t=$(date +%s.%N); release "$NEW" again; expect "again: exit code" 0 $?
+hub_back
+awk -v a="$t" -v b="$(date +%s.%N)" 'BEGIN { printf "       it took %.0f s\n", b - a }' | tee -a "$OUT/result.txt"
+expect "again: nothing is fetched" 0 "$(grep -a -i -E -c "pull|download" "$OUT/release-again.txt")"
+head -5 "$OUT/release-again.txt"
+if [ "$(held)" -gt 0 ] 2> /dev/null; then ok "a release keeps what is in the inbox: $(held)"; else bad "the release emptied the inbox"; fi
+
+say "the demo starts fresh"
+reset_now reset; expect "the reset: exit code" 0 $?
+tail -6 "$OUT/reset.txt"
+for _ in $(seq 1 40); do [ -n "$(held)" ] && break; sleep 0.5; done
+expect "the inbox is empty" 0 "$(held)"
+expect "the sent message is gone too" "404 NOT_FOUND" "$(support kept "$RUNNER_TEMP/second.json")"
+smoke reset
+expect "a message is written" "201 200" "$(support write SO-0001 "$RUNNER_TEMP/third.json")"
+expect "and sent" "200 SENT" "$(support send "$RUNNER_TEMP/third.json")"
+
+say "an inbox that is not there at the reset"
+docker rm -f orderpilot-mailpit-1 > /dev/null
+expect "a message is written" "201 200" "$(support write SO-0002 "$RUNNER_TEMP/fourth.json")"
+expect "without the inbox it is not sent" "503 UPSTREAM_UNAVAILABLE" "$(support send "$RUNNER_TEMP/fourth.json")"
+expect "and it is still a draft" "200 DRAFT" "$(support kept "$RUNNER_TEMP/fourth.json")"
+smoke no-inbox
+reset_now reset-without; note "the reset ends with $?"; tail -5 "$OUT/reset-without.txt" | tee -a "$OUT/result.txt"
+smoke reset-without
+say "the inbox's image is missing, and Docker Hub does not answer"
+docker image ls -q axllent/mailpit | sort -u | xargs -r docker image rm -f > /dev/null 2>&1
+expect "its image is gone" "" "$(docker image ls -q axllent/mailpit)"
+since() { docker inspect -f '{{.Id}} {{.State.StartedAt}}' orderpilot-api-1 orderpilot-worker-1 orderpilot-web-1 | tr '\n' ' '; }
+before=$(since); hub_away
+release "$NEW" away; expect "the release stops: exit code" 1 $?
+tail -3 "$OUT/release-away.txt" | tee -a "$OUT/result.txt"
+if [ "$before" = "$(since)" ]; then ok "what runs was not touched"; else bad "what runs is another: $before | $(since)"; fi
+smoke away
+hub_back
+say "Docker Hub answers again"
+release "$NEW" mends; expect "the next release brings it back: exit code" 0 $?
+expect "the inbox runs" running "$($C ps --format '{{.State}}' mailpit)"
+
+say "a stack without an inbox"
+sed -i '/^  SMTP_HOST: mailpit$/d' docker-compose.prod.yml
+$C up -d api worker > /dev/null 2>&1; sleep 2; answers
+expect "the list says that it cannot send" "200 false" "$(support can)"
+expect "a message is written" "201 200" "$(support write SO-0004 "$RUNNER_TEMP/sixth.json")"
+expect "sending is switched off" "503 MAIL_DISABLED" "$(support send "$RUNNER_TEMP/sixth.json")"
+
+$C logs --tail 300 api worker web caddy redis mailpit > "$OUT/logs.txt" 2>&1
+grep -a mailpit "$OUT/logs.txt" | tail -12
+echo "== result"; cat "$OUT/result.txt"
+exit $status
