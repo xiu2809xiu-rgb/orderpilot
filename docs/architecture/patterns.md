@@ -516,6 +516,19 @@ The decision is recorded in [ADR 0077](../adr/0077-the-browser-draws-the-pdf.md)
 | What is drawn is derived at render from what it was drawn for   | `upload/pdf/useDrawnPage.ts`, `usePdfDocument.ts`         | The document, page and width a drawing was made for are kept with it, so a page change or a new person hides the old page and its outlines in the same render                 |
 | A stand-in for a library, steered by the test                   | `apps/web/src/test/fakePdfjs.ts`, `fakeResizeObserver.ts` | jsdom cannot run pdf.js or lay anything out: the page view is tested for what it asks of pdf.js, and a stand-in destroyed document shows a draw from a document that was gone |
 
+## Looking closer at a paper (#231)
+
+The decision is recorded in [ADR 0132](../adr/0132-one-viewer-for-every-paper.md). The code is in `apps/web/src/features/directions/screens/upload/pdf/`.
+
+| Pattern                             | Where                                                                       | Why                                                                                                                        |
+| ----------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| A part that is handed what it shows | `PaperViewer.tsx`, `paper.ts`, and `PageView.tsx` for a person's own upload | The viewer knows no route, so a paper from elsewhere needs one more file like `PageView.tsx` and nothing new in the viewer |
+| Draw aside, then put in place       | `useDrawnPage.ts` (`keep`)                                                  | The old drawing stays, stretched, until the sharper one is whole, so a page that grows is never empty in between           |
+| One stop for many                   | `PageRail.tsx`                                                              | Twenty small pages are one stop for Tab, and the arrow keys move the choice and the focus together                         |
+| Jobs in turn                        | `inTurn.ts`                                                                 | Small pages are drawn one after another, after the page itself, and one that fails does not stop the next                  |
+| Rules apart from the browser        | `zoom.ts`, used by `useZoom.ts`                                             | The steps, the keys and how far to scroll are functions of numbers and tested as such. The hook only measures and scrolls  |
+| One reading of the page             | `apps/e2e/src/paper-sight.ts`                                               | A browser test compares places that it read in the same moment, so nothing can move in between                             |
+
 ## Uploading more kinds (#523)
 
 The decision is recorded in [ADR 0082](../adr/0082-uploading-png-jpeg-xlsx-and-csv.md). The API is under `apps/api/src/modules/documents/`.
