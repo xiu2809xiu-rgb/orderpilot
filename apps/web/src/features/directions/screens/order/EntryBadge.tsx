@@ -7,6 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { EntryChip } from "../orders/EntryChip";
+import { entryWordsOf } from "./entryWords";
 
 /**
  * Where the order came from, as a small badge by the title: Sample for an
@@ -18,7 +19,7 @@ import { EntryChip } from "../orders/EntryChip";
 export function EntryBadge({ detail }: { detail: SalesOrderDetail }) {
   const { t } = useTranslation("directions-orders");
   const state = detail.captureState;
-  const meaning = t(`order.entry.${state ?? "sample"}`);
+  const meaning = t(`order.entry.${entryWordsOf(detail)}`);
   const label = state ? t(`entry.${state}`) : t("source.sample");
   return (
     <Popover>

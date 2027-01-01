@@ -1,5 +1,6 @@
-import type { OrderCaptureState } from "@orderpilot/shared";
+import type { SalesOrderDetail } from "@orderpilot/shared";
 import { useTranslation } from "react-i18next";
+import { entryWordsOf } from "./entryWords";
 
 /**
  * What became of an order entered here, in words that stay on the page. A
@@ -7,7 +8,11 @@ import { useTranslation } from "react-i18next";
  * is for the roles that may edit orders, and a voided order is closed. A
  * sample's meaning stays behind its badge, because every sample says the same.
  */
-export function EntryMeaning({ state }: { state: OrderCaptureState }) {
+export function EntryMeaning({ detail }: { detail: SalesOrderDetail }) {
   const { t } = useTranslation("directions-orders");
-  return <p className="od-entry-meaning fs-14">{t(`order.entry.${state}`)}</p>;
+  return (
+    <p className="od-entry-meaning fs-14">
+      {t(`order.entry.${entryWordsOf(detail)}`)}
+    </p>
+  );
 }

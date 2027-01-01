@@ -51,7 +51,7 @@ export function FailureAlert({
         <RevisionAlert
           title={title(preview ? "previewFailedTitle" : "failedTitle")}
           message={failure.message}
-          extra={preview ? undefined : t("form.revision.nothingSaved")}
+          extra={preview ? undefined : t("form.revision.askFirst")}
           {...common}
         />
       );

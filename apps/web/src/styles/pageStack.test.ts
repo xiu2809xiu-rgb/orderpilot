@@ -8,7 +8,7 @@ const read = (file: string) => readFileSync(path.join(src, file), "utf8");
 /** The pages whose root is the one page stack (docs/design/design-system.md). */
 const PAGES = [
   "app/pages/SettingsPage.tsx",
-  "components/document-form/DocumentForm.tsx",
+  "components/document-form/sheetClass.ts",
   "features/audit/AuditPage.tsx",
   "features/directions/screens/home/HomeBody.tsx",
   "features/directions/screens/order/OrderPage.tsx",

@@ -184,7 +184,7 @@ describe("a refused preview", () => {
     const alert = within(panel).getByRole("alert");
     expect(alert).toHaveTextContent(FAILED);
     expect(alert).toHaveTextContent("Trace ID: trace-preview-1");
-    expect(alert).not.toHaveTextContent("Nothing was saved");
+    expect(alert).not.toHaveTextContent("was not saved");
     expect(
       within(panel).getByRole("button", { name: "Try again" }),
     ).toBeVisible();
@@ -218,7 +218,7 @@ describe("the panel of a role that sees no prices", () => {
         .getAllByRole("status")
         .map((status) => status.textContent),
     ).toContain(
-      "Differences ready: 1 added, 0 removed, 1 changed, 1 moved, 1 with the same quantity",
+      "Differences ready: 1 added, 1 changed, 1 moved, 1 with the same quantity",
     );
     expect(filled()).toHaveLength(1);
     expect(filled()[0]).toHaveTextContent("Confirm PO version 2");

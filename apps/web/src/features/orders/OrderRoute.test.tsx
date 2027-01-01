@@ -126,7 +126,7 @@ describe("one order at /orders/:orderNo", () => {
     const badge = entryBadge();
     expect(within(badge).getByText("Submitted")).toBeVisible();
     expect(badge).toHaveAccessibleName(
-      "Submitted. Entered here and submitted. Only a draft can be changed.",
+      "Submitted. Entered here and submitted. Only a revised PO can change it.",
     );
   });
 

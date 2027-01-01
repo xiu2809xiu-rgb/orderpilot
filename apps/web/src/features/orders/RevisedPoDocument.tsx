@@ -33,12 +33,9 @@ const NO_ACTIONS: readonly DocumentAction[] = [];
  */
 export function RevisedPoDocument({
   record,
-  currentPoVersionNo,
 }: {
   /** The order as it was when the form opened. */
   record: RevisableOrder;
-  /** The PO version the order is at now, which may have moved on since. */
-  currentPoVersionNo: number;
 }) {
   const { t } = useTranslation("orders");
   const { orderNo, poVersionNo } = record;
@@ -99,10 +96,7 @@ export function RevisedPoDocument({
         lines: t("form.sections.lines"),
       }}
       formLabel={t("revise.formLabel")}
-      status={{
-        family: "draft",
-        label: t("revise.status", { next: currentPoVersionNo + 1 }),
-      }}
+      status={{ family: "draft", label: t("form.statusNew") }}
       notices={revision.node}
       header={
         <OrderHeaderFields form={form} readOnly={revision.open} fixed="order" />

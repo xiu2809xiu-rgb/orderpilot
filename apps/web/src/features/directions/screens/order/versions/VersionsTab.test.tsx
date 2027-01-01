@@ -199,7 +199,7 @@ describe("the Versions tab", () => {
     expect(within(facts).getAllByText("Same")).toHaveLength(2);
     expect(within(facts).getAllByText("Changed")).toHaveLength(3);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "1 added, 0 removed, 1 changed, 1 moved, 1 unchanged",
+      "1 added, 1 changed, 1 moved, 1 unchanged",
     );
   });
 

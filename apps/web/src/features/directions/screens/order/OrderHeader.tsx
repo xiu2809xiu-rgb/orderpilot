@@ -38,9 +38,7 @@ export function OrderHeader({
           <span className="text-foreground">{customerName}</span>
           <span className="numeral od-customer-no">{customerNo}</span>
         </span>
-        {detail?.captureState ? (
-          <EntryMeaning state={detail.captureState} />
-        ) : null}
+        {detail?.captureState ? <EntryMeaning detail={detail} /> : null}
       </div>
       <div className="dx-page-actions">{actions}</div>
     </header>

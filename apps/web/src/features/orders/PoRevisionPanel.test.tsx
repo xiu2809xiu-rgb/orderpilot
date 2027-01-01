@@ -316,7 +316,7 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
       "The team that takes this order cannot take a new PO now.",
     );
     expect(alert).toHaveTextContent(
-      "Nothing was saved. Ask whoever handles this order, then try again.",
+      "Ask whoever handles this order, then try again.",
     );
     expect(alert).toHaveTextContent("Trace ID: trace-refused-3");
     await waitFor(() => {
@@ -392,7 +392,7 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
     expect(alert).toHaveTextContent(
       "PO version 2 may have been saved. Open the order to see which.",
     );
-    expect(alert).not.toHaveTextContent("Nothing was saved");
+    expect(alert).not.toHaveTextContent("was not saved");
     expect(alert).toHaveTextContent("Trace ID: trace-500-8");
     expect(
       screen.queryByRole("button", { name: /^Confirm PO version/ }),
@@ -460,7 +460,7 @@ describe("the panel that adds a re-sent PO to a submitted order", () => {
       statuses.some(
         (status) =>
           status.textContent ===
-          "Differences ready: 1 added, 0 removed, 1 changed, 1 moved, 1 unchanged",
+          "Differences ready: 1 added, 1 changed, 1 moved, 1 unchanged",
       ),
     ).toBe(true);
   });

@@ -8,6 +8,7 @@ import { held } from "@/test/held";
 import { refused } from "./orderTestKit";
 import {
   ADDRESS,
+  compareButton,
   loadRevisedPo,
   ORDER_PAGE,
   quantity,
@@ -151,7 +152,7 @@ describe("the page of a revised PO", () => {
   });
 
   it("leaves what was typed alone when a later answer says something else", async () => {
-    serveRevision();
+    const { requests } = serveRevision();
     const user = userEvent.setup();
     const { client, router } = renderRevisedPo();
     await typeQuantity(user, "5");
@@ -164,10 +165,13 @@ describe("the page of a revised PO", () => {
         }),
       });
     });
-    await waitFor(() => {
-      expect(screen.getByText("PO version 3, not saved")).toBeVisible();
-    });
-    expect(await quantity()).toHaveValue("5");
+    await user.click(await compareButton());
+    expect(
+      await screen.findByRole("region", { name: /^What changes with/ }),
+    ).toBeVisible();
+    expect(requests.previews.map((body) => body.lines[0]?.quantity)).toEqual([
+      "5",
+    ]);
     expect(router.state.location.pathname).toBe(ADDRESS);
   });
 

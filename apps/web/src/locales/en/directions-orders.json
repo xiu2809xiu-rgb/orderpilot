@@ -334,7 +334,8 @@
     "entry": {
       "sample": "A sample order of the synthetic demo set. Its details cannot be edited here.",
       "draft": "Entered here as a draft. Only a role that may edit orders can change it.",
-      "submitted": "Entered here and submitted. Only a draft can be changed.",
+      "revisable": "Entered here and submitted. Only a revised PO can change it.",
+      "submitted": "Entered here and submitted. It cannot be changed.",
       "void": "Entered here and voided. It cannot be changed."
     },
     "trackerRefused": "The journey comes from the order tracker, which your role cannot read.",
@@ -476,8 +477,14 @@
       "region": "Differences by line",
       "caption": "Lines that differ between the two PO versions",
       "moved": "Moved from line {{from}} to line {{to}}",
-      "counts": "{{added}} added, {{removed}} removed, {{changed}} changed, {{moved}} moved, {{unchanged}} unchanged",
-      "countsMasked": "{{added}} added, {{removed}} removed, {{changed}} changed, {{moved}} moved, {{unchanged}} with the same quantity",
+      "count": {
+        "added": "{{n}} added",
+        "removed": "{{n}} removed",
+        "changed": "{{n}} changed",
+        "moved": "{{n}} moved",
+        "unchanged": "{{n}} unchanged",
+        "sameQuantity": "{{n}} with the same quantity"
+      },
       "onlyMoved": "Only the order of the lines differs between these PO versions.",
       "showUnchanged_one": "Show the {{count}} unchanged line",
       "showUnchanged_other": "Show the {{count}} unchanged lines",

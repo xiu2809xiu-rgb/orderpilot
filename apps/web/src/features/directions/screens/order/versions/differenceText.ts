@@ -23,9 +23,10 @@ export function changeText(
 }
 
 /**
- * The counts of a differences view as one sentence, in five numbers that add
- * up to the lines: a line that only moved is "moved", not also "unchanged", and
- * a changed line that moved is "changed" (its own row says where it went).
+ * The counts of a differences view as one sentence, in numbers that add up to
+ * the lines: a line that only moved is "moved", not also "unchanged", and a
+ * changed line that moved is "changed" (its own row says where it went). What
+ * happened to no line is not named.
  */
 export function countsText(
   t: TFunction,
@@ -37,16 +38,17 @@ export function countsText(
   ).length;
   // `counts.unchanged` holds the moved-only lines too, so they come out of it.
   const unchanged = Math.max(0, counts.unchanged - movedOnly);
-  return t(
-    pricesCompared ? "order.versions.counts" : "order.versions.countsMasked",
-    {
-      added: counts.added,
-      removed: counts.removed,
-      changed: counts.changed,
-      moved: movedOnly,
-      unchanged,
-    },
-  );
+  const parts: readonly (readonly [string, number])[] = [
+    ["added", counts.added],
+    ["removed", counts.removed],
+    ["changed", counts.changed],
+    ["moved", movedOnly],
+    [pricesCompared ? "unchanged" : "sameQuantity", unchanged],
+  ];
+  return parts
+    .filter(([, n]) => n > 0)
+    .map(([what, n]) => t(`order.versions.count.${what}`, { n }))
+    .join(", ");
 }
 
 /** True when the only difference is the order of the lines: same header, same items, same numbers. */

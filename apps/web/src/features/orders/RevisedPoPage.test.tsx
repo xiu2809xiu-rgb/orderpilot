@@ -1,8 +1,7 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { differences } from "@/features/directions/screens/order/versions/versionsTestKit";
-import { getOrdersOneQueryKey } from "@/lib/api/generated/endpoints/orders/orders";
 import { axeViolations } from "@/test/axe";
 import {
   compareButton,
@@ -60,7 +59,7 @@ describe("the form of a revised PO", () => {
         name: `Revised PO for ${EXISTING}`,
       }),
     ).toBeVisible();
-    expect(screen.getByText("PO version 2, not saved")).toBeVisible();
+    expect(screen.getByText("Not saved yet")).toBeVisible();
     expect(
       screen.getByRole("textbox", { name: /Unit price, line 1/ }),
     ).toHaveValue("18.40");
@@ -231,14 +230,7 @@ describe("what a revised PO changes", () => {
     });
     answerConfirm(requests, () => saved(3));
     const user = userEvent.setup();
-    const { client } = renderRevisedPo();
-    await quantity();
-    act(() => {
-      client.setQueryData(getOrdersOneQueryKey(EXISTING), {
-        data: submittedOrder({ poVersionNo: 2, version: 5 }),
-      });
-    });
-    expect(await screen.findByText("PO version 3, not saved")).toBeVisible();
+    renderRevisedPo();
     const panel = await compareQuantity(user);
     expect(panel).toHaveTextContent(
       "PO version 2 was confirmed after you opened this page. What it changed shows here too. Nothing is saved until you confirm.",

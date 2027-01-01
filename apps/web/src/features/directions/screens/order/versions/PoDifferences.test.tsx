@@ -120,7 +120,7 @@ describe("the differences between two PO versions", () => {
       <PoDifferences currency="USD" differences={differences()} />,
     );
     expect(screen.getByRole("status")).toHaveTextContent(
-      "1 added, 0 removed, 1 changed, 1 moved, 1 unchanged",
+      "1 added, 1 changed, 1 moved, 1 unchanged",
     );
     view.rerender(
       <PoDifferences
@@ -162,7 +162,7 @@ describe("the differences between two PO versions", () => {
         /^Moved$/,
       );
       expect(screen.getByRole("status")).toHaveTextContent(
-        "0 added, 0 removed, 0 changed, 1 moved, 1 unchanged",
+        /^1 moved, 1 unchanged$/,
       );
     });
 

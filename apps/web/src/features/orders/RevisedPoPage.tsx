@@ -61,15 +61,7 @@ export default function RevisedPoPage() {
     );
   }
   if (!valid) return <OrderNotFound orderNo={typed} />;
-  if (open) {
-    return (
-      <RevisedPoDocument
-        key={orderNo}
-        record={open}
-        currentPoVersionNo={record?.poVersionNo ?? open.poVersionNo}
-      />
-    );
-  }
+  if (open) return <RevisedPoDocument key={orderNo} record={open} />;
   if (record && !revisable) return <Navigate replace to={orderHref(orderNo)} />;
   if (order.error instanceof ApiError && order.error.status === 404) {
     return <OrderNotFound orderNo={orderNo} />;
@@ -93,6 +85,7 @@ export default function RevisedPoPage() {
       title={t("revise.title", { orderNo })}
       description={t("revise.description")}
       demo="synthetic"
+      status={{ family: "draft", label: t("form.statusNew") }}
       back={{ to: orderHref(orderNo), label: orderNo }}
       sectionTitles={{
         header: t("form.sections.header"),
