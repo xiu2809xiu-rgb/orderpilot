@@ -9,6 +9,7 @@ import { checkPage, expect, signInAs, test, untilQuiet } from "../src/index.js";
 
 const HOME = "HomeScreen";
 const SIGN_IN = "LoginPage";
+const WHO_IS_IT = apiPath(authRoutes.me.path);
 
 /** What is fetched before anybody asks for it, by the names of its files. */
 const AHEAD = [
@@ -21,21 +22,26 @@ const AHEAD = [
   "sheet",
 ];
 
-/** Holds one file of the app back until the test lets it come. */
-async function holdFile(page: Page, name: string): Promise<() => void> {
+/** Holds back what the page asks for at such an address, until the test lets it come. */
+async function hold(page: Page, address: string): Promise<() => void> {
   let letItCome: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
     letItCome = resolve;
   });
-  await page.route(`**/assets/${name}-*.js`, async (route) => {
+  await page.route(address, async (route) => {
     await held;
     await route.continue();
   });
   return letItCome;
 }
 
+const holdFile = (page: Page, name: string) =>
+  hold(page, `**/assets/${name}-*.js`);
+
 const isFile = (name: string) => (request: Request) =>
   new URL(request.url()).pathname.startsWith(`/assets/${name}-`);
+const asksWhoItIs = (request: Request) =>
+  new URL(request.url()).pathname === WHO_IS_IT;
 
 /** The names of the script files that the page asks for from now on. */
 function filesOf(page: Page): Set<string> {
@@ -175,7 +181,7 @@ test.describe("while Home is on its way", () => {
     await holdFile(page, HOME);
     // The app hears who is signed in, and after that the server takes no more.
     await page.route(
-      `**${apiPath(authRoutes.me.path)}`,
+      `**${WHO_IS_IT}`,
       async (route) => {
         const answer = await route.fetch();
         await endSession(page, "SESSION_EXPIRED");
@@ -238,12 +244,20 @@ test("whoever is signed in and opens the sign-in page goes Home and never sees i
     if (answer.status() >= 400) refused.push(answer.url());
   });
   const letSignInCome = await holdFile(page, SIGN_IN);
+  const sayWhoItIs = await hold(page, `**${WHO_IS_IT}`);
   await page.goto("/login");
-  await untilQuiet(page, { but: isFile(SIGN_IN) });
-  expect(questions).toEqual(["/api/v1/auth/me"]);
+  await untilQuiet(page, {
+    but: (request) => isFile(SIGN_IN)(request) || asksWhoItIs(request),
+  });
+  expect(questions).toEqual([WHO_IS_IT]);
   expect(files.has("signin")).toBe(false);
 
+  // The page's part is there before the server has said who is signed in.
   letSignInCome();
+  await untilQuiet(page, { but: asksWhoItIs });
+  expect(await sawSignIn()).toBe(false);
+
+  sayWhoItIs();
   await expect(greeting(page)).toBeVisible();
   await expect(page).toHaveURL((url) => url.pathname === "/");
   await untilQuiet(page);
