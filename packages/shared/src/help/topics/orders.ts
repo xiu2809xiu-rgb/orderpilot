@@ -130,9 +130,9 @@ export const ORDER_TOPICS = [
     roles: CHANGES_ORDERS,
     page: "orders",
     steps: [
-      "Open **Orders** and press **New order**.",
-      "Enter the new PO with the same customer and the same **Customer PO number**, then press **Save**.",
-      "Press **This PO revises** with the order's number.",
+      "Open the order from **Orders** and press the **Versions** tab.",
+      "Press **Enter a revised PO**.",
+      "Change only what the new PO says differently, then press **See what changes**.",
       "Check what differs, then press **Confirm PO version**.",
     ],
     note: "It works for an order that was entered here and submitted, until its proforma invoice has gone out. The order goes back to the stock check.",

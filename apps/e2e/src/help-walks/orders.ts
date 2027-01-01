@@ -1,9 +1,7 @@
 import { expect } from "../fixtures.js";
 import type { HelpWalk, HelpWalker } from "../help-walker.js";
-import { reviseNewOrder } from "../orders.js";
+import { reviseNewOrder, submitNewOrder } from "../orders.js";
 import { heldOrder, newDraft } from "./made.js";
-
-const FORM = "apps/e2e/tests/order-form.spec.ts";
 
 const theDraft = (w: HelpWalker) => w.made("a draft", newDraft);
 
@@ -63,11 +61,13 @@ export const ORDER_WALKS = {
   "revise-po": {
     as: "PRODUCT_MANAGER",
     async go(w) {
-      await w.menu("Orders");
-      await w.press("New order");
-      await w.see("Customer PO number", "Save");
+      await w.order(await submitNewOrder());
+      await w.tab("Versions");
+      await w.press("Enter a revised PO");
+      await w.page.getByRole("textbox", { name: "Quantity, line 1" }).fill("3");
+      await w.press("See what changes");
+      await w.seeIn({ begins: true }, "Confirm PO version");
     },
-    elsewhere: { [FORM]: ["This PO revises", "Confirm PO version"] },
   },
   "message-customer": {
     as: "SUPPORT",
