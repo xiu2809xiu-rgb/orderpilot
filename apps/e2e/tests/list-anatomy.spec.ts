@@ -70,7 +70,7 @@ const PAGES: readonly ListPage[] = [
     path: "/sprs",
     role: "SUPPORT",
     list: /\/api\/v1\/sprs(\?|$)/,
-    pill: true,
+    pill: false,
     more: true,
     primary: false,
   },

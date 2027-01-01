@@ -208,6 +208,20 @@ describe("the SPR approval page", () => {
     },
   );
 
+  it("says that it could not load, and not to check the number, when the server fails", async () => {
+    server.use(
+      http.get("*/api/v1/workflows/sprs/:recordNo", () =>
+        HttpResponse.json(errorBody("INTERNAL_ERROR"), { status: 500 }),
+      ),
+    );
+    open("APPROVER");
+    expect(
+      await screen.findByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Check the number/)).not.toBeInTheDocument();
+    expect(back()).toHaveAttribute("href", "/sprs");
+  });
+
   it("marks the suggested fields and shows both numbers, the stock basis and the approver", async () => {
     server.use(getWorkflowsSprMockHandler(spr(null)));
     const { container } = open("APPROVER");
