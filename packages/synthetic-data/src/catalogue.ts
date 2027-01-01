@@ -214,7 +214,7 @@ function threeMonthSales(
   return plan.plantedSales === "new" ? Math.ceil(sold / 4) : sold;
 }
 
-/** The whole units behind a run rate, which is them by three with one decimal. */
+/** The whole units behind a run rate, which is a third of them with one decimal. */
 export const threeMonthsOf = (item: Pick<Item, "runRate3m">): number =>
   Math.round(Number(item.runRate3m) * 3);
 

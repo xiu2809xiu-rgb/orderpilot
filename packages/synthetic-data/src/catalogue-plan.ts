@@ -845,7 +845,7 @@ export interface ItemPlan {
 
 /**
  * - `sold-out`: it sells like the others, and none is left.
- * - `stopped`: it sold for years, and nothing in the last months.
+ * - `stopped`: it sold until four months ago, and nothing since.
  * - `new`: its first sale is two months old.
  */
 export type PlantedSales = "sold-out" | "stopped" | "new";

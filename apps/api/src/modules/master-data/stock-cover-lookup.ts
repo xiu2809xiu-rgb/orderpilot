@@ -13,9 +13,9 @@ type StockOnHand = Pick<MasterDataItem, "no" | "inventory">;
 
 /**
  * How fast an item sells and how long its stock lasts, for whoever has to say
- * it: the list of items, an item's page, and area 2 for an SPR (#251). It is
- * the one place that works it out, so no two of them can differ. It holds no
- * price and no cost, so nothing in it depends on a role.
+ * it: the list of items and an item's page, and area 2 for an SPR once it asks
+ * (#251). It is the one place that works it out, so no two of them can differ.
+ * It holds no price and no cost, so nothing in it depends on a role.
  */
 @Injectable()
 export class StockCoverLookup {

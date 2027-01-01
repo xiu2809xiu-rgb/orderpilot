@@ -52,7 +52,7 @@ export type StockCoverSummary = z.infer<typeof stockCoverSummarySchema>;
 export const stockCoverSchema = stockCoverSummarySchema.extend({
   /** Units sold in the last three full months. Null when that could not be read. */
   sold3m: decimalStringSchema.nullable(),
-  /** Units sold a month: `sold3m` by three. Null when that could not be read. */
+  /** Units sold a month: `sold3m` divided by three. Null when that could not be read. */
   runRate3m: decimalStringSchema.nullable(),
   /** The last day with stock at that pace. Null when nobody can say, when none is left, and past ten years. */
   runsOutOn: z.iso.date().nullable(),
