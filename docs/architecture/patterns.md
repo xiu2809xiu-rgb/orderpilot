@@ -527,7 +527,9 @@ The decision is recorded in [ADR 0132](../adr/0132-one-viewer-for-every-paper.md
 | Draw aside, then put in place       | `useDrawnPage.ts` (`keep`)                                                  | The old drawing stays, stretched, until the sharper one is whole, so a page that grows is never empty in between           |
 | One stop for many                   | `PageRail.tsx`                                                              | Twenty small pages are one stop for Tab, and the arrow keys move the choice and the focus together                         |
 | Jobs in turn                        | `inTurn.ts`                                                                 | Small pages are drawn one after another, after the page itself, and one that fails does not stop the next                  |
-| Rules apart from the browser        | `zoom.ts`, used by `useZoom.ts`                                             | The steps, the keys and how far to scroll are functions of numbers and tested as such. The hook only measures and scrolls  |
+| Rules apart from the browser        | `zoom.ts`, used by `useLookedAt.ts`                                         | The steps, the keys and how far to scroll are functions of numbers and tested as such. The hook only measures and scrolls  |
+| The room decides, not the window    | `pdf.css` (a container query) and `useRoom.ts`                              | The side menu, a scroll bar and the strip of open records take from the room, and a media query knows none of them         |
+| Take down while nothing changes     | `useLookedAt.ts`                                                            | A new size is heard of only when it is there, so the place that somebody looks at is noted before, at each scroll          |
 | One reading of the page             | `apps/e2e/src/paper-sight.ts`                                               | A browser test compares places that it read in the same moment, so nothing can move in between                             |
 
 ## Uploading more kinds (#523)
