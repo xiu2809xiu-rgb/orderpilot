@@ -55,7 +55,28 @@ export {
   sightOf,
   watchFill,
 } from "./page-fills.js";
-export { expectPageAt, paperSight, type PaperSight } from "./paper-sight.js";
+export {
+  expectPageAt,
+  MOST_PIXELS,
+  paperSight,
+  type PaperSight,
+} from "./paper-sight.js";
+export {
+  boxesIn,
+  chooseField,
+  MOST_PAGES,
+  openLongOrder,
+  openRead,
+  openTallPaper,
+  orderOfThreeShapes,
+  pageOf,
+  paperIn,
+  READ_PAGES,
+  sightAtRest,
+  smallPage,
+  vendorInvoice,
+  viewerOf,
+} from "./paper-viewer.js";
 export { untilQuiet } from "./quiet.js";
 export {
   chooseAttachment,

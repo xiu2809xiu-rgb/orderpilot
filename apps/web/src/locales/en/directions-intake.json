@@ -333,7 +333,7 @@
         "squeezed_text": "some of its letters are squashed out of shape or lie on one another",
         "hidden_cell": "it is in a hidden sheet, row or column"
       },
-      "introHidden": "The boxes on the page are the fields that were found. Text that may not be visible keeps a dashed outline."
+      "introHidden": "Text that may not be visible keeps a dashed outline."
     },
     "failed": {
       "title": "This page could not be drawn",

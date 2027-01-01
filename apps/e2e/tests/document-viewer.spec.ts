@@ -1,15 +1,26 @@
 import type { Locator, Page } from "@playwright/test";
 import {
   checkPage,
+  chooseField,
   expect,
   expectPageAt,
   longOrder,
+  MOST_PAGES,
+  MOST_PIXELS,
   moveFingers,
+  openLongOrder,
+  openTallPaper,
+  pageOf,
+  paperIn,
   paperSight,
   putInCabinet,
-  sendDocument,
+  READ_PAGES,
+  sightAtRest,
   signInAs,
+  smallPage,
   test,
+  viewerOf,
+  type PaperSight,
 } from "../src/index.js";
 import { flatPng } from "../src/flat-png.js";
 
@@ -26,53 +37,11 @@ const PHONE = {
   deviceScaleFactor: 2,
 };
 
-/** As many as the AI reads the fields of. No demo paper has more than two. */
-const PAGES = 6;
-
-/** As many as the server keeps. Nobody reads its fields, so the page is as wide as its card, and taller than a window. */
-const MOST_PAGES = 20;
-
 /** What a finger needs, in px. */
 const FINGER = 44;
 
-/** The room that a page on a laptop leaves over and under the frame (`10rem` in pdf.css). */
-const AROUND_THE_FRAME = 160;
-
-const viewerOf = (page: Page) =>
-  page.getByRole("region", { name: /^The pages of / });
-
-const boxesOf = (viewer: Locator) =>
-  viewer.getByRole("group", { name: "Fields on this page" });
-
-const paperIn = (viewer: Locator) => viewer.locator('[data-slot="page-frame"]');
-
-const smallPage = (viewer: Locator, no: number) =>
-  viewer.getByRole("radio", { name: `Page ${String(no)}`, exact: true });
-
-const pageOf = (viewer: Locator, no: number, all: number) =>
-  viewer.getByText(`Page ${String(no)} of ${String(all)}`);
-
-/** Reads a long order of a new sign-in, and opens it. */
-async function openLongOrder(page: Page): Promise<Locator> {
-  await signInAs(page, "SUPPORT", { fresh: true });
-  const id = await putInCabinet(page, longOrder(PAGES));
-  await page.goto(`/upload?document=${id}`);
-  const viewer = viewerOf(page);
-  await expect(boxesOf(viewer)).toBeVisible();
-  await expectPageAt(page, 1);
-  return viewer;
-}
-
-/** Sends the longest paper that the server keeps, and opens it once it has been read. */
-async function openTallPaper(page: Page): Promise<Locator> {
-  await signInAs(page, "SUPPORT", { fresh: true });
-  const id = await sendDocument(page, longOrder(MOST_PAGES));
-  await page.goto(`/upload?document=${id}`);
-  const viewer = viewerOf(page);
-  await expect(pageOf(viewer, 1, MOST_PAGES)).toBeVisible({ timeout: 45_000 });
-  await expectPageAt(page, 1);
-  return viewer;
-}
+/** What a frame that scrolls leaves of the app's page on a laptop, in px (`5.75rem` in pdf.css). */
+const AROUND_THE_FRAME = 92;
 
 /** Scrolls the app's page until the foot of the paper stands at the foot of the window. */
 async function toTheFoot(page: Page, viewer: Locator): Promise<void> {
@@ -124,9 +93,26 @@ test.describe("on a laptop", () => {
         "Zoom 100%",
         "Zoom in",
         "Page 1",
+        // The page is taller than the screen here, so its frame scrolls.
+        "Page 1",
       ]);
       await page.keyboard.press("Shift+Tab");
-      expect((await paperSight(page)).focus).toBe("Page 1");
+      await expect(paperIn(viewer)).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(smallPage(viewer, 1)).toBeFocused();
+    });
+
+    await test.step("with Ctrl, Alt or Command held, a key on the small pages is the browser's", async () => {
+      for (const key of ["Control+End", "Alt+ArrowRight", "Meta+ArrowDown"]) {
+        await page.keyboard.press(key);
+      }
+      await page.keyboard.press("ArrowDown");
+      // One of them would have gone further than to the second.
+      await expect(smallPage(viewer, 2)).toBeFocused();
+      await expect(pageOf(viewer, 2, READ_PAGES)).toBeVisible();
+      await page.keyboard.press("Home");
+      await expect(pageOf(viewer, 1, READ_PAGES)).toBeVisible();
+      await expectPageAt(page, 1);
     });
 
     await test.step("+ makes it larger, step by step, inside its frame", async () => {
@@ -138,9 +124,7 @@ test.describe("on a laptop", () => {
         const now = await paperSight(page);
         expect(now).toMatchObject({ focus: "Zoom in", past: 0 });
         expect(now.moved.screen).toBe(before.moved.screen);
-        expect(now.tall * LAPTOP.viewport.height).toBeLessThanOrEqual(
-          LAPTOP.viewport.height - AROUND_THE_FRAME + 1,
-        );
+        expect(now.spare).toBeCloseTo(AROUND_THE_FRAME, 0);
       }
       await page.keyboard.press("+");
       expect((await paperSight(page)).zoom).toBe(4);
@@ -150,12 +134,12 @@ test.describe("on a laptop", () => {
       await smallPage(viewer, 1).focus();
       for (const [key, now] of [
         ["ArrowDown", 2],
-        ["End", PAGES],
-        ["ArrowDown", PAGES],
+        ["End", READ_PAGES],
+        ["ArrowDown", READ_PAGES],
         ["Home", 1],
       ] as const) {
         await page.keyboard.press(key);
-        await expect(pageOf(viewer, now, PAGES)).toBeVisible();
+        await expect(pageOf(viewer, now, READ_PAGES)).toBeVisible();
         await expectPageAt(page, 4);
         const sight = await paperSight(page);
         expect(sight.focus).toBe(`Page ${String(now)}`);
@@ -163,10 +147,11 @@ test.describe("on a laptop", () => {
       }
     });
 
-    await test.step("the frame is a stop of its own while it scrolls, and the arrows move the page in it", async () => {
+    await test.step("the frame is a stop of its own, and the arrows move the page in it", async () => {
       await page.keyboard.press("Tab");
+      await expect(paperIn(viewer)).toBeFocused();
       const before = await paperSight(page);
-      expect(before.focus).toBe("Page 1, enlarged");
+      expect(before.focus).toBe("Page 1");
       await page.keyboard.press("ArrowDown");
       await expect
         .poll(async () => (await paperSight(page)).moved.top)
@@ -177,9 +162,9 @@ test.describe("on a laptop", () => {
     await test.step("0 brings the whole page back, and the focus is not lost", async () => {
       await page.keyboard.press("0");
       await expectPageAt(page, 1);
-      expect((await paperSight(page)).focus).toBe("page-frame");
+      await expect(paperIn(viewer)).toBeFocused();
       await page.keyboard.press("Shift+Tab");
-      expect((await paperSight(page)).focus).toBe("Page 1");
+      await expect(smallPage(viewer, 1)).toBeFocused();
     });
 
     await test.step("outside the viewer the same keys only type", async () => {
@@ -205,10 +190,7 @@ test.describe("on a laptop", () => {
         const viewer = await openLongOrder(page);
         const zoomIn = viewer.getByRole("button", { name: "Zoom in" });
         const choose = async (field: RegExp) => {
-          await page
-            .getByRole("group", { name: "Fields found" })
-            .getByRole("button", { name: field })
-            .click();
+          await chooseField(page, field);
           await expect
             .poll(async () => (await paperSight(page)).chosen)
             .toBe(true);
@@ -242,7 +224,7 @@ test.describe("on a laptop", () => {
           await page.locator("#main").evaluate((main) => {
             main.scrollTop = 0;
           });
-          const before = await paperSight(page);
+          const before = await sightAtRest(page);
           expect(before.chosen).toBe(true);
           expect(before.within.bottom).toBeLessThan(0);
           for (const zoom of [1.5, 2, 3, 4]) {
@@ -300,21 +282,84 @@ test.describe("on a laptop", () => {
       expect((await paperSight(page)).within.top).toBeGreaterThanOrEqual(0);
     });
 
+    const isWhole = ({ within }: PaperSight) =>
+      Math.min(within.top, within.bottom) >= 0;
+
     await test.step("far down the page, one that a key makes larger is back on the screen, whole", async () => {
       await toTheFoot(page, viewer);
       await page.keyboard.press("+");
       await expectPageAt(page, 1.5);
-      const { focus, within } = await paperSight(page);
-      expect(focus).toBe("Page 4");
-      expect(Math.min(within.top, within.bottom)).toBeGreaterThanOrEqual(0);
+      const sight = await paperSight(page);
+      expect(sight.focus).toBe("Page 4");
+      expect(isWhole(sight)).toBe(true);
     });
+
+    await test.step("so is one whose top only the app's bar hides", async () => {
+      await paperIn(viewer).evaluate((frame) => {
+        const main = document.querySelector("#main");
+        if (!main) throw new Error("The app is not on the screen.");
+        const { top } = main.getBoundingClientRect();
+        // The window still has the top of the frame: it stands under the bar.
+        main.scrollTop += frame.getBoundingClientRect().top - top / 2;
+      });
+      expect(isWhole(await sightAtRest(page))).toBe(false);
+      await page.keyboard.press("+");
+      await expectPageAt(page, 2);
+      expect(isWhole(await paperSight(page))).toBe(true);
+    });
+
+    await test.step("at its largest it holds no more pixels than one canvas may", async () => {
+      await page.keyboard.press("+");
+      await page.keyboard.press("+");
+      await expectPageAt(page, 4);
+      const { pixels } = await paperSight(page);
+      expect(pixels.needed).toBeGreaterThan(MOST_PIXELS);
+      expect(pixels.page).toBeLessThanOrEqual(MOST_PIXELS);
+      expect(pixels.small).toBeLessThan(MOST_PIXELS / 20);
+    });
+  });
+
+  test("the whole page again shows the totals at its foot that a person was reading", async ({
+    page,
+  }) => {
+    const viewer = await openTallPaper(page);
+    /** Whether the last words that the page prints, its total, are on the screen. */
+    const seesTheTotal = () =>
+      viewer
+        .locator(".dx-pdf-outline")
+        .last()
+        .evaluate((words) => {
+          const shown = document
+            .querySelector("#main")
+            ?.getBoundingClientRect();
+          const at = words.getBoundingClientRect();
+          return (
+            shown !== undefined &&
+            at.top >= shown.top &&
+            at.bottom <= shown.bottom
+          );
+        });
+    await viewer.getByRole("button", { name: "Zoom in" }).focus();
+    await page.keyboard.press("+");
+    await page.keyboard.press("+");
+    await expectPageAt(page, 2);
+    await paperIn(viewer).evaluate((frame) => {
+      frame.scrollTop = frame.scrollHeight;
+    });
+    await sightAtRest(page);
+    expect(await seesTheTotal()).toBe(true);
+    await page.keyboard.press("0");
+    await expectPageAt(page, 1);
+    // It is taller than the screen, and does not scroll in its frame.
+    expect((await paperSight(page)).spare).toBeLessThan(0);
+    expect(await seesTheTotal()).toBe(true);
   });
 
   test("a page stands where its place was kept while it was on its way", async ({
     page,
   }) => {
     await signInAs(page, "SUPPORT", { fresh: true });
-    const id = await putInCabinet(page, longOrder(PAGES));
+    const id = await putInCabinet(page, longOrder(READ_PAGES));
     let letGo: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
       letGo = resolve;
@@ -423,34 +468,39 @@ test.describe("on a phone", () => {
 
   /**
    * Moves a finger over a part of the viewer, from its middle, and waits until
-   * the page in its frame and the screen have gone where they should. The screen
-   * never goes sideways.
+   * what it should move has moved and everything stands still again. Only then
+   * the page in its frame and the screen are looked at: what should have stayed
+   * could have gone a moment later. The screen never goes sideways.
    */
   async function drag(
     page: Page,
     from: Locator,
     by: { x?: number; y?: number },
     goes: { left?: string; top?: string; screen?: string },
+    hasMoved?: () => Promise<boolean>,
   ): Promise<void> {
     const before = await paperSight(page);
+    const waysTo = ({ moved }: PaperSight) => ({
+      left: wayFrom(before.moved.left, moved.left),
+      top: wayFrom(before.moved.top, moved.top),
+      screen: wayFrom(before.moved.screen, moved.screen),
+    });
     await moveFingers(page, { from: await middleOnScreen(from), by });
     await expect
       .poll(async () => {
-        const { moved, past } = await paperSight(page);
-        return {
-          left: wayFrom(before.moved.left, moved.left),
-          top: wayFrom(before.moved.top, moved.top),
-          screen: wayFrom(before.moved.screen, moved.screen),
-          past,
-        };
+        if (hasMoved) return hasMoved();
+        const ways = waysTo(await paperSight(page));
+        return Object.values(ways).some((way) => way !== "nowhere");
       })
-      .toEqual({
-        left: "nowhere",
-        top: "nowhere",
-        screen: "nowhere",
-        past: 0,
-        ...goes,
-      });
+      .toBe(true);
+    const after = await sightAtRest(page);
+    expect({ ...waysTo(after), past: after.past }).toEqual({
+      left: "nowhere",
+      top: "nowhere",
+      screen: "nowhere",
+      past: 0,
+      ...goes,
+    });
   }
 
   test("a finger enlarges a page, moves it in its frame and turns it, and the screen never moves sideways", async ({
@@ -480,7 +530,10 @@ test.describe("on a phone", () => {
         "Zoom out",
         "Zoom 100%",
         "Zoom in",
-        ...Array.from({ length: PAGES }, (_, at) => `Page ${String(at + 1)}`),
+        ...Array.from(
+          { length: READ_PAGES },
+          (_, at) => `Page ${String(at + 1)}`,
+        ),
       ]);
       expect(sizes.filter(({ least }) => least < FINGER)).toEqual([]);
     });
@@ -519,7 +572,7 @@ test.describe("on a phone", () => {
       await smallPage(viewer, 3).scrollIntoViewIfNeeded();
       const before = await paperSight(page);
       await smallPage(viewer, 3).tap();
-      await expect(pageOf(viewer, 3, PAGES)).toBeVisible();
+      await expect(pageOf(viewer, 3, READ_PAGES)).toBeVisible();
       await expectPageAt(page, 2);
       expect((await paperSight(page)).moved).toMatchObject({
         top: 0,
@@ -528,23 +581,30 @@ test.describe("on a phone", () => {
     });
 
     await test.step("the row of the small pages moves under a finger, and the screen stays", async () => {
-      const last = smallPage(viewer, PAGES);
+      const row = viewer.getByRole("radiogroup");
+      const last = smallPage(viewer, READ_PAGES);
       await expect(last).not.toBeInViewport({ ratio: 1 });
-      await drag(page, viewer.getByRole("radiogroup"), { x: -200 }, {});
+      const along = () => row.evaluate((element) => element.scrollLeft);
+      const before = await along();
+      await drag(
+        page,
+        row,
+        { x: -200 },
+        {},
+        async () => (await along()) > before,
+      );
       await expect(last).toBeInViewport({ ratio: 1 });
       await expect
         .poll(async () => (await paperSight(page)).small.waiting)
         .toEqual([]);
     });
 
-    await test.step("at its largest it holds no more pixels than one canvas may", async () => {
+    await test.step("at its largest nothing lies past the screen's edge either", async () => {
       const zoomIn = viewer.getByRole("button", { name: "Zoom in" });
       await zoomIn.tap();
       await zoomIn.tap();
       await expectPageAt(page, 4);
-      const sight = await paperSight(page);
-      expect(sight.past).toBe(0);
-      expect(sight.pixels).toBeLessThan(17_000_000);
+      expect((await paperSight(page)).past).toBe(0);
     });
 
     await test.step("two fingers enlarge the whole screen, which stays the browser's own", async () => {

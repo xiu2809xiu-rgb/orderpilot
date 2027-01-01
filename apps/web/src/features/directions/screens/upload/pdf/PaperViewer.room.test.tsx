@@ -156,6 +156,16 @@ describe("the room that a page has", () => {
     expect(frame().style.aspectRatio).toBe("600 / 800");
   });
 
+  it("is no more than twice its width for a page as long as a till roll, which has its full height only while it is shown", async () => {
+    pagesAre([600, 800], [200, 3000]);
+    mountView();
+    await drawn();
+    expect(tallest()).toBe(2);
+    await press("Next page");
+    expect(tallest()).toBe(2);
+    expect(frame().style.aspectRatio).toBe("200 / 3000");
+  });
+
   it("is its own when there is no other page to turn to", async () => {
     pagesAre([600, 800]);
     mountView();

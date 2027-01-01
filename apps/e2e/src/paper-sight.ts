@@ -1,18 +1,22 @@
 import { expect, type Page } from "@playwright/test";
 
 /** The most pixels that the app gives one canvas (apps/web, canvasScale.ts), at four bytes each. */
-const MOST_PIXELS = 16_777_216;
+export const MOST_PIXELS = 16_777_216;
 
 /** What the viewer of a paper shows. All of it is read at one moment. */
 export interface PaperSight {
-  /** How many times the page is as wide as its place. */
+  /** How many times the page is as wide as its place. 1 is the whole width that a scroll bar beside it leaves. */
   readonly zoom: number;
   /** The frame that the page stands in is as wide as that place, however large the page. */
   readonly fills: boolean;
   /** The page is drawn, with a pixel for each of the screen or as many as a canvas may have: it is no smaller one made larger. */
   readonly sharp: boolean;
-  /** The pixels of the page and of all small pages together. */
-  readonly pixels: number;
+  /** The pixels of the page's drawing, those of all small pages together, and how many the page would need for one on each of the screen. */
+  readonly pixels: {
+    readonly page: number;
+    readonly small: number;
+    readonly needed: number;
+  };
   /** The small pages by their number: those that are drawn, and those in view that still wait for it. */
   readonly small: {
     readonly drawn: readonly number[];
@@ -20,6 +24,8 @@ export interface PaperSight {
   };
   /** How much of the window's height the frame takes, from 0 to 1. */
   readonly tall: number;
+  /** How many px of what the screen shows of the app's page the frame leaves, over and under it. */
+  readonly spare: number;
   /** How far the frame's upper and lower edge lie within what the window shows of the app's page. Below 0 for an edge that is out of sight. */
   readonly within: { readonly top: number; readonly bottom: number };
   /** How many pixels of the app lie past the right edge of the screen. */
@@ -49,12 +55,13 @@ export function paperSight(page: Page): Promise<PaperSight> {
     const viewer = frame.closest("section");
     if (!viewer || !frame.parentElement) throw new Error("No viewer is open.");
 
-    const wide = sheet.getBoundingClientRect().width;
+    const { width: wide, height: high } = sheet.getBoundingClientRect();
     const place = frame.parentElement.getBoundingClientRect().width;
     const drawing = sheet.querySelector("canvas");
     const ratio = Math.min(2, window.devicePixelRatio);
     const picture = sheet.querySelector("img");
     const area = (canvas: HTMLCanvasElement) => canvas.width * canvas.height;
+    const whole = Math.abs(wide - frame.clientWidth) < 1;
 
     const inFrame = frame.getBoundingClientRect();
     const onScreen = main.getBoundingClientRect();
@@ -79,7 +86,7 @@ export function paperSight(page: Page): Promise<PaperSight> {
     );
 
     return {
-      zoom: Math.round((wide / place) * 100) / 100,
+      zoom: whole ? 1 : Math.round((wide / place) * 100) / 100,
       fills: Math.abs(inFrame.width - place) < 1,
       // The canvas of another page has its size before anything is on it.
       sharp:
@@ -88,10 +95,13 @@ export function paperSight(page: Page): Promise<PaperSight> {
           ? Math.abs(drawing.width - Math.floor(wide * ratio)) <= 1 ||
             area(drawing) > most * 0.99
           : picture !== null && picture.complete && picture.naturalWidth > 0),
-      pixels: [...viewer.querySelectorAll("canvas")].reduce(
-        (sum, canvas) => sum + area(canvas),
-        0,
-      ),
+      pixels: {
+        page: drawing ? area(drawing) : 0,
+        small: [
+          ...viewer.querySelectorAll<HTMLCanvasElement>("[data-page] canvas"),
+        ].reduce((sum, canvas) => sum + area(canvas), 0),
+        needed: Math.floor(wide * ratio) * Math.floor(high * ratio),
+      },
       small: {
         drawn: small.filter((one) => one.isDrawn).map(({ no }) => no),
         waiting: small
@@ -99,6 +109,7 @@ export function paperSight(page: Page): Promise<PaperSight> {
           .map(({ no }) => no),
       },
       tall: inFrame.height / window.innerHeight,
+      spare: main.clientHeight - inFrame.height,
       within: {
         top: inFrame.top - onScreen.top,
         bottom: onScreen.bottom - inFrame.bottom,

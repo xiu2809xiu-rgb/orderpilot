@@ -4,7 +4,7 @@ import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { decideTheFields } from "./decide-fields.js";
 import { chooseOrder } from "./long-waits.js";
-import { madePdf, type PdfLine } from "./made-pdf.js";
+import { madePdf, type PdfLine, type PdfSize } from "./made-pdf.js";
 
 // Documents that are stored and read, so that a test can open the page they
 // lead to. Each returns its address. One sign-in may send ten files an hour.
@@ -95,12 +95,13 @@ const rowOf = (...cells: readonly string[]): PdfLine =>
 
 /**
  * A customer's purchase order of as many pages as asked: the order on the
- * first, and the buyer's terms on the others. The AI reads the fields of six
- * pages at most; the server keeps up to twenty.
+ * first, and the buyer's terms on the others. They are A4 sheets, or have the
+ * sizes given. The AI reads the fields of six pages at most; the server keeps up
+ * to twenty.
  */
 export function longOrder(
   pages: number,
-  name = "customer order with terms.pdf",
+  sizes?: readonly PdfSize[],
 ): FileToSend {
   const order: PdfLine[] = [
     "PURCHASE ORDER",
@@ -140,9 +141,9 @@ export function longOrder(
     ),
   ]);
   return {
-    name,
+    name: "customer order with terms.pdf",
     mimeType: "application/pdf",
-    buffer: madePdf([order, ...terms]),
+    buffer: madePdf([order, ...terms], sizes),
   };
 }
 

@@ -31,11 +31,19 @@ export interface PageNote {
   readonly shown: boolean;
 }
 
+/** Twice as tall as wide: more than any sheet of paper that an office prints on. */
+const LONG = 2;
+
 /**
  * How many times as tall as it is wide the tallest page is, for the room that
- * every page of the paper gets. 0 for one page: there is none to turn to.
+ * every page of the paper gets. 0 for one page: there is none to turn to. A
+ * page as long as a till roll has its full height only while it is on the
+ * screen, or every other page would stand over screens of nothing.
  */
 export const tallestOf = (pages: readonly PaperPage[]): number =>
   pages.length > 1
-    ? Math.max(...pages.map(({ widthPt, heightPt }) => heightPt / widthPt))
+    ? Math.min(
+        LONG,
+        Math.max(...pages.map(({ widthPt, heightPt }) => heightPt / widthPt)),
+      )
     : 0;

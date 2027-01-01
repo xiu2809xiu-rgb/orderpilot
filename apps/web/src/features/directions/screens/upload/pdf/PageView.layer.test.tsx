@@ -99,7 +99,7 @@ describe("a layer over the drawn page", () => {
       screen.getByText(/Text that may not be visible: it is drawn in white/),
     ).toBeVisible();
     expect(
-      screen.getByText(/The boxes on the page are the fields/),
+      screen.getByText("Text that may not be visible keeps a dashed outline."),
     ).toBeVisible();
   });
 
