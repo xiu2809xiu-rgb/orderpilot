@@ -354,7 +354,7 @@ The decision is recorded in [ADR 0138](../adr/0138-how-long-an-items-stock-lasts
 | One sum for every reader   | `packages/shared/src/stock-cover.ts` (`runRateOf`, `monthsOfCoverOf`) | The sample data and the API divide and round in one place, so a page and an SPR can never differ by a rounding                                         |
 | A domain class per item    | `master-data/domain/stock-cover.ts` (`StockCover`)                    | The months that count, the state, the figure, the day and the part of the filter all follow from one object, which needs no HTTP and no database       |
 | One lookup that others ask | `master-data/stock-cover-lookup.ts` (`StockCoverLookup`)              | The list, the page and area 2 ask one service. It asks the port for the sales once, for one item or for all of them                                    |
-| A failure that says so     | `StockCoverLookup`, the state `unread`                                | Without the sales the rest of an item is still worth showing, so the page opens and says what is not known                                             |
+| A failure that says so     | `StockCoverLookup`, the state `unread`                                | The rest of an item is worth showing without its sales, so the page opens and says what is not known. Only a list narrowed by the months fails         |
 | A state for each sentence  | `features/master-data/itemLead.ts` (`itemLead`)                       | The server sends the state and the figures, and one function turns them into the page's words. A new state does not compile before it has its sentence |
 
 ## Every dropdown is ours (#728)
