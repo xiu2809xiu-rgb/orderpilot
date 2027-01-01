@@ -10,6 +10,7 @@ import {
 } from "@/lib/draft-store";
 import { useSessionStore } from "@/stores/session";
 import { fitsShape, mergeDraft, omitPaths } from "./draftValues";
+import { pendingLookupsOf } from "./pendingLookups";
 
 export interface DraftOptions {
   /**
@@ -53,9 +54,11 @@ export interface DraftControl {
    */
   settle: (saved: unknown) => void;
   /**
-   * True when leaving now loses nothing: the draft can be written, and it would
-   * bring back every change. False when storage is blocked or a changed field
-   * is one the draft leaves out and the page does not fill by itself.
+   * True when leaving now loses nothing: what is stored would bring back every
+   * change. False when storage is blocked, when another tab dropped the draft
+   * or wrote its own over it, when a changed field is one the draft leaves out
+   * and the page does not fill by itself, and while a lookup holds text that
+   * names no record.
    */
   keeps: () => boolean;
 }
@@ -196,20 +199,24 @@ export function useDraft<T extends FieldValues, O = T>(
 
   const keeps = useCallback(() => {
     if (storageKey === null || !storageWorks()) return false;
-    const now = latest.current;
-    // Both sides without what the page fills: that comes back by itself.
-    const typed = omitPaths(form.getValues(), now.filled);
+    // Such text stands in its field alone: no value holds it, so no draft does.
+    const lookups = pendingLookupsOf(form.control);
+    if (lookups.count > 0 || lookups.unmatchedNames.length > 0) return false;
+    // What is stored, not what could be: every tab with this form writes to
+    // the same place.
+    flush();
+    const stored = readDraft(storageKey, version);
+    const { filled: fills, blankRow: blank } = latest.current;
     const defaults: unknown = form.formState.defaultValues ?? {};
-    const back = mergeDraft(
-      defaults,
-      omitPaths(typed, now.exclude),
-      rowKey,
-      now.blankRow,
-    );
+    const back = stored
+      ? mergeDraft(defaults, stored.values, rowKey, blank)
+      : defaults;
+    // Both sides without what the page fills: that comes back by itself.
     return (
-      JSON.stringify(omitPaths(back, now.filled)) === JSON.stringify(typed)
+      JSON.stringify(omitPaths(back, fills)) ===
+      JSON.stringify(omitPaths(form.getValues(), fills))
     );
-  }, [storageKey, form, rowKey]);
+  }, [storageKey, version, form, rowKey, flush]);
 
   return useMemo(
     () => ({ restoredAt, discard, clear, settle, keeps }),

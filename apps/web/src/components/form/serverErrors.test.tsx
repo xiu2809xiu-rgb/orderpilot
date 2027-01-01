@@ -324,4 +324,21 @@ describe("a rule the schema refuses where no field shows it", () => {
     });
     expect(onSave).not.toHaveBeenCalled();
   });
+
+  it("takes the focus again when Save is pressed again", async () => {
+    const user = userEvent.setup();
+    renderInRouter(<NoFieldForm onSave={() => Promise.resolve()} />);
+    await user.type(await screen.findByRole("textbox", { name: "PO" }), "A");
+    const button = screen.getByRole("button", { name: "Save" });
+    await user.click(button);
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveFocus();
+    });
+    button.focus();
+    expect(screen.getByRole("alert")).not.toHaveFocus();
+    await user.click(button);
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveFocus();
+    });
+  });
 });

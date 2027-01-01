@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
@@ -76,6 +76,22 @@ describe("a grid that hides prices from the role", () => {
     });
     expect(everythingStored()).not.toContain("19.99");
     expect(everythingStored()).not.toContain("availableStock");
+  });
+
+  it("says before leaving that an added line stays, though its hidden price was never kept", async () => {
+    const user = userEvent.setup();
+    const { router } = renderGrid({ lines: SAVED, priceMask: MASK });
+    await screen.findByRole("table");
+    await user.click(screen.getByRole("button", { name: "Add line" }));
+    await user.type(await item(3), "I-0001{Enter}");
+    await waitFor(() => {
+      expect(box("Quantity", 3)).toHaveFocus();
+    });
+    await user.keyboard("5");
+    await act(async () => {
+      await router.navigate("/elsewhere");
+    });
+    expect(await screen.findByText(/stay as a draft/)).toBeVisible();
   });
 
   it("restores the right stock to the right line after a line was deleted", async () => {
