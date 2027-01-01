@@ -35,8 +35,8 @@ async function hold(page: Page, address: string): Promise<() => void> {
   return letItCome;
 }
 
-const holdFile = (page: Page, name: string) =>
-  hold(page, `**/assets/${name}-*.js`);
+const addressOf = (name: string) => `**/assets/${name}-*.js`;
+const holdFile = (page: Page, name: string) => hold(page, addressOf(name));
 
 const isFile = (name: string) => (request: Request) =>
   new URL(request.url()).pathname.startsWith(`/assets/${name}-`);
@@ -203,11 +203,28 @@ test.describe("while Home is on its way", () => {
     await holdFile(page, HOME);
     await page.goto("/");
     await expect(placeholder(page)).toBeVisible();
+    await untilQuiet(page, { but: isFile(HOME) });
     expect(files.has("CommandPalette")).toBe(false);
 
     await page.clock.fastForward("01:00");
     await expect.poll(() => files.has("CommandPalette")).toBe(true);
     await expect(placeholder(page)).toBeVisible();
+  });
+
+  test("a Home that does not load holds nothing back", async ({ page }) => {
+    await signInAs(page, "SUPPORT");
+    const files = filesOf(page);
+    await page.route(addressOf(HOME), (route) =>
+      route.fulfill({ status: 404 }),
+    );
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: "Something went wrong" }),
+    ).toBeVisible();
+    // Long before the rest would be fetched without a page.
+    await expect
+      .poll(() => files.has("CommandPalette"), { timeout: 5_000 })
+      .toBe(true);
   });
 });
 

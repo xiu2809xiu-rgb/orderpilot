@@ -82,9 +82,11 @@ export async function untilItArrives<M>(
 }
 
 /**
- * Runs a task once the browser is idle after the first paint, so prefetching
- * never competes with it. Safari has no requestIdleCallback, hence the timer.
- * Returns a cancel function, for an effect's clean-up.
+ * Runs a task once the browser is idle after the first paint. A browser that
+ * waits for the network is idle too, so what nobody has asked for yet is
+ * fetched through `afterThePage` (pageWait.ts). Safari has no
+ * requestIdleCallback, hence the timer. Returns a cancel function, for an
+ * effect's clean-up.
  */
 export function whenIdle(task: () => void): () => void {
   if ("requestIdleCallback" in window) {

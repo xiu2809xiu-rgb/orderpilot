@@ -366,10 +366,12 @@ test.describe("a dropdown on a laptop", () => {
     await customer.click();
     const card = page.locator("[data-slot=popover-content]").last();
     await expect(card.getByRole("option").first()).toBeVisible();
-    await expect
-      .poll(async () => (await boxOf(card)).bottom)
-      .toBeLessThanOrEqual(420);
-    expect((await boxOf(card)).y).toBeGreaterThanOrEqual(0);
+    // Until it has its place the card stands above the window, out of sight.
+    await expect(async () => {
+      const { y, bottom } = await boxOf(card);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(bottom).toBeLessThanOrEqual(420);
+    }).toPass({ timeout: 10_000 });
     // The rows scroll inside the card, so the last one can be reached.
     await page.keyboard.press("End");
     await expect(card.getByRole("option").last()).toBeInViewport();
