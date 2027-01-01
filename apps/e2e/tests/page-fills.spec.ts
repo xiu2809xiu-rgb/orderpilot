@@ -62,17 +62,6 @@ const A_DRAFT = "a stored draft";
 const FOUND: typeof SENT = {
   ...SENT,
   [A_DRAFT]: async () => `/orders/${(await storeNewDraft()).orderNo}`,
-  "an item": async (page) => {
-    // Not the first: other tests order more of that one than there is, and its
-    // page says so, which takes a line more.
-    const answer = await page.request.get(
-      "/api/v1/master-data/items?pageSize=1&page=2",
-    );
-    const { data } = (await answer.json()) as { data: { no: string }[] };
-    const [item] = data;
-    if (!item) throw new Error("There is no item.");
-    return `/master-data/items/${item.no}`;
-  },
   "an SPR": async (page) => {
     const answer = await page.request.get("/api/v1/sprs?pageSize=1");
     const { data } = (await answer.json()) as { data: { recordNo: string }[] };
@@ -107,8 +96,9 @@ const PAGES: readonly (readonly [Role, string])[] = [
   ["SUPPORT", "/master-data/vendors"],
   ["SUPPORT", "/master-data/vendors/V-0001"],
   ["SUPPORT", "/master-data/items"],
-  ["SUPPORT", "an item"],
   ["SUPPORT", "/master-data/items/I-0004"],
+  // Not I-0001: other tests order more of it than there is, and it says so.
+  ["SUPPORT", "/master-data/items/I-0007"],
   ["SUPPORT", "/workflows"],
   ["SUPPORT", "/exceptions"],
   ["PRODUCT_MANAGER", "/insights"],
