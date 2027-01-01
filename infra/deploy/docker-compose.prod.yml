@@ -45,6 +45,8 @@ x-app-env: &app-env
   API_RUNS_JOBS: "false"
   # Set to false in the server's .env, the domain events are stored and handed out later (ADR 0111).
   EVENT_DELIVERY_ENABLED:
+  # Every message goes to the test inbox below and nowhere else (ADR 0104).
+  SMTP_HOST: mailpit
   # What an auditor asks for with an invoice (A-57): the list in the code unless the server's .env has one.
   AUDIT_PACK_PAPERS:
   # No value: compose forwards these only when the server's .env sets them. The
@@ -191,6 +193,17 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+
+  # The test inbox: what a person sends in OrderPilot ends here (ADR 0104, #812).
+  # Nobody outside can open it, because it has no port. Its messages are in /tmp,
+  # which is in memory, so a restart empties it, and reset-demo.sh does that every
+  # night. Nothing waits for it, so an inbox that stops holds up no release.
+  mailpit:
+    <<: *hardened
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    mem_limit: 64m
+    environment:
+      MP_MAX_AGE: 1d
 
   # One shot, run by deploy.sh before the new api starts. It applies the
   # migrations, then writes the audit events of the markers they left (#466), then

@@ -1,5 +1,5 @@
-// Guards the rules of infra/deploy that a review can miss (P-24, ADR 0086): 1 to 10
-// are docker-compose.prod.yml's. It reads the files as text, with no dependencies:
+// Guards the rules of infra/deploy that a review can miss (P-24, ADR 0086). All but
+// 11 are docker-compose.prod.yml's. It reads the files as text, with no dependencies:
 //
 //   node scripts/deploy/check-deploy-files.mjs
 //
@@ -29,6 +29,9 @@
 // 11. Every file that the server uses goes there: deploy.yml copies it with each
 //     release, and bootstrap.sh on the first day. A script that only one of them
 //     names is missing on a server, or stays as it was there.
+// 12. The server has a test inbox, and the API is told where it is. Without the
+//     address nobody can send a message, and without the inbox every one fails
+//     (ADR 0104, #812).
 
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -129,6 +132,16 @@ export function checkCompose(text) {
         `${name} must have \`restart: always\`: the reset of the demo stops it for a moment`,
       );
     }
+  }
+  if (!lines.includes("  SMTP_HOST: mailpit")) {
+    problems.push(
+      "SMTP_HOST must be mailpit: without it nobody can send a message",
+    );
+  }
+  if (!lines.includes("  mailpit:")) {
+    problems.push(
+      "there is no mailpit service, so every message that is sent fails",
+    );
   }
   if (lines.some((line) => /^\s+S3_ENDPOINT:/.test(line))) {
     problems.push("S3_ENDPOINT is set: the demo uses a real bucket");

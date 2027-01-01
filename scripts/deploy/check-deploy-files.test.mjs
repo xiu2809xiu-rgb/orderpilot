@@ -71,6 +71,19 @@ test("an API that keeps the background jobs beside the worker is refused", () =>
   }
 });
 
+test("a server without its test inbox, or an API that is not told of it, is refused", () => {
+  const nowhere = real.replace("  SMTP_HOST: mailpit\n", "");
+  assert.notEqual(nowhere, real);
+  assert.deepEqual(checkCompose(nowhere), [
+    "SMTP_HOST must be mailpit: without it nobody can send a message",
+  ]);
+  const noInbox = real.replace("\n  mailpit:\n", "\n  another:\n");
+  assert.notEqual(noInbox, real);
+  assert.deepEqual(checkCompose(noInbox), [
+    "there is no mailpit service, so every message that is sent fails",
+  ]);
+});
+
 const HEALTH =
   "the api's health check must ask /health/live: the image's own asks the database, which then never sleeps";
 

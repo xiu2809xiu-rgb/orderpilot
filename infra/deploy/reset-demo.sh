@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Puts the live demo back to its sample data: what visitors ordered, uploaded and
-# changed goes, and so do their sign-ins (#731, ADR 0126). backup.sh runs it with
+# Puts the live demo back to its sample data: what visitors ordered, uploaded, sent
+# and changed goes, and so do their sign-ins (#731, ADR 0126). backup.sh runs it with
 # the name of the copy that it has just made and uploaded, and never without one:
 #
 #   backup.sh          at night, by the timer
@@ -59,6 +59,11 @@ bring_back() {
   bash deploy.sh start || exit 1
   if [ "$code" -eq 0 ]; then
     echo "The demo is fresh, and the site runs. How it was before is in ${copy}."
+    # The messages that visitors sent go too. The inbox holds them in memory only.
+    "${COMPOSE[@]}" restart mailpit || {
+      echo "The test inbox was not emptied. It drops each message after a day." >&2
+      code=1
+    }
   else
     echo "The reset ended with code ${code}: read the lines above. The site runs." >&2
   fi

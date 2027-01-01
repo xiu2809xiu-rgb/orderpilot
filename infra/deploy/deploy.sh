@@ -156,6 +156,10 @@ fail_start() {
 
 set_tag "$tag"
 "${COMPOSE[@]}" pull api migrate web || fail_before_start "pull"
+# The other images are pinned, so each is fetched once: by the first release that
+# names it, here, before anything that runs is touched. Later releases find it and
+# ask no other registry.
+"${COMPOSE[@]}" pull --policy missing || fail_before_start "pull"
 "${COMPOSE[@]}" --profile tools run --rm migrate || fail_before_start "migrate"
 start_stack || fail_start
 

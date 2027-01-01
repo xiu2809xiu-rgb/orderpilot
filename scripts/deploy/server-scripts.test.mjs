@@ -187,6 +187,7 @@ sleep() { :; }
     assert.equal(done.status, 0, done.err);
     assert.deepEqual(calls(), [
       "pull api migrate web",
+      "pull --policy missing",
       "--profile tools run --rm migrate",
       "up -d --remove-orphans api worker",
       "exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready",
@@ -209,11 +210,12 @@ sleep() { :; }
     assert.equal(checks.length, 61);
   });
 
-  for (const [step, fails] of [
-    ["pull", "pull api migrate web"],
-    ["migrate", "run --rm migrate"],
+  for (const [what, step, fails] of [
+    ["our images cannot be fetched", "pull", "pull api migrate web"],
+    ["another image cannot be fetched", "pull", "pull --policy missing"],
+    ["the migration fails", "migrate", "run --rm migrate"],
   ]) {
-    it(`leaves what runs alone when the step "${step}" fails`, () => {
+    it(`leaves what runs alone when ${what}`, () => {
       const done = release("new", { fails });
       assert.equal(done.status, 1);
       assert.ok(
@@ -431,6 +433,8 @@ docker() {
     API,
     WORKER,
   ];
+  /** And then, only after a reset that worked, the messages go too. */
+  const EMPTIED = "restart mailpit";
   /** Up to the moment the site stops. @param {string} [file] */
   const looked = (file = COPY) => [
     ...saved(file),
@@ -541,12 +545,12 @@ docker() {
       ["at 04:59", [], "2026-12-29 20:59:59Z"],
       ["by hand at noon", ["reset"], "2026-12-29 04:00:00Z"],
     ]) {
-      it(`looks first, stops the site, resets and starts it again: ${String(when)}`, () => {
+      it(`looks first, stops the site, resets, starts it again and empties the inbox: ${String(when)}`, () => {
         const done = backup(/** @type {string[]} */ (args), {
           now: String(now),
         });
         assert.equal(done.status, 0, done.err);
-        assert.deepEqual(allCalls(), [...stopped(), ...STARTED]);
+        assert.deepEqual(allCalls(), [...stopped(), ...STARTED, EMPTIED]);
         assert.match(done.out, /The demo is fresh, and the site runs\./);
       });
     }
@@ -569,7 +573,7 @@ docker() {
 
     it("is not held by DEMO_RESET=on", () => {
       assert.equal(backup([], { env: "DEMO_RESET=on\n" }).status, 0);
-      assert.deepEqual(allCalls(), [...stopped(), ...STARTED]);
+      assert.deepEqual(allCalls(), [...stopped(), ...STARTED, EMPTIED]);
     });
 
     for (const [what, server, count, words] of [
@@ -612,7 +616,15 @@ docker() {
     it("goes on when there is no container of an earlier reset to remove", () => {
       const done = backup([], { fails: "rm -f orderpilot-demo-reset" });
       assert.equal(done.status, 0, done.err);
-      assert.deepEqual(allCalls(), [...stopped(), ...STARTED]);
+      assert.deepEqual(allCalls(), [...stopped(), ...STARTED, EMPTIED]);
+    });
+
+    it("says so when the inbox keeps its messages, and is red", () => {
+      const done = backup([], { fails: EMPTIED });
+      assert.equal(done.status, 1);
+      assert.deepEqual(allCalls(), [...stopped(), ...STARTED, EMPTIED]);
+      assert.match(done.out, /The demo is fresh, and the site runs\./);
+      assert.match(done.err, /The test inbox was not emptied\./);
     });
 
     it("starts the site again when it cannot be stopped", () => {
