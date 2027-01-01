@@ -21,7 +21,9 @@ beforeAll(() =>
 const STATUS = "Waiting for approval";
 const LINE = "Between the price agreed with the customer and the proforma.";
 
-const loading = (more: { fresh?: boolean; notices?: boolean } = {}) => {
+const loading = (
+  more: { fresh?: boolean; notices?: boolean; firstIsFixed?: boolean } = {},
+) => {
   signInAs("SUPPORT");
   return renderDocument({
     description: LINE,
@@ -64,6 +66,15 @@ describe("a document that is on its way", () => {
     loading({ fresh: true });
     expect(screen.getByText(STATUS)).toBeVisible();
     expect(screen.getByText(LINE)).toBeVisible();
+  });
+
+  it("has one block fewer for a first field that cannot be changed: it says nothing on how to fill it in", () => {
+    const blocks = (container: HTMLElement) =>
+      container.querySelectorAll('[data-slot="skeleton"]').length;
+    const usual = loading();
+    const all = blocks(usual.container);
+    usual.unmount();
+    expect(blocks(loading({ firstIsFixed: true }).container)).toBe(all - 1);
   });
 
   it("names no card of one that opens with its notices: nobody knows yet where the cards will stand", async () => {

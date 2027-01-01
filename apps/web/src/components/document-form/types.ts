@@ -141,8 +141,15 @@ export type DocumentRecordState =
    * is said at once. What a stored one says waits for the record.
    * `notices` is one that opens with its notices. How high those are nobody
    * knows yet, so the cards under them are not named before they have a place.
+   * `firstIsFixed` is one whose first field cannot be changed: it says
+   * nothing under it on how to fill it in.
    */
-  | { kind: "loading"; fresh?: boolean; notices?: boolean }
+  | {
+      kind: "loading";
+      fresh?: boolean;
+      notices?: boolean;
+      firstIsFixed?: boolean;
+    }
   | {
       kind: "error";
       /** Any thrown value: the words and the trace id come from it. */

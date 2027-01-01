@@ -18,9 +18,10 @@ import { usableActions } from "./actions";
 import { DocumentActionBar } from "./DocumentActionBar";
 import { DocumentFooter } from "./DocumentFooter";
 import { DocumentHead } from "./DocumentHead";
-import { DocumentRecordStatePanel } from "./DocumentRecordStatePanel";
+import { DocumentStatePage } from "./DocumentStatePage";
 import { DocumentTabs } from "./DocumentTabs";
 import "./document-form.css";
+import { sheetClass } from "./sheetClass";
 import { usePrintAction } from "./usePrintAction";
 import type {
   AttachmentItem,
@@ -35,10 +36,6 @@ import type {
 import { useDocumentSave } from "./useDocumentSave";
 
 const NONE: readonly never[] = [];
-
-/** A page is a column of its own; a form drawn inside another page (a demo) is not. */
-const sheetClass = (headingLevel: 1 | 2 | undefined) =>
-  headingLevel === 2 ? "df-sheet dx-page" : "df-sheet dx-sheet dx-page";
 
 export interface DocumentFormProps<T extends FieldValues, O, R> {
   /** Names this form for the shared actions and for the draft's owner. */
@@ -90,7 +87,11 @@ export interface DocumentFormProps<T extends FieldValues, O, R> {
   allowClean?: boolean;
   /** What Print or PDF shows; called when pressed. Without it Print is not drawn. */
   print?: () => DocumentPrint;
-  tabs: DocumentTabsSpec;
+  /**
+   * What belongs to the record: with its attachments and totals, below the
+   * form. Without it the form stands alone, for a page that is no record.
+   */
+  tabs?: DocumentTabsSpec;
   /**
    * While the record is loading, failed, forbidden or missing: the template
    * draws that under the title instead of the form.
@@ -111,19 +112,17 @@ export function DocumentForm<T extends FieldValues, O, R = unknown>(
 ) {
   const { state } = props;
   if (!state) return <LoadedDocument {...props} />;
-  const fresh = state.kind === "loading" && state.fresh;
   return (
-    <div className={sheetClass(props.headingLevel)}>
-      <DocumentHead
-        title={props.title}
-        description={fresh ? props.description : undefined}
-        back={props.back}
-        demo={props.demo}
-        status={fresh ? props.status : undefined}
-        headingLevel={props.headingLevel}
-      />
-      <DocumentRecordStatePanel state={state} titles={props.sectionTitles} />
-    </div>
+    <DocumentStatePage
+      state={state}
+      title={props.title}
+      description={props.description}
+      back={props.back}
+      demo={props.demo}
+      status={props.status}
+      sectionTitles={props.sectionTitles}
+      headingLevel={props.headingLevel}
+    />
   );
 }
 
@@ -202,17 +201,21 @@ function LoadedDocument<T extends FieldValues, O, R>(
             {props.lines}
           </Section>
         ) : null}
-        <Section title={t("footer.attachments")} work>
-          <DocumentFooter
-            attachments={props.attachments ?? NONE}
-            {...(props.attach ? { attach: props.attach } : {})}
-            totals={props.totals ?? NONE}
-          />
-        </Section>
+        {tabs ? (
+          <Section title={t("footer.attachments")} work>
+            <DocumentFooter
+              attachments={props.attachments ?? NONE}
+              {...(props.attach ? { attach: props.attach } : {})}
+              totals={props.totals ?? NONE}
+            />
+          </Section>
+        ) : null}
       </FormShell>
-      <Section title={t("tabs.title")} work>
-        <DocumentTabs spec={tabs} label={number} />
-      </Section>
+      {tabs ? (
+        <Section title={t("tabs.title")} work>
+          <DocumentTabs spec={tabs} label={number} />
+        </Section>
+      ) : null}
     </div>
   );
 }

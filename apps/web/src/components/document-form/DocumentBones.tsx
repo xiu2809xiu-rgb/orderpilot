@@ -32,15 +32,18 @@ function NoticeBones() {
  * A document's form while what it needs is on its way: the bar and the two
  * cards it starts with, in their own frames and under their own titles, with a
  * block where each field will stand. One that opens with its notices has their
- * shape there instead. It is announced once as loading, and the rest is hidden
+ * shape there instead, and one whose first field cannot be changed has no line
+ * under that field. It is announced once as loading, and the rest is hidden
  * from a screen reader.
  */
 export function DocumentBones({
   titles,
   notices,
+  firstIsFixed,
 }: {
   titles: SectionTitles | undefined;
   notices: boolean;
+  firstIsFixed: boolean;
 }) {
   const { t } = useTranslation("document-form");
   const { t: tc } = useTranslation("components");
@@ -60,7 +63,12 @@ export function DocumentBones({
           <>
             <Section title={titles?.header ?? t("sections.header")} work>
               <FormGrid>
-                <FieldBones wide hint="h-8 w-64 max-w-full sm:h-4 sm:w-96" />
+                <FieldBones
+                  wide
+                  {...(firstIsFixed
+                    ? {}
+                    : { hint: "h-8 w-64 max-w-full sm:h-4 sm:w-96" })}
+                />
                 <FieldBones hint="h-4 w-52 max-w-full" />
                 <FieldBones />
                 <FieldBones />

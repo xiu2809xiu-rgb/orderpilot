@@ -2,6 +2,7 @@
 // shipment is edited on. CONTRIBUTING.md, "Building a document form", shows a
 // screen declaring one.
 export { DocumentForm, type DocumentFormProps } from "./DocumentForm";
+export { DocumentStatePage } from "./DocumentStatePage";
 export { registerDocumentFormItem, type DocumentFormItem } from "./registry";
 export {
   DOCUMENT_ACTION_KINDS,
