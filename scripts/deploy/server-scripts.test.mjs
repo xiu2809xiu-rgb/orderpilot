@@ -128,8 +128,10 @@ describe("init-env.sh", () => {
 describe("deploy.sh", { skip: NO_GNU_TOOLS }, () => {
   // What bash reads before the script. Docker notes every call, and the call that
   // holds the words in FAILS fails. The worker of the tag in BAD never beats, and
-  // the API of the tag in DOWN never answers. The server holds the images named in
-  // IMAGES. Sleep does not wait: sixty tries end at once. The turn is always free.
+  // the API of the tag in DOWN never answers. The server holds our images with the
+  // tags in IMAGES. The compose file names the images in NAMED, and those in HERE
+  // have been fetched. Sleep does not wait: sixty tries end at once. The turn is
+  // always free.
   const STAND_INS = `flock() { :; }
 docker() {
   echo "$*" >> calls
@@ -139,6 +141,8 @@ docker() {
     *"exec -T worker"*) ! grep -q "^IMAGE_TAG=$BAD$" .env ;;
     *"ps --format"*) echo "ghcr.io/someone/orderpilot-api:$(sed -n 's/^IMAGE_TAG=//p' .env)" ;;
     "image ls"*) printf '%s\\n' $IMAGES ;;
+    *"config --images") printf '%s\\n' $NAMED ;;
+    "image inspect"*) case " $HERE " in *" $3 "*) ;; *) return 1 ;; esac ;;
   esac
 }
 sleep() { :; }
@@ -153,18 +157,20 @@ sleep() { :; }
       );
   const tagInUse = () => /^IMAGE_TAG=(.*)$/m.exec(envFile())?.[1];
   const recorded = () => readFileSync(`${folder}/.release`, "utf8");
-  /** @typedef {{ bad?: string, down?: string, images?: string, fails?: string }} Server */
+  /** @typedef {{ bad?: string, down?: string, images?: string, named?: string, here?: string, fails?: string }} Server */
   /**
    * @param {string[]} args
    * @param {Server} [server]
    */
-  const deploy = (args, { bad, down, images, fails } = {}) =>
+  const deploy = (args, { bad, down, images, named, here, fails } = {}) =>
     run("deploy.sh", args, {
       BASH_ENV: `${folder}/stand-ins.sh`,
       GHCR_USER: "someone",
       BAD: bad ?? "none-of-them",
       DOWN: down ?? "none-of-them",
       IMAGES: images ?? "",
+      NAMED: named ?? "",
+      HERE: here ?? "",
       FAILS: fails ?? "no such call",
     });
   /**
@@ -187,7 +193,7 @@ sleep() { :; }
     assert.equal(done.status, 0, done.err);
     assert.deepEqual(calls(), [
       "pull api migrate web",
-      "pull --policy missing",
+      "config --images",
       "--profile tools run --rm migrate",
       "up -d --remove-orphans api worker",
       "exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready",
@@ -196,6 +202,28 @@ sleep() { :; }
     ]);
     assert.equal(tagInUse(), "new");
     assert.equal(recorded(), "new\nold\n");
+  });
+
+  it("fetches another image only when it is not here yet, before it touches anything", () => {
+    const named = "ours:new inbox:1 store:2";
+    /** @param {string} here */
+    const changes = (here) => {
+      rmSync(`${folder}/calls`, { force: true });
+      const done = release("new", { named, here });
+      assert.equal(done.status, 0, done.err);
+      return allCalls().filter((call) => /^(pull|run|up) /.test(call));
+    };
+    const rest = [
+      "run --rm migrate",
+      "up -d --remove-orphans api worker",
+      "up -d --remove-orphans",
+    ];
+    assert.deepEqual(changes("ours:new store:2"), [
+      "pull api migrate web",
+      "pull inbox:1",
+      ...rest,
+    ]);
+    assert.deepEqual(changes(named), ["pull api migrate web", ...rest]);
   });
 
   it("goes back to the last release when the worker does not come up", () => {
@@ -212,11 +240,12 @@ sleep() { :; }
 
   for (const [what, step, fails] of [
     ["our images cannot be fetched", "pull", "pull api migrate web"],
-    ["another image cannot be fetched", "pull", "pull --policy missing"],
+    ["another image cannot be fetched", "pull", "pull inbox:1"],
+    ["the other images are not named", "pull", "config --images"],
     ["the migration fails", "migrate", "run --rm migrate"],
   ]) {
     it(`leaves what runs alone when ${what}`, () => {
-      const done = release("new", { fails });
+      const done = release("new", { named: "inbox:1", fails });
       assert.equal(done.status, 1);
       assert.ok(
         done.err.includes(`Release new failed at: ${step}\n`),

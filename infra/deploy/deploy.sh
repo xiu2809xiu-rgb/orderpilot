@@ -156,10 +156,14 @@ fail_start() {
 
 set_tag "$tag"
 "${COMPOSE[@]}" pull api migrate web || fail_before_start "pull"
-# The other images are pinned, so each is fetched once: by the first release that
-# names it, here, before anything that runs is touched. Later releases find it and
-# ask no other registry.
-"${COMPOSE[@]}" pull --policy missing || fail_before_start "pull"
+# The other images are pinned, so the first release that names one fetches it: here,
+# before anything that runs is touched. "pull --policy missing" would ask the
+# registry for it at every release, and then a registry that is away would hold up
+# a release that needs nothing from it.
+images=$("${COMPOSE[@]}" config --images) || fail_before_start "pull"
+for image in $images; do
+  docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image" || fail_before_start "pull"
+done
 "${COMPOSE[@]}" --profile tools run --rm migrate || fail_before_start "migrate"
 start_stack || fail_start
 
