@@ -22,13 +22,16 @@
 }
 
 /* The paper in its frame. The room is what 100 % is as wide as, so that a scroll
-   bar in the frame takes nothing from the page. Brought back onto the screen,
-   the frame leaves room over it for the row of the controls. */
+   bar in the frame takes nothing from the page. The frame says that it fills the
+   room, or a browser would make one that may only be so tall as narrow as a page
+   of that height. Brought back onto the screen, it leaves room over it for the
+   row of the controls. */
 .dx-paper-room {
   container-type: inline-size;
 }
 
 .dx-paper-frame {
+  width: 100%;
   overflow: hidden;
   border-radius: var(--radius-control);
   scroll-margin-top: 4rem;

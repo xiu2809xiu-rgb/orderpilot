@@ -639,7 +639,7 @@
       "title_one": "Text the AI read ({{count}} line)",
       "title_other": "Text the AI read ({{count}} lines)",
       "none": "The AI returned no lines.",
-      "boxLabel": "The line you chose, on the picture"
+      "boxLabel": "The line you chose, on the page"
     }
   },
   "picture": {

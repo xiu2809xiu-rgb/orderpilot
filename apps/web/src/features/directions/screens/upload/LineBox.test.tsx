@@ -86,6 +86,27 @@ describe("the line that somebody asked to see on the page", () => {
     expect(scrolled.mock.calls).toEqual([["line-box", { block: "nearest" }]]);
   });
 
+  it("is just as large as the line, and a little larger where a model placed it by eye", async () => {
+    const { ask, on } = stand();
+    await ask("s1");
+    const size = () => {
+      const { left, top, width, height } = theBox()?.style ?? {};
+      return [left, top, width, height].map((share) =>
+        Number.parseFloat(share ?? ""),
+      );
+    };
+    on(page(1, "s1"));
+    expect(size()).toEqual([10, 20, 30, 4]);
+    on({ ...page(1, "s1"), readBy: "MODEL" });
+    const [left = 0, top = 0, width = 0, height = 0] = size();
+    expect([left < 10, top < 20, width > 30, height > 4]).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
   it("stays when the person turns away and back, without pulling them to it again", async () => {
     const { ask, on } = stand();
     await ask("s1");

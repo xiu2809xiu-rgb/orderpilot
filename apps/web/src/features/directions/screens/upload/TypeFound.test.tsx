@@ -13,6 +13,7 @@ import { CONFIRM_DOCUMENT_ID, REOPEN_DOCUMENT_ID } from "./reviewState";
 import { classification, serveType } from "./typeHarness";
 import {
   reduceMotion,
+  servePages,
   signInAsSupport,
   STORED_ID,
   upload,
@@ -52,6 +53,46 @@ describe("a document with a type and no fields to show", () => {
     );
     expect(confirm.getAttribute("data-variant")).toBe("default");
     expect(await axeViolations(document.body)).toEqual([]);
+  });
+
+  it("shows where on its page the type was read", async () => {
+    const user = userEvent.setup();
+    serveType({
+      classification: classification({ page: 2, segmentIds: ["s2"] }),
+    });
+    servePages([
+      { segments: [{ box: [0.1, 0.1, 0.3, 0.03] }] },
+      { segments: [{ box: [0.1, 0.3, 0.3, 0.03] }] },
+    ]);
+    upload(undefined, ADDRESS);
+    expect(await screen.findByText("Page 1 of 2")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Show on page" }));
+    expect(await screen.findByText("Page 2 of 2")).toBeVisible();
+    expect(
+      await screen.findByRole("img", {
+        name: "The line you chose, on the page",
+      }),
+    ).toHaveAttribute("data-selected", "true");
+  });
+
+  it("shows the sheets of a spreadsheet and no page, so there is nothing to turn to", async () => {
+    serveType({
+      name: "list.xlsx",
+      classification: classification({ type: "PACKING_LIST" }),
+    });
+    servePages([
+      { widthPt: 1, heightPt: 1, segments: [{ box: [0, 0, 1, 1] }] },
+    ]);
+    upload(undefined, ADDRESS);
+    expect(
+      await screen.findByText("Sheet 1: 1 cell, in 1 row and 1 column"),
+    ).toBeVisible();
+    expect(screen.getByText("Packing list")).toBeVisible();
+    expect(
+      screen.getByText("Read 1 sheet and 12 cells with text"),
+    ).toBeVisible();
+    expect(screen.queryByRole("region", { name: /^The pages of/u })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show on page" })).toBeNull();
   });
 
   it("asks a person to change the type of a document of no known type, and promises no fields for it", async () => {

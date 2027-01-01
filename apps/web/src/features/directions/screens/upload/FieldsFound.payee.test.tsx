@@ -9,6 +9,7 @@ import { server } from "@/test/server";
 import {
   decidedVendor,
   ownPaper,
+  payeeDetail,
   payeeView,
   servePayee,
   serveVendors,
@@ -349,11 +350,20 @@ describe("who gets paid, on the review page", () => {
     ).toBeNull();
   });
 
-  it("turns the page to where a bank detail is printed", async () => {
+  it("turns the page to where a bank detail is printed, and puts a box on it", async () => {
     const user = userEvent.setup();
-    serveInvoice(payeeView());
+    serveInvoice(
+      payeeView({
+        details: [payeeDetail("swiftCode", { page: 2, segmentIds: ["s2"] })],
+      }),
+    );
     mountReview({ fieldsReadAs: "PROFORMA_INVOICE" });
     await user.click(await button("Show on page: SWIFT code"));
     expect(await screen.findByText(/Page 2 of 2/)).toBeVisible();
+    expect(
+      await screen.findByRole("img", {
+        name: "The line you chose, on the page",
+      }),
+    ).toHaveAttribute("data-selected", "true");
   });
 });

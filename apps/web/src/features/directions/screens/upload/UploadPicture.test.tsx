@@ -196,7 +196,7 @@ describe("a picture the AI read", () => {
     expect(first).toHaveAttribute("aria-pressed", "true");
     expect(
       await screen.findByRole("img", {
-        name: "The line you chose, on the picture",
+        name: "The line you chose, on the page",
       }),
     ).toBeVisible();
     // No box of the picture is a tab stop: the list is the way for a keyboard.

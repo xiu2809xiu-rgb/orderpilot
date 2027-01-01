@@ -54,6 +54,12 @@ describe("the page's fade", () => {
 });
 
 describe("the page made larger, in its frame", () => {
+  it("leaves the frame as wide as its place, though it may only be so tall", () => {
+    expect(block(css, ".dx-paper-frame {").inside).toMatch(
+      /^\s*width:\s*100%;/u,
+    );
+  });
+
   it("keeps a drag past its side from being the browser's way back, and lets one past its top or its foot go on", () => {
     const frame = block(css, '.dx-paper-frame[data-zoomed="true"] {').inside;
     expect(frame).toMatch(/overscroll-behavior-x:\s*contain/u);
