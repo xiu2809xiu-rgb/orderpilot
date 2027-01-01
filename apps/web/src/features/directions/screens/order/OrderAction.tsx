@@ -24,8 +24,9 @@ import { ReviewNotice } from "./ReviewNotice";
  * page, so its button says Review and opens the SPR. A payment is entered on
  * the order's steps page, where the form asks for the amount, the bank
  * reference and the date, so its button opens that page. The task that confirms
- * the fields has no screen for a stored document, so a notice stands in its
- * place, with the task's due time beside it. When a person who holds tasks has
+ * the fields is on sample orders alone, whose documents were never uploaded, so
+ * a notice says that in its place, with the task's due time beside it. When a
+ * person who holds tasks has
  * none on this order, there is no button, and a line says so. While it is not
  * known whether there is one, nothing is said.
  */

@@ -13,7 +13,8 @@ const OUTCOME_KIND: Record<CheckResult["outcome"], StatusKind> = {
  * of the outcome is not always the right word: a unit price that differs from
  * Business Central is a warning although its outcome is a fail. Every place on
  * an order's page that colours a check asks here, so one check is never amber
- * in one place and red in another.
+ * in one place and red in another. A place may leave the colour out: the
+ * Documents tab does for a check that waits and is not overdue.
  */
 export function checkKind(
   check: Pick<CheckResult, "outcome" | "chipKind">,
@@ -25,9 +26,9 @@ export function checkKind(
 export type DifferenceTone = "warning" | "destructive";
 
 /**
- * The tone of everything that did not pass, from the kinds of those checks:
- * red when one of them is a failure, amber when all are warnings, and none
- * when there is no difference at all.
+ * The tone of the checks that somebody has to look at, from their kinds: red
+ * when one of them is a failure, amber when all are warnings, and none when
+ * there are none. The caller leaves out a check that only waits.
  */
 export function differenceTone(
   kinds: readonly StatusKind[],
