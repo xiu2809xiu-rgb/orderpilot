@@ -43,6 +43,17 @@ export function itemLead(item: LeadItem, t: TFunction): RecordLead {
   const stock = ordered
     ? t("item.lead.stockAndOrder", said)
     : t("item.lead.stock", said);
+  // That none is left is certain, also when nothing was sold or nobody could read what was.
+  if (state === "out" || Number(item.inventory) <= 0) {
+    const sold = ordered
+      ? t("item.lead.outNoteOrdered", said)
+      : t("item.lead.outNote", said);
+    return {
+      sentence: t("item.lead.out"),
+      tone: "low",
+      note: sold3m === null ? t("item.lead.unreadNote", { stock }) : sold,
+    };
+  }
   switch (state) {
     case "lasts":
       return {
@@ -51,14 +62,6 @@ export function itemLead(item: LeadItem, t: TFunction): RecordLead {
         note: ordered
           ? t("item.lead.lastsNoteOrdered", said)
           : t("item.lead.lastsNote", said),
-      };
-    case "out":
-      return {
-        sentence: t("item.lead.out"),
-        tone: "low",
-        note: ordered
-          ? t("item.lead.outNoteOrdered", said)
-          : t("item.lead.outNote", said),
       };
     case "unsold":
       return {

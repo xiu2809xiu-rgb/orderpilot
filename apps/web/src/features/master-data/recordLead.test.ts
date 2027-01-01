@@ -182,6 +182,21 @@ describe("what an item's page says first", () => {
     );
   });
 
+  it("says so too of an item that sold none, or whose sales could not be read", () => {
+    const unsold = { ...NO_FIGURE, state: "unsold", sold3m: "0.00" } as const;
+    expect(lead(unsold, { inventory: "0", qtyOnPurchOrder: "50" })).toEqual({
+      sentence: "No stock left",
+      tone: "low",
+      note: "0 sold in the last three full months, 50 on order.",
+    });
+    const unread = { ...NO_FIGURE, state: "unread", sold3m: null } as const;
+    expect(lead(unread, { inventory: "-4" })).toEqual({
+      sentence: "No stock left",
+      tone: "low",
+      note: "-4 on hand. What it sold could not be read.",
+    });
+  });
+
   it("says that nothing was sold, and that nobody can say how long it lasts", () => {
     const unsold = { ...NO_FIGURE, state: "unsold", sold3m: "0.00" } as const;
     expect(lead(unsold, { qtyOnPurchOrder: "364" })).toEqual({

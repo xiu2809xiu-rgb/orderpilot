@@ -400,6 +400,8 @@ describe("the items list", () => {
     renderAt("/master-data/items");
     await screen.findByText("Synthetic switch I-0001");
     const at = heads().indexOf("Months of stock");
+    // A figure stands to the right, as in every other column of numbers.
+    expect(screen.getAllByRole("columnheader")[at]).toHaveClass("text-right");
     const words = screen
       .getAllByRole("row")
       .slice(1)
@@ -420,6 +422,9 @@ describe("the items list", () => {
     const asked = answer("items", [row("I-0004", "short")]);
     renderAt("/master-data/items");
     await screen.findByText("Synthetic switch I-0004");
+    expect(
+      screen.queryByRole("combobox", { name: "Months of stock" }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "More filters" }));
     const choice = await screen.findByRole("combobox", {
       name: "Months of stock",
