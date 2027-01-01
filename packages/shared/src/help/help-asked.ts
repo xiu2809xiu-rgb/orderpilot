@@ -401,7 +401,6 @@ export const HELP_ASKED: Readonly<Record<HelpTopicId, readonly string[]>> = {
     "customer asking where is my order",
     "which step has this PO reached",
     "how do i know whether the customer has paid yet so the warehouse can start packing",
-    "is my requisition still waiting? who has it now",
     "why is this order not moving, its been sitting there for days and i dont know who is supposed to do something",
     "why is this order still on hold, can i release it or not",
     "wat are the steps left before this one can go to the forwarder",
@@ -420,6 +419,15 @@ export const HELP_ASKED: Readonly<Record<HelpTopicId, readonly string[]>> = {
     "this order is stuck. who has it now and what happens next",
     "why is there a hold on it, stock or payment?",
     "where do i see if customer has paid",
+  ],
+  "spr-progress": [
+    "is my requisition still waiting? who has it now",
+    "where do i see all the purchase requests we raised",
+    "what happened to the SPR i raised last week",
+    "how do i see what became of my purchase request",
+    "who is sitting on my purchase request and since when",
+    "which SPRs are still open",
+    "did anybody order the goods of this SPR already",
   ],
   "late-orders": [
     "which order delay or stuck",

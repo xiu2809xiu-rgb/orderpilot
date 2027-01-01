@@ -17,6 +17,7 @@ export * from './operation-log/operation-log.ts';
 export * from './orders/orders.ts';
 export * from './profile-pictures/profile-pictures.ts';
 export * from './spark/spark.ts';
+export * from './sprs/sprs.ts';
 export * from './system/system.ts';
 export * from './tracker/tracker.ts';
 export * from './users/users.ts';

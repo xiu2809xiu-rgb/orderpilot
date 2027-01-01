@@ -4,12 +4,10 @@ import { useTranslation } from "react-i18next";
 import type { ItemAvailability, MaskedField } from "@orderpilot/shared";
 import {
   MaskedValue,
-  Money,
   StatusChip,
-  type MaskReason,
   type StatusFamily,
 } from "@/components/common";
-import { formatMoney, formatQuantity } from "@/lib/format";
+import { formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const COUNTRY_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
@@ -17,43 +15,6 @@ const COUNTRY_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
 /** "India" from "IN". */
 export function countryName(code: string): string {
   return COUNTRY_NAMES.of(code) ?? code;
-}
-
-/** An amount as text, or null when the server kept it back. */
-export function amountOf(field: MaskedField): string | null {
-  return field.masked || field.value === null ? null : formatMoney(field.value);
-}
-
-/** An amount the server may have masked. A masked one has no value to show. */
-export function MaskedMoney({ field }: { field: MaskedField }) {
-  if (field.masked || field.value === null) {
-    return <MaskedValue masked reason={field.reason ?? "role"} />;
-  }
-  return <Money value={field.value} />;
-}
-
-/**
- * Why a whole column is hidden, or null when any cell of it can be read. A
- * column is only quietened when no row shows a value, so one readable cell
- * never hides behind a header that says otherwise.
- */
-export function maskedColumnReason(
-  fields: readonly MaskedField[],
-): MaskReason | null {
-  const first = fields[0];
-  if (!first || !fields.every((field) => field.masked)) return null;
-  return first.reason ?? "role";
-}
-
-/** A cell of a column that the header already says is hidden: a dash, said as "Hidden" to a screen reader. */
-export function QuietDash() {
-  const { t } = useTranslation("master-data");
-  return (
-    <span className="text-muted-foreground">
-      <span aria-hidden="true">-</span>
-      <span className="sr-only">{t("table.hiddenCell")}</span>
-    </span>
-  );
 }
 
 /** A bank detail or other text the server may have masked. Codes read best in mono, names do not. */

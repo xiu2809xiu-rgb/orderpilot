@@ -876,6 +876,20 @@ The decision is recorded in [ADR 0105](../adr/0105-money-leaves-the-tracker-and-
 | No shared copy             | `checks/tracker.controller.ts` (`Cache-Control: no-store`)                           | The answer depends on who asks, so no cache may keep one person's copy for another                                                                       |
 | Draw the server's mask     | `home/OverdueBlock.tsx`, `kit/TableSection.tsx`                                      | The web reuses the Orders page's `Amount` and makes no guess of its own                                                                                  |
 
+## Where an SPR stands (#155)
+
+The decision is recorded in [ADR 0135](../adr/0135-one-list-says-where-each-spr-stands.md). The code is under `apps/api/src/modules/sprs/`, `packages/shared/src/sprs.ts`, `apps/web/src/features/sprs/` and `apps/web/src/lib/`.
+
+| Pattern                        | Where                                                         | Why                                                                                                                                                                                                      |
+| ------------------------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One directory for every reader | `sprs/directory/spr-directory.ts` (`SprDirectory`)            | The list, the number in the menu and an item's page read the same SPRs, so they cannot disagree. The stored ones join there, and nobody who asks has to change                                           |
+| Ask the owner, once            | `sprs/directory/spr-standings.ts` (`SprStandings`)            | Area 2's workflow knows where each SPR stands. One class asks it, with one question for all of them, and a second source later is one more question in that class                                        |
+| A module with no way back      | `sprs/directory/spr-directory.module.ts`                      | Master data asks the directory, so the directory's module imports nothing that leads back to master data. The list, which asks master data for names, is a module of its own                             |
+| A table for each status        | `sprs/domain/sample-standing.ts` (`STATE_AT`)                 | Every status of an order says where the SPR of a sample stands, so a new status does not compile before somebody has decided it                                                                          |
+| Mask, then the list            | `sprs/domain/spr-row.ts` (`sprRowOf`), `sprs/sprs.service.ts` | Rows are masked before the search, the filters, the sort and the page, so none of them can use a figure that the role may not see                                                                        |
+| The source in the number       | `packages/shared/src/order-source.ts` (`sprSourceOf`)         | A sample SPR is told from a stored one by its number alone. Tasks are counted and labelled by it, in the API and on the screens                                                                          |
+| A moved address                | `lib/movedRoute.ts` (`movedRoute`)                            | An old link opens the page where it is now. The route itself says where that is, so a Ctrl+click and a tab left open go right too. `lib/leadOn.ts` lets the old address give up its place, so Back works |
+
 ## An SPR's cost, masked for the person asking (#382)
 
 The decision is recorded in [ADR 0129](../adr/0129-an-sprs-cost-follows-the-item-costs-rule.md). The code is under `apps/api/src/modules/workflows/`, `apps/api/src/modules/governance/domain/masking.ts`, `packages/shared/src/workflows/spr.ts` and `apps/web/src/features/workflows/`.

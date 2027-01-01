@@ -1,0 +1,43 @@
+### SPRs: every stock purchase requisition, where it stands, who holds it and since when.
+### Every row is a sample today, and its number ends in 9000 plus its order's number (SO-0041: 9041),
+### so no SPR that OrderPilot stores can ever have it. One SPR, and the decision on it, is in
+### workflows.http: put a recordNo of this list there in the place of SPR-20261102-0001.
+### Sign in first (see auth.http): REST Client keeps the cookies.
+@baseUrl = http://localhost:3000
+
+### Sign in as the Product Manager, who sees amounts. As SUPPORT or AUDITOR they come masked.
+POST {{baseUrl}}/api/v1/auth/demo-login
+Content-Type: application/json
+
+{ "role": "PRODUCT_MANAGER" }
+
+### Every SPR, a page at a time. What waits for somebody comes first, the longest wait on top.
+GET {{baseUrl}}/api/v1/sprs?page=1&pageSize=25
+
+### By where it stands: suggested, with-approvers, rejected, approved or ordered.
+GET {{baseUrl}}/api/v1/sprs?state=with-approvers
+
+### The number on the approver's menu: stored SPRs only. meta.samples says how many samples match too.
+GET {{baseUrl}}/api/v1/sprs?state=with-approvers&source=stored&pageSize=1
+
+### Search covers the SPR, the item, its part number, the vendor and the purchase order. Never an amount.
+GET {{baseUrl}}/api/v1/sprs?search=monitor
+
+### One brand, one vendor.
+GET {{baseUrl}}/api/v1/sprs?brand=HP&vendorNo=V-0001
+
+### Sort by recordNo, item, state, quantity, amount, needBy, vendor or requestedAt.
+### Sorted by an amount the role may not see, the list keeps its usual order.
+GET {{baseUrl}}/api/v1/sprs?sort=needBy&direction=asc
+
+### A bad query answers the 400 envelope with the fields that failed.
+GET {{baseUrl}}/api/v1/sprs?state=decided&pageSize=500
+
+### Sign in as the Warehouse, which reads no SPRs: the next request answers the 403 envelope.
+POST {{baseUrl}}/api/v1/auth/demo-login
+Content-Type: application/json
+
+{ "role": "WAREHOUSE" }
+
+###
+GET {{baseUrl}}/api/v1/sprs

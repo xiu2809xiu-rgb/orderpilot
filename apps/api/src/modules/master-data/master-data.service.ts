@@ -31,6 +31,8 @@ import {
   inItsWorkflow,
   mayHaveWorkflow,
 } from "../orders/domain/order-in-workflow.js";
+import { SprDirectory } from "../sprs/directory/spr-directory.js";
+import type { SprFacts } from "../sprs/domain/spr-facts.js";
 import { WorkflowOrderStatusReader } from "../workflows/workflow-order-status-reader.js";
 import { SAMPLE_RULES, mask } from "../governance/domain/masking.js";
 import {
@@ -45,7 +47,6 @@ import {
   type MasterDataPurchaseOrder,
   type MasterDataReader,
   type MasterDataSalesOrder,
-  type MasterDataSpr,
 } from "./domain/master-data-reader.js";
 import {
   toMasterDataSalesOrder,
@@ -149,11 +150,11 @@ const isOpenPurchase = (po: MasterDataPurchaseOrder): boolean =>
 
 /** The state of the purchase order an SPR became, or null before it is approved. */
 function purchaseStatus(
-  navisionNo: string | null,
+  purchaseOrderNo: string | null,
   purchaseOrders: readonly MasterDataPurchaseOrder[],
 ): MasterDataPurchaseOrder["status"] | null {
-  if (!navisionNo) return null;
-  return purchaseOrders.find((po) => po.no === navisionNo)?.status ?? null;
+  if (!purchaseOrderNo) return null;
+  return purchaseOrders.find((po) => po.no === purchaseOrderNo)?.status ?? null;
 }
 
 /** The open lines holding an item, each with why it is short, if it is. */
@@ -161,7 +162,7 @@ function orderLinesOf(
   itemNo: string,
   orders: readonly MasterDataSalesOrder[],
   stock: StockPosition,
-  sprs: readonly MasterDataSpr[],
+  sprs: readonly SprFacts[],
   purchaseOrders: readonly MasterDataPurchaseOrder[],
   customerName: (no: string) => string,
 ): ItemDetail["orderLines"] {
@@ -217,6 +218,8 @@ export class MasterDataService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(WorkflowOrderStatusReader)
     private readonly workflow: WorkflowOrderStatusReader,
+    @Inject(SprDirectory)
+    private readonly sprs: Pick<SprDirectory, "list">,
   ) {}
 
   /** The day it is in Singapore, which is when a delivery turns late. */
@@ -382,19 +385,18 @@ export class MasterDataService {
         this.reader.items(),
         this.ordersInTheirWorkflow(),
         this.reader.purchaseOrders(),
-        this.reader.sprs(),
+        this.sprs.list({ itemNo: no }),
         this.vendorNames(),
         this.reader.customers(),
       ]);
     const item = items.find((candidate) => candidate.no === no);
     if (!item) throw new NotFoundError("Item");
     const customerNames = new Map(customers.map((c) => [c.no, c.name]));
-    const itemSprs = sprs.filter((spr) => spr.itemNo === no);
     const orderLines = orderLinesOf(
       no,
       orders,
       new StockPosition(item, orders),
-      itemSprs,
+      sprs,
       purchaseOrders,
       (customerNo) => customerNames.get(customerNo) ?? "",
     ).sort(byNeed);
@@ -429,12 +431,15 @@ export class MasterDataService {
               sprRecordNo: po.sprRecordNo,
             })),
         ),
-      sprs: itemSprs.map((spr) => ({
+      sprs: sprs.map((spr) => ({
         recordNo: spr.recordNo,
-        navisionNo: spr.navisionNo,
-        purchaseOrderStatus: purchaseStatus(spr.navisionNo, purchaseOrders),
+        navisionNo: spr.purchaseOrderNo,
+        purchaseOrderStatus: purchaseStatus(
+          spr.purchaseOrderNo,
+          purchaseOrders,
+        ),
         orderNo: spr.orderNo,
-        status: spr.status,
+        state: spr.state,
         quantity: spr.quantity,
         needBy: spr.needBy,
         requestedBy: spr.requestedBy,

@@ -1,10 +1,16 @@
 import type { TFunction } from "i18next";
 import type { VendorDetail } from "@orderpilot/shared";
-import { RecordLink, type MaskReason } from "@/components/common";
+import {
+  amountOf,
+  MaskedColumnHeader,
+  MaskedMoney,
+  QuietDash,
+  RecordLink,
+  type MaskReason,
+} from "@/components/common";
 import { formatDay, formatQuantity } from "@/lib/format";
 import { ExpectedOn } from "./ExpectedOn";
-import { MaskedColumnHeader } from "./MaskedColumnHeader";
-import { amountOf, AvailableFigure, MaskedMoney, QuietDash } from "./pieces";
+import { AvailableFigure } from "./pieces";
 import type { RecordColumn } from "./RecordTable";
 import { SprNumber } from "./SprNumber";
 import { StockRule } from "./StockRule";

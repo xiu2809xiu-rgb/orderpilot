@@ -4,10 +4,19 @@ import {
   type RecordType,
 } from "@orderpilot/shared";
 
+/** A record's number for a day. Ten in the morning in Singapore, so the day cannot slip across midnight. */
+export const recordNumberOn = (
+  type: RecordType,
+  date: string,
+  sequence: number,
+): RecordNumber =>
+  formatRecordNumber(type, new Date(`${date}T02:00:00.000Z`), sequence);
+
 /**
- * OrderPilot's own numbers in the shared format (`SPR-20261102-0001`): a
+ * OrderPilot's own numbers in the shared format (`PI-20261102-0001`): a
  * prefix, the day, and a running number that starts again each day for each
- * type. One counter serves the whole dataset, so no number is used twice.
+ * type. One counter serves the whole dataset, so no number is used twice. The
+ * SPRs are numbered after their orders instead (`sprs.ts`).
  */
 export class RecordNumberer {
   private readonly counts = new Map<string, number>();
@@ -16,12 +25,7 @@ export class RecordNumberer {
     const key = `${type}-${date}`;
     const sequence = (this.counts.get(key) ?? 0) + 1;
     this.counts.set(key, sequence);
-    // Ten in the morning in Singapore, so the day cannot slip across midnight.
-    return formatRecordNumber(
-      type,
-      new Date(`${date}T02:00:00.000Z`),
-      sequence,
-    );
+    return recordNumberOn(type, date, sequence);
   }
 }
 

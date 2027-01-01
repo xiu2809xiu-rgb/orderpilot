@@ -1,29 +1,10 @@
-import { ArrowLeft, FileQuestion } from "lucide-react";
+import { FileQuestion } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 import { ErrorPanel, PermissionDenied, StatePanel } from "@/components/common";
-import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/errors";
 import { isForbidden } from "@/lib/query-status";
 import { RecordSkeleton, type RecordShape } from "./RecordSkeleton";
 import "./record.css";
-
-/** Back to the list the record belongs to. */
-export function BackToList({ to, label }: { to: string; label: string }) {
-  return (
-    <Button
-      asChild
-      variant="ghost"
-      size="sm"
-      className="rec-back dx-back pointer-coarse:h-11"
-    >
-      <Link to={to}>
-        <ArrowLeft aria-hidden="true" />
-        {label}
-      </Link>
-    </Button>
-  );
-}
 
 /** The column a record sits in, the same one the order page has. */
 export function RecordSheet({ children }: { children: ReactNode }) {

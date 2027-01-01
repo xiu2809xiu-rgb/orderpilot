@@ -10,6 +10,13 @@ export interface ItemFacts {
   readonly unitPrice: string;
 }
 
+/** What an item is called, for whoever shows it beside its number. No price and no cost. */
+export interface ItemWords {
+  readonly description: string;
+  readonly partNumber: string;
+  readonly brand: string;
+}
+
 /**
  * Items by Business Central number, for whoever writes an order line. Like the other
  * lookups it asks the reader, so P-20's connector answers with Business Central's own
@@ -33,6 +40,21 @@ export class ItemLookup {
         .map((item) => [
           item.no,
           { description: item.description, unitPrice: item.unitPrice },
+        ]),
+    );
+  }
+
+  async wordsOf(
+    itemNos: readonly string[],
+  ): Promise<ReadonlyMap<string, ItemWords>> {
+    const wanted = new Set(itemNos);
+    const items = await this.reader.itemCards();
+    return new Map(
+      items
+        .filter((item) => wanted.has(item.no))
+        .map(({ no, description, partNumber, brand }) => [
+          no,
+          { description, partNumber, brand },
         ]),
     );
   }

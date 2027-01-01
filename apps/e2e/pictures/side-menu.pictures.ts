@@ -16,7 +16,7 @@ async function openHome(page: Page, role: Role) {
 const windows: { name: string; role: Role; width: number; height: number }[] = [
   { name: "support-1536", role: "SUPPORT", width: 1536, height: 730 },
   { name: "approver-1536", role: "APPROVER", width: 1536, height: 730 },
-  // Ten rows, the longest menu of any role.
+  // Eleven rows, the longest menu of any role.
   { name: "auditor-1536", role: "AUDITOR", width: 1536, height: 730 },
   { name: "admin-1536", role: "SYSTEM_ADMIN", width: 1536, height: 730 },
   // The longest role in the 16 rem panel of a common laptop.
