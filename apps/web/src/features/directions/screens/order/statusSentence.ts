@@ -1,11 +1,13 @@
 import type { CheckResult, SalesOrderDetail } from "@orderpilot/shared";
 import type { TFunction } from "i18next";
 import { formatQuantity } from "@/lib/format";
+import { checkKind } from "./checkKind";
+import { papersThatDiffer } from "./comparedWith";
 
 export interface StatusInput {
   /** The order's shortage, if the data names one. */
   detail: Pick<SalesOrderDetail, "shortage" | "shortageCount" | "lines"> | null;
-  /** The checks the tracker ran on the order. A failed one is what holds it. */
+  /** The checks the tracker ran on the order. */
   checks: readonly CheckResult[];
   /**
    * The order is held by no team, so a shortage is stock information and not
@@ -14,33 +16,36 @@ export interface StatusInput {
   asStock?: boolean;
   /** The order stands still until the customer sends a revised PO. */
   waitsForPo?: boolean;
+  /** The name of the stage, which stands right above the sentence. */
+  stageLabel: string;
 }
 
 /**
- * The words for a failed rule, by the rule's id. The ids are the sample rules
- * of the tracker's mock; a rule this does not know is still said, by its own
- * label, so a new rule never makes the page silent about a hold.
+ * What the checks say is wrong, the first to be said first. Two papers of the
+ * order that differ come before anything else, by their names. Any other
+ * failure is said by its rule's label, so that of a rule nobody has worded is
+ * said too. One that is only a warning says nothing here: every sample order
+ * has a price that is not the item catalogue's, and that holds no order. The
+ * Checks tab lists every check.
  */
-const CHECK_WORDS: Readonly<Record<string, string>> = {
-  "mock.sample-quantity": "quantity",
-  "mock.sample-price": "price",
-};
-
-/**
- * Why a failed check holds the order, or null when no check failed. The
- * first failed check speaks; a second is not guessed at, and the Checks tab
- * lists every one.
- */
-function whyFailed(
-  t: TFunction,
-  checks: readonly CheckResult[],
-): string | null {
-  const failed = checks.find((check) => check.outcome === "fail");
-  if (!failed) return null;
-  const words = CHECK_WORDS[failed.ruleId];
-  return words
-    ? t(`order.status.why.check.${words}`)
-    : t("order.status.why.checkOther", { label: failed.ruleLabel });
+function whyFailed(t: TFunction, checks: readonly CheckResult[]): string[] {
+  const papers: string[] = [];
+  const others: string[] = [];
+  for (const check of checks) {
+    if (check.outcome !== "fail") continue;
+    const pair = papersThatDiffer(check);
+    if (pair) {
+      papers.push(
+        t("order.status.why.differs", {
+          paper: t(`order.status.why.paper.${pair.paper}`),
+          partner: t(`documents.partner.${pair.partner}`),
+        }),
+      );
+    } else if (checkKind(check) === "destructive") {
+      others.push(t("order.status.why.checkOther", { label: check.ruleLabel }));
+    }
+  }
+  return [...papers, ...others];
 }
 
 /**
@@ -72,20 +77,37 @@ function whyShort(
 }
 
 /**
- * The one reason the order is held, when the data gives one: a shortage, or
- * else the first failed check. Current Stage and Held at are the page's own
- * facts already, so this says only what they do not. With no reason there is
- * nothing left for it to add, so it says nothing. An order that is held for its
- * stock alone also says what it waits for.
+ * The one thing that is wrong with the order, when the data gives one: a
+ * shortage, or else what the checks found. Current Stage and Held at are the
+ * page's own facts already, so this says only what they do not. A reason that
+ * the stage's own name gives already makes way for the next one. When there is
+ * no other, it is still the answer, because the order is held: the card then
+ * leaves it out. With no reason there is nothing left for it to add, so it says
+ * nothing. An order that is held for its stock alone also says what it waits
+ * for.
  */
 export function statusSentence(t: TFunction, input: StatusInput): string {
   // The stock sentence is whole: it already says that no team holds the order.
   if (input.asStock) return whyShort(t, input.detail, "stock") ?? "";
-  const why = whyShort(t, input.detail) ?? whyFailed(t, input.checks);
-  return [
-    why ? t("order.status.whyOnly", { why }) : null,
-    input.waitsForPo ? t("order.status.waitsForPo") : null,
-  ]
-    .filter((part) => part !== null)
-    .join(" ");
+  const reasons = [whyShort(t, input.detail), ...whyFailed(t, input.checks)]
+    .filter((why) => why !== null)
+    .map((why) => t("order.status.whyOnly", { why }));
+  const news = reasons.find((why) => !repeatsStage(why, input.stageLabel));
+  if (input.waitsForPo) {
+    const waits = t("order.status.waitsForPo");
+    return news ? `${news} ${waits}` : waits;
+  }
+  return news ?? reasons[0] ?? "";
+}
+
+/** The words without what a sentence has and a stage's name does not. */
+const bare = (words: string) =>
+  words.toLowerCase().replace(/^the /, "").replace(/\.$/, "");
+
+/**
+ * Whether the sentence only says the stage's own words again, such as "The
+ * packing list differs from the PO." under "Packing list differs from the PO".
+ */
+export function repeatsStage(sentence: string, stageLabel: string): boolean {
+  return bare(sentence) === bare(stageLabel);
 }

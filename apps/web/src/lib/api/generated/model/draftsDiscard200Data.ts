@@ -27,6 +27,11 @@ export type DraftsDiscard200Data = {
   /** @minLength 1 */
   body: string;
   origin: DraftsDiscard200DataOrigin;
+  /**
+     * @nullable
+     * @items.minLength 1
+     */
+  quantitiesNow: string[] | null;
   /** @nullable */
   ai: DraftsDiscard200DataAi;
   status: DraftsDiscard200DataStatus;

@@ -292,7 +292,7 @@ describe("the task that confirms the fields read from a PO", () => {
     orderNo: "SO-0102",
   });
 
-  // No screen confirms a stored document's fields, so the button promises no review.
+  // Only sample orders have this task, and their documents were never uploaded, so the button promises no review.
   it("only opens the order, and offers no review of the steps page", async () => {
     serveHome({ tasks: [review] });
     renderHome("SUPPORT");

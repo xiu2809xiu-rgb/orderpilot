@@ -7,6 +7,8 @@ import { checkPage, expect, signInAs, test } from "../src/index.js";
 
 const day = (page: Page) => page.getByRole("region", { name: "My timeline" });
 const inHand = (page: Page) => page.locator("main [data-home-lead]");
+/** The one button of the task in hand, which is a link when it opens a page. */
+const act = (page: Page) => day(page).locator("[data-task-action]");
 const stepsOf = (page: Page) =>
   page
     .getByRole("region", { name: "Orders in each step" })
@@ -156,7 +158,7 @@ test.describe("Home on a laptop", () => {
     page,
   }) => {
     await openHome(page);
-    const button = day(page).locator("button[data-task-action]");
+    const button = act(page);
     await button.hover();
     const tip = page.locator('[data-slot="tooltip-content"]');
     await expect(tip).toBeVisible();
@@ -278,9 +280,7 @@ test.describe("Home on a phone", () => {
     page,
   }) => {
     await openHome(page);
-    await expect(day(page).locator("button[data-task-action]")).toBeInViewport({
-      ratio: 1,
-    });
+    await expect(act(page)).toBeInViewport({ ratio: 1 });
     expect(await scrollsSideways(page)).toBe(false);
     await checkPage(page);
   });

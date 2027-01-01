@@ -132,10 +132,29 @@ describe("DraftPrompt", () => {
       customerName: "Synthetic Trading Pte Ltd",
       customerPoReference: "PO-IN-4100",
       orderDate: "20 Dec 2026",
+      subject: "Please revise your order PO-IN-4100",
       reason:
         "Thank you for your order PO-IN-4100 (our reference SO-20261225-0001). We do not have enough stock for all of it:",
       canSupply: ["27 inch monitor (I-0001): you ordered 10, we can supply 6"],
-      ask: "Please send us a revised PO with these quantities. The PO number, the prices and everything else stay as they are.",
+      ask: "Please send us a revised PO with these quantities, under the same PO number and at the same prices.",
+    });
+  });
+
+  it("gives a description without the marks that nobody sees, which the fence would take out", () => {
+    const description = "27\u200b inch\r\n monitor";
+    const [line] = base.lines;
+    const [short] = base.short;
+    if (!line || !short) throw new Error("the order has no short line");
+    const order = {
+      ...base,
+      lines: [{ ...line, description }],
+      short: [{ ...short, description }],
+    };
+    expect(updateOf(order).lines).toMatchObject([
+      { description: "27 inch monitor" },
+    ]);
+    expect(prompt.factsOf("CUSTOMER_REVISE_PO", order)).toMatchObject({
+      canSupply: ["27 inch monitor (I-0001): you ordered 10, we can supply 6"],
     });
   });
 
@@ -206,8 +225,16 @@ describe("DraftPrompt", () => {
     expect(DRAFT_INSTRUCTIONS).toContain(
       "copy every line of `canSupply` exactly as it stands",
     );
+    expect(DRAFT_INSTRUCTIONS).toContain("Write no other figure anywhere.");
     expect(DRAFT_INSTRUCTIONS).toContain(
       "offer no part shipment, no later delivery, no other item and no date",
+    );
+  });
+
+  // Only these words keep terms and promises out: no check of the answer looks for them.
+  it("tells the model to write no money, terms, bank details or links, and to promise nothing", () => {
+    expect(DRAFT_INSTRUCTIONS).toContain(
+      "Do not write an amount of money, payment terms, bank details, phone numbers or links, and do not promise anything beyond the facts.",
     );
   });
 
@@ -256,11 +283,20 @@ describe("an answer to a request to revise the PO", () => {
   );
   const MONITOR = "27 inch monitor (I-0001): you ordered 10, we can supply 6";
   const DOCK = "USB-C dock (I-0002): you ordered 4, we have none";
-  const check = (body: string) =>
-    new OutputGuard(10_000).check(
-      JSON.stringify({ subject: "Please revise your order", body }),
-      schema,
-    );
+  const check = (
+    body: string,
+    subject = "Please revise your order",
+    by = schema,
+  ) => new OutputGuard(10_000).check(JSON.stringify({ subject, body }), by);
+  /** What the model is told, with what is wrong between the two halves. */
+  const told = (...problems: string[]) => ({
+    ok: false,
+    reason: "wrong-shape",
+    problem: `The JSON did not match the required shape. ${problems.join("; ")}. Fix these and answer again with JSON only.`,
+  });
+  const LINES =
+    "body: must hold every line of `canSupply` exactly as it stands";
+  const FIGURE = "must hold no figure that the data block does not give";
 
   it("is taken with every line as it was given, however the text around them reads", () => {
     for (const body of [
@@ -268,27 +304,68 @@ describe("an answer to a request to revise the PO", () => {
       // A model may wrap a line or draw another mark before it.
       `Dear customer,\n* ${DOCK}\n* 27 inch monitor (I-0001):\n  you ordered 10, we can supply 6\nRegards`,
       `- ${MONITOR}.\n- ${DOCK}.`,
-      // The figure once wrong and once right: what was asked for is there.
-      `Not ${MONITOR}0.\n- ${MONITOR}\n- ${DOCK}`,
+      // It may name the order as the data block does.
+      `Your order PO-IN-4100 of 20 Dec 2026 (SO-20261225-0001, C-0001):\n- ${MONITOR}\n- ${DOCK}`,
     ]) {
       expect(check(body), body).toMatchObject({ ok: true });
     }
   });
 
+  it("may write the customer's name and number with the figures in them, the number whole or cut", () => {
+    const whole = `PO ${"7".repeat(70)}`;
+    const by = prompt.answerSchemaFor(
+      prompt.factsOf("CUSTOMER_REVISE_PO", {
+        ...two,
+        customerName: "Route 66 Computers",
+        customerPoReference: whole,
+      }),
+    );
+    const body = `Dear Route 66 Computers, your order ${whole}:\n- ${MONITOR}\n- ${DOCK}`;
+    const subject = `Please revise your order ${whole.slice(0, 60)}`;
+    expect(check(body, subject, by)).toMatchObject({ ok: true });
+    expect(check(body.replace("66", "67"), subject, by)).toEqual(
+      told(`body: ${FIGURE}`),
+    );
+  });
+
+  it("is asked for again when it leaves a line out, and the model is told why", () => {
+    expect(check(`- ${MONITOR}`)).toEqual(told(LINES));
+  });
+
   it.each([
-    ["leaves a line out", `- ${MONITOR}`],
     ["changes a quantity", `- ${MONITOR.replace("6", "8")}\n- ${DOCK}`],
     ["puts a digit behind a quantity", `- ${MONITOR}0\n- ${DOCK}`],
     ["makes thousands of a quantity", `- ${MONITOR},000\n- ${DOCK}`],
     ["gives a quantity a fraction", `- ${MONITOR}.5\n- ${DOCK}`],
     ["says it in its own words", `We have 6 monitors.\n- ${DOCK}`],
-  ])("is asked for again when it %s, and the model is told why", (_, body) => {
-    const result = check(body);
-    expect(result).toEqual({
-      ok: false,
-      reason: "wrong-shape",
-      problem:
-        "The JSON did not match the required shape. body: must hold every line of `canSupply` exactly as it stands. Fix these and answer again with JSON only.",
+  ])("is asked for again when it %s", (_, body) => {
+    expect(check(body)).toEqual(told(LINES, `body: ${FIGURE}`));
+  });
+
+  it.each([
+    [
+      "gives another figure beside the right lines",
+      `- ${MONITOR}\n- ${DOCK}\nThe other 4 follow in 2 weeks.`,
+    ],
+    [
+      "gives the quantity once wrong and once right",
+      `Not ${MONITOR}0.\n- ${MONITOR}\n- ${DOCK}`,
+    ],
+    [
+      "writes a figure in other digits",
+      `- ${MONITOR}\n- ${DOCK}\nOr \u0967\u0966 of them.`,
+    ],
+  ])("is asked for again when it %s", (_, body) => {
+    expect(check(body)).toEqual(told(`body: ${FIGURE}`));
+  });
+
+  it("is asked for again when the subject has a figure of its own", () => {
+    const body = `- ${MONITOR}\n- ${DOCK}`;
+    expect(check(body, "Only 6 monitors for PO-IN-4100")).toEqual(
+      told(`subject: ${FIGURE}`),
+    );
+    expect(check(body, "Please revise your order PO-IN-4100")).toMatchObject({
+      ok: true,
     });
   });
 

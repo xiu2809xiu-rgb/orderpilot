@@ -56,12 +56,12 @@ function hrefs(): string[] {
 describe("the task that confirms the fields read from a PO", () => {
   const review = { tasks: [taskOn(ORDER, "REVIEW_FIELDS")] };
 
-  it("says no screen confirms a stored document, and offers no Review of the steps page", async () => {
+  it("says why its fields cannot be confirmed, and offers no Review of the steps page", async () => {
     stubApi(review);
     open();
     expect(
       await screen.findByText(
-        "A document of this order waits for a person to confirm its fields. This build has no screen that confirms a stored document.",
+        "A document of this order waits for a person to confirm its fields. The documents of a sample order were never uploaded, so their fields cannot be confirmed.",
       ),
     ).toBeVisible();
     expect(screen.queryByRole("link", { name: "Review" })).toBeNull();
@@ -74,7 +74,7 @@ describe("the task that confirms the fields read from a PO", () => {
     const task = taskOn(ORDER, "REVIEW_FIELDS");
     stubApi({ tasks: [task] });
     const { container } = open();
-    await screen.findByText(/This build has no screen that confirms/);
+    await screen.findByText(/a sample order were never uploaded/);
     expect(screen.getByText("Your task")).toBeVisible();
     const due = container.querySelector("time");
     expect(due?.getAttribute("dateTime")).toBe(
@@ -100,13 +100,13 @@ describe("the task that confirms the fields read from a PO", () => {
     });
     stubApi(review);
     open();
-    await screen.findByText(/This build has no screen that confirms/);
+    await screen.findByText(/a sample order were never uploaded/);
     expect(
       screen.queryByRole("link", { name: "See the review on a sample" }),
     ).toBeNull();
   });
 
-  it("says the same on the Documents tab, and does not send the person to the steps page for it", async () => {
+  it("gives the same reason on the Documents tab, and does not send the person to the steps page for it", async () => {
     stubApi({ ...review, toConfirm: [ORDER] });
     open("?tab=documents");
     const banner = (
@@ -116,7 +116,7 @@ describe("the task that confirms the fields read from a PO", () => {
     ).closest("[role='alert'], [data-slot='alert']");
     if (!(banner instanceof HTMLElement)) throw new Error("No banner");
     expect(
-      within(banner).getByText(/This build has no screen that confirms/),
+      within(banner).getByText(/a sample order were never uploaded/),
     ).toBeVisible();
     expect(hrefs()).not.toContain(STEPS);
     expect(screen.queryByRole("link", { name: /steps/i })).toBeNull();
@@ -264,6 +264,17 @@ describe("the task to ask for a revised PO", () => {
     expect(link.closest("button")).toBeNull();
     expect(screen.getByRole("button", { name: "Mark as asked" })).toBeVisible();
     expect(filled()).toEqual(["Ask for a revised PO"]);
+  });
+
+  it("finds the task behind fifty others of the same person", async () => {
+    const others = Array.from({ length: 50 }, () =>
+      taskOn("SO-0002", "REQUEST_PO_REVISION"),
+    );
+    stubApi({ tasks: [...others, ...asked.tasks] });
+    open();
+    expect(
+      await screen.findByRole("link", { name: "Ask for a revised PO" }),
+    ).toBeVisible();
   });
 
   it("leaves only Mark as asked to who may not write a message", async () => {

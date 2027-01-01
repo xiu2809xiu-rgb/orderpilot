@@ -27,6 +27,11 @@ export type DraftsUpdate200Data = {
   /** @minLength 1 */
   body: string;
   origin: DraftsUpdate200DataOrigin;
+  /**
+     * @nullable
+     * @items.minLength 1
+     */
+  quantitiesNow: string[] | null;
   /** @nullable */
   ai: DraftsUpdate200DataAi;
   status: DraftsUpdate200DataStatus;

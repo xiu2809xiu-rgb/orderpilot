@@ -1,5 +1,6 @@
 import type { WorkflowTask } from "@orderpilot/shared";
 import { useQueryClient } from "@tanstack/react-query";
+import { getDraftsListQueryKey } from "@/lib/api/generated/endpoints/drafts/drafts";
 import { workflowsCompleteTask } from "@/lib/api/generated/endpoints/workflows/workflows";
 import { recordFinishedTask } from "@/lib/done-today";
 
@@ -8,7 +9,7 @@ import { recordFinishedTask } from "@/lib/done-today";
  * the task is finished with it. Null while the person has no such task. The
  * message has left by then, whatever comes of this, so a failure here is never
  * the send's: the answer says no, the task stays open, and the message's card
- * says how to finish it.
+ * says how to finish it. The messages are read again by who sent this one.
  */
 export function useFinishAsked(
   task: WorkflowTask | null,
@@ -21,8 +22,11 @@ export function useFinishAsked(
       () => false,
     );
     if (finished) recordFinishedTask(task);
-    // The task, the order's page, the menu's numbers and the messages.
-    await client.invalidateQueries();
+    // The order's page and the menu's numbers follow, and nobody waits for them.
+    const [messages] = getDraftsListQueryKey();
+    void client.invalidateQueries({
+      predicate: ({ queryKey }) => queryKey[0] !== messages,
+    });
     return finished;
   };
 }

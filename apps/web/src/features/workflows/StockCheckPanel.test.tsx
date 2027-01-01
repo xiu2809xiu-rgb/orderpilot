@@ -39,7 +39,11 @@ const LINES = [
 ];
 
 /** A stored order the state machine runs, with its stock check open or answered. */
-function flow(stockCoversOrder: boolean | null, withCheck = true) {
+function flow(
+  stockCoversOrder: boolean | null,
+  withCheck = true,
+  lines = LINES,
+) {
   return getWorkflowsOrderFlowResponseMock({
     meta: { mock: false },
     data: {
@@ -68,7 +72,7 @@ function flow(stockCoversOrder: boolean | null, withCheck = true) {
       stockCheck: withCheck
         ? {
             stockCoversOrder,
-            lines: LINES,
+            lines,
             cancellable: stockCoversOrder === false,
           }
         : null,
@@ -144,6 +148,33 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
     expect(screen.getByText("Less than ordered")).toBeInTheDocument();
     expect(screen.getByText("Not in master data")).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("counts an item's stock once for all of its lines", async () => {
+    const line = (lineNo: number, itemNo: string, quantity: string) => ({
+      lineNo,
+      itemNo,
+      description: `Line ${String(lineNo)}`,
+      quantity,
+      availableStock: "100",
+    });
+    server.use(
+      getWorkflowsOrderFlowMockHandler(
+        flow(null, true, [
+          // Each has less than 100, and the two together more.
+          line(1, "I-0001", "30.000"),
+          line(2, "I-0002", "100.000"),
+          line(3, "I-0001", "80.000"),
+        ]),
+      ),
+    );
+    openOrder("PRODUCT_MANAGER");
+    const row = async (name: string) =>
+      (await screen.findByText(name)).closest("tr");
+    const words = "Less than the 110 ordered in all";
+    expect(await row("Line 1")).toHaveTextContent(words);
+    expect(await row("Line 3")).toHaveTextContent(words);
+    expect(await row("Line 2")).not.toHaveTextContent("Less than");
   });
 
   it("records a short answer, says the order is held, offers Undo, and moves focus to the answer", async () => {
@@ -327,7 +358,7 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
   it("offers the request to nobody else", async () => {
     server.use(
       getWorkflowsOrderFlowMockHandler(flow(false)),
-      getWorkflowsMyTasksMockHandler(tasks(false)),
+      getWorkflowsMyTasksMockHandler(tasks(true)),
     );
     openOrder("PRODUCT_MANAGER");
     expect(

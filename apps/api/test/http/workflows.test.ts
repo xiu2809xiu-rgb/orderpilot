@@ -119,6 +119,21 @@ describe("the area 2 routes", () => {
       expect(data.length).toBeGreaterThan(0);
       expect(data.every((task) => task.overdue)).toBe(true);
     });
+
+    it("keeps only one order's tasks when asked, however far down the inbox they stand", async () => {
+      const tasks = async (query: string) =>
+        taskListResponseSchema.parse(
+          (await call(t, as("LOGISTICS"), "get", `${W}/tasks?${query}`)).body,
+        );
+      const { data } = await tasks("pageSize=200");
+      const last = data.at(-1)?.orderNo ?? "";
+      const own = data.filter((task) => task.orderNo === last);
+      const found = await tasks(`orderNo=${last}&pageSize=1`);
+      expect(data.length).toBeGreaterThan(own.length);
+      expect(found.data[0]?.orderNo).toBe(last);
+      expect(found.meta.total).toBe(own.length);
+      expect((await tasks("orderNo=SO-9999")).meta.total).toBe(0);
+    });
   });
 
   describe("an order's steps and timeline", () => {
@@ -299,13 +314,15 @@ describe("the area 2 routes", () => {
   describe("record numbers", () => {
     it("hands out distinct numbers to requests that arrive together", async () => {
       const service = t.app.get(RecordNumberService);
-      const at = new Date("2027-01-15T02:00:00Z");
+      // A day that no sample order can have: the seed puts the counter of a
+      // sample's day past its number, and the samples move with today.
+      const at = new Date("2099-01-15T02:00:00Z");
       const numbers = await Promise.all(
         Array.from({ length: 12 }, () => service.next("SPR", at)),
       );
       expect(new Set(numbers).size).toBe(12);
-      expect(numbers.every((n) => n.startsWith("SPR-20270115-"))).toBe(true);
-      expect([...numbers].sort()[0]).toBe("SPR-20270115-0001");
+      expect(numbers.every((n) => n.startsWith("SPR-20990115-"))).toBe(true);
+      expect([...numbers].sort()[0]).toBe("SPR-20990115-0001");
     });
   });
 });

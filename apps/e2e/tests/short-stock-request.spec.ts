@@ -1,8 +1,9 @@
-import { chooseWriter, discardIfOpen } from "../src/drafts.js";
+import { chooseWriter, discardIfOpen, storeRequest } from "../src/drafts.js";
 import {
   expect,
-  expectNoAxeFaults,
+  expectNoAxeFaultsInBothThemes,
   holdShortOrder,
+  revisePo,
   signInAs,
   test,
 } from "../src/index.js";
@@ -45,7 +46,7 @@ test.describe("Asking for a revised PO", () => {
     await expect(page).toHaveURL(
       new URL(`/orders/${orderNo}?tab=messages`, page.url()).href,
     );
-    await expectNoAxeFaults(page, "[role=dialog]");
+    await expectNoAxeFaultsInBothThemes(page, "[role=dialog]");
     draftId = await chooseWriter(page, "Ask for a revised PO", "Draft with AI");
 
     // The item stands on two lines of the order and once in the message, with
@@ -55,16 +56,17 @@ test.describe("Asking for a revised PO", () => {
       `(I-0001): you ordered 99,999, we can supply ${available}`,
     );
     await expect(card).toContainText(
-      "Please send us a revised PO with these quantities.",
+      "Please send us a revised PO with these quantities, under the same PO number and at the same prices.",
     );
     await expect(card.getByText(/you ordered/)).toHaveCount(1);
-    await expectNoAxeFaults(page, "article");
+    await expectNoAxeFaultsInBothThemes(page, "article");
 
     const subject = `Please revise your order ${order.externalDocumentNo}`;
     await expect(card.getByText(subject)).toBeVisible();
     await card.getByRole("button", { name: "Send" }).click();
     const last = page.getByRole("dialog", { name: "Send this message?" });
     await expect(last).toContainText("Sending it also finishes your task.");
+    await expectNoAxeFaultsInBothThemes(page, "[role=dialog]");
     const shown = await last
       .getByRole("region", { name: "The message to be sent" })
       .locator("p")
@@ -73,9 +75,9 @@ test.describe("Asking for a revised PO", () => {
 
     await expect(card.getByText(/Sent by /)).toBeVisible();
     await expect(
-      page.getByText(
-        "Your task is done too. The order stays on hold until the customer sends a revised PO.",
-      ),
+      page.getByText("Your task is done too. The order stays on hold.", {
+        exact: true,
+      }),
     ).toBeVisible();
     // The page itself says why the order waits, and asks for nothing more.
     await expect(
@@ -102,5 +104,29 @@ test.describe("Asking for a revised PO", () => {
     await expect(
       task.getByRole("link", { name: "Ask for a revised PO" }),
     ).toHaveCount(0);
+  });
+
+  test("an open request says what its quantities are once the PO has been revised", async ({
+    page,
+  }) => {
+    const { orderNo, externalDocumentNo } = await holdShortOrder();
+    draftId = await storeRequest(orderNo);
+    await signInAs(page, "SUPPORT");
+    await page.goto(`/orders/${orderNo}?tab=messages`);
+    const card = page.getByRole("article").first();
+    await expect(card).toContainText("(I-0001): you ordered 99,999, we can");
+    const old = "The quantities in this request are not today's.";
+    await expect(card.getByText(old)).toHaveCount(0);
+
+    // Still more than there is, so the customer has to be asked again.
+    await revisePo(orderNo, externalDocumentNo, "5000");
+    await page.reload();
+    await expect(card.getByText(old)).toBeVisible();
+    await expect(card).toContainText("(I-0001): you ordered 5,000, we can");
+    await expectNoAxeFaultsInBothThemes(page, "article");
+    await card.getByRole("button", { name: "Send" }).click();
+    const last = page.getByRole("dialog", { name: "Send this message?" });
+    await expect(last.getByText(old)).toBeVisible();
+    await expectNoAxeFaultsInBothThemes(page, "[role=dialog]");
   });
 });

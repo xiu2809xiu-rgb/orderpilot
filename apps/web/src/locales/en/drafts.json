@@ -11,7 +11,12 @@
     "line": "The order asks for more than is in stock.",
     "action": "Ask for a revised PO"
   },
+  "oldQuantities": {
+    "changed": "The quantities in this request are not today's. Today they are:",
+    "covered": "The app finds no short item on this order today, so the customer may not need to revise the PO."
+  },
   "sendingOff": "Sending is switched off here. You can still write, edit and discard messages.",
+  "sendingOffWithTask": "Sending is switched off here. Ask in another way, then press Mark as asked at the top of this page.",
   "readOnly": "Support edits and sends these messages.",
   "empty": "No message has been written for this order yet.",
   "emptyNext": "No message has been written for this order yet. Press New message to start one.",
@@ -97,7 +102,7 @@
   },
   "toast": {
     "sent": "Message sent to the test inbox",
-    "asked": "Your task is done too. The order stays on hold until the customer sends a revised PO.",
+    "asked": "Your task is done too. The order stays on hold.",
     "saved": "Message saved",
     "discarded": "Message discarded"
   },
@@ -130,6 +135,7 @@
       "disabled": "Sending is switched off here. Your message is kept.",
       "content": "This message holds what looks like bank details. They travel only on the proforma invoice. Edit it and take them out.",
       "recipient": "The address in To is not on a test domain, so nothing was sent. Edit the message and change it.",
+      "unfinished": "A note in brackets for you still stands in this message, so it was not sent. Edit it and put your own words there.",
       "limited": "Too many sends in a minute. Wait a moment, then try again.",
       "forbidden": "You no longer have access to this.",
       "missing": "This message is no longer there.",
@@ -154,6 +160,7 @@
     },
     "create": {
       "cap": "Five messages are already open for this order. Send or discard one of them first.",
+      "open": "A request for a revised PO is already open for this order. Send it, or discard it first.",
       "refused": "The AI may not write this message: your access, or the rule on what may be sent to an AI provider, refuses it.",
       "forbidden": "You no longer have access to this.",
       "gone": "This order can no longer be opened.",

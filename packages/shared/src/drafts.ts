@@ -137,6 +137,13 @@ export const draftSchema = z.object({
   subject: z.string().min(1),
   body: z.string().min(1),
   origin: draftOriginSchema,
+  /**
+   * Set when a request for a revised PO gives other quantities than we have
+   * today: its lines as they would read now, and an empty list when no item
+   * of the order is short by now, as on a cancelled one. Null in every other
+   * case. A person decides what to do with it, so nothing is refused for it.
+   */
+  quantitiesNow: z.array(z.string().min(1)).nullable(),
   ai: draftAiSchema.nullable(),
   status: draftStatusSchema,
   version: z.int().min(1),

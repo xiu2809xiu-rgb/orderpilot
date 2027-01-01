@@ -110,7 +110,7 @@ describe("sending a message", () => {
     });
   });
 
-  type Row = [string, ErrorCode, number, string, string[]];
+  type Row = [string, ErrorCode, number, string, string[], string?];
 
   it.each<Row>([
     [
@@ -147,6 +147,15 @@ describe("sending a message", () => {
       400,
       "The address in To is not on a test domain",
       ["Edit", "Send", "Discard"],
+      "recipient",
+    ],
+    [
+      "a note to the writer left in it",
+      "VALIDATION_FAILED",
+      400,
+      "A note in brackets for you still stands in this message, so it was not sent. Edit it and put your own words there.",
+      ["Edit", "Send", "Discard"],
+      "body",
     ],
     [
       "too many sends",
@@ -176,15 +185,14 @@ describe("sending a message", () => {
       "it is not known whether the message was sent",
       ["Load it again"],
     ],
-  ])("says what happened when %s", async (_, code, status, words, buttons) => {
+  ])("says what happened when %s", async (...row) => {
+    const [, code, status, words, buttons, path] = row;
     const { card, confirm } = await asking({
       fail: {
         send: {
           status,
           code,
-          ...(code === "VALIDATION_FAILED"
-            ? { details: [{ path: "recipient", message: "x" }] }
-            : {}),
+          ...(path ? { details: [{ path, message: "x" }] } : {}),
         },
       },
     });

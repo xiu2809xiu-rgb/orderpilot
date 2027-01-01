@@ -4,7 +4,9 @@ import {
   subtractDecimal,
   sumDecimal,
 } from "@orderpilot/shared";
+import { addByHand, LIST_BY_HAND } from "./by-hand.js";
 import { oneLine, SIGN_OFF, tidyReference } from "./letter.js";
+import { withoutWords } from "./own-words.js";
 
 /** An item that an order asks more of than we have. */
 export interface ShortItem {
@@ -64,15 +66,12 @@ export interface RevisionSource {
  * that does not hold every line of `canSupply` as it stands is not taken.
  */
 export interface RevisionWords {
+  readonly subject: string;
   readonly reason: string;
   /** One line for each short item, or a line in brackets for a person to fill in. */
   readonly canSupply: readonly string[];
   readonly ask: string;
 }
-
-/** For an order that our stock figures cover, when a person has said that the stock does not. */
-export const LIST_BY_HAND =
-  "(List the items and the quantities available here.)";
 
 function lineOf(item: ShortItem): string {
   const supply = isNone(item.available)
@@ -92,13 +91,23 @@ function linesOf(short: readonly ShortItem[], room: number): string[] {
     kept.push(line);
   }
   const left = short.length - kept.length;
-  return left === 0
-    ? kept
-    : [...kept, `(Short items to add to this list by hand: ${String(left)}.)`];
+  return left === 0 ? kept : [...kept, addByHand(left)];
 }
 
-const THE_REST_STAYS =
-  "The PO number, the prices and everything else stay as they are.";
+const A_LINE_OF_OURS = /\): you ordered \d/;
+
+/**
+ * The lines as they would read now, if a message holds one that is not among
+ * them: the PO was revised, or our stock moved, after it was written. Null if
+ * its quantities are today's, or if it gives none.
+ */
+export function quantitiesNow(
+  text: string,
+  short: readonly ShortItem[],
+): string[] | null {
+  const lines = short.map(lineOf);
+  return A_LINE_OF_OURS.test(withoutWords(oneLine(text), lines)) ? lines : null;
+}
 
 /** `room` is how many characters the lines of the short items may take. */
 export function revisionWordsOf(
@@ -110,11 +119,13 @@ export function revisionWordsOf(
       .filter((item) => isNone(item.available))
       .map((item) => item.itemNo),
   );
-  const thanks = `Thank you for your order ${tidyReference(order.customerPoReference)} (our reference ${order.orderNo}).`;
+  const reference = tidyReference(order.customerPoReference);
+  const thanks = `Thank you for your order ${reference} (our reference ${order.orderNo}).`;
   const canSupply = linesOf(order.short, room);
   // A PO cannot be revised to nothing at all.
   if (none.size > 0 && order.lines.every((line) => none.has(line.itemNo))) {
     return {
+      subject: `About your order ${reference}`,
       reason: `${thanks} We have none of it in stock:`,
       canSupply,
       ask: "Please tell us how you would like to go on with this order.",
@@ -125,9 +136,11 @@ export function revisionWordsOf(
       ? "a revised PO with these quantities"
       : "a revised PO with these quantities, without the items we have none of";
   return {
+    subject: `Please revise your order ${reference}`,
     reason: `${thanks} We do not have enough stock for all of it:`,
     canSupply,
-    ask: `Please send us ${wanted}. ${THE_REST_STAYS}`,
+    // Nothing is said of the date or of anything else on the PO: that would promise it.
+    ask: `Please send us ${wanted}, under the same PO number and at the same prices.`,
   };
 }
 

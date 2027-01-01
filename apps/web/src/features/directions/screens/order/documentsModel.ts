@@ -5,21 +5,18 @@ import type {
   OrderStep,
 } from "@orderpilot/shared";
 import type { StatusKind } from "@/components/kit/StatusChip";
-import { checkKind, differenceTone, type DifferenceTone } from "./checkKind";
+import { checkKind } from "./checkKind";
+import { comparisonOf, type Comparison } from "./comparedWith";
 
-/** How a document stands, from what the checks say: a difference was found, every check passed, or none has run. */
-export type MatchState = "differs" | "matches" | "unchecked";
-
-export interface OrderDocumentRow {
+export interface OrderDocumentRow extends Comparison {
   /** The id the checks cite. */
   id: string;
   type: DocumentType;
-  state: MatchState;
   passed: number;
   failed: number;
-  /** How loud its differences are, when it has any: the worst kind of the checks that did not pass. */
-  tone: DifferenceTone | null;
-  /** The rules that ran against it, failed ones first, each with the kind its check is drawn in. */
+  /** The checks that read it and still wait for another document, late or not. */
+  waiting: number;
+  /** The rules that read it, those that did not pass first, each with the kind its check is drawn in. */
   rules: {
     id: string;
     label: string;
@@ -35,65 +32,63 @@ export interface OrderDocumentRow {
   pending?: { made: boolean; shipping: boolean };
 }
 
+/** False for a document that is still to come, whether a day is known for it or not. */
+export function hasCome(row: OrderDocumentRow): boolean {
+  return !row.pending && row.flow?.status !== "expected";
+}
+
+/** A document and what the checks that read it say. With no check it is one that nobody has compared. */
+function rowOf(
+  id: string,
+  type: DocumentType,
+  readBy: readonly CheckResult[] = [],
+): OrderDocumentRow {
+  const count = (outcome: CheckResult["outcome"]) =>
+    readBy.filter((check) => check.outcome === outcome).length;
+  return {
+    id,
+    type,
+    ...comparisonOf(type, readBy),
+    passed: count("pass"),
+    failed: count("fail"),
+    waiting: count("pending") + count("overdue"),
+    rules: readBy
+      .map((check) => ({
+        id: check.id,
+        label: check.ruleLabel,
+        outcome: check.outcome,
+        kind: checkKind(check),
+      }))
+      .sort(
+        (a, b) => Number(a.outcome === "pass") - Number(b.outcome === "pass"),
+      ),
+  };
+}
+
 /**
  * The documents of an order, read from what the checks cite as their evidence.
  * Nothing is invented: a document appears when a check read it, and the
  * customer's PO always appears because the order exists. Its state is what the
- * checks say: every one passed, or at least one found a difference. Whether a
- * document waits for a person to confirm it is the order's fact, not a
- * document's: the tracker does not say which one, so no document is marked.
+ * checks about it say (`comparisonOf`). Whether a document waits for a person
+ * to confirm it is the order's fact, not a document's: the tracker does not say
+ * which one, so no document is marked.
  */
 export function documentsOf(
   checks: readonly CheckResult[],
   options: { orderNo: string },
 ): OrderDocumentRow[] {
-  const byId = new Map<string, OrderDocumentRow>();
+  const read = new Map<string, { type: DocumentType; by: CheckResult[] }>();
   for (const check of checks) {
-    for (const evidence of check.evidence) {
-      const row = byId.get(evidence.documentId) ?? {
-        id: evidence.documentId,
-        type: evidence.documentType,
-        state: "unchecked" as MatchState,
-        tone: null,
-        passed: 0,
-        failed: 0,
-        rules: [],
-      };
-      if (!row.rules.some((rule) => rule.id === check.id)) {
-        row.rules.push({
-          id: check.id,
-          label: check.ruleLabel,
-          outcome: check.outcome,
-          kind: checkKind(check),
-        });
-        if (check.outcome === "pass") row.passed += 1;
-        else row.failed += 1;
-      }
-      byId.set(evidence.documentId, row);
+    for (const { documentId, documentType } of check.evidence) {
+      const document = read.get(documentId) ?? { type: documentType, by: [] };
+      if (!document.by.includes(check)) document.by.push(check);
+      read.set(documentId, document);
     }
   }
-  if (![...byId.values()].some((row) => row.type === "CUSTOMER_PO")) {
-    byId.set(`${options.orderNo}-customer-po`, {
-      id: `${options.orderNo}-customer-po`,
-      type: "CUSTOMER_PO",
-      state: "unchecked",
-      tone: null,
-      passed: 0,
-      failed: 0,
-      rules: [],
-    });
+  const rows = [...read].map(([id, { type, by }]) => rowOf(id, type, by));
+  if (!rows.some((row) => row.type === "CUSTOMER_PO")) {
+    rows.push(rowOf(`${options.orderNo}-customer-po`, "CUSTOMER_PO"));
   }
-  const rows = [...byId.values()].map((row) => {
-    row.rules.sort(
-      (a, b) => Number(a.outcome === "pass") - Number(b.outcome === "pass"),
-    );
-    const state: MatchState =
-      row.failed > 0 ? "differs" : row.passed > 0 ? "matches" : "unchecked";
-    const tone = differenceTone(
-      row.rules.filter((rule) => rule.outcome !== "pass").map((r) => r.kind),
-    );
-    return { ...row, state, tone };
-  });
   // The customer's PO leads, then the rest in the order the checks met them.
   return rows.sort(
     (a, b) =>
@@ -122,16 +117,7 @@ export function withFlow(
       claimed.add(checked.id);
       return { ...checked, flow: document };
     }
-    return {
-      id: document.id,
-      type: document.type,
-      state: "unchecked",
-      tone: null,
-      passed: 0,
-      failed: 0,
-      rules: [],
-      flow: document,
-    };
+    return { ...rowOf(document.id, document.type), flow: document };
   });
   const rest = rows.filter((row) => !claimed.has(row.id));
   return [...merged, ...rest].sort(
@@ -200,13 +186,7 @@ export function withPending(
       (step) => step.key === kind.step && step.state === "done",
     );
     added.push({
-      id: `pending-${first}`,
-      type: first,
-      state: "unchecked",
-      tone: null,
-      passed: 0,
-      failed: 0,
-      rules: [],
+      ...rowOf(`pending-${first}`, first),
       pending: { made, shipping: kind.shipping === true },
     });
   }

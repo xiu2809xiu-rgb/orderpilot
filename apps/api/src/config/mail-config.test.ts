@@ -16,6 +16,11 @@ function productionEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   });
 }
 
+/** The same for the live demo, which runs with APP_ENV=demo. */
+function demoEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  return productionEnv({ APP_ENV: "demo", ...overrides });
+}
+
 function messageFor(env: NodeJS.ProcessEnv): string {
   try {
     AppConfig.fromEnv(env, {
@@ -102,28 +107,29 @@ describe("the mail settings", () => {
     );
   });
 
-  it("send nothing in production unless a Mailpit address is set, and an empty value counts as not set", () => {
-    for (const host of [undefined, ""]) {
-      const { mail } = AppConfig.fromEnv(productionEnv({ SMTP_HOST: host }));
-      expect(mail.enabled).toBe(false);
-      expect(mail.disabledReason).toBe("not-configured");
-    }
-    const set = AppConfig.fromEnv(productionEnv({ SMTP_HOST: "mailpit" }));
-    expect(set.mail.enabled).toBe(true);
-    expect(set.mail.host).toBe("mailpit");
-  });
+  it.each([
+    ["the live demo", demoEnv],
+    ["production", productionEnv],
+  ])(
+    "send nothing in %s unless a Mailpit address is set, and an empty value counts as not set",
+    (_, env) => {
+      for (const host of [undefined, ""]) {
+        const { mail } = AppConfig.fromEnv(env({ SMTP_HOST: host }));
+        expect(mail.enabled).toBe(false);
+        expect(mail.disabledReason).toBe("not-configured");
+      }
+      const set = AppConfig.fromEnv(env({ SMTP_HOST: "mailpit" }));
+      expect(set.mail.enabled).toBe(true);
+      expect(set.mail.disabledReason).toBeNull();
+      expect(set.mail.host).toBe("mailpit");
+    },
+  );
 
-  it("send in local and demo with the host unset", () => {
-    for (const appEnv of ["local", "demo"]) {
-      const config = AppConfig.fromEnv(
-        baseEnv({
-          APP_ENV: appEnv,
-          COOKIE_SECURE: appEnv === "local" ? "false" : "true",
-          JWT_SECRET: "y".repeat(40),
-        }),
-      );
-      expect(config.mail.enabled, appEnv).toBe(true);
-      expect(config.mail.host).toBe("127.0.0.1");
+  it("send to this machine with APP_ENV=local and the host unset", () => {
+    for (const host of [undefined, ""]) {
+      const { mail } = AppConfig.fromEnv(baseEnv({ SMTP_HOST: host }));
+      expect(mail.enabled).toBe(true);
+      expect(mail.host).toBe("127.0.0.1");
     }
   });
 });

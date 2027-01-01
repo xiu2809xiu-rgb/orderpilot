@@ -5,7 +5,7 @@ flowchart TB
   c1["CUSTOMER by email<br/>1. Sends the PO"]
   s1["SUPPORT<br/>1. Uploads the PO, confirms the uncertain fields,<br/>makes the order<br/>Today: upload, AI read, confirm, ADR 0099"]
   p2["OrderPilot's rule<br/>2. Checks stock against the mock Business Central<br/>Today: the workflow step Stock checked<br/>waits on PRODUCT_MANAGER"]
-  hold["OrderPilot's rule<br/>Stock is short: the order is held and the customer asked to revise<br/>No SPR is raised for it, by the process<br/>Today: the PI is blocked until an SPR is approved<br/>Planned: P-61 and P-90 change this"]
+  hold["OrderPilot's rule<br/>Stock is short: the order is held and the customer asked to revise<br/>No SPR is raised for it, by the process<br/>Today: held once the PRODUCT_MANAGER says so<br/>An SPR can still be raised from an order, P-61 ends that"]
   ask["SUPPORT<br/>Asks the customer to revise the PO to the available quantity<br/>Today: a draft with the quantities by rule, P-90,<br/>sent to the test inbox only"]
   c3["CUSTOMER by email<br/>Revises the PO to the available quantity<br/>It becomes version 2 of the order, ADR 0074"]
   s3["SUPPORT<br/>3. Generates the PI with the bank details<br/>Planned: P-70"]
@@ -18,7 +18,7 @@ flowchart TB
   l9["LOGISTICS<br/>9. Follows up the AWB or BL and the import permit<br/>Planned: P-63"]
 
   c1 --> s1 --> p2
-  p2 -->|"stock is short"| hold -.-> ask -.-> c3 -.-> s1
+  p2 -->|"stock is short"| hold --> ask -.-> c3 -.-> s1
   p2 -->|"stock covers"| s3 -.-> c4 -.-> f4
   f4 --> w5 --> s6 -.-> l7 -.-> s8 -.-> l9
 

@@ -31,7 +31,9 @@ X-CSRF-Token: {{csrf}}
 ### Ask the AI for the text. The Mock AI answers offline, labelled in the response (ai.mock).
 ### The model is given the order's facts and no price. origin stays AI after an edit.
 ### For CUSTOMER_REVISE_PO it is given one ready line for each short item, with the quantity we can
-### supply. An answer without every one of them as it stands is not taken, and no draft is made.
+### supply. An answer without every one of them as it stands, or with another figure of its own, is
+### asked for again, and no draft is made when none comes right. quantitiesNow is null while the
+### draft gives today's quantities, and otherwise holds the lines as they would read now.
 ### 422 DRAFT_CONTENT_REFUSED when the drafted text holds a link, an amount or a bank detail.
 ### A real DATA_ORIGIN or the daily ceiling refuses the call and makes no draft.
 POST {{baseUrl}}/api/v1/drafts
@@ -62,6 +64,7 @@ X-CSRF-Token: {{csrf}}
 { "kind": "CUSTOMER_ORDER_UPDATE", "subjectType": "ORDER", "subjectNo": "{{orderNo}}", "mode": "blank", "recipient": "someone@gmail.com" }
 
 ### Refused (409): the order already has five open drafts. Discard one first.
+### Refused (409 with a kind detail): a request for a revised PO with today's quantities is open.
 
 ### Edit the recipient, the subject or the text, at the version you read. The version goes up
 ### by one. 409 when the version is stale or the draft has ended (discarded, or sent later).
@@ -142,9 +145,11 @@ X-CSRF-Token: {{csrf}}
 ### Refused (422 DRAFT_CONTENT_REFUSED) when the stored text holds a bank detail, and (400 with
 ### a recipient detail) when the stored address is not on a reserved test domain. Both are
 ### audited as draft.refused and send nothing. Only a change made behind the API can cause them.
+### Refused (400 with a body detail) while a note for the writer still stands in the text, such as
+### "(Write the status and the expected ship date here.)". Start a CUSTOMER_ORDER_UPDATE and send it.
 
 ### 503 UPSTREAM_UNAVAILABLE: Mailpit did not take the message. The draft is kept: send again.
-### 503 MAIL_DISABLED: sending is switched off here (production with no SMTP_HOST). Do not retry.
+### 503 MAIL_DISABLED: sending is switched off here (no SMTP_HOST, unless APP_ENV is local). Do not retry.
 ### Both are audited as draft.send_failed with a reason, and the answer carries a trace id.
 
 ### 401: with no session cookie this answers UNAUTHENTICATED. Send it before you sign in.

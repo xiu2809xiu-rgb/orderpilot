@@ -8,7 +8,8 @@ import {
 import { z } from "zod";
 import { dayInWords, type CustomerWords } from "./customer-words.js";
 import type { DraftSourceOrder } from "./draft-order.js";
-import { oneLine } from "./letter.js";
+import { oneLine, tidyReference } from "./letter.js";
+import { withoutWords } from "./own-words.js";
 import { revisionWordsOf, type RevisionWords } from "./revision-request.js";
 
 export const DRAFT_FEATURE = "draft-message";
@@ -25,7 +26,7 @@ export const DRAFT_INSTRUCTIONS = [
   "You draft a short, polite plain-text email from Spectra Innovations to a customer about one order. A person will read it, may change it and decides whether to use it.",
   "Use only the facts in the data block. Do not guess a date, a quantity or a status that it does not give.",
   "In an order update, `status` and `shipping` are written for the customer: keep what they say. When `status` is null, say that the order is being handled. When `shipping` is null, write nothing about shipping.",
-  "In a request to revise the PO, `reason` and `ask` are written for the customer: keep what they say. Between them copy every line of `canSupply` exactly as it stands, each on a line of its own after a dash. Ask for nothing else, and offer no part shipment, no later delivery, no other item and no date.",
+  "In a request to revise the PO, `subject`, `reason` and `ask` are written for the customer: keep what they say. Between `reason` and `ask` copy every line of `canSupply` exactly as it stands, each on a line of its own after a dash. Write no other figure anywhere. Ask for nothing else, and offer no part shipment, no later delivery, no other item and no date.",
   "Write in English, at most 150 words without the lines you copy. Plain text only.",
   "Do not write an amount of money, payment terms, bank details, phone numbers or links, and do not promise anything beyond the facts.",
   "Answer with a subject and a body.",
@@ -89,16 +90,17 @@ export const DRAFT_FACT_LINES = 20;
 /** What the list of short items may take of the 2,000 characters of an AI's body. */
 const AI_LIST_ROOM = 1000;
 
-/**
- * Whether `body` holds `line` as it stands. A line ends with a quantity, and
- * "we can supply 74" also stands in "we can supply 745".
- */
-function holdsLine(body: string, line: string): boolean {
-  for (let at = body.indexOf(line); at >= 0; at = body.indexOf(line, at + 1)) {
-    if (!/^[.,]?\d/.test(body.slice(at + line.length))) return true;
-  }
-  return false;
-}
+/** Everything with a figure that an answer to a request may write. */
+const givenIn = (facts: RevisionFacts): string[] =>
+  [
+    ...facts.canSupply,
+    facts.orderNo,
+    facts.customerNo,
+    facts.customerName ?? "",
+    facts.customerPoReference,
+    tidyReference(facts.customerPoReference),
+    facts.orderDate,
+  ].map(oneLine);
 
 export class DraftPrompt {
   factsOf(kind: DraftKind, order: DraftSourceOrder): DraftFacts {
@@ -110,8 +112,7 @@ export class DraftPrompt {
       orderDate: dayInWords(order.orderDate),
     };
     if (kind === "CUSTOMER_REVISE_PO") {
-      const { reason, canSupply, ask } = revisionWordsOf(order, AI_LIST_ROOM);
-      return { kind, ...facts, reason, canSupply, ask };
+      return { kind, ...facts, ...revisionWordsOf(order, AI_LIST_ROOM) };
     }
     return {
       kind,
@@ -120,7 +121,7 @@ export class DraftPrompt {
       shipping: order.told.shipping,
       lines: order.lines.slice(0, DRAFT_FACT_LINES).map((line) => ({
         itemNo: line.itemNo,
-        description: line.description,
+        description: oneLine(line.description),
         quantity: formatQuantity(line.quantity),
       })),
     };
@@ -133,21 +134,32 @@ export class DraftPrompt {
 
   /**
    * What an answer to these facts must be. A request to revise the PO has to
-   * hold every line it was given, or the gateway asks again: a quantity that a
-   * customer reads is ours, never one that a model changed or left out.
+   * hold every line it was given and no other figure, or the gateway asks
+   * again: a quantity that a customer reads is ours, never one that a model
+   * changed, left out or added.
    */
   answerSchemaFor(facts: DraftFacts): z.ZodType<DraftAnswer> {
     if (facts.kind !== "CUSTOMER_REVISE_PO") return draftAnswerSchema;
+    const given = givenIn(facts);
     return draftAnswerSchema.superRefine((answer, context) => {
+      const refuse = (path: "subject" | "body", hint: string) => {
+        context.addIssue({ code: "custom", path: [path], params: { hint } });
+      };
       const body = oneLine(answer.body);
-      if (facts.canSupply.every((line) => holdsLine(body, line))) return;
-      context.addIssue({
-        code: "custom",
-        path: ["body"],
-        params: {
-          hint: "must hold every line of `canSupply` exactly as it stands",
-        },
-      });
+      if (facts.canSupply.some((line) => withoutWords(body, [line]) === body)) {
+        refuse(
+          "body",
+          "must hold every line of `canSupply` exactly as it stands",
+        );
+      }
+      for (const [path, text] of [
+        ["subject", answer.subject],
+        ["body", body],
+      ] as const) {
+        if (/\p{N}/u.test(withoutWords(text, given))) {
+          refuse(path, "must hold no figure that the data block does not give");
+        }
+      }
     });
   }
 }

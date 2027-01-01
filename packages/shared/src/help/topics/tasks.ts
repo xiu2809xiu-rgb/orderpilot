@@ -110,13 +110,13 @@ export const TASK_TOPICS = [
     intro:
       "The message lists the short items, and how many of each we can supply.",
     steps: [
-      "On **Home** or in **My tasks**, press **Ask for a revised PO** on the task.",
+      "In **My tasks**, press **Ask for a revised PO** on the task.",
       "Press **Draft with AI**, or **Write it myself** and then **Save**.",
       "Read the message, and press **Edit** to change it.",
       "Press **Send**, read it once more, and press **Send** again. Your task is then done.",
       "If you asked in another way, press **Mark as asked** at the top of the order.",
     ],
-    note: "The order stays on hold until the revised PO is entered.",
+    note: "The message goes to a test inbox, and no real customer receives it. The order stays on hold until the revised PO is entered.",
   },
   {
     id: "pi-sent",

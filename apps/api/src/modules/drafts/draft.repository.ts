@@ -115,9 +115,14 @@ export class DraftRepository {
     return { items, total };
   }
 
-  countOpen(subjectType: DraftSubjectType, subjectNo: string): Promise<number> {
-    return this.database.client.draft.count({
+  /** The open drafts of one subject, which are five at most: what each is, and its text. */
+  open(
+    subjectType: DraftSubjectType,
+    subjectNo: string,
+  ): Promise<Pick<StoredDraft, "kind" | "body">[]> {
+    return this.database.client.draft.findMany({
       where: { subjectType, subjectNo, status: "DRAFT" },
+      select: { kind: true, body: true },
     });
   }
 

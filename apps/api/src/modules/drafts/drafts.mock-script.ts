@@ -69,10 +69,7 @@ function updateOf(facts: UpdateFacts): { subject: string; body: string } {
 }
 
 function reviseOf(facts: RevisionFacts): { subject: string; body: string } {
-  return {
-    subject: `Please revise your order ${facts.customerPoReference}`,
-    body: revisionBodyOf(facts),
-  };
+  return { subject: facts.subject, body: revisionBodyOf(facts) };
 }
 
 /**

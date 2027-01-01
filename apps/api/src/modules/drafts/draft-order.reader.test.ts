@@ -5,6 +5,7 @@ import {
   type SampleScreenState,
 } from "@orderpilot/synthetic-data";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NotFoundError } from "../../common/domain-error.js";
 import type { ReportedOrderStatus } from "../checks/domain/order-status-reader.js";
 import type { OrdersService } from "../orders/orders.service.js";
 import type { WorkflowOrderStatusReader } from "../workflows/workflow-order-status-reader.js";
@@ -189,5 +190,38 @@ describe("what the reader tells a draft about an order", () => {
   it("gives a sample that is not in the set no state either", async () => {
     const { told } = readerOf(detail({ orderNo: "SO-9999", source: "sample" }));
     expect((await told()).status).toBeNull();
+  });
+});
+
+describe("the order of a draft that is there already", () => {
+  const openWith = (one: () => Promise<SalesOrderDetail>) => {
+    const statusOf = vi.fn(() => Promise.resolve(null));
+    const reader = new DraftOrderReader(
+      { one } as unknown as OrdersService,
+      { statusOf } as unknown as WorkflowOrderStatusReader,
+      () => dataset,
+    );
+    return { order: reader.open("SO-20261230-0001", "SUPPORT"), statusOf };
+  };
+
+  it("is what the draft may know of it, and no workflow is asked where it stands", async () => {
+    const { order, statusOf } = openWith(() => Promise.resolve(detail({})));
+    expect(await order).toEqual({
+      orderNo: "SO-20261230-0001",
+      customerNo: "C-0001",
+      customerName: "Synthetic Trading Pte Ltd",
+      customerPoReference: "PO-IN-4100",
+      orderDate: "2026-12-20",
+      lines: [],
+      short: [],
+    });
+    expect(statusOf).not.toHaveBeenCalled();
+  });
+
+  it("is null when the person cannot open it, and any other fault is a fault", async () => {
+    const gone = openWith(() => Promise.reject(new NotFoundError("Order")));
+    expect(await gone.order).toBeNull();
+    const broken = openWith(() => Promise.reject(new Error("no database")));
+    await expect(broken.order).rejects.toThrow("no database");
   });
 });

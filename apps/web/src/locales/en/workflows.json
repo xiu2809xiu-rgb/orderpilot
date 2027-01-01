@@ -310,6 +310,7 @@
       "ordered": "Ordered",
       "available": "Available",
       "less": "Less than ordered",
+      "lessInAll": "Less than the {{total}} ordered in all",
       "unknown": "Not in master data"
     },
     "question": "Does the stock on hand cover this order?",

@@ -26,12 +26,15 @@ import {
 import {
   DraftContentRefusedError,
   DraftNotAvailableError,
+  RequestOpenError,
 } from "./domain/draft-errors.js";
 import { DraftKinds } from "./domain/draft-kinds.js";
 import { DraftLifecycle } from "./domain/draft-lifecycle.js";
+import type { DraftOrder, DraftSourceOrder } from "./domain/draft-order.js";
+import { ownWordsOf } from "./domain/own-words.js";
 import { placeholderRecipientOf } from "./domain/recipient.js";
 import { recipientRefusedError } from "./domain/recipient-words.js";
-import type { DraftSourceOrder } from "./domain/draft-order.js";
+import { quantitiesNow } from "./domain/revision-request.js";
 
 /** Stands in the refusal row for a subject number that no read has vouched for. */
 const UNCHECKED_SUBJECT = "unchecked";
@@ -58,9 +61,9 @@ export interface DraftText {
  * The order of work for a new draft is fixed by one rule: the AI gateway
  * refuses to run inside a transaction. So the order is read first (an order
  * the person cannot open is a 404 before any rule writes a row that names it),
- * then the rules and the cap on open drafts are checked (a cheap count, so no
- * model call is wasted), the text is made, and only then one transaction takes
- * the subject's lock, counts again, stores the draft and audits it.
+ * then the rules and the room for one more draft are checked (a cheap read, so
+ * no model call is wasted), the text is made, and only then one transaction
+ * takes the subject's lock, checks the room again, stores the draft and audits it.
  */
 @Injectable()
 export class DraftsService {
@@ -84,12 +87,11 @@ export class DraftsService {
     query: DraftListQuery,
   ): Promise<{ items: Draft[]; total: number }> {
     await this.access.assertMayReadPrices(caller);
-    if (
-      query.subjectNo !== undefined &&
-      query.subjectType !== "SPR" &&
-      !(await this.orders.canOpen(query.subjectNo, caller.role))
-    ) {
-      throw new NotFoundError("Order");
+    const orders = new Map<string, DraftOrder>();
+    if (query.subjectNo !== undefined && query.subjectType !== "SPR") {
+      const order = await this.orders.open(query.subjectNo, caller.role);
+      if (order === null) throw new NotFoundError("Order");
+      orders.set(query.subjectNo, order);
     }
     const { items, total } = await this.drafts.list(
       {
@@ -100,7 +102,7 @@ export class DraftsService {
       { page: query.page, pageSize: query.pageSize },
     );
     if (query.subjectNo !== undefined) {
-      return { items: await this.views.many(items), total };
+      return { items: await this.views.many(items, orders), total };
     }
     // An unfiltered list must not show what a read by id or a list for one
     // order would answer 404 for. Each distinct order of the page is asked
@@ -111,31 +113,31 @@ export class DraftsService {
     const shown = items.filter(
       (row) => row.subjectType !== "ORDER" || openable.has(row.subjectNo),
     );
-    return { items: await this.views.many(shown), total };
+    return { items: await this.views.many(shown, openable), total };
   }
 
-  /** The order numbers of a page that the person may open. An SPR draft names no order and is not asked. */
+  /** The orders of a page that the person may open, by number. An SPR draft names no order and is not asked. */
   private async openableOrders(
     caller: DraftCaller,
     rows: readonly StoredDraft[],
-  ): Promise<Set<string>> {
+  ): Promise<Map<string, DraftOrder>> {
     const orderNos = new Set(
       rows.filter((row) => row.subjectType === "ORDER").map((r) => r.subjectNo),
     );
-    const checked = await Promise.all(
-      [...orderNos].map(
-        async (orderNo) =>
-          [orderNo, await this.orders.canOpen(orderNo, caller.role)] as const,
-      ),
+    const found = await Promise.all(
+      [...orderNos].map((orderNo) => this.orders.open(orderNo, caller.role)),
     );
-    return new Set(
-      checked.filter(([, can]) => can).map(([orderNo]) => orderNo),
+    return new Map(
+      found.flatMap((order) =>
+        order ? [[order.orderNo, order] as const] : [],
+      ),
     );
   }
 
   async read(caller: DraftCaller, id: string): Promise<Draft> {
     await this.access.assertMayReadPrices(caller);
-    return this.views.one(await this.access.own(caller, id));
+    const { row, order } = await this.access.own(caller, id);
+    return this.views.one(row, order);
   }
 
   async create(caller: DraftCaller, input: DraftCreate): Promise<Draft> {
@@ -157,7 +159,10 @@ export class DraftsService {
       input.recipient === undefined
         ? null
         : await this.recipientOrRefuse(caller, input.recipient);
-    await this.assertRoomBeforeWork(caller, input);
+    // Before the text is made, so no model is asked for one that cannot be stored.
+    await this.assertRoom(input, order).catch((error: unknown) =>
+      this.noRoom(caller, input, error),
+    );
     const recipient = asked ?? placeholderRecipientOf(order.customerNo);
     const text = await this.textFor(caller, input, order);
     return this.store(caller, input, order, recipient, text);
@@ -169,7 +174,7 @@ export class DraftsService {
     input: DraftUpdate,
   ): Promise<Draft> {
     await this.access.assertMayReadPrices(caller);
-    const current = await this.access.own(caller, id);
+    const { row: current, order } = await this.access.own(caller, id);
     this.lifecycle.next(current.status, "edit");
     this.lifecycle.assertSeen(current.version, input.version);
     const recipient =
@@ -179,7 +184,13 @@ export class DraftsService {
     const subject = input.subject ?? current.subject;
     const body = input.body ?? current.body;
     // Whoever started the text, what a person saves now is a person's text.
-    await this.assertContent(caller, `${subject}\n${body}`, "PERSON", current);
+    await this.assertContent(
+      caller,
+      `${subject}\n${body}`,
+      "PERSON",
+      order,
+      current,
+    );
 
     const saved = await this.database.transaction(async () => {
       const row = await this.drafts.edit(
@@ -204,7 +215,7 @@ export class DraftsService {
       });
       return row;
     });
-    return this.views.one(saved);
+    return this.views.one(saved, order);
   }
 
   async discard(
@@ -213,7 +224,7 @@ export class DraftsService {
     input: DraftDiscard,
   ): Promise<Draft> {
     await this.access.assertMayReadPrices(caller);
-    const current = await this.access.own(caller, id);
+    const { row: current, order } = await this.access.own(caller, id);
     this.lifecycle.next(current.status, "discard");
     this.lifecycle.assertSeen(current.version, input.version);
     const saved = await this.database.transaction(async () => {
@@ -231,7 +242,7 @@ export class DraftsService {
       });
       return row;
     });
-    return this.views.one(saved);
+    return this.views.one(saved, order);
   }
 
   /**
@@ -251,6 +262,7 @@ export class DraftsService {
         caller,
         `${written.subject}\n${written.body}`,
         "AI",
+        order,
         input,
       );
       return written;
@@ -305,26 +317,49 @@ export class DraftsService {
     caller: DraftCaller,
     text: string,
     source: ContentSource,
-    current: StoredDraft | DraftCreate | null,
+    order: DraftOrder | null,
+    current: StoredDraft | DraftCreate,
   ): Promise<void> {
-    const reason = this.guard.check(text, source);
+    const reason = this.guard.check(
+      text,
+      source,
+      order ? ownWordsOf(order) : [],
+    );
     if (reason === null) return;
     await this.auditor.refuse(caller, "content", current, { reason });
     throw new DraftContentRefusedError(reason);
   }
 
-  /** The cheap count before any work: a model call is not made for a draft that cannot be stored. */
-  private async assertRoomBeforeWork(
+  /**
+   * Throws a ConflictError for a draft too many: the sixth open one of an
+   * order, or a second request for a revised PO beside one that can be sent. A
+   * request whose quantities are not today's any more does not count.
+   */
+  private async assertRoom(
+    input: DraftCreate,
+    order: DraftSourceOrder,
+  ): Promise<void> {
+    const open = await this.drafts.open(input.subjectType, input.subjectNo);
+    this.lifecycle.assertRoom(open.length);
+    if (input.kind !== "CUSTOMER_REVISE_PO") return;
+    const isOpen = open.some(
+      ({ kind, body }) =>
+        kind === input.kind && quantitiesNow(body, order.short) === null,
+    );
+    if (isOpen) throw new RequestOpenError();
+  }
+
+  /** Audits a draft that found no room, and throws on what stopped it. */
+  private async noRoom(
     caller: DraftCaller,
     input: DraftCreate,
-  ): Promise<void> {
-    const open = await this.drafts.countOpen(
-      input.subjectType,
-      input.subjectNo,
-    );
-    if (this.lifecycle.hasRoom(open)) return;
-    await this.auditor.refuse(caller, "cap", input);
-    this.lifecycle.assertRoom(open);
+    error: unknown,
+  ): Promise<never> {
+    if (error instanceof ConflictError) {
+      const rule = error instanceof RequestOpenError ? "request-open" : "cap";
+      await this.auditor.refuse(caller, rule, input);
+    }
+    throw error;
   }
 
   private async store(
@@ -337,11 +372,9 @@ export class DraftsService {
     try {
       const row = await this.database.transaction(async () => {
         // Two creates for one order wait here for each other, so the second
-        // counts the first one's draft and the cap of five holds.
+        // finds the first one's draft and both rules on room hold.
         await this.drafts.lockSubject(input.subjectType, input.subjectNo);
-        this.lifecycle.assertRoom(
-          await this.drafts.countOpen(input.subjectType, input.subjectNo),
-        );
+        await this.assertRoom(input, order);
         const stored = await this.drafts.create({
           kind: input.kind,
           subjectType: input.subjectType,
@@ -367,11 +400,9 @@ export class DraftsService {
         });
         return stored;
       });
-      return await this.views.one(row);
+      return await this.views.one(row, order);
     } catch (error) {
-      if (error instanceof ConflictError)
-        await this.auditor.refuse(caller, "cap", input);
-      throw error;
+      return this.noRoom(caller, input, error);
     }
   }
 }

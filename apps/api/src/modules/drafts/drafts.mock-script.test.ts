@@ -136,9 +136,11 @@ describe("the Mock AI's script for draft-message", () => {
     );
     expect(body).toContain("- 1 x Cable (I-19)");
     expect(body).not.toContain("I-20");
-    expect(
-      body.endsWith("(Only the first lines of a long order are listed here.)"),
-    ).toBe(true);
+    // Apart from the signature, as a note for who reads the draft.
+    expect(body.split("\n").slice(-2)).toEqual([
+      "",
+      "(Only the first lines of a long order are listed here.)",
+    ]);
   });
 
   it("writes a request to revise the PO with the words it is given, as a person would start it", () => {
@@ -151,6 +153,21 @@ describe("the Mock AI's script for draft-message", () => {
     expect({ subject, body }).toEqual(
       new DraftKinds().starterOf("CUSTOMER_REVISE_PO", order),
     );
+  });
+
+  it("asks how to go on, in the subject too, when we have nothing of the order", () => {
+    const [short] = order.short;
+    if (!short) throw new Error("the order is not short");
+    const nothing: DraftSourceOrder = {
+      ...order,
+      lines: order.lines.slice(0, 1),
+      short: [{ ...short, available: "0" }],
+    };
+    const { subject, body } = answerOf(
+      draftMockScript(contextFor("CUSTOMER_REVISE_PO", nothing)),
+    );
+    expect(subject).toBe("About your order PO-IN-4100");
+    expect(body).toContain("Please tell us how you would like to go on");
   });
 
   it("is the same for the same order, and holds no link and no amount for any kind", () => {

@@ -267,7 +267,7 @@
   "action": {
     "none": "You have no open task on this order.",
     "enterRevisedPo": "Enter a revised PO",
-    "reviewNotice": "A document of this order waits for a person to confirm its fields. This build has no screen that confirms a stored document.",
+    "reviewNotice": "A document of this order waits for a person to confirm its fields. The documents of a sample order were never uploaded, so their fields cannot be confirmed.",
     "reviewSample": "See the review on a sample",
     "yourTask": "Your task"
   },
@@ -280,9 +280,13 @@
       "whyOnly": "{{why}}.",
       "waitsForPo": "On hold until the customer sends a revised PO.",
       "why": {
-        "check": {
-          "quantity": "The packing list differs from the PO",
-          "price": "The unit price on the PI differs from the PO"
+        "differs": "{{paper}} differs from {{partner}}",
+        "paper": {
+          "PROFORMA_INVOICE": "The proforma invoice",
+          "PACKING_LIST": "The packing list",
+          "SALES_INVOICE": "The sales invoice",
+          "AWB": "The air waybill",
+          "BILL_OF_LADING": "The bill of lading"
         },
         "checkOther": "A check did not pass: {{label}}",
         "short": "{{quantity}} short on {{item}}",
@@ -356,7 +360,10 @@
       "checksFound_one": "{{count}} found a difference",
       "checksFound_other": "{{count}} found differences",
       "checksNone": "none found a difference",
-      "checksWords": "{{total}}, {{found}}"
+      "checksWaiting_one": "{{count}} waits for a document",
+      "checksWaiting_other": "{{count}} wait for a document",
+      "checksOverdue_one": "{{count}} waits for an overdue document",
+      "checksOverdue_other": "{{count}} wait for an overdue document"
     },
     "poVersionChip": "PO version {{n}}",
     "poVersionChipLabel": "PO version {{n}}. Open the Versions tab.",
@@ -504,13 +511,19 @@
       "OTHER": "Other document"
     },
     "state": {
-      "differs": "Differs from the PO",
-      "matches": "Matches the PO",
+      "differs": "Differs from {{partner}}",
+      "matches": "Matches {{partner}}",
       "unchecked": "Not checked yet"
     },
-    "poState": {
+    "partner": {
+      "CUSTOMER_PO": "the PO",
+      "PROFORMA_INVOICE": "the proforma invoice",
+      "PACKING_LIST": "the packing list",
+      "BUSINESS_CENTRAL": "Business Central"
+    },
+    "anyCheck": {
       "differs": "A check found a difference",
-      "matches": "Passes every check"
+      "matches": "No check found a difference"
     },
     "pending": {
       "notMade": "Not yet made",
@@ -532,9 +545,16 @@
       "expectedBy": "Expected by {{date}}"
     },
     "checked": "Checks: {{passed}} passed, {{failed}} found a difference.",
+    "checkedWaiting_one": "Checks: {{passed}} passed, {{failed}} found a difference, {{count}} waits for another document.",
+    "checkedWaiting_other": "Checks: {{passed}} passed, {{failed}} found a difference, {{count}} wait for another document.",
+    "rule": {
+      "fail": "{{label}}: found a difference",
+      "pending": "{{label}}: waits for a document",
+      "overdue": "{{label}}: waits for an overdue document"
+    },
     "confirmTitle": "A document of this order waits for a person to confirm its fields",
-    "confirmBody": "This build has no screen that confirms a stored document. The tracker does not say which one waits.",
-    "confirmBodyNamed": "This build has no screen that confirms a stored document. The one that waits is marked To confirm in the list below.",
+    "confirmBody": "The documents of a sample order were never uploaded, so their fields cannot be confirmed. The tracker does not say which one waits.",
+    "confirmBodyNamed": "The documents of a sample order were never uploaded, so their fields cannot be confirmed. The one that waits is marked To confirm in the list below.",
     "source": {
       "madeFrom": "Made from {{file}}",
       "madeFromPo": "Made from a customer PO",

@@ -92,6 +92,22 @@ export async function submitNewOrder(
   return draft.orderNo;
 }
 
+/** The customer sends the first PO of an order again, with `quantity` of its item. */
+export async function revisePo(
+  orderNo: string,
+  externalDocumentNo: string,
+  quantity: string,
+): Promise<void> {
+  const again = {
+    ...newPo(),
+    externalDocumentNo,
+    lines: lineOf(quantity),
+    confirmed: true,
+    expectedPoVersionNo: 1,
+  } satisfies ConfirmPoVersionBody;
+  await ask("SUPPORT", "POST", `/orders/${orderNo}/po-versions`, again, 201);
+}
+
 /**
  * An order whose customer has sent the PO again, with one more of its item, so
  * that it has two PO versions. Gives its number.
@@ -99,13 +115,7 @@ export async function submitNewOrder(
 export async function reviseNewOrder(): Promise<string> {
   const po = newPo();
   const orderNo = await submitNewOrder(po);
-  const again = {
-    ...po,
-    lines: lineOf("3"),
-    confirmed: true,
-    expectedPoVersionNo: 1,
-  } satisfies ConfirmPoVersionBody;
-  await ask("SUPPORT", "POST", `/orders/${orderNo}/po-versions`, again, 201);
+  await revisePo(orderNo, po.externalDocumentNo, "3");
   return orderNo;
 }
 

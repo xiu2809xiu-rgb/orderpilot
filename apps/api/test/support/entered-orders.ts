@@ -26,6 +26,13 @@ export interface EnteredOrders {
     quantity: string | readonly string[],
     terms?: { prepaymentPercent?: string; shipmentDate?: string },
   ) => Promise<string>;
+  /** Support confirms the order's next PO version: the same item, in another quantity. */
+  readonly revise: (
+    orderNo: string,
+    externalDocumentNo: string,
+    quantity: string,
+    poVersionNo: number,
+  ) => Promise<void>;
   readonly checkStock: (
     orderNo: string,
     stockCoversOrder: boolean,
@@ -73,6 +80,23 @@ export async function enteredOrders(t: TestApp): Promise<EnteredOrders> {
     return res.body;
   };
 
+  const poOf = (
+    externalDocumentNo: string,
+    quantity: string | readonly string[],
+    terms?: { prepaymentPercent?: string; shipmentDate?: string },
+  ) => ({
+    customerNo: customer.no,
+    externalDocumentNo,
+    orderDate: "2026-11-10",
+    shipmentDate: terms?.shipmentDate ?? null,
+    prepaymentPercent: terms?.prepaymentPercent ?? "0",
+    lines: [quantity].flat().map((one) => ({
+      itemNo: item.no,
+      quantity: one,
+      unitPrice: "12.50",
+    })),
+  });
+
   return {
     customerNo: customer.no,
     itemNo: item.no,
@@ -82,23 +106,24 @@ export async function enteredOrders(t: TestApp): Promise<EnteredOrders> {
         await send(
           "SUPPORT",
           O,
-          {
-            customerNo: customer.no,
-            externalDocumentNo,
-            orderDate: "2026-11-10",
-            shipmentDate: terms?.shipmentDate ?? null,
-            prepaymentPercent: terms?.prepaymentPercent ?? "0",
-            lines: [quantity].flat().map((one) => ({
-              itemNo: item.no,
-              quantity: one,
-              unitPrice: "12.50",
-            })),
-          },
+          poOf(externalDocumentNo, quantity, terms),
           201,
         ),
       ).data;
       await send("SUPPORT", `${O}/${orderNo}/submit`, { version });
       return orderNo;
+    },
+    async revise(orderNo, externalDocumentNo, quantity, poVersionNo) {
+      await send(
+        "SUPPORT",
+        `${O}/${orderNo}/po-versions`,
+        {
+          ...poOf(externalDocumentNo, quantity),
+          confirmed: true,
+          expectedPoVersionNo: poVersionNo,
+        },
+        201,
+      );
     },
     async checkStock(orderNo, stockCoversOrder) {
       await send("PRODUCT_MANAGER", `${W}/orders/${orderNo}/stock-check`, {
