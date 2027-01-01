@@ -107,6 +107,17 @@ const asksForAField = (text: string): boolean => {
 const asksWhatItSays = (text: string): boolean =>
   WHAT_IT_SAYS.test(text) || asksForAField(text);
 
+const BESIDE_A_KIND = setOf("customer vendor supplier company type kind");
+/** A sentence without what only says whose papers are meant, or which: "customer POs in May" asks for no customer. */
+const withoutWhose = ({ words }: Sentence, kinds: readonly KindAt[]): string =>
+  words
+    .filter(
+      ({ low }, at) =>
+        !BESIDE_A_KIND.has(low) || !kinds.some((kind) => kind.at === at + 1),
+    )
+    .map(({ typed }) => typed)
+    .join(" ");
+
 const LATEST = setOf("latest last newest recent");
 const OWN = setOf("my our");
 const JUST_UPLOADED = /\b(?:i|we)\s+(?:have\s+|just\s+)*uploaded\b/i;
@@ -186,13 +197,14 @@ const TO_CHECK = /\bcheck(?:ed|ing|s)?\b/i;
 
 /**
  * "What is the total on my last invoice?": what is asked of one paper that is
- * the person's own or the newest, whatever it is. "My upload limit" is none,
- * and "I uploaded the invoice, but ..." asks for something else.
+ * the person's own, the newest or the one of a day, whatever it is. "My upload
+ * limit" is none, and "I uploaded the invoice, but ..." asks for something else.
  */
 function asksOfOne(
   sentence: Sentence,
   kinds: readonly KindAt[],
   text: string,
+  dated: boolean,
 ): boolean {
   const { words } = sentence;
   const first = words.find(({ low }) => !POLITE.has(low))?.low ?? "";
@@ -202,7 +214,8 @@ function asksOfOne(
     (asksWhatItSays(text) || A_FIELD.test(text) || TO_CHECK.test(text)) &&
     (meansTheNewest(sentence, kinds) ||
       oneAfter(sentence, kinds, OWN) ||
-      JUST_UPLOADED.test(text)) &&
+      JUST_UPLOADED.test(text) ||
+      (dated && !kinds.some(({ many }) => many))) &&
     kinds.every(({ next }) => isKnown(words[next]?.low ?? "the"))
   );
 }
@@ -294,7 +307,8 @@ function asksWithoutNumber(
     words.some(({ low }) => /^(?:i|we|my|our|mine)$/.test(low)) ||
     meansTheNewest(sentence, kinds) ||
     kinds.some(({ many }) => many);
-  if (!which) return false;
+  // "Find the PO dated 18 December": the day tells which one.
+  if (!which) return narrowed && saysNoMore(sentence, understood);
   if (narrowed) return true;
   // One word, "invoices", is left to the guide.
   if (starts.has(0) && time === "none") return false;
@@ -320,18 +334,19 @@ function papersIn(text: string, today: string | null): PapersAsked | null {
   const page = pageIn(sentence);
   const numbers = numbersIn(sentence);
   const kinds = kindsIn(sentence);
+  const asked = withoutWhose(sentence, kinds);
   const { order } = numbers;
   const orderFirst = order !== null && asksOfTheOrder(text, sentence, kinds);
   // What an order's own tool tells is asked of the order: "the total on the invoice of SO-0051".
   if (
     order?.by === "order" &&
-    (kinds.length === 0 || orderFirst || asksForAField(text))
+    (kinds.length === 0 || orderFirst || asksForAField(asked))
   ) {
     return null;
   }
   const name = nameIn(sentence, kinds);
   const stands = HOW_IT_STANDS.test(text) && !kinds.some(({ many }) => many);
-  const ofOne = asksOfOne(sentence, kinds, text);
+  const ofOne = asksOfOne(sentence, kinds, asked, days !== null);
   const state = stands ? undefined : stateIn(text, ofOne);
   const narrowed = state !== undefined || days !== null;
   const understood = { name, narrowed, stands, time };
@@ -355,7 +370,7 @@ function papersIn(text: string, today: string | null): PapersAsked | null {
       search === "" &&
       !narrowed &&
       kinds.some(({ many }) => !many));
-  const reads = stands || page !== undefined || asksWhatItSays(text);
+  const reads = stands || page !== undefined || asksWhatItSays(asked);
   return {
     filters: {
       ...(search === "" ? {} : { search }),

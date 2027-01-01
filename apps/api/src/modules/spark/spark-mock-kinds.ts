@@ -54,6 +54,9 @@ const A_LINE_OF_IT = setOf(
   "number numbers date total amount value currency terms type",
 );
 
+/** "Of type packing list": the word only says that a kind follows. */
+const SAYS_KIND = setOf("type kind");
+
 /** Plurals of three letters, which the rule for plurals leaves alone. */
 const SEVERAL = setOf("pos pis pls bls");
 
@@ -86,8 +89,15 @@ export function kindsIn({ words, used }: Sentence): readonly KindAt[] {
     kinds.push({ type: kind.type, at, next, many });
     for (let place = at; place < next; place += 1) used.add(place);
   }
+  for (const { type, at } of kinds) {
+    if (type !== null && SAYS_KIND.has(words[at - 1]?.low ?? "")) {
+      used.add(at - 1);
+    }
+  }
   // "The PO number on my last invoice" is a line of the invoice, and no PO.
-  return kinds.filter(({ next }) => !A_LINE_OF_IT.has(words[next]?.low ?? ""));
+  return kinds.filter(
+    ({ next }) => used.has(next) || !A_LINE_OF_IT.has(words[next]?.low ?? ""),
+  );
 }
 
 const JOINING = setOf("and or & the my our any a");

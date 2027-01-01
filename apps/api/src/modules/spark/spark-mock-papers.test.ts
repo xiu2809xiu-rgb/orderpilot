@@ -137,6 +137,24 @@ describe("the kind of paper", () => {
     }
   });
 
+  it("may stand after the word type or kind, as the filters of the page are called", () => {
+    for (const question of [
+      "find documents of type packing list",
+      "find documents by type packing list",
+      "Find documents, type: packing list",
+      "Show me uploads of the kind packing list",
+    ]) {
+      expect(asked(question), question).toMatchObject({
+        filters: { type: "PACKING_LIST" },
+        then: "list",
+      });
+    }
+    expect(asked("documents of type packing list in December")).toMatchObject({
+      filters: { type: "PACKING_LIST", documentDateFrom: "2026-12-01" },
+      then: "list",
+    });
+  });
+
   it("is the first one named, and none when two are asked for together", () => {
     expectFilters([
       [
@@ -255,6 +273,8 @@ describe("how it stands with a paper", () => {
       ["Which of my uploads failed?", { state: "failed" }],
       ["documents which have failed", { state: "failed" }],
       ["Which documents are being read?", { state: "reading" }],
+      ["find documents by status needs review", { state: "needs_review" }],
+      ["documents with the status confirmed", { state: "confirmed" }],
       [
         "confirmed packing lists from Quillon",
         { search: "Quillon", type: "PACKING_LIST", state: "confirmed" },
@@ -295,6 +315,30 @@ describe("the time", () => {
       filters: { documentDateFrom: "2026-12-01", documentDateTo: "2026-12-31" },
       time: "none",
     });
+  });
+
+  it("tells one paper from the others, when nothing more is said of it", () => {
+    for (const question of [
+      "find the PO dated 18 December 2026",
+      "Show me the PO of 18 December",
+      "the PO from 18 December",
+    ]) {
+      expect(asked(question), question).toEqual({
+        filters: {
+          type: "CUSTOMER_PO",
+          documentDateFrom: "2026-12-18",
+          documentDateTo: "2026-12-18",
+        },
+        then: "list",
+        time: "none",
+      });
+    }
+    for (const question of [
+      "Is the invoice due in December?",
+      "Has the PO from December been paid?",
+    ]) {
+      expect(asked(question), question).toBeNull();
+    }
   });
 
   it("is left out and said when the day a paper came in is meant", () => {
@@ -362,6 +406,8 @@ describe("what becomes of what is found", () => {
       "Find the invoice from Quillon",
       "my latest uploads",
       "PO 4500123",
+      "Show me the customer POs in November",
+      "the vendor's invoices in my uploads",
     ]) {
       expect(thenOf(question), question).toBe("list");
     }
@@ -412,6 +458,12 @@ describe("what becomes of what is found", () => {
 });
 
 describe("a question about one paper", () => {
+  const DATED: Filters = {
+    type: "CUSTOMER_PO",
+    documentDateFrom: "2026-12-18",
+    documentDateTo: "2026-12-18",
+  };
+
   it.each<[string, Filters]>([
     ["What is the total on my latest upload?", {}],
     ["Summarise my latest upload", {}],
@@ -442,6 +494,8 @@ describe("a question about one paper", () => {
     ["What type is my upload?", {}],
     ["What is the status of my invoice?", { type: "SALES_INVOICE" }],
     ["What is the PO number of PK-5512?", { search: "PK-5512" }],
+    ["What is the total on the PO of 18 December?", DATED],
+    ["Summarise the PO of 18 December", DATED],
   ])("reads it if there is only one: %s", (question, filters) => {
     expect(asked(question)).toMatchObject({ then: "read-only-one" });
     expect(filtersOf(question)).toEqual(filters);
@@ -592,6 +646,7 @@ describe("the order that a question names", () => {
     for (const question of [
       "the packing list of so-0051",
       "SO-0051's packing list",
+      "the customer PO of SO-0051",
       "the packing list for PO-BD-4380 of SO-0051",
     ]) {
       expect(orderIn(question), question).toEqual({
