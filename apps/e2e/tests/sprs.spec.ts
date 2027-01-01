@@ -1,8 +1,14 @@
+import { randomUUID } from "node:crypto";
 import {
+  IDEMPOTENCY_KEY_HEADER,
+  itemListSchema,
   sprDetailSchema,
+  sprDraftResponseSchema,
   sprListSchema,
+  vendorListSchema,
   workflowTaskSchema,
   type Role,
+  type SprDraftDetail,
   type SprList,
 } from "@orderpilot/shared";
 import type { Page } from "@playwright/test";
@@ -21,20 +27,22 @@ import {
 // none, and the samples are named beside it. The HTTP tests hold the list and
 // each item's page to one answer for all the samples
 // (apps/api/test/http/sprs-standing.test.ts). Here one SPR goes its way in the
-// browser, and is read where a person reads it.
+// browser, and is read where a person reads it. And a draft that the API was
+// asked to store is read in both (#155, ADR 0140): no page writes one yet.
 
 /** What the Status column says of an SPR that waits for the product manager. */
 const WITH_THE_MANAGER =
-  /^(?:Suggested|Rejected|Approved)\s*Product manager since \d{1,2} \w+ \d{4}$/;
+  /^(?:Draft|Suggested|Rejected|Approved)\s*Product manager since \d{1,2} \w+ \d{4}$/;
 /** And for the approvers. */
 const WITH_THE_APPROVERS =
   /^Waiting for approval\s*Management approver since \d{1,2} \w+ \d{4}$/;
 /**
  * And of one that waits for nobody. Under "Ordered" stands its purchase order,
- * once Business Central has one. The other two are of an order that went on
- * without it, which another spec may have done.
+ * once Business Central has one. The next two are of an order that went on
+ * without it, which another spec may have done, and the last is a draft that
+ * was given up.
  */
-const WITH_NOBODY = /^(?:Ordered\s*(?:PO-\d+)?|Suggested|Approved)$/;
+const WITH_NOBODY = /^(?:Ordered\s*(?:PO-\d+)?|Suggested|Approved|Void)$/;
 
 const menuEntry = (page: Page) =>
   page
@@ -66,6 +74,30 @@ async function vendorPoTask(orderNo: string | null): Promise<string> {
     .find((one) => one.orderNo === orderNo);
   if (!task) throw new Error(`no vendor PO to place for ${String(orderNo)}`);
   return task.id;
+}
+
+/** Stores the draft of an SPR for the first item and the first vendor there are. */
+async function startDraft(): Promise<SprDraftDetail> {
+  const firstOf = (list: string) =>
+    callAs("PRODUCT_MANAGER", "GET", `/master-data/${list}?pageSize=1`);
+  const [item] = itemListSchema.parse((await firstOf("items")).body).data;
+  const [vendor] = vendorListSchema.parse((await firstOf("vendors")).body).data;
+  const { status, body } = await callAs(
+    "PRODUCT_MANAGER",
+    "POST",
+    "/sprs",
+    {
+      itemNo: item?.no,
+      vendorNo: vendor?.no,
+      quantity: "5",
+      reason: "",
+      needBy: null,
+    },
+    undefined,
+    { [IDEMPOTENCY_KEY_HEADER]: randomUUID() },
+  );
+  expect(status, JSON.stringify(body)).toBe(201);
+  return sprDraftResponseSchema.parse(body).data;
 }
 
 /** Somebody else does something to an SPR, through the API, as their own page does. */
@@ -279,6 +311,48 @@ test("an SPR that is raised, approved and ordered stands the same in the list an
   });
 });
 
+test("a stored draft stands in the list and on its item's page, leads nowhere, and an open list follows when it is given up", async ({
+  page,
+}) => {
+  const { recordNo, item } = await startDraft();
+  const row = page.getByRole("row").filter({ hasText: recordNo });
+  await signInAs(page, "PRODUCT_MANAGER");
+
+  await test.step("the item's page has it", async () => {
+    await page.goto(`/master-data/items/${item.no}`);
+    await page.getByText(/^\d+ SPRs?$/).click();
+    await expect(row.getByText("Draft", { exact: true })).toBeVisible();
+    await expect(row.getByRole("link")).toHaveCount(0);
+  });
+
+  const stream = page.waitForRequest("**/api/v1/live");
+  await page.goto(`/sprs?search=${recordNo}`);
+  await stream;
+  await test.step("the list says who has it, and has no page to open", async () => {
+    await expect(standings(page)).toHaveText(
+      /^Draft\s*Product manager since \d{1,2} \w+ \d{4}$/,
+    );
+    await expect(row.getByText(recordNo, { exact: true })).toBeVisible();
+    await expect(row.getByRole("link")).toHaveCount(0);
+    await expect(row.getByRole("button")).toHaveCount(0);
+    await standings(page).click();
+    await expect(page).toHaveURL(`/sprs?search=${recordNo}`);
+    await checkPage(page);
+  });
+
+  await test.step("it is given up, and the open list says so", async () => {
+    await untilQuiet(page);
+    const { status } = await callAs(
+      "PRODUCT_MANAGER",
+      "POST",
+      `/sprs/${recordNo}/void`,
+      { version: 1, reason: "Started by a test" },
+    );
+    expect(status).toBe(200);
+    await expect(standings(page)).toHaveText(/^Void$/, { timeout: 14_000 });
+  });
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -298,7 +372,7 @@ test.describe("on a phone", () => {
     expect(whole).toBeGreaterThanOrEqual(3);
     for (let at = 0; at < whole; at += 1) {
       expect(await rows.nth(at).innerText()).toMatch(
-        /(?:Suggested|Waiting for approval|Rejected|Approved)\s*(?:Product manager|Management approver) since \d{1,2} \w+ \d{4}/,
+        /(?:Draft|Suggested|Waiting for approval|Rejected|Approved)\s*(?:Product manager|Management approver) since \d{1,2} \w+ \d{4}/,
       );
     }
     // One cell and the row's menu fill the width: no column stands cut off beside them.

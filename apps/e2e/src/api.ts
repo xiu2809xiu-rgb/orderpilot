@@ -13,7 +13,7 @@ import { csrfToken, sessionFor, type StoredSession } from "./session.js";
  *
  * A spec whose records belong to one sign-in (a demo picture is shown only to
  * the session that sent it) passes the session it holds, so a renewed stored
- * session cannot change who it is.
+ * session cannot change who it is. `extra` are headers that one route asks for.
  */
 export async function callAs(
   role: Role,
@@ -21,6 +21,7 @@ export async function callAs(
   route: string,
   body?: unknown,
   held?: StoredSession,
+  extra: Readonly<Record<string, string>> = {},
 ): Promise<{
   status: number;
   body: unknown;
@@ -32,7 +33,11 @@ export async function callAs(
     const res = await api.fetch(apiUrl(route), {
       method,
       ...(body === undefined ? {} : { data: body }),
-      headers: { Origin: ORIGIN, [HEADERS.csrf]: csrfToken(session) },
+      headers: {
+        ...extra,
+        Origin: ORIGIN,
+        [HEADERS.csrf]: csrfToken(session),
+      },
     });
     const text = await res.text();
     let parsed: unknown = text;
